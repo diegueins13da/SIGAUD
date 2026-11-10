@@ -57,7 +57,7 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 ## 6. Cabeceras y protección web
 
 - `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`. Las fuentes van empaquetadas y no se usan CDN.
-- `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy` restrictiva.
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Permissions-Policy` restrictiva, y `Strict-Transport-Security` de un año cuando la dirección pública es HTTPS. Implementado en `comun/cabeceras-seguridad.ts` para toda respuesta.
 - Límite de peticiones (`@fastify/rate-limit`): ingreso a 10/min por IP y usuario; API a 300/min por sesión.
 - React escapa la salida por defecto. Prohibido usar `dangerouslySetInnerHTML`, salvo en las plantillas de correo sanitizadas con DOMPurify en el servidor.
 - Prisma usa consultas parametrizadas. El SQL manual va con `Prisma.sql`, nunca concatenando *strings*.

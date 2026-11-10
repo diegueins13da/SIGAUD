@@ -37,6 +37,8 @@ La referencia visual es el **prototipo navegable** (Claude Design). Esta guía f
 | Gerencia / Consejo | Por aprobar · Dashboard · PAAR · Hallazgos · Reportes |
 | Administrador | Cargos y titulares · Usuarios y roles · Correo saliente · Almacenamiento · Autenticación · Reglas de alerta · Bitácora · Sistema |
 
+El menú se decide por **permisos** (`GET /autenticacion/sesion`), no por el nombre del rol. "Informes" lo ve quien puede crear informes (Auditor y Jefatura); Gerencia y el órgano aprobador reciben los informes en "Por aprobar". "Bitácora" es del Administrador. El Auditado ve "Mis hallazgos" en lugar de "Hallazgos".
+
 ### Pestañas del PAAR
 
 Resumen · Matriz de riesgos · Cronograma · Actividades · Recursos · Indicadores · Cambios.
@@ -98,7 +100,9 @@ Los colores de los **niveles de riesgo** los elige la cooperativa entre seis ton
 | **ConfirmDialog** | Ícono de advertencia, título "Eliminar …", texto con las consecuencias y botones Cancelar / acción en `danger-solid`. Variante informativa con un solo botón ("Entendido") para explicar por qué no se puede |
 | **Toast** | Abajo al centro; 6–9 s; uno a la vez. No tiene botón "Deshacer" (ver 02 §7) |
 | **EmptyState** | Mensaje y acción sugerida ("No tiene nada pendiente ✓") |
-| **Stepper** | Flujo del PAAR (Borrador → Aprobado → Enviado al ente de control), con un subtítulo por paso |
+| **CampoTexto** | Etiqueta encima, ayuda y error debajo (`role="alert"`), `aria-invalid` y `aria-describedby` enlazados |
+| **CabeceraPagina** | Título (`h1`), subtítulo y acciones a la derecha |
+| **Stepper** (`Pasos`) | Flujo del PAAR (Borrador → Aprobado → Enviado al ente de control), con un subtítulo por paso |
 | **Gantt** | Una fila por actividad y 12 columnas de mes; barra con el color del nivel de riesgo. En borrador, clic en el mes para marcar y desmarcar, y clic en el nombre para editar. Las actividades **pendientes de aprobación** van con barra rayada y borde punteado ámbar |
 | **HeatMap** | Matriz `n × n` según la escala configurada, con los códigos de las unidades en cada celda y el *tooltip* con I × P |
 | **FileDrop** | Selección múltiple; muestra el nombre, el tamaño, el progreso, la huella SHA-256 abreviada y la versión |

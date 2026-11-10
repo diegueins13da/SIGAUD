@@ -4,9 +4,11 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Logger } from 'pino';
 import { AplicacionModulo } from './aplicacion.modulo.js';
+import { instalarCabecerasSeguridad } from './comun/cabeceras-seguridad.js';
 import { RegistroNest } from './comun/registro.js';
 import type { Reloj } from './comun/reloj.js';
 import type { ConfiguracionAplicacion } from './configuracion/configuracion.js';
+import { localizarDirectorioInterfaz, servirInterfaz } from './interfaz/servir-interfaz.js';
 import { instalarAutenticacion } from './modulos/autenticacion/instalar-autenticacion.js';
 
 /** Un identificador de petición recibido solo se respeta si tiene una forma segura. */
@@ -40,18 +42,21 @@ export async function crearAplicacion(
     void respuesta.header('x-request-id', peticion.id);
     terminar();
   });
+  instalarCabecerasSeguridad(servidor, configuracion.urlPublica.startsWith('https:'));
   if (configuracion.modo === 'instalacion') {
-    // Mientras no se instale, todo lo que no sea el asistente o `/salud` responde 503 (05 §2).
+    // Mientras no se instale, la API responde 503; la interfaz y el asistente sí se entregan.
     servidor.addHook('onRequest', (peticion, respuesta, continuar) => {
       const ruta = peticion.url.split('?')[0] ?? '';
-      if (ruta === '/salud' || ruta === '/instalacion' || ruta.startsWith('/instalacion/')) {
-        continuar();
+      if (ruta.startsWith('/api/')) {
+        void respuesta.status(503).send({
+          error: { codigo: 'NO_INSTALADO', mensaje: 'SIGAUD aún no está instalado' },
+        });
         return;
       }
-      void respuesta.status(503).send({
-        error: { codigo: 'NO_INSTALADO', mensaje: 'SIGAUD aún no está instalado' },
-      });
+      continuar();
     });
   }
+  const directorioInterfaz = localizarDirectorioInterfaz(configuracion.directorioInterfaz);
+  if (directorioInterfaz) await servirInterfaz(aplicacion, directorioInterfaz);
   return aplicacion;
 }

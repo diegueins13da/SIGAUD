@@ -13,8 +13,8 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run build -w @sigaud/shared && npm run dev -w @sigaud/api",
-    "build": "npm run build -w @sigaud/shared && npm run build -w @sigaud/api",
+    "dev": "npm run build -w @sigaud/shared && concurrently -k -n api,web \"npm run dev -w @sigaud/api\" \"npm run dev -w @sigaud/web\"",
+    "build": "npm run build -w @sigaud/shared && npm run build -w @sigaud/api && npm run build -w @sigaud/web",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -37,6 +37,8 @@
     "concurrently": "^10.0.7",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-security": "^4.2.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",

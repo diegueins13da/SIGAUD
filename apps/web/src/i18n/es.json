@@ -1,0 +1,94 @@
+{
+  "comun": {
+    "cargando": "Cargando…",
+    "cerrar": "Cerrar",
+    "salir": "Salir",
+    "volver": "Volver",
+    "continuar": "Continuar",
+    "cancelar": "Cancelar",
+    "saltarAlContenido": "Saltar al contenido"
+  },
+  "ingreso": {
+    "titulo": "Ingreso a SIGAUD",
+    "subtitulo": "Sistema de Seguimiento de Auditoría",
+    "usuario": "Usuario",
+    "usuarioAyuda": "El nombre de usuario que le entregó el Administrador.",
+    "contrasena": "Contraseña",
+    "ingresar": "Ingresar",
+    "campoObligatorio": "Este dato es obligatorio.",
+    "sesionTerminada": "Su sesión terminó. Ingrese de nuevo para continuar.",
+    "verificacion": {
+      "titulo": "Verificación en dos pasos",
+      "descripcion": "Escriba el código de 6 dígitos de su aplicación autenticadora, o uno de sus códigos de recuperación.",
+      "codigo": "Código",
+      "verificar": "Verificar",
+      "configurar": "Configurar la aplicación autenticadora"
+    },
+    "inscripcion": {
+      "titulo": "Active la verificación en dos pasos",
+      "descripcion": "Su rol exige un segundo factor. Escanee el código QR con una aplicación autenticadora y escriba el código de 6 dígitos que muestra.",
+      "qr": "Código QR para su aplicación autenticadora",
+      "secreto": "¿No puede escanear? Escriba esta clave en la aplicación:",
+      "activar": "Activar"
+    },
+    "recuperacion": {
+      "titulo": "Guarde sus códigos de recuperación",
+      "descripcion": "Cada código sirve una sola vez si pierde acceso a su aplicación autenticadora. Se muestran solo ahora: guárdelos en un lugar seguro.",
+      "listo": "Ya los guardé"
+    }
+  },
+  "errores": {
+    "CREDENCIALES_INVALIDAS": "El usuario o la contraseña no son correctos.",
+    "CUENTA_BLOQUEADA": "Su cuenta está bloqueada temporalmente por intentos fallidos. Intente de nuevo en unos minutos.",
+    "CODIGO_DOBLE_FACTOR_INVALIDO": "El código no es válido. Revise que la hora de su teléfono sea correcta e intente de nuevo.",
+    "DOBLE_FACTOR_REQUERIDO": "Falta confirmar el código de verificación en dos pasos.",
+    "NO_AUTENTICADO": "Su sesión terminó. Ingrese de nuevo.",
+    "PROHIBIDO": "No tiene permiso para realizar esta acción.",
+    "CSRF_INVALIDO": "La sesión de seguridad no es válida. Recargue la página e intente de nuevo.",
+    "LIMITE_EXCEDIDO": "Hizo demasiados intentos. Espere un momento e intente de nuevo.",
+    "ERROR_VALIDACION": "Revise los datos ingresados.",
+    "DUPLICADO": "Esa información ya existe.",
+    "NO_INSTALADO": "SIGAUD todavía no está instalado en este servidor.",
+    "ERROR_INTERNO": "Ocurrió un error inesperado. Intente de nuevo; si continúa, avise al Administrador.",
+    "SIN_CONEXION": "No se pudo conectar con el servidor. Revise su conexión e intente de nuevo."
+  },
+  "shell": {
+    "barraLateral": "Navegación principal",
+    "abrirMenu": "Abrir el menú",
+    "plegarMenu": "Plegar el menú",
+    "desplegarMenu": "Desplegar el menú",
+    "usuario": "Cuenta de usuario",
+    "cooperativa": "Cooperativa",
+    "sinAcceso": {
+      "titulo": "No tiene acceso a esta sección",
+      "descripcion": "Su rol no incluye esta pantalla. Si cree que es un error, avise al Administrador."
+    },
+    "noEncontrada": {
+      "titulo": "No encontramos esa página",
+      "descripcion": "La dirección no existe o cambió. Use el menú para continuar."
+    },
+    "enConstruccion": {
+      "titulo": "Esta sección se está construyendo",
+      "descripcion": "Estará disponible en una próxima versión de SIGAUD."
+    }
+  },
+  "navegacion": {
+    "porAprobar": "Por aprobar",
+    "dashboard": "Dashboard",
+    "paar": "PAAR",
+    "informes": "Informes",
+    "hallazgos": "Hallazgos",
+    "reportes": "Reportes",
+    "configuracion": "Configuración",
+    "misPendientes": "Mis pendientes",
+    "misHallazgos": "Mis hallazgos",
+    "cargos": "Cargos y titulares",
+    "usuarios": "Usuarios y roles",
+    "correo": "Correo saliente",
+    "almacenamiento": "Almacenamiento",
+    "autenticacion": "Autenticación",
+    "reglasAlerta": "Reglas de alerta",
+    "bitacora": "Bitácora",
+    "sistema": "Sistema"
+  }
+}

@@ -1,0 +1,58 @@
+import { CabeceraPagina, EstadoVacio } from '@sigaud/ui';
+import { SearchX } from 'lucide-react';
+import { lazy, type ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router';
+import { PaginaIngreso } from './autenticacion/PaginaIngreso';
+import { PaginaSinAcceso, RequierePermiso, RutaProtegida } from './autenticacion/RutaProtegida';
+import { useSesion } from './autenticacion/sesion';
+import { t } from './i18n/textos';
+import { Disposicion } from './shell/Disposicion';
+import { ELEMENTOS_NAVEGACION, rutaInicial } from './shell/navegacion';
+
+// Cada sección se carga cuando se visita. Mientras se construyen, todas usan la pantalla provisional.
+const PaginaEnConstruccion = lazy(() => import('./paginas/PaginaEnConstruccion'));
+
+function RedirigirAlInicio(): ReactNode {
+  const { sesion } = useSesion();
+  return <Navigate to={rutaInicial(sesion?.permisos ?? [])} replace />;
+}
+
+function PaginaNoEncontrada() {
+  return (
+    <>
+      <CabeceraPagina titulo={t('shell.noEncontrada.titulo')} />
+      <EstadoVacio
+        icono={<SearchX size={32} />}
+        titulo={t('shell.noEncontrada.titulo')}
+        descripcion={t('shell.noEncontrada.descripcion')}
+      />
+    </>
+  );
+}
+
+/** Rutas de la aplicación. La pantalla de ingreso es pública; el resto exige sesión completa. */
+export function Aplicacion() {
+  return (
+    <Routes>
+      <Route path="/ingreso" element={<PaginaIngreso />} />
+      <Route element={<RutaProtegida />}>
+        <Route element={<Disposicion />}>
+          <Route index element={<RedirigirAlInicio />} />
+          {ELEMENTOS_NAVEGACION.map((elemento) => (
+            <Route
+              key={elemento.ruta}
+              path={elemento.ruta}
+              element={
+                <RequierePermiso permiso={elemento.requiere}>
+                  <PaginaEnConstruccion titulo={t(`navegacion.${elemento.clave}`)} />
+                </RequierePermiso>
+              }
+            />
+          ))}
+          <Route path="/sin-acceso" element={<PaginaSinAcceso />} />
+          <Route path="*" element={<PaginaNoEncontrada />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}

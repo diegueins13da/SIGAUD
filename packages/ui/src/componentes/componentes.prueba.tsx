@@ -1,0 +1,308 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Pencil } from 'lucide-react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { AvisosProveedor, useAvisos } from './Avisos';
+import { Boton } from './Boton';
+import { BotonIcono } from './BotonIcono';
+import { CabeceraPagina } from './CabeceraPagina';
+import { CampoTexto } from './CampoTexto';
+import { DialogoConfirmacion } from './DialogoConfirmacion';
+import { EstadoVacio } from './EstadoVacio';
+import { Modal } from './Modal';
+import { PanelLateral } from './PanelLateral';
+import { Pasos } from './Pasos';
+import { Pestanas } from './Pestanas';
+import { Pildora } from './Pildora';
+import { Tabla } from './Tabla';
+import { Tarjeta } from './Tarjeta';
+
+describe('Boton', () => {
+  it('ejecuta la acción al hacer clic y es de tipo button por defecto', async () => {
+    const alHacerClic = vi.fn();
+    render(<Boton onClick={alHacerClic}>Guardar</Boton>);
+    const boton = screen.getByRole('button', { name: 'Guardar' });
+    expect(boton).toHaveAttribute('type', 'button');
+    await userEvent.click(boton);
+    expect(alHacerClic).toHaveBeenCalledOnce();
+  });
+
+  it('se bloquea y se marca ocupado mientras carga', async () => {
+    const alHacerClic = vi.fn();
+    render(
+      <Boton cargando onClick={alHacerClic}>
+        Enviar
+      </Boton>,
+    );
+    const boton = screen.getByRole('button', { name: 'Enviar' });
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(boton);
+    expect(alHacerClic).not.toHaveBeenCalled();
+  });
+});
+
+describe('BotonIcono', () => {
+  it('tiene nombre accesible y muestra la sugerencia con el foco del teclado', async () => {
+    render(<BotonIcono etiqueta="Editar" icono={<Pencil />} />);
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Editar');
+  });
+});
+
+describe('Pildora', () => {
+  it('muestra el texto del estado, no solo el color', () => {
+    render(<Pildora tono="vencido">Vencido</Pildora>);
+    expect(screen.getByText('Vencido')).toHaveClass('sg-pildora--vencido');
+  });
+});
+
+describe('Tarjeta y CabeceraPagina', () => {
+  it('la tarjeta se nombra con su título', () => {
+    render(<Tarjeta titulo="Hallazgos por estado">contenido</Tarjeta>);
+    expect(screen.getByRole('region', { name: 'Hallazgos por estado' })).toBeInTheDocument();
+  });
+
+  it('la cabecera tiene el título como encabezado de nivel 1', () => {
+    render(
+      <CabeceraPagina titulo="Hallazgos" subtitulo="Seguimiento" acciones={<Boton>Nuevo</Boton>} />,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
+    expect(screen.getByText('Seguimiento')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nuevo' })).toBeInTheDocument();
+  });
+});
+
+describe('Tabla', () => {
+  const columnas = [
+    { clave: 'codigo', titulo: 'Código', celda: (fila: { codigo: string }) => fila.codigo },
+    { clave: 'estado', titulo: 'Estado', celda: () => <Pildora>Abierto</Pildora> },
+  ];
+
+  it('muestra una fila por registro con las etiquetas para la vista de tarjetas', () => {
+    render(
+      <Tabla
+        descripcion="Lista de hallazgos"
+        columnas={columnas}
+        filas={[{ codigo: 'HAL-1' }, { codigo: 'HAL-2' }]}
+        clave={(fila) => fila.codigo}
+      />,
+    );
+    const tabla = screen.getByRole('table', { name: 'Lista de hallazgos' });
+    expect(tabla).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText('HAL-1')).toHaveAttribute('data-etiqueta', 'Código');
+  });
+
+  it('muestra el estado vacío cuando no hay filas', () => {
+    render(
+      <Tabla
+        descripcion="Lista"
+        columnas={columnas}
+        filas={[]}
+        clave={(fila) => fila.codigo}
+        vacio={<EstadoVacio titulo="No tiene nada pendiente ✓" />}
+      />,
+    );
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('No tiene nada pendiente ✓')).toBeInTheDocument();
+  });
+});
+
+describe('Modal', () => {
+  function Ejemplo({ alCerrar }: { alCerrar: () => void }) {
+    return (
+      <Modal
+        abierto
+        alCerrar={alCerrar}
+        titulo="Rechazar"
+        descripcion="Indique el motivo"
+        error="El motivo es obligatorio"
+      >
+        <p>formulario</p>
+      </Modal>
+    );
+  }
+
+  it('tiene título y descripción accesibles y muestra el error como alerta', () => {
+    render(<Ejemplo alCerrar={vi.fn()} />);
+    const dialogo = screen.getByRole('dialog', { name: 'Rechazar' });
+    expect(dialogo).toHaveAccessibleDescription('Indique el motivo');
+    expect(screen.getByRole('alert')).toHaveTextContent('El motivo es obligatorio');
+  });
+
+  it('se cierra con Esc', async () => {
+    const alCerrar = vi.fn();
+    render(<Ejemplo alCerrar={alCerrar} />);
+    await userEvent.keyboard('{Escape}');
+    expect(alCerrar).toHaveBeenCalledOnce();
+  });
+});
+
+describe('DialogoConfirmacion', () => {
+  it('pide confirmar y permite cancelar', async () => {
+    const alConfirmar = vi.fn();
+    const alCerrar = vi.fn();
+    render(
+      <DialogoConfirmacion
+        abierto
+        alCerrar={alCerrar}
+        alConfirmar={alConfirmar}
+        titulo="Eliminar informe"
+        descripcion="Se eliminarán también sus 3 papeles de trabajo."
+        textoConfirmar="Eliminar"
+        peligro
+      />,
+    );
+    expect(
+      screen.getByRole('alertdialog', { name: 'Eliminar informe' }),
+    ).toHaveAccessibleDescription('Se eliminarán también sus 3 papeles de trabajo.');
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+    expect(alConfirmar).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(alCerrar).toHaveBeenCalledOnce();
+  });
+
+  it('la variante informativa solo ofrece "Entendido"', () => {
+    render(
+      <DialogoConfirmacion
+        abierto
+        alCerrar={vi.fn()}
+        titulo="No se puede"
+        descripcion="Falta el acta."
+        informativo
+      />,
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Entendido' })).toBeInTheDocument();
+  });
+});
+
+describe('PanelLateral', () => {
+  it('muestra el código, el estado y el botón Volver cuando se abre desde otro panel', async () => {
+    const alVolver = vi.fn();
+    render(
+      <PanelLateral
+        abierto
+        alCerrar={vi.fn()}
+        alVolver={alVolver}
+        titulo="Falta de conciliación"
+        codigo="HAL-2027-014"
+        estado={<Pildora tono="por_vencer">Por vencer</Pildora>}
+      >
+        detalle
+      </PanelLateral>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Falta de conciliación' })).toBeInTheDocument();
+    expect(screen.getByText('HAL-2027-014')).toBeInTheDocument();
+    expect(screen.getByText('Por vencer')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(alVolver).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Avisos', () => {
+  function Disparador() {
+    const avisos = useAvisos();
+    return (
+      <Boton
+        onClick={() => {
+          avisos.mostrar('Guardado');
+        }}
+      >
+        Guardar
+      </Boton>
+    );
+  }
+
+  it('muestra el aviso con texto y lo anuncia a los lectores de pantalla', async () => {
+    render(
+      <AvisosProveedor>
+        <Disparador />
+      </AvisosProveedor>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Guardado')).toBeInTheDocument();
+    // Radix repite el texto en una región `aria-live` para anunciarlo.
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Guardado');
+    });
+  });
+
+  it('useAvisos fuera del proveedor falla con un mensaje claro', () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() => render(<Disparador />)).toThrow('AvisosProveedor');
+    consola.mockRestore();
+  });
+});
+
+describe('Pestanas', () => {
+  function Ejemplo() {
+    const [valor, setValor] = useState('resumen');
+    return (
+      <Pestanas
+        descripcion="Secciones del PAAR"
+        valor={valor}
+        alCambiar={setValor}
+        elementos={[
+          { valor: 'resumen', etiqueta: 'Resumen', contenido: 'Contenido del resumen' },
+          { valor: 'cronograma', etiqueta: 'Cronograma', contenido: 'Contenido del cronograma' },
+        ]}
+      />
+    );
+  }
+
+  it('cambia de pestaña con las flechas del teclado', async () => {
+    render(<Ejemplo />);
+    expect(screen.getByRole('tablist', { name: 'Secciones del PAAR' })).toBeInTheDocument();
+    expect(screen.getByText('Contenido del resumen')).toBeVisible();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Cronograma' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
+    expect(screen.getByText('Contenido del cronograma')).toBeVisible();
+  });
+});
+
+describe('Pasos', () => {
+  it('marca el paso actual y anuncia los completados', () => {
+    render(
+      <Pasos
+        descripcion="Estado del PAAR"
+        actual={1}
+        pasos={[
+          { titulo: 'Borrador' },
+          { titulo: 'Aprobado', subtitulo: 'Con acta del órgano' },
+          { titulo: 'Enviado' },
+        ]}
+      />,
+    );
+    const elementos = screen.getAllByRole('listitem');
+    expect(elementos).toHaveLength(3);
+    expect(elementos[1]).toHaveAttribute('aria-current', 'step');
+    expect(elementos[0]).toHaveTextContent('Borrador (completado)');
+    expect(elementos[2]).not.toHaveAttribute('aria-current');
+  });
+});
+
+describe('CampoTexto', () => {
+  it('asocia la etiqueta, la ayuda y el error con el campo', () => {
+    render(
+      <CampoTexto
+        etiqueta="Usuario"
+        ayuda="El que le entregó el Administrador"
+        error="Es obligatorio"
+      />,
+    );
+    const campo = screen.getByLabelText('Usuario');
+    expect(campo).toHaveAttribute('aria-invalid', 'true');
+    expect(campo).toHaveAccessibleDescription('Es obligatorio El que le entregó el Administrador');
+    expect(screen.getByRole('alert')).toHaveTextContent('Es obligatorio');
+  });
+});

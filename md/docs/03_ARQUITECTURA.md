@@ -138,6 +138,10 @@ La zona horaria se configura en la instalación (por defecto `America/Guayaquil`
 - **Descargas:** siempre pasan por la API (`GET /api/v1/files/:id`), que valida el permiso, registra el acceso y transmite el archivo. Nunca se expone la ruta del NAS para descarga directa.
 - **Subidas:** *streaming*, límite configurable (50 MB por defecto), lista blanca de extensiones y tipos MIME, cálculo de SHA-256 al vuelo y nombre seguro.
 
+### Entrega de la interfaz
+
+El servicio entrega la interfaz compilada (`apps/web/dist`, o la carpeta de `SIGAUD_DIRECTORIO_INTERFAZ`) con `@fastify/static`: `assets/` con caché de un año, `index.html` sin caché y, para cualquier dirección sin extensión que no sea de la API, `index.html` (el enrutador de React decide la pantalla). En desarrollo, `npm run dev` levanta la API (3000) y Vite (5173), que reenvía `/api`, `/salud` y `/instalacion/*` a la API. Ver ADR-026.
+
 ## 8. Modo instalación
 
 Al arrancar, `main.ts` busca `sigaud.configuracion.json` en la carpeta de datos:

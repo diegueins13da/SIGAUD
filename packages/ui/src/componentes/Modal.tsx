@@ -1,0 +1,59 @@
+import * as Dialogo from '@radix-ui/react-dialog';
+import type { ReactNode } from 'react';
+
+export interface PropiedadesModal {
+  abierto: boolean;
+  alCerrar: () => void;
+  titulo: string;
+  /** Subtítulo que explica qué pasará. */
+  descripcion?: string;
+  /** Error de validación: se muestra arriba del pie, en rojo. */
+  error?: string | undefined;
+  /** Botones del pie (Cancelar y la acción principal). */
+  pie?: ReactNode;
+  children?: ReactNode;
+}
+
+/** Formulario corto en una ventana modal; se cierra con `Esc` (06 §4). */
+export function Modal({
+  abierto,
+  alCerrar,
+  titulo,
+  descripcion,
+  error,
+  pie,
+  children,
+}: PropiedadesModal) {
+  return (
+    <Dialogo.Root
+      open={abierto}
+      onOpenChange={(nuevoEstado) => {
+        if (!nuevoEstado) alCerrar();
+      }}
+    >
+      <Dialogo.Portal>
+        <Dialogo.Overlay className="sg-capa" />
+        <Dialogo.Content
+          className="sg-modal"
+          {...(descripcion ? {} : { 'aria-describedby': undefined })}
+        >
+          <div className="sg-capa__cabecera">
+            <Dialogo.Title className="sg-capa__titulo">{titulo}</Dialogo.Title>
+            {descripcion ? (
+              <Dialogo.Description className="sg-capa__descripcion">
+                {descripcion}
+              </Dialogo.Description>
+            ) : null}
+          </div>
+          <div className="sg-modal__cuerpo">{children}</div>
+          {error ? (
+            <p className="sg-capa__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {pie ? <div className="sg-capa__pie">{pie}</div> : null}
+        </Dialogo.Content>
+      </Dialogo.Portal>
+    </Dialogo.Root>
+  );
+}

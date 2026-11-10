@@ -206,6 +206,7 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `SIGAUD_PUERTO`, `SIGAUD_ANFITRION`, `SIGAUD_DIRECTORIO_DATOS`, `SIGAUD_URL_BASE_DATOS`, `SIGAUD_NIVEL_REGISTRO`, `SIGAUD_ZONA_HORARIA` | `SIGAUD_PORT`, `SIGAUD_HOST`, `SIGAUD_DATA_DIR`, `SIGAUD_DATABASE_URL`, `SIGAUD_LOG_LEVEL`, `SIGAUD_TIMEZONE` |
 | `SIGAUD_PRUEBAS_URL_ADMINISTRACION_BD` | `SIGAUD_TEST_DATABASE_ADMIN_URL` |
 | `SIGAUD_CLAVE_MAESTRA`, `SIGAUD_URL_PUBLICA`, `SIGAUD_ORIGENES_PERMITIDOS`, `SIGAUD_COOKIES_SEGURAS` | — |
+| `SIGAUD_DIRECTORIO_INTERFAZ`, campo `directorioInterfaz` de `sigaud.configuracion.json` | — |
 | `URL_BASE_DATOS`, `URL_BASE_DATOS_SOMBRA` (Prisma) | `DATABASE_URL`, `SHADOW_DATABASE_URL` |
 | Ruta `/salud` | `/health` |
 | Ruta `/instalacion` | `/install` |
@@ -242,3 +243,13 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `InstaladorModulo`, `InstaladorServicio`, `InstaladorControlador`, `EstadoInstalacion`, `TokenInstalacionServicio`, `GuardiaTokenInstalacion`, `@SinTokenInstalacion`, `ControlReinicio` | — |
 | `aplicarMigraciones`, `prepararBaseDatos`, `probarConexion`, `comprobarRequisitos`, `escribirConfiguracionFinal`, `cargarConfiguracionPorDefecto` | — |
 | Acciones de bitácora `instalacion.organizacion_configurada`, `instalacion.administrador_creado`, `instalacion.jefatura_creada`, `instalacion.finalizada` | — |
+
+## 10. Interfaz (`packages/ui` y `apps/web`)
+
+| Nombre | Antes |
+|---|---|
+| Componentes: `Boton`, `BotonIcono`, `Sugerencia`, `Pildora`, `Tarjeta`, `Tabla`, `PanelLateral`, `Modal`, `DialogoConfirmacion`, `AvisosProveedor` / `useAvisos`, `EstadoVacio`, `Pestanas`, `Pasos`, `CabeceraPagina`, `CampoTexto` | `Button`, `IconButton`, `Tooltip`, `Pill`, `Card`, `Table`, `Drawer`, `Modal`, `ConfirmDialog`, `Toast`, `EmptyState`, `Tabs`, `Stepper`, `PageHeader`, `TextField` |
+| Propiedades: `variante` (`primario`, `secundario`, `exito`, `peligro`, `peligro-solido`), `tamano`, `icono`, `cargando`, `etiqueta`, `abierto`, `alCerrar`, `titulo`, `descripcion`, `tono` | `variant`, `size`, `icon`, `loading`, `label`, `open`, `onClose`, `title`, `description`, `tone` |
+| Clases CSS con prefijo `sg-` y tokens `--brand-*`, `--estado-*`, `--riesgo-*` | — |
+| Carpetas `autenticacion/`, `shell/`, `paginas/`, `i18n/`, `api/`, `soporte-pruebas/` | `auth/`, `shell/`, `pages/`, `i18n/`, `api/`, `test-support/` |
+| `SesionProveedor`, `useSesion`, `useSesionActiva`, `RutaProtegida`, `RequierePermiso`, `PaginaIngreso`, `Disposicion`, `BarraLateral`, `BarraSuperior`, `ErrorApi`, `solicitar`, `t()`, `mensajeDeError()` | `SessionProvider`, `useSession`, `ProtectedRoute`, `RequirePermission`, `LoginPage`, `Layout`, `Sidebar`, `Topbar`, `ApiError`, `request` |

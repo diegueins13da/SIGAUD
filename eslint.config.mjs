@@ -2,6 +2,8 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import security from 'eslint-plugin-security';
 import prettier from 'eslint-config-prettier';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
   { ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', 'md/**', 'build/out/**'] },
@@ -29,7 +31,22 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.prueba.ts', '**/*.prueba-integracion.ts'],
+    // Interfaz React: reglas de hooks y de accesibilidad (WCAG 2.2 AA, 06 §9).
+    files: ['apps/web/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
+    ...jsxA11y.flatConfigs.strict,
+    plugins: { ...jsxA11y.flatConfigs.strict.plugins, 'react-hooks': reactHooks },
+    rules: {
+      ...jsxA11y.flatConfigs.strict.rules,
+      ...reactHooks.configs.recommended.rules,
+      // Los manejadores de React pueden ser asíncronos sin que importe su promesa.
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } },
+      ],
+    },
+  },
+  {
+    files: ['**/*.prueba.ts', '**/*.prueba.tsx', '**/*.prueba-integracion.ts'],
     rules: { 'security/detect-object-injection': 'off' },
   },
   {

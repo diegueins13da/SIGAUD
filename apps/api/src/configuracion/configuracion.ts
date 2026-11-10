@@ -25,6 +25,8 @@ const esquemaArchivoConfiguracion = z.object({
   /** Otros orígenes del navegador que pueden llamar a la API (por ejemplo, el servidor de desarrollo). */
   origenesPermitidos: z.array(z.url()).optional(),
   cookiesSeguras: z.boolean().optional(),
+  /** Carpeta con la interfaz compilada (`index.html` y `assets/`); por defecto la de `apps/web/dist`. */
+  directorioInterfaz: z.string().min(1).optional(),
 });
 
 const LONGITUD_CLAVE_MAESTRA_BYTES = 32;
@@ -55,6 +57,8 @@ export interface ConfiguracionAplicacion {
   origenesPermitidos: readonly string[];
   /** `true` marca las cookies como `Secure`; solo se desactiva en pruebas con HTTP plano. */
   cookiesSeguras: boolean;
+  /** Carpeta de la interfaz compilada indicada por la persona que instala; `undefined` usa la del paquete. */
+  directorioInterfaz: string | undefined;
 }
 
 export const NOMBRE_ARCHIVO_CONFIGURACION = 'sigaud.configuracion.json';
@@ -118,6 +122,7 @@ export function resolverConfiguracion(
     cookiesSeguras: entorno.SIGAUD_COOKIES_SEGURAS
       ? entorno.SIGAUD_COOKIES_SEGURAS !== 'no'
       : (archivo.cookiesSeguras ?? true),
+    directorioInterfaz: entorno.SIGAUD_DIRECTORIO_INTERFAZ ?? archivo.directorioInterfaz,
   };
 }
 

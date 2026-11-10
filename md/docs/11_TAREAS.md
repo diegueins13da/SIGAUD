@@ -26,15 +26,15 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-105 | Filtro global de errores, `TuberiaZod`, `GuardiaPermisos`, `BitacoraServicio` y `BandejaSalidaServicio` | P0 | 05 §2, 07 §3 | ✅ (la guardia lee `request.actor`, que completará el módulo de autenticación en T-202/T-204) |
 | T-106 | pg-boss: registro de trabajos y `correo.despachar` con reintentos | P0 | 03 §6, RF-71 | ✅ (el transporte SMTP real se enlaza en T-306; mientras tanto los mensajes esperan sin gastar intentos) |
 | T-107 | CI: lint, typecheck, unitarias, integración con PostgreSQL, *build* y `npm audit` | P0 | 09 §4 | ⬜ |
-| T-108 | `packages/ui`: tokens, Button, IconButton + Tooltip, Pill, Table/Card, Drawer, Modal, ConfirmDialog, Toast, EmptyState, Tabs y Stepper | P0 | 06 | ⬜ |
-| T-109 | *Shell* de la interfaz: barra lateral plegable, barra superior, cabecera de página, rutas *lazy* e i18n `es.json` | P0 | 06 §2 | ⬜ |
+| T-108 | `packages/ui`: tokens, Button, IconButton + Tooltip, Pill, Table/Card, Drawer, Modal, ConfirmDialog, Toast, EmptyState, Tabs y Stepper | P0 | 06 | ✅ (11 componentes más `CampoTexto` y `CabeceraPagina`, 18 pruebas; el *gantt*, el mapa de calor y `FileDrop` llegan con sus módulos) |
+| T-109 | *Shell* de la interfaz: barra lateral plegable, barra superior, cabecera de página, rutas *lazy* e i18n `es.json` | P0 | 06 §2 | ✅ (más la pantalla de ingreso con doble factor; 40 pruebas) |
 
 ## Hito 2 · Instalación y acceso
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
 | T-201 | Modo instalación y asistente `/instalacion` (9 pasos) con token: **API** (requisitos, conexión, migraciones propias, roles y permisos, cooperativa, Administrador, Jefatura, correo y NAS, finalización y reinicio en proceso) | P0 | F-14, RNF-01, 10 §3.4 | ✅ (backend; las pantallas están en T-201b) |
-| T-201b | Pantallas del asistente `/instalacion` en React (9 pasos con el *stepper*, progreso por SSE y envío de `X-Token-Instalacion`) | P0 | F-14, 10 §3.4 | ⬜ (necesita T-108 y T-109) |
+| T-201b | Pantallas del asistente `/instalacion` en React (9 pasos con el *stepper*, progreso por SSE y envío de `X-Token-Instalacion`) | P0 | F-14, 10 §3.4 | ⬜ (T-108 y T-109 ya están listos) |
 | T-202 | Ingreso local con argon2id, bloqueo y recuperación | P0 | RF-01, RF-04 | ✅ |
 | T-203 | Doble factor TOTP con enrolamiento y códigos de recuperación | P0 | RF-01 | ✅ |
 | T-204 | Sesiones en el servidor, CSRF, inactividad y reautenticación | P0 | 08 §2 | ✅ (la reautenticación se aplica con `@RequiereReautenticacion()`; las acciones sensibles del Administrador la usarán en T-306) |
@@ -124,7 +124,10 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Lista de contraseñas comprometidas | 08 §1 pide una lista local de 100 000 entradas. Hoy la política (`dominio/politica-contrasena.ts`) usa una lista corta de palabras comunes más reglas (secuencias, repeticiones, datos personales). Falta incorporar la lista completa con una licencia compatible | Endurecimiento de seguridad (T-707) |
 | Cierre de sesiones por el Administrador | `SesionesServicio.revocarTodasDe` existe, pero aún no hay pantalla ni ruta | T-306 |
 | Escucha HTTPS directa | El servicio escucha en HTTP; 10 §3.1 prevé un certificado TLS (PFX o PEM, o uno autofirmado que genera el asistente) y 08 pide cookies `Secure`. Hoy el asistente fija `cookiesSeguras` según el protocolo de la dirección pública, por lo que con HTTPS hace falta un proxy inverso delante. Falta la escucha TLS propia y el paso del certificado | T-701 |
-| Interfaz en modo instalación | El *hook* de modo instalación (`crear-aplicacion.ts`) deja pasar solo `/salud` y `/instalacion*`; al servir la interfaz compilada habrá que permitir también sus archivos estáticos | T-201b |
+| Buscador y campana | La barra superior (06 §2) todavía no tiene el buscador ni la campana de notificaciones; llegan con sus módulos | T-304 y T-4xx |
+| Contador de "Por aprobar" | La barra lateral no muestra aún el contador de pendientes (06 §2); necesita el endpoint de la bandeja | T-4xx |
+| Paquete de la interfaz | El servicio busca la interfaz en `SIGAUD_DIRECTORIO_INTERFAZ` y, en el repositorio, en `apps/web/dist`; falta fijar su carpeta dentro del instalador y del tar.gz | T-701 |
+| Tamaño del paquete web | El *bundle* inicial pesa unos 540 kB (Zod, React Router, Radix y Lucide); se dividirá por rutas cuando haya módulos reales | T-701 |
 | Rotación de archivos de registro | Pino escribe en la salida estándar; falta la rotación diaria con 30 días de retención | T-701 |
 | Comprobaciones de `/salud` | Faltan el NAS y el último correo enviado | T-501 y T-306 |
 

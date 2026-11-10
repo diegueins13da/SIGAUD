@@ -1,0 +1,82 @@
+import * as Dialogo from '@radix-ui/react-dialog';
+import { AlertTriangle } from 'lucide-react';
+import { Boton } from './Boton';
+
+export interface PropiedadesDialogoConfirmacion {
+  abierto: boolean;
+  alCerrar: () => void;
+  titulo: string;
+  /** Qué pasará y qué más se afecta (06 §1). */
+  descripcion: string;
+  /** Texto del botón que confirma; omítalo en la variante informativa. */
+  textoConfirmar?: string;
+  textoCancelar?: string;
+  /** Texto del único botón de la variante informativa. */
+  textoEntendido?: string;
+  alConfirmar?: () => void;
+  /** Acción destructiva: el botón de confirmar es rojo sólido. */
+  peligro?: boolean;
+  /** Variante informativa: explica por qué no se puede y solo ofrece "Entendido". */
+  informativo?: boolean;
+  cargando?: boolean;
+}
+
+/** Confirmación de una acción, o aviso informativo con un solo botón (06 §4). */
+export function DialogoConfirmacion({
+  abierto,
+  alCerrar,
+  titulo,
+  descripcion,
+  textoConfirmar = 'Confirmar',
+  textoCancelar = 'Cancelar',
+  textoEntendido = 'Entendido',
+  alConfirmar,
+  peligro = false,
+  informativo = false,
+  cargando = false,
+}: PropiedadesDialogoConfirmacion) {
+  return (
+    <Dialogo.Root
+      open={abierto}
+      onOpenChange={(nuevoEstado) => {
+        if (!nuevoEstado) alCerrar();
+      }}
+    >
+      <Dialogo.Portal>
+        <Dialogo.Overlay className="sg-capa" />
+        <Dialogo.Content className="sg-modal" role="alertdialog">
+          <div className="sg-capa__cabecera">
+            <span
+              className={`sg-confirmacion__icono${peligro ? ' sg-confirmacion__icono--peligro' : ''}`}
+              aria-hidden="true"
+            >
+              <AlertTriangle size={28} />
+            </span>
+            <Dialogo.Title className="sg-capa__titulo">{titulo}</Dialogo.Title>
+            <Dialogo.Description className="sg-capa__descripcion">
+              {descripcion}
+            </Dialogo.Description>
+          </div>
+          <div className="sg-capa__pie">
+            {informativo ? (
+              <Boton onClick={alCerrar}>{textoEntendido}</Boton>
+            ) : (
+              <>
+                <Boton variante="secundario" onClick={alCerrar}>
+                  {textoCancelar}
+                </Boton>
+                <Boton
+                  variante={peligro ? 'peligro-solido' : 'primario'}
+                  cargando={cargando}
+                  onClick={alConfirmar}
+                >
+                  {textoConfirmar}
+                </Boton>
+              </>
+            )}
+          </div>
+        </Dialogo.Content>
+      </Dialogo.Portal>
+    </Dialogo.Root>
+  );
+}
