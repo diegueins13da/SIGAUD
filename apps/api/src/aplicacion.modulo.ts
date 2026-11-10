@@ -8,9 +8,13 @@ import { Reloj, RelojSistema } from './comun/reloj.js';
 import type { ConfiguracionAplicacion } from './configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from './configuracion/token-configuracion.js';
 import { BaseDatosModulo } from './modulos/base-datos/base-datos.modulo.js';
+import { AlcanceModulo } from './modulos/alcance/alcance.modulo.js';
 import { AutenticacionModulo } from './modulos/autenticacion/autenticacion.modulo.js';
 import { BitacoraModulo } from './modulos/bitacora/bitacora.modulo.js';
+import { HallazgosModulo } from './modulos/hallazgos/hallazgos.modulo.js';
+import { InformesModulo } from './modulos/informes/informes.modulo.js';
 import { NotificacionesModulo } from './modulos/notificaciones/notificaciones.modulo.js';
+import { PlanesModulo } from './modulos/planes/planes.modulo.js';
 import { TrabajosModulo } from './modulos/trabajos/trabajos.modulo.js';
 import { SaludModulo } from './salud/salud.modulo.js';
 
@@ -38,6 +42,10 @@ export class AplicacionModulo {
           TrabajosModulo,
           NotificacionesModulo,
           AutenticacionModulo,
+          AlcanceModulo,
+          HallazgosModulo,
+          InformesModulo,
+          PlanesModulo,
         ]
       : [];
     return {

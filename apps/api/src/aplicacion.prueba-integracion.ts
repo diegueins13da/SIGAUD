@@ -44,9 +44,9 @@ describe('arranque completo en modo normal', () => {
 
   it('cualquier ruta que no es pública exige sesión', async () => {
     const respuesta = await aplicacion.inject({ method: 'GET', url: '/api/v1/hallazgos' });
-    // Todavía no existe el módulo de hallazgos: la ruta no existe y responde con el formato común.
-    expect(respuesta.statusCode).toBe(404);
-    expect(esquemaRespuestaError.parse(respuesta.json()).error.codigo).toBe('NO_ENCONTRADO');
+    // Sin sesión, una ruta que no es pública responde 401 con el formato común de errores.
+    expect(respuesta.statusCode).toBe(401);
+    expect(esquemaRespuestaError.parse(respuesta.json()).error.codigo).toBe('NO_AUTENTICADO');
   });
 });
 

@@ -31,6 +31,34 @@ export const RequiereReautenticacion = () => SetMetadata(CLAVE_REAUTENTICACION, 
  */
 export const SinTokenCsrf = () => SetMetadata(CLAVE_SIN_TOKEN_CSRF, true);
 
+/** Acceso que declara una ruta con los decoradores de este archivo. */
+export interface AccesoDeRuta {
+  readonly publico: boolean;
+  readonly soloAutenticado: boolean;
+  readonly permisos: readonly Permiso[];
+  readonly reautenticacion: boolean;
+}
+
+/**
+ * Lee el acceso que declara un método de controlador. La usa la matriz automática de pruebas
+ * (CA-S.1) para comprobar, en **todas** las rutas, que cada rol obtiene lo que `permisos.ts` dice.
+ */
+export function leerAccesoDeRuta(
+  reflector: Reflector,
+  manejador: (...argumentos: never[]) => unknown,
+  clase: abstract new (...argumentos: never[]) => unknown,
+): AccesoDeRuta {
+  const objetivos = [manejador, clase];
+  return {
+    publico: reflector.getAllAndOverride<boolean | undefined>(CLAVE_PUBLICO, objetivos) === true,
+    soloAutenticado:
+      reflector.getAllAndOverride<boolean | undefined>(CLAVE_SOLO_AUTENTICADO, objetivos) === true,
+    permisos: reflector.getAllAndOverride<Permiso[] | undefined>(CLAVE_PERMISOS, objetivos) ?? [],
+    reautenticacion:
+      reflector.getAllAndOverride<boolean | undefined>(CLAVE_REAUTENTICACION, objetivos) === true,
+  };
+}
+
 export function rutaSinTokenCsrf(reflector: Reflector, contexto: ExecutionContext): boolean {
   return (
     reflector.getAllAndOverride<boolean | undefined>(CLAVE_SIN_TOKEN_CSRF, [
