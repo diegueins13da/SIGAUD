@@ -34,8 +34,8 @@ Dar a la cooperativa un sistema web, **instalable en sus propios servidores**, q
 
 | Rol (nombre configurable) | Quién es | Qué hace |
 |---|---|---|
-| **Auditor** | Integrante del equipo de auditoría bajo la Jefatura (por ejemplo, Auditor 1, Auditor 2 o Auditor informático) | Carga el PAAR y sus actividades, registra informes y hallazgos de Auditoría Informática, aprueba planes de acción y valida evidencias de sus hallazgos, y solicita cambios al plan aprobado |
-| **Auditoría Interna** (Jefatura) | Jefe o jefa de Auditoría Interna | Aprueba el PAAR (con acta), aprueba cambios al plan aprobado, revisa papeles de trabajo, emite informes, aprueba los cierres de riesgo alto, gestiona sus propios hallazgos, envía el informe trimestral, certifica la revisión de accesos y administra la **configuración de auditoría** |
+| **Auditor** | Integrante del equipo de auditoría bajo la Jefatura (por ejemplo, Auditor 1, Auditor 2 o Auditor informático) | Carga el PAAR y sus actividades, registra informes y hallazgos (de Auditoría Informática o de Auditoría Interna), aprueba planes de acción y valida evidencias de sus hallazgos, y solicita cambios al plan aprobado |
+| **Auditoría Interna** (Jefatura) | Jefe o jefa de Auditoría Interna | Aprueba el PAAR (con acta), aprueba cambios al plan aprobado, revisa papeles de trabajo, emite informes, aprueba los cierres de riesgo alto, gestiona sus propios informes y hallazgos, envía el informe trimestral, certifica la revisión de accesos y administra la **configuración de auditoría** |
 | **Auditado** | Titular de un cargo responsable | Responde los hallazgos de su cargo (plan de acción, discrepancia o riesgo asumido), registra el avance, sube evidencias, solicita reprogramaciones y responde encuestas |
 | **Gerencia General** | Gerente | Consulta, aprueba riesgos asumidos y reprogramaciones de tercer nivel, y confirma la recepción de informes |
 | **Consejo de Vigilancia** (órgano aprobador) | Consejo o comité | Consulta, toma conocimiento de riesgos asumidos e informes trimestrales con su número de acta, y confirma la recepción de informes |
@@ -100,8 +100,8 @@ Los códigos RF-xx se usan en tareas, *commits* y pruebas.
 
 | Código | Requisito |
 |---|---|
-| RF-30 | Registrar un informe con código (formato configurable `{n}`/`{aaaa}`), asunto y actividad del PAAR vinculada. Se crea su carpeta en el NAS: `\\<NAS>\<raíz>\<año>\<código>\01_Informe firmado`, `02_Papeles de trabajo` y `03_Evidencias\<ID hallazgo>`. |
-| RF-31 | Estados del informe: Borrador → En revisión → (Devuelto) → Emitido. Los informes de Auditoría Interna van de Borrador a Emitido. |
+| RF-30 | Registrar un informe con su **origen** (Auditoría Informática, INF, o Auditoría Interna, INT; cualquier auditor puede crear los dos), código (formato configurable `{n}`/`{aaaa}` según el origen), asunto y actividad del PAAR vinculada. Quien lo crea es su dueño. Se crea su carpeta en el NAS: `\\<NAS>\<raíz>\<año>\<código>\01_Informe firmado`, `02_Papeles de trabajo` y `03_Evidencias\<ID hallazgo>`. |
+| RF-31 | Estados del informe: Borrador → En revisión → (Devuelto) → Emitido. Los informes de la Jefatura van de Borrador a Emitido, porque no tienen un revisor superior (SoD-5). |
 | RF-32 | Papeles de trabajo: subir archivos al NAS o registrar enlaces de SharePoint. La Jefatura da el **visto bueno** a cada uno. Un papel revisado no se puede quitar. |
 | RF-33 | Reunión de cierre: fecha, número de acta, asistentes y si el área entregó respuesta escrita dentro del plazo. |
 | RF-34 | **Emisión controlada:** solo se emite si todos los papeles tienen visto bueno y está registrada la reunión de cierre. El sistema indica qué falta. |
@@ -120,7 +120,7 @@ Los códigos RF-xx se usan en tareas, *commits* y pruebas.
 | RF-44 | **Riesgo asumido:** lo aprueba la Gerencia General y el órgano aprobador toma conocimiento con su número de acta. El hallazgo se cierra como **Riesgo asumido**, distinto de "Completado". |
 | RF-45 | Seguimiento: el responsable registra el % de avance y sube **varias evidencias** (archivos al NAS o enlaces de SharePoint) para un único entregable esperado. Luego las envía a revisión y puede retirar el envío mientras el auditor no lo revise. |
 | RF-46 | **Integridad de evidencias:** cada archivo guarda su huella SHA-256, quién lo subió y cuándo. Si se sube un archivo con el mismo nombre, se guarda como nueva versión sin borrar la anterior. Cada apertura de una evidencia queda registrada. |
-| RF-47 | **Cierre en dos niveles:** el auditor valida las evidencias. Si el hallazgo es de Auditoría Informática y de riesgo alto, la Jefatura aprueba el cierre. Los hallazgos de Auditoría Interna los cierra la Jefatura, que es distinta de quien los levantó. |
+| RF-47 | **Cierre en dos niveles:** el auditor valida las evidencias. Si el hallazgo es de riesgo alto, la Jefatura aprueba el cierre. Si el dueño del hallazgo es la propia Jefatura, ella lo valida y lo cierra, y el órgano aprobador toma conocimiento (SoD-5). |
 | RF-48 | **Reprogramación escalonada:** la 1.ª la aprueba el auditor, la 2.ª la Jefatura y desde la 3.ª la Gerencia General, informando al órgano aprobador. Siempre con justificación y conservando la fecha original. |
 | RF-49 | **Verificación posterior:** los hallazgos de riesgo alto cerrados se verifican a los 180 días (configurable). El resultado es "Implementación confirmada" o "Reincidente"; en este último caso se crea un nuevo hallazgo vinculado al original. |
 | RF-50 | Estados y alertas: Sin plan, Plan por aprobar, En plazo, Por vencer (≤ 15 días, configurable), Vencido, Completado, Riesgo asumido y Desestimado. |

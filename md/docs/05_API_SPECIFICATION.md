@@ -36,11 +36,12 @@
 | 200 / 201 / 204 | Correcto |
 | 400 `VALIDATION_ERROR` | Esquema inválido (incluye `fields`) |
 | 401 `UNAUTHENTICATED` | Sin sesión o sesión vencida |
-| 403 `FORBIDDEN` / `SOD_VIOLATION` | Sin permiso o violación de segregación |
+| 403 `FORBIDDEN` / `SOD_VIOLATION` / `CSRF_INVALID` | Sin permiso, violación de segregación o token CSRF ausente o inválido |
 | 404 `NOT_FOUND` | No existe o no está en el alcance del usuario (no se revela que existe) |
 | 409 `INVALID_TRANSITION` / `VERSION_CONFLICT` / `DUPLICATE` | Conflicto de estado o de datos |
 | 422 *código de negocio* | Regla de negocio incumplida (ver §3) |
 | 429 `RATE_LIMITED` | Demasiadas peticiones |
+| 500 `INTERNAL_ERROR` | Error inesperado (sin detalles internos en la respuesta) |
 | 503 `NOT_INSTALLED` / `UPGRADE_REQUIRED` | Modo instalación o actualización pendiente |
 
 ## 3. Códigos de error de negocio (422)

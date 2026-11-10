@@ -26,7 +26,7 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 - **RBAC** por rol base (ver la matriz en `02_USER_FLOWS.md` §2), con el código de `packages/shared/permissions.ts` como fuente única.
 - **Control de alcance por fila** en cada consulta:
   - el auditado solo ve los cargos de los que es titular o suplente vigente, y solo informes emitidos;
-  - el Auditor solo ve el origen INF (pendiente de revisar según Q-09);
+  - el Auditor ve todo el contenido de auditoría, pero solo puede modificar lo que le pertenece (informes que creó y hallazgos que levantó);
   - el Administrador no ve contenido de auditoría.
 - **Segregación de funciones** (SoD-1 a SoD-8) validada en el caso de uso, con pruebas dedicadas.
 - Los IDs son UUID. Ante un recurso fuera del alcance, la API responde **404**, no 403, para no revelar que existe.

@@ -45,12 +45,12 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 ### F-05 · Respuesta
 
 - **CA-05.1** Dado un hallazgo de riesgo alto con plazo de 90 días, cuando el auditado propone una fecha a 200 días, entonces la respuesta trae `requiresChief: true`. Tras la aprobación del auditor, el estado es `plan_pending_chief`; tras la de la Jefatura, la fecha compromiso queda registrada.
-- **CA-05.2** El Auditor no puede aprobar el plan de un hallazgo INT (404 o `SOD_VIOLATION`).
+- **CA-05.2** Un Auditor no puede aprobar el plan de un hallazgo que levantó otro (`SOD_VIOLATION`); tampoco el de uno de la Jefatura.
 - **CA-05.3** Cuando el auditado propone asumir el riesgo y la Gerencia aprueba, entonces el estado es `risk_accepted`, aparece en la bandeja del órgano aprobador y no cuenta como "Completado" en los indicadores.
 
 ### F-06 · Cierre
 
-- **CA-06.1** Dado un hallazgo INF de riesgo alto con evidencias enviadas, cuando el Auditor valida, entonces el estado es `evidence_pending_chief` y el auditor no puede aprobar el segundo nivel.
+- **CA-06.1** Dado un hallazgo de riesgo alto (de cualquier origen) con evidencias enviadas, cuando el Auditor valida, entonces el estado es `evidence_pending_chief` y el auditor no puede aprobar el segundo nivel.
 - **CA-06.2** Cuando se sube dos veces `politica.pdf`, entonces existen las versiones 1 y 2, ambas con SHA-256, y la descarga de cualquiera registra el acceso.
 - **CA-06.3** No se puede quitar una evidencia de un entregable aprobado (`EVIDENCE_LOCKED`).
 
