@@ -119,3 +119,39 @@ export const esquemaEventoProgreso = z.object({
   codigoError: z.string().optional(),
 });
 export type EventoProgreso = z.infer<typeof esquemaEventoProgreso>;
+
+/** `GET /instalacion/estado` (sin token): permite a la interfaz saber si debe mostrar el asistente. */
+export const esquemaRespuestaEstadoInstalacion = z.object({
+  bloqueado: z.boolean(),
+  pasosCompletos: z.array(z.enum(PASOS_INSTALACION)),
+});
+export type RespuestaEstadoInstalacion = z.infer<typeof esquemaRespuestaEstadoInstalacion>;
+
+/** Resultado de `POST /instalacion/base-datos/probar`; un fallo de conexión es `conectado: false`, no un error HTTP. */
+export const esquemaRespuestaPruebaBaseDatos = z.object({
+  conectado: z.boolean(),
+  mensaje: z.string(),
+  version: z.string().optional(),
+  versionSoportada: z.boolean().optional(),
+  /** Puede crear roles: con esto se ofrece crear `propietario` y `aplicacion`. */
+  puedeCrearRoles: z.boolean().optional(),
+  puedeCrearBaseDatos: z.boolean().optional(),
+  existeBaseDatos: z.boolean().optional(),
+  /** La base ya tiene tablas de SIGAUD: se continúa sin repetir lo ya aplicado. */
+  tieneTablas: z.boolean().optional(),
+  /** Diferencia entre el reloj del servidor de base de datos y el de SIGAUD, en segundos. */
+  desfaseRelojSegundos: z.number().optional(),
+  /** Códigos de advertencia que la interfaz traduce (`VERSION_POSTGRESQL_NO_SOPORTADA`, `RELOJ_DESFASADO`). */
+  advertencias: z.array(z.string()),
+});
+export type RespuestaPruebaBaseDatos = z.infer<typeof esquemaRespuestaPruebaBaseDatos>;
+
+/** Resultado de probar el correo o el almacenamiento en el paso opcional. */
+export const esquemaResultadoPrueba = z.object({ ok: z.boolean(), mensaje: z.string() });
+export type ResultadoPrueba = z.infer<typeof esquemaResultadoPrueba>;
+
+export const esquemaRespuestaOpcional = z.object({
+  smtp: esquemaResultadoPrueba.optional(),
+  nas: esquemaResultadoPrueba.optional(),
+});
+export type RespuestaOpcional = z.infer<typeof esquemaRespuestaOpcional>;

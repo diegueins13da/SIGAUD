@@ -34,7 +34,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
 | T-201 | Modo instalación y asistente `/instalacion` (9 pasos) con token: **API** (requisitos, conexión, migraciones propias, roles y permisos, cooperativa, Administrador, Jefatura, correo y NAS, finalización y reinicio en proceso) | P0 | F-14, RNF-01, 10 §3.4 | ✅ (backend; las pantallas están en T-201b) |
-| T-201b | Pantallas del asistente `/instalacion` en React (9 pasos con el *stepper*, progreso por SSE y envío de `X-Token-Instalacion`) | P0 | F-14, 10 §3.4 | ⬜ (T-108 y T-109 ya están listos) |
+| T-201b | Pantallas del asistente `/instalacion` en React (9 pasos con el *stepper*, progreso por SSE y envío de `X-Token-Instalacion`) | P0 | F-14, 10 §3.4 | ✅ (28 pruebas; recorrido real en el navegador contra PostgreSQL, con reinicio en proceso e ingreso posterior) |
 | T-202 | Ingreso local con argon2id, bloqueo y recuperación | P0 | RF-01, RF-04 | ✅ |
 | T-203 | Doble factor TOTP con enrolamiento y códigos de recuperación | P0 | RF-01 | ✅ |
 | T-204 | Sesiones en el servidor, CSRF, inactividad y reautenticación | P0 | 08 §2 | ✅ (la reautenticación se aplica con `@RequiereReautenticacion()`; las acciones sensibles del Administrador la usarán en T-306) |
@@ -124,6 +124,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Lista de contraseñas comprometidas | 08 §1 pide una lista local de 100 000 entradas. Hoy la política (`dominio/politica-contrasena.ts`) usa una lista corta de palabras comunes más reglas (secuencias, repeticiones, datos personales). Falta incorporar la lista completa con una licencia compatible | Endurecimiento de seguridad (T-707) |
 | Cierre de sesiones por el Administrador | `SesionesServicio.revocarTodasDe` existe, pero aún no hay pantalla ni ruta | T-306 |
 | Escucha HTTPS directa | El servicio escucha en HTTP; 10 §3.1 prevé un certificado TLS (PFX o PEM, o uno autofirmado que genera el asistente) y 08 pide cookies `Secure`. Hoy el asistente fija `cookiesSeguras` según el protocolo de la dirección pública, por lo que con HTTPS hace falta un proxy inverso delante. Falta la escucha TLS propia y el paso del certificado | T-701 |
+| `.env` de desarrollo | `@prisma/client` carga `apps/api/.env` al importarse y esas variables ganan sobre `sigaud.configuracion.json`. Es cómodo en desarrollo y no afecta a producción (no hay `.env`), pero para probar el modo instalación en desarrollo hay que vaciar `SIGAUD_URL_BASE_DATOS=` en la línea de comandos | Documentado en 03 §9 |
 | Buscador y campana | La barra superior (06 §2) todavía no tiene el buscador ni la campana de notificaciones; llegan con sus módulos | T-304 y T-4xx |
 | Contador de "Por aprobar" | La barra lateral no muestra aún el contador de pendientes (06 §2); necesita el endpoint de la bandeja | T-4xx |
 | Paquete de la interfaz | El servicio busca la interfaz en `SIGAUD_DIRECTORIO_INTERFAZ` y, en el repositorio, en `apps/web/dist`; falta fijar su carpeta dentro del instalador y del tar.gz | T-701 |

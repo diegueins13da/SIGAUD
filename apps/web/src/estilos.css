@@ -331,3 +331,106 @@
     overflow: visible;
   }
 }
+
+/* ───── Asistente de instalación ───── */
+.asistente {
+  width: min(760px, 100%);
+}
+.asistente__pasos {
+  margin-bottom: 8px;
+}
+.asistente__pasos .sg-paso {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 12px;
+}
+.asistente__contador {
+  margin: 8px 0 24px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.asistente__fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.asistente__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.asistente__requisitos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.asistente__requisitos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radio-campo);
+}
+.asistente__detalle {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.asistente__resultado {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radio-campo);
+  background: var(--bg);
+}
+.asistente__resultado ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.asistente__advertencia {
+  color: var(--estado-por-vencer-texto);
+  font-weight: 600;
+}
+.asistente__ok {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radio-campo);
+  background: var(--estado-completado-fondo);
+  color: var(--estado-completado-texto);
+  font-weight: 600;
+}
+.asistente__grupo {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radio-campo);
+}
+.asistente__grupo legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.asistente__progreso {
+  width: 100%;
+  height: 16px;
+  accent-color: var(--brand-600);
+}
+.asistente__enlace {
+  justify-self: start;
+  text-decoration: none;
+}
+@media (width < 768px) {
+  .asistente__pasos {
+    display: none;
+  }
+  .asistente__fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

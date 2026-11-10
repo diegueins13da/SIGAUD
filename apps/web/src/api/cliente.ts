@@ -45,6 +45,8 @@ interface OpcionesSolicitud {
   cuerpo?: unknown;
   /** Rutas de ingreso: un 401 no significa que la sesión haya expirado. */
   sinAvisoDeExpiracion?: boolean;
+  /** Cabeceras adicionales, por ejemplo el token de instalación. */
+  cabeceras?: Readonly<Record<string, string>>;
 }
 
 /** Hace una petición y devuelve el contenido de `datos`; lanza `ErrorApi` con el código estable del error. */
@@ -53,7 +55,10 @@ export async function solicitar<T>(
   ruta: string,
   opciones: OpcionesSolicitud = {},
 ): Promise<T> {
-  const cabeceras: Record<string, string> = { Accept: 'application/json' };
+  const cabeceras: Record<string, string> = {
+    Accept: 'application/json',
+    ...opciones.cabeceras,
+  };
   if (opciones.cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
   if (tokenCsrf && metodo !== 'GET') cabeceras['X-CSRF-Token'] = tokenCsrf;
 

@@ -161,6 +161,8 @@ El asistente genera la clave maestra de cifrado y las contraseñas de los roles 
 
 Los secretos guardados en la base (contraseña SMTP, credencial del NAS, secreto de Entra) se cifran con AES-256-GCM usando la clave de `sigaud.configuracion.json`.
 
+**En desarrollo:** `@prisma/client` carga `apps/api/.env` al importarse, de modo que sus variables `SIGAUD_*` ganan sobre el archivo de configuración (en producción no existe ese `.env`). Para probar el modo instalación en desarrollo, defina `SIGAUD_URL_BASE_DATOS=` vacío y una `SIGAUD_DIRECTORIO_DATOS` nueva; una variable vacía cuenta como no definida.
+
 ## 10. Observabilidad
 
 - Registros JSON (Pino) en `<datos>/logs/`, con rotación diaria y 30 días de retención. Se añade un identificador de petición a cada línea.

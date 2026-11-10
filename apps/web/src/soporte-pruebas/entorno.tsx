@@ -11,9 +11,13 @@ import { SesionProveedor } from '../autenticacion/sesion';
 export interface RespuestaFalsa {
   estado?: number;
   cuerpo?: unknown;
+  /** Cuerpo en texto plano (por ejemplo, un flujo de eventos SSE); sustituye a `cuerpo`. */
+  texto?: string;
+  tipo?: string;
 }
 
-type Manejador = RespuestaFalsa | ((cuerpo: unknown) => RespuestaFalsa);
+type Manejador =
+  RespuestaFalsa | ((cuerpo: unknown, cabeceras: Record<string, string>) => RespuestaFalsa);
 
 /**
  * Servidor de pruebas: responde a `fetch` según "MÉTODO /ruta". Registra las llamadas para poder
@@ -31,18 +35,22 @@ export function instalarServidorFalso(rutas: Record<string, Manejador>) {
           : entrada.url;
     const clave = `${metodo} ${ruta}`;
     const cuerpo: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-    llamadas.push({ clave, cuerpo, cabeceras: (init?.headers ?? {}) as Record<string, string> });
+    const cabeceras = (init?.headers ?? {}) as Record<string, string>;
+    llamadas.push({ clave, cuerpo, cabeceras });
     // Las claves de `rutas` las escribe la propia prueba.
     // eslint-disable-next-line security/detect-object-injection
     const manejador = rutas[clave];
     if (!manejador) return Promise.reject(new Error(`Petición no prevista en la prueba: ${clave}`));
-    const respuesta = typeof manejador === 'function' ? manejador(cuerpo) : manejador;
+    const respuesta = typeof manejador === 'function' ? manejador(cuerpo, cabeceras) : manejador;
     const estado = respuesta.estado ?? 200;
     return Promise.resolve(
-      new Response(estado === 204 ? null : JSON.stringify(respuesta.cuerpo ?? {}), {
-        status: estado,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+      new Response(
+        estado === 204 ? null : (respuesta.texto ?? JSON.stringify(respuesta.cuerpo ?? {})),
+        {
+          status: estado,
+          headers: { 'Content-Type': respuesta.tipo ?? 'application/json' },
+        },
+      ),
     );
   });
   vi.stubGlobal('fetch', fetchFalso);

@@ -7,7 +7,9 @@ import { AvisosProveedor, useAvisos } from './Avisos';
 import { Boton } from './Boton';
 import { BotonIcono } from './BotonIcono';
 import { CabeceraPagina } from './CabeceraPagina';
+import { CampoSeleccion } from './CampoSeleccion';
 import { CampoTexto } from './CampoTexto';
+import { CasillaVerificacion } from './CasillaVerificacion';
 import { DialogoConfirmacion } from './DialogoConfirmacion';
 import { EstadoVacio } from './EstadoVacio';
 import { Modal } from './Modal';
@@ -304,5 +306,32 @@ describe('CampoTexto', () => {
     expect(campo).toHaveAttribute('aria-invalid', 'true');
     expect(campo).toHaveAccessibleDescription('Es obligatorio El que le entregó el Administrador');
     expect(screen.getByRole('alert')).toHaveTextContent('Es obligatorio');
+  });
+});
+
+describe('CampoSeleccion y CasillaVerificacion', () => {
+  it('la lista se elige por su etiqueta y cambia de valor', async () => {
+    render(
+      <CampoSeleccion
+        etiqueta="Conexión cifrada"
+        opciones={[
+          { valor: 'no', etiqueta: 'No usar SSL' },
+          { valor: 'si', etiqueta: 'Usar SSL' },
+        ]}
+        ayuda="Recomendado en redes externas"
+      />,
+    );
+    const lista = screen.getByLabelText('Conexión cifrada');
+    expect(lista).toHaveAccessibleDescription('Recomendado en redes externas');
+    await userEvent.selectOptions(lista, 'si');
+    expect(lista).toHaveValue('si');
+  });
+
+  it('la casilla se marca al pulsar su texto y enlaza su ayuda', async () => {
+    render(<CasillaVerificacion etiqueta="Crear los roles" ayuda="Recomendado" />);
+    const casilla = screen.getByRole('checkbox', { name: 'Crear los roles' });
+    expect(casilla).toHaveAccessibleDescription('Recomendado');
+    await userEvent.click(screen.getByText('Crear los roles'));
+    expect(casilla).toBeChecked();
   });
 });

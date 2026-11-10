@@ -100,6 +100,7 @@ Los colores de los **niveles de riesgo** los elige la cooperativa entre seis ton
 | **ConfirmDialog** | Ícono de advertencia, título "Eliminar …", texto con las consecuencias y botones Cancelar / acción en `danger-solid`. Variante informativa con un solo botón ("Entendido") para explicar por qué no se puede |
 | **Toast** | Abajo al centro; 6–9 s; uno a la vez. No tiene botón "Deshacer" (ver 02 §7) |
 | **EmptyState** | Mensaje y acción sugerida ("No tiene nada pendiente ✓") |
+| **CampoSeleccion** / **CasillaVerificacion** | Lista desplegable nativa y casilla con su texto; misma etiqueta, ayuda y error que `CampoTexto` |
 | **CampoTexto** | Etiqueta encima, ayuda y error debajo (`role="alert"`), `aria-invalid` y `aria-describedby` enlazados |
 | **CabeceraPagina** | Título (`h1`), subtítulo y acciones a la derecha |
 | **Stepper** (`Pasos`) | Flujo del PAAR (Borrador → Aprobado → Enviado al ente de control), con un subtítulo por paso |

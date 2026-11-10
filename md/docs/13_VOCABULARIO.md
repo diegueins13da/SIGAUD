@@ -252,4 +252,7 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | Propiedades: `variante` (`primario`, `secundario`, `exito`, `peligro`, `peligro-solido`), `tamano`, `icono`, `cargando`, `etiqueta`, `abierto`, `alCerrar`, `titulo`, `descripcion`, `tono` | `variant`, `size`, `icon`, `loading`, `label`, `open`, `onClose`, `title`, `description`, `tone` |
 | Clases CSS con prefijo `sg-` y tokens `--brand-*`, `--estado-*`, `--riesgo-*` | — |
 | Carpetas `autenticacion/`, `shell/`, `paginas/`, `i18n/`, `api/`, `soporte-pruebas/` | `auth/`, `shell/`, `pages/`, `i18n/`, `api/`, `test-support/` |
+| Componentes `CampoSeleccion` y `CasillaVerificacion` | `SelectField`, `Checkbox` |
+| `PaginaInstalacion`, `PasoBienvenida`, `PasoRequisitos`, `PasoBaseDatos`, `PasoInstalacion`, `PasoCooperativa`, `PasoCuenta`, `PasoOpcional`, `PasoListo`, `pasoParaRetomar`, `llamarAsistente`, `escucharProgreso` | `InstallPage`, `Step*`, `resumeStep` |
+| Esquemas compartidos `esquemaRespuestaEstadoInstalacion`, `esquemaRespuestaPruebaBaseDatos`, `esquemaResultadoPrueba`, `esquemaRespuestaOpcional` | — |
 | `SesionProveedor`, `useSesion`, `useSesionActiva`, `RutaProtegida`, `RequierePermiso`, `PaginaIngreso`, `Disposicion`, `BarraLateral`, `BarraSuperior`, `ErrorApi`, `solicitar`, `t()`, `mensajeDeError()` | `SessionProvider`, `useSession`, `ProtectedRoute`, `RequirePermission`, `LoginPage`, `Layout`, `Sidebar`, `Topbar`, `ApiError`, `request` |

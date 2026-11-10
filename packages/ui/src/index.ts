@@ -2,6 +2,8 @@ export { Boton, type PropiedadesBoton, type VarianteBoton } from './componentes/
 export { BotonIcono, type PropiedadesBotonIcono } from './componentes/BotonIcono';
 export { AvisosProveedor, useAvisos } from './componentes/Avisos';
 export { CabeceraPagina } from './componentes/CabeceraPagina';
+export { CampoSeleccion, type OpcionSeleccion } from './componentes/CampoSeleccion';
+export { CasillaVerificacion } from './componentes/CasillaVerificacion';
 export { CampoTexto, type PropiedadesCampoTexto } from './componentes/CampoTexto';
 export {
   DialogoConfirmacion,

@@ -6,6 +6,7 @@ import { PaginaIngreso } from './autenticacion/PaginaIngreso';
 import { PaginaSinAcceso, RequierePermiso, RutaProtegida } from './autenticacion/RutaProtegida';
 import { useSesion } from './autenticacion/sesion';
 import { t } from './i18n/textos';
+import { PaginaInstalacion } from './instalacion/PaginaInstalacion';
 import { Disposicion } from './shell/Disposicion';
 import { ELEMENTOS_NAVEGACION, rutaInicial } from './shell/navegacion';
 
@@ -35,6 +36,7 @@ export function Aplicacion() {
   return (
     <Routes>
       <Route path="/ingreso" element={<PaginaIngreso />} />
+      <Route path="/instalacion" element={<PaginaInstalacion />} />
       <Route element={<RutaProtegida />}>
         <Route element={<Disposicion />}>
           <Route index element={<RedirigirAlInicio />} />

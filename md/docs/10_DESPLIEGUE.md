@@ -80,7 +80,7 @@ Para el NAS, monte el recurso CIFS en `/etc/fstab` con las credenciales de la cu
 | 8. Correo y NAS (opcional) | Datos del SMTP y ruta del NAS | Envía un correo de prueba y escribe un archivo de prueba. Lo que no funciona no se guarda y se configura después como Administrador. La contraseña del SMTP se guarda cifrada |
 | 9. Listo | Dirección pública (`https://…`) | Escribe `sigaud.configuracion.json` (permiso solo del propietario) con la conexión del rol de aplicación, la del rol propietario para las actualizaciones, la clave maestra generada y la dirección pública; crea `instalacion.bloqueo`, borra el token y reinicia el servicio dentro del mismo proceso en modo normal |
 
-El asistente toma **unos 10 minutos**. Luego, la Jefatura ingresa a **Configuración** para cargar el equipo, la metodología, las normativas, los indicadores y los plazos.
+El asistente toma **unos 10 minutos**. Si se recarga la página o se reinicia el servicio a mitad de camino, se escribe de nuevo el token y el asistente retoma en el primer paso pendiente (todos los pasos son repetibles). Luego, la Jefatura ingresa a **Configuración** para cargar el equipo, la metodología, las normativas, los indicadores y los plazos.
 
 ### 3.5 Tarea programada
 

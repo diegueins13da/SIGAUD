@@ -596,3 +596,19 @@ h3 {
 .sg-entrada[aria-invalid='true'] {
   border-color: var(--estado-vencido-punto);
 }
+
+.sg-casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sg-casilla input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--brand-600);
+}
+select.sg-entrada {
+  padding-right: 8px;
+}

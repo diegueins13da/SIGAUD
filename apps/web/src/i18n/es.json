@@ -50,7 +50,21 @@
     "DUPLICADO": "Esa información ya existe.",
     "NO_INSTALADO": "SIGAUD todavía no está instalado en este servidor.",
     "ERROR_INTERNO": "Ocurrió un error inesperado. Intente de nuevo; si continúa, avise al Administrador.",
-    "SIN_CONEXION": "No se pudo conectar con el servidor. Revise su conexión e intente de nuevo."
+    "SIN_CONEXION": "No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.",
+    "TOKEN_INSTALACION_INVALIDO": "El token de instalación no es correcto. Revise el registro del servicio o el archivo instalacion.token.",
+    "INSTALACION_BLOQUEADA": "La instalación ya se completó. Ingrese con su usuario.",
+    "INSTALACION_INCOMPLETA": "Falta completar un paso anterior de la instalación.",
+    "INSTALACION_EN_CURSO": "Ya se está preparando la base de datos. Espere a que termine.",
+    "BASE_DATOS_EN_USO": "Esa base de datos ya la usa una instalación de SIGAUD en funcionamiento. Indique una base nueva.",
+    "UN_ROL_POR_PERSONA": "Una misma persona no puede tener los dos roles. Use otro usuario.",
+    "CONTRASENA_DEBIL": "La contraseña no cumple la política de seguridad.",
+    "motivosContrasena": {
+      "MUY_CORTA": "Debe tener al menos 12 caracteres.",
+      "COMUN": "Es una contraseña muy común o fácil de adivinar.",
+      "SECUENCIA": "Contiene una secuencia o una repetición evidente.",
+      "POCOS_CARACTERES_DISTINTOS": "Usa muy pocos caracteres distintos.",
+      "CONTIENE_DATOS_PERSONALES": "Contiene su usuario o su nombre."
+    }
   },
   "shell": {
     "barraLateral": "Navegación principal",
@@ -90,5 +104,153 @@
     "reglasAlerta": "Reglas de alerta",
     "bitacora": "Bitácora",
     "sistema": "Sistema"
+  },
+  "instalacion": {
+    "titulo": "Instalación de SIGAUD",
+    "subtitulo": "Configure el sistema para su cooperativa en unos 10 minutos.",
+    "pasosDescripcion": "Pasos de la instalación",
+    "pasos": {
+      "bienvenida": "Bienvenida",
+      "requisitos": "Requisitos",
+      "baseDatos": "Base de datos",
+      "instalacion": "Instalación",
+      "cooperativa": "Cooperativa",
+      "administrador": "Administrador",
+      "jefatura": "Jefatura de Auditoría",
+      "opcional": "Correo y archivos",
+      "listo": "Listo"
+    },
+    "yaInstalado": {
+      "titulo": "SIGAUD ya está instalado",
+      "descripcion": "Este servidor ya completó su instalación. Ingrese con su usuario.",
+      "ir": "Ir al ingreso"
+    },
+    "bienvenida": {
+      "titulo": "Bienvenida",
+      "descripcion": "Para proteger la instalación, escriba el token que el servicio mostró en su registro al iniciar. También está en el archivo instalacion.token de la carpeta de datos.",
+      "token": "Token de instalación",
+      "tokenAyuda": "Tiene la forma XXXX-XXXX-XXXX-XXXX.",
+      "validar": "Validar token"
+    },
+    "requisitos": {
+      "titulo": "Requisitos del servidor",
+      "descripcion": "Esto es lo que se revisó en este servidor antes de instalar.",
+      "ok": "Correcto",
+      "advertencia": "Advertencia",
+      "error": "Error",
+      "hayErrores": "Hay requisitos con error. Corríjalos y vuelva a revisar.",
+      "revisar": "Volver a revisar",
+      "claves": {
+        "node": "Versión de Node.js",
+        "escritura_datos": "Carpeta de datos",
+        "espacio_disco": "Espacio en disco",
+        "migraciones": "Migraciones del paquete",
+        "puerto": "Dirección y puerto",
+        "hora": "Hora del servidor"
+      }
+    },
+    "baseDatos": {
+      "titulo": "Base de datos PostgreSQL",
+      "descripcion": "Indique dónde está PostgreSQL 15 o superior. Con un usuario que pueda crear roles, SIGAUD crea la base y dos roles con permisos mínimos.",
+      "servidor": "Servidor",
+      "puerto": "Puerto",
+      "nombre": "Nombre de la base",
+      "nombreAyuda": "Minúsculas, números y guion bajo. Si no existe, se crea.",
+      "usuario": "Usuario de PostgreSQL",
+      "contrasena": "Contraseña de PostgreSQL",
+      "ssl": "Conexión cifrada (SSL)",
+      "sslNo": "No usar SSL",
+      "sslSi": "Usar SSL y verificar el certificado",
+      "sslSinVerificar": "Usar SSL sin verificar el certificado",
+      "probar": "Probar conexión",
+      "crearRoles": "Crear los roles sigaud_propietario y sigaud_aplicacion (recomendado)",
+      "crearRolesAyuda": "El servicio usará un rol que solo lee y escribe datos. Sin esta opción usará la misma cuenta para todo.",
+      "instalar": "Instalar la base de datos",
+      "conectado": "Conexión correcta",
+      "version": "PostgreSQL {version}",
+      "existe": "La base ya existe.",
+      "noExiste": "La base no existe y se creará.",
+      "tieneTablas": "La base ya tiene tablas de SIGAUD; se continuará sin repetir lo ya aplicado.",
+      "puedeCrearRoles": "Esta cuenta puede crear roles.",
+      "noPuedeCrearRoles": "Esta cuenta no puede crear roles: se usará la misma cuenta para todo.",
+      "VERSION_POSTGRESQL_NO_SOPORTADA": "La versión de PostgreSQL es anterior a la 15 y no está soportada.",
+      "RELOJ_DESFASADO": "La hora de la base de datos difiere en más de un minuto de la de este servidor. Sincronice ambos por NTP.",
+      "fallo": "No se pudo conectar: {mensaje}"
+    },
+    "instalacionBd": {
+      "titulo": "Instalando la base de datos",
+      "descripcion": "Se crean los roles, se aplican las migraciones y se asignan los permisos. No cierre esta página.",
+      "progreso": "Avance de la instalación",
+      "listo": "La base de datos está lista.",
+      "fallo": "La instalación de la base de datos falló.",
+      "reintentar": "Volver a los datos de la base"
+    },
+    "cooperativa": {
+      "titulo": "Su cooperativa",
+      "descripcion": "Estos datos se pueden cambiar después en Configuración. Con ellos se crea la configuración inicial: escala de riesgo, niveles, indicadores y alertas.",
+      "nombre": "Nombre de la cooperativa",
+      "nombreCorto": "Nombre corto",
+      "nombreCortoAyuda": "Se muestra en la barra lateral.",
+      "ruc": "RUC",
+      "rucAyuda": "13 dígitos, sin guiones.",
+      "ciudad": "Ciudad",
+      "segmento": "Segmento",
+      "siglaEnteControl": "Sigla del ente de control",
+      "siglaEnteControlAyuda": "La entidad que supervisa a la cooperativa.",
+      "nombreEnteControl": "Nombre del ente de control",
+      "zonaHoraria": "Zona horaria",
+      "guardar": "Guardar y continuar"
+    },
+    "cuenta": {
+      "nombreUsuario": "Usuario",
+      "nombreUsuarioAyuda": "Letras, números, punto, guion o guion bajo (3 a 50 caracteres).",
+      "nombreCompleto": "Nombre completo",
+      "correo": "Correo electrónico",
+      "contrasena": "Contraseña",
+      "contrasenaAyuda": "Al menos 12 caracteres. No use palabras comunes ni su nombre.",
+      "confirmar": "Repita la contraseña",
+      "noCoinciden": "Las contraseñas no coinciden.",
+      "guardar": "Guardar y continuar",
+      "administrador": {
+        "titulo": "Administrador del sistema",
+        "descripcion": "Gestiona usuarios, correo, almacenamiento y seguridad. No ve el contenido de las auditorías. En su primer ingreso deberá activar la verificación en dos pasos."
+      },
+      "jefatura": {
+        "titulo": "Jefatura de Auditoría",
+        "descripcion": "La persona a cargo de Auditoría Interna. Completará la configuración de auditoría: equipo, metodología, normativas e indicadores. Debe ser una persona distinta del Administrador."
+      }
+    },
+    "opcional": {
+      "titulo": "Correo y archivos (opcional)",
+      "descripcion": "Puede configurarlos ahora o más tarde, como Administrador. Lo que no funcione no se guarda.",
+      "smtp": "Correo saliente (SMTP)",
+      "smtpServidor": "Servidor SMTP",
+      "smtpPuerto": "Puerto",
+      "smtpTls": "Usar TLS desde el inicio de la conexión (normalmente el puerto 465)",
+      "smtpUsuario": "Usuario",
+      "smtpContrasena": "Contraseña",
+      "smtpRemitente": "Remitente",
+      "smtpRemitenteAyuda": "Por ejemplo: SIGAUD <auditoria@su-cooperativa.ec>",
+      "smtpCorreoPrueba": "Enviar un correo de prueba a",
+      "nas": "Almacenamiento de evidencias",
+      "nasRaiz": "Ruta de la carpeta",
+      "nasAyuda": "Una ruta de red (\\\\servidor\\carpeta) o un punto de montaje. El servicio escribirá y borrará un archivo de prueba.",
+      "probar": "Probar y continuar",
+      "omitir": "Omitir por ahora",
+      "resultadoOk": "Funciona: {mensaje}",
+      "resultadoFallo": "No funcionó: {mensaje}",
+      "continuar": "Continuar"
+    },
+    "listo": {
+      "titulo": "Todo listo",
+      "descripcion": "Indique la dirección con la que las personas abrirán SIGAUD. Se usa en los enlaces de los correos.",
+      "urlPublica": "Dirección de SIGAUD",
+      "urlPublicaAyuda": "Por ejemplo: https://auditoria.su-cooperativa.ec",
+      "finalizar": "Finalizar la instalación",
+      "reiniciando": "Instalación terminada. El servicio se está reiniciando…",
+      "reiniciado": "SIGAUD está listo. Ya puede ingresar con el Administrador o con la Jefatura de Auditoría.",
+      "ingresar": "Ir al ingreso",
+      "tardaMucho": "El servicio tarda en reiniciar. Espere un momento y abra la dirección de nuevo."
+    }
   }
 }
