@@ -5,7 +5,9 @@ import type { IncomingMessage } from 'node:http';
 import type { Logger } from 'pino';
 import { AplicacionModulo } from './aplicacion.modulo.js';
 import { RegistroNest } from './comun/registro.js';
+import type { Reloj } from './comun/reloj.js';
 import type { ConfiguracionAplicacion } from './configuracion/configuracion.js';
+import { instalarAutenticacion } from './modulos/autenticacion/instalar-autenticacion.js';
 
 /** Un identificador de petición recibido solo se respeta si tiene una forma segura. */
 const PATRON_IDENTIFICADOR_PETICION = /^[\w-]{8,64}$/;
@@ -14,6 +16,7 @@ const PATRON_IDENTIFICADOR_PETICION = /^[\w-]{8,64}$/;
 export async function crearAplicacion(
   configuracion: ConfiguracionAplicacion,
   registro: Logger,
+  reloj?: Reloj,
 ): Promise<NestFastifyApplication> {
   const adaptador = new FastifyAdapter({
     loggerInstance: registro,
@@ -25,11 +28,13 @@ export async function crearAplicacion(
     },
   });
   const aplicacion = await NestFactory.create<NestFastifyApplication>(
-    AplicacionModulo.registrar(configuracion),
+    AplicacionModulo.registrar(configuracion, reloj),
     adaptador,
-    { logger: new RegistroNest(registro) },
+    // Sin abortar el proceso: un error al iniciar (por ejemplo, falta la clave maestra) se informa y se registra.
+    { logger: new RegistroNest(registro), abortOnError: false },
   );
   aplicacion.setGlobalPrefix('api/v1', { exclude: ['salud'] });
+  if (configuracion.urlBaseDatos) await instalarAutenticacion(aplicacion, registro);
   aplicacion
     .getHttpAdapter()
     .getInstance()

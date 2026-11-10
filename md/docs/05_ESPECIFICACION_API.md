@@ -37,9 +37,10 @@ Las rutas, los campos JSON y los códigos de error siguen `13_VOCABULARIO.md`. L
 |---|---|
 | 200 / 201 / 204 | Correcto |
 | 400 `ERROR_VALIDACION` | Esquema inválido (incluye `campos`) |
-| 401 `NO_AUTENTICADO` | Sin sesión o sesión vencida |
-| 403 `PROHIBIDO` / `VIOLACION_SEGREGACION` / `CSRF_INVALIDO` | Sin permiso, violación de segregación o token CSRF ausente o inválido |
+| 401 `NO_AUTENTICADO` / `CREDENCIALES_INVALIDAS` / `DOBLE_FACTOR_REQUERIDO` / `CODIGO_DOBLE_FACTOR_INVALIDO` | Sin sesión o sesión vencida; ingreso fallido; falta el doble factor (ver §4.2) |
+| 403 `PROHIBIDO` / `VIOLACION_SEGREGACION` / `CSRF_INVALIDO` / `REAUTENTICACION_REQUERIDA` | Sin permiso, violación de segregación, token CSRF ausente o inválido, o acción sensible sin reautenticación reciente |
 | 404 `NO_ENCONTRADO` | No existe o no está en el alcance del usuario (no se revela que existe) |
+| 423 `CUENTA_BLOQUEADA` | Cuenta bloqueada temporalmente por intentos fallidos |
 | 409 `TRANSICION_INVALIDA` / `CONFLICTO_VERSION` / `DUPLICADO` | Conflicto de estado o de datos |
 | 422 *código de negocio* | Regla de negocio incumplida (ver §3) |
 | 429 `LIMITE_EXCEDIDO` | Demasiadas peticiones |
@@ -69,6 +70,7 @@ Las rutas, los campos JSON y los códigos de error siguen `13_VOCABULARIO.md`. L
 | `NIVELES_RIESGO_INVALIDOS` | Umbrales repetidos, fuera de rango o con menos de 2 niveles |
 | `UN_ROL_POR_PERSONA` | SoD-1 |
 | `TIPO_ARCHIVO_NO_PERMITIDO` / `ARCHIVO_MUY_GRANDE` / `DOMINIO_URL_NO_PERMITIDO` | Subidas y enlaces |
+| `CONTRASENA_DEBIL` / `TOKEN_RECUPERACION_INVALIDO` | Contraseña que no cumple la política; enlace de recuperación inválido (ver §4.2) |
 
 ## 4. Endpoints
 
@@ -89,16 +91,36 @@ En las tablas, *Permiso* indica la clave de `02_FLUJOS_DE_USUARIO.md`.
 
 ### 4.2 Autenticación
 
+Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud_sesion` se establece en el ingreso y se renueva al completar el doble factor.
+
 | Método y ruta | Cuerpo / respuesta |
 |---|---|
-| `GET /autenticacion/proveedores` | Métodos habilitados `{local, ldap, entra}` |
-| `POST /autenticacion/ingreso` | `{nombreUsuario, contrasena}` → `200 {requiereDobleFactor: bool}` o sesión |
-| `POST /autenticacion/doble-factor/verificar` | `{codigo}` (TOTP o código de recuperación) |
-| `POST /autenticacion/doble-factor/inscribir` · `POST /autenticacion/doble-factor/confirmar` | QR (URI otpauth) y confirmación |
-| `GET /autenticacion/entra/inicio` · `GET /autenticacion/entra/retorno` | OIDC *authorization code* + PKCE |
-| `POST /autenticacion/salida` | |
-| `GET /autenticacion/sesion` | `{usuario, rol, nombreRol, permisos[], tokenCsrf, organizacion}` |
-| `POST /autenticacion/contrasena/olvido` · `POST /autenticacion/contrasena/restablecer` | Solo cuentas locales; respuesta idéntica exista o no el usuario |
+| `GET /autenticacion/proveedores` | Métodos habilitados `{local, ldap, entra}`. Público |
+| `POST /autenticacion/ingreso` | `{nombreUsuario, contrasena}` → `200 {requiereDobleFactor, requiereInscripcion, tokenCsrf}` y la cookie de sesión. Si falta el doble factor, la sesión es **parcial**: solo sirve para las rutas de `doble-factor/*` y `salida`. Público; sin token CSRF |
+| `POST /autenticacion/doble-factor/verificar` | `{codigo}` (TOTP de 6 dígitos o código de recuperación) → `{verificado, tokenCsrf, codigosRecuperacionRestantes?}`. Completa el ingreso y **rota** la sesión (cookie y token CSRF nuevos) |
+| `POST /autenticacion/doble-factor/inscribir` | → `{secreto, uriOtpauth}` para el código QR. Falla con `DUPLICADO` si ya está activo |
+| `POST /autenticacion/doble-factor/confirmar` | `{codigo}` → `{codigosRecuperacion[10], tokenCsrf}`. Los códigos se muestran **una sola vez**; la sesión se rota |
+| `GET /autenticacion/entra/inicio` · `GET /autenticacion/entra/retorno` | OIDC *authorization code* + PKCE (T-206) |
+| `POST /autenticacion/salida` | `204`. Invalida la sesión en el servidor |
+| `GET /autenticacion/sesion` | `{usuario, rol, nombreRol, permisos[], tokenCsrf, organizacion, dobleFactor: {activo, requerido}}`. Con sesión parcial responde `401 DOBLE_FACTOR_REQUERIDO` |
+| `POST /autenticacion/reautenticar` | `{contrasena}` o `{codigo}` → `204`. Habilita durante 10 minutos las acciones que exigen reautenticación |
+| `POST /autenticacion/contrasena/olvido` | `{identificador}` (usuario o correo) → `202` siempre, exista o no la cuenta; envía un enlace de un solo uso, válido 30 minutos. Solo cuentas locales. Público; sin token CSRF |
+| `POST /autenticacion/contrasena/restablecer` | `{token, contrasenaNueva}` → `200`. Cierra todas las sesiones de la cuenta y la desbloquea. Público; sin token CSRF |
+
+**Errores propios de esta sección**
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `CREDENCIALES_INVALIDAS` | 401 | Usuario inexistente, desactivado o contraseña errónea: la respuesta es idéntica en todos los casos |
+| `DOBLE_FACTOR_REQUERIDO` | 401 | La sesión es parcial y se llamó a una ruta que exige sesión completa |
+| `CODIGO_DOBLE_FACTOR_INVALIDO` | 401 | Código TOTP o de recuperación incorrecto, vencido o ya usado |
+| `CUENTA_BLOQUEADA` | 423 | 5 intentos fallidos en 15 minutos; `detalles.bloqueadoHasta` indica hasta cuándo |
+| `REAUTENTICACION_REQUERIDA` | 403 | La acción sensible exige confirmar la identidad en los últimos 10 minutos |
+| `CONTRASENA_DEBIL` | 422 | `detalles.motivos`: `MUY_CORTA`, `COMUN`, `SECUENCIA`, `POCOS_CARACTERES_DISTINTOS`, `CONTIENE_DATOS_PERSONALES` |
+| `TOKEN_RECUPERACION_INVALIDO` | 422 | El enlace de recuperación no existe, venció, ya se usó o fue reemplazado por uno nuevo |
+| `LIMITE_EXCEDIDO` | 429 | Más de 10 intentos de ingreso por minuto (por dirección y por usuario), 5 solicitudes de recuperación cada 10 minutos o 300 peticiones por minuto por sesión; `detalles.reintentarEnSegundos` |
+
+**Token CSRF.** Toda petición que cambia datos (`POST`, `PUT`, `PATCH`, `DELETE`) con una sesión debe enviar la cabecera `X-CSRF-Token` con el valor entregado en el ingreso o en `GET /autenticacion/sesion`. Además, si el navegador envía `Origin`, debe ser uno de los orígenes permitidos (la dirección pública de SIGAUD y los configurados en `SIGAUD_ORIGENES_PERMITIDOS`). Se exceptúan del token el ingreso y la recuperación de contraseña, que se llaman sin sesión; el control de `Origin` se mantiene.
 
 ### 4.3 Bandeja y notificaciones
 

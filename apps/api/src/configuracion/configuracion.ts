@@ -12,7 +12,25 @@ const esquemaArchivoConfiguracion = z.object({
   nivelRegistro: z.enum(NIVELES_REGISTRO).optional(),
   zonaHoraria: z.string().min(1).optional(),
   baseDatos: z.object({ url: z.string().min(1) }).optional(),
+  /** Clave de 32 bytes en base64 con la que se cifran los secretos guardados (03 §9, 08 §4). */
+  claveMaestra: z.string().min(1).optional(),
+  /** Dirección con la que las personas abren SIGAUD; se usa en los enlaces de los correos. */
+  urlPublica: z.url().optional(),
+  /** Otros orígenes del navegador que pueden llamar a la API (por ejemplo, el servidor de desarrollo). */
+  origenesPermitidos: z.array(z.url()).optional(),
+  cookiesSeguras: z.boolean().optional(),
 });
+
+const LONGITUD_CLAVE_MAESTRA_BYTES = 32;
+
+/** Decodifica la clave maestra y exige que mida exactamente 32 bytes (AES-256). */
+function decodificarClaveMaestra(base64: string): Buffer {
+  const clave = Buffer.from(base64, 'base64');
+  if (clave.length !== LONGITUD_CLAVE_MAESTRA_BYTES) {
+    throw new Error('La clave maestra debe ser de 32 bytes codificados en base64');
+  }
+  return clave;
+}
 
 export interface ConfiguracionAplicacion {
   /** `instalacion` mientras no haya base de datos configurada (asistente /instalacion, T-201). */
@@ -23,6 +41,14 @@ export interface ConfiguracionAplicacion {
   nivelRegistro: (typeof NIVELES_REGISTRO)[number];
   zonaHoraria: string;
   urlBaseDatos: string | undefined;
+  /** Clave de cifrado de los secretos; obligatoria en modo normal. */
+  claveMaestra: Buffer | undefined;
+  /** Dirección pública de SIGAUD, sin barra final. */
+  urlPublica: string;
+  /** Orígenes del navegador aceptados en las peticiones que cambian datos (protección CSRF). */
+  origenesPermitidos: readonly string[];
+  /** `true` marca las cookies como `Secure`; solo se desactiva en pruebas con HTTP plano. */
+  cookiesSeguras: boolean;
 }
 
 export const NOMBRE_ARCHIVO_CONFIGURACION = 'sigaud.configuracion.json';
@@ -56,6 +82,19 @@ export function resolverConfiguracion(
   const urlBaseDatos =
     urlDeEntorno !== undefined && urlDeEntorno !== '' ? urlDeEntorno : archivo.baseDatos?.url;
 
+  const claveBase64 = entorno.SIGAUD_CLAVE_MAESTRA ?? archivo.claveMaestra;
+  const urlPublica = (
+    entorno.SIGAUD_URL_PUBLICA ??
+    archivo.urlPublica ??
+    'https://localhost'
+  ).replace(/\/+$/, '');
+  const origenesAdicionales =
+    entorno.SIGAUD_ORIGENES_PERMITIDOS?.split(',')
+      .map((origen) => origen.trim())
+      .filter((origen) => origen !== '') ??
+    archivo.origenesPermitidos ??
+    [];
+
   return {
     modo: urlBaseDatos ? 'normal' : 'instalacion',
     puerto,
@@ -64,6 +103,15 @@ export function resolverConfiguracion(
     nivelRegistro,
     zonaHoraria: entorno.SIGAUD_ZONA_HORARIA ?? archivo.zonaHoraria ?? 'America/Guayaquil',
     urlBaseDatos,
+    claveMaestra: claveBase64 ? decodificarClaveMaestra(claveBase64) : undefined,
+    urlPublica,
+    origenesPermitidos: [
+      new URL(urlPublica).origin,
+      ...origenesAdicionales.map((o) => new URL(o).origin),
+    ],
+    cookiesSeguras: entorno.SIGAUD_COOKIES_SEGURAS
+      ? entorno.SIGAUD_COOKIES_SEGURAS !== 'no'
+      : (archivo.cookiesSeguras ?? true),
   };
 }
 

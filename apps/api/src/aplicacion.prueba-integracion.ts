@@ -13,7 +13,10 @@ let aplicacion: NestFastifyApplication;
 beforeAll(async () => {
   baseDatos = await crearBaseDatosPrueba();
   const configuracion = resolverConfiguracion(
-    { SIGAUD_URL_BASE_DATOS: baseDatos.url },
+    {
+      SIGAUD_URL_BASE_DATOS: baseDatos.url,
+      SIGAUD_CLAVE_MAESTRA: Buffer.alloc(32, 5).toString('base64'),
+    },
     undefined,
     '/tmp',
   );
@@ -44,5 +47,18 @@ describe('arranque completo en modo normal', () => {
     // Todavía no existe el módulo de hallazgos: la ruta no existe y responde con el formato común.
     expect(respuesta.statusCode).toBe(404);
     expect(esquemaRespuestaError.parse(respuesta.json()).error.codigo).toBe('NO_ENCONTRADO');
+  });
+});
+
+describe('arranque sin clave maestra', () => {
+  it('no inicia y explica qué falta, en lugar de abortar el proceso', async () => {
+    const sinClave = resolverConfiguracion(
+      { SIGAUD_URL_BASE_DATOS: baseDatos.url },
+      undefined,
+      '/tmp',
+    );
+    await expect(crearAplicacion(sinClave, pino({ level: 'silent' }))).rejects.toThrow(
+      /clave maestra/,
+    );
   });
 });

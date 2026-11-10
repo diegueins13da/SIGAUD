@@ -179,3 +179,18 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - Las contraseñas de demostración (`demo`) se guardan con argon2id (`@node-rs/argon2`, ADR-009), igual que las reales. La política de 12 caracteres rige al crear cuentas, no a las de demostración.
   - Protecciones: se niega si `NODE_ENV=production`, si la base no es local (salvo `SIGAUD_FORZAR_SEMILLA=si`) o si la base ya tiene datos.
 - **Consecuencias:** Para volver a cargar la demostración hay que reiniciar la base de desarrollo. La semilla se amplía cuando se agreguen módulos nuevos; los cambios del esquema obligan a mantenerla al día.
+
+### ADR-023 · Ingreso, sesiones y doble factor
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** T-202 a T-204 implementan 08 §1–3. Quedaban detalles por decidir: qué se guarda de la sesión, qué puede hacer una sesión a medio completar y cómo se protegen los códigos.
+- **Decisión:**
+  - **Sesiones:** la base de datos guarda el SHA-256 del token de la cookie, nunca el token; un volcado de la tabla no permite entrar. La inactividad (30 minutos por defecto, configurable) se mide contra `ultima_actividad_en`, que se actualiza como mucho cada minuto; la duración máxima es de 12 horas.
+  - **Sesión parcial:** tras una contraseña correcta con doble factor pendiente se crea una sesión que solo sirve para completarlo (10 minutos). Como todavía no puede consultar `/autenticacion/sesion`, el token CSRF viaja en la respuesta del ingreso. Al completar el doble factor se **rota** la sesión (cookie y token CSRF nuevos).
+  - **CSRF:** token sincronizado por sesión en `X-CSRF-Token` más verificación de `Origin`. Solo se exceptúan el ingreso y la recuperación de contraseña, que no tienen sesión.
+  - **Bloqueo:** 5 fallos dentro de 15 minutos bloquean 15 minutos. Los códigos de doble factor incorrectos cuentan igual, para que un código de 6 dígitos no se pueda adivinar por fuerza bruta. Un usuario inexistente gasta el mismo tiempo de cálculo que uno real.
+  - **TOTP** con `otplib` (MIT): tolerancia de ±30 s y un código ya usado no se acepta de nuevo. El secreto se cifra con AES-256-GCM ligado al contexto `totp:<usuario>`. Los 10 códigos de recuperación (80 bits) se guardan como SHA-256 y se consumen al usarse.
+  - **Doble factor obligatorio** por defecto para los roles de auditoría y el Administrador (08 §1); quien ya lo activó siempre lo usa. En la demostración la política es `opcional`.
+  - **Límite de peticiones** propio en memoria (`LimitadorPeticiones`): SIGAUD corre como una sola instancia por cooperativa, por lo que no necesita un almacén compartido ni `@fastify/rate-limit`.
+  - **Clave maestra** de 32 bytes (`SIGAUD_CLAVE_MAESTRA` o `claveMaestra` en `sigaud.configuracion.json`), obligatoria en modo normal. Si falta, el servicio no inicia y explica qué falta (`abortOnError: false`).
+  - Dependencias nuevas: `otplib`, `@fastify/cookie` (MIT) y `@node-rs/argon2`.
+- **Consecuencias:** La interfaz debe guardar el token CSRF que recibe en el ingreso y enviarlo en cada petición que cambia datos. LDAP y Entra ID (T-205 y T-206) reutilizan las sesiones y el doble factor. El restablecimiento del doble factor por el Administrador (`DobleFactorServicio.restablecer`) queda listo para T-306.

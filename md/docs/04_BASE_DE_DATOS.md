@@ -101,7 +101,7 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 **`configuracion_sistema`**: `clave text PK`, `valor jsonb`, `cifrado bool`. Claves:
 - `smtp`: servidor, puerto, TLS, usuario, contraseña cifrada, remitente;
 - `almacenamiento`: raíz del NAS, cuenta, contraseña cifrada, dominios de SharePoint, tamaño máximo, extensiones;
-- `autenticacion`: cuentas locales, LDAP, Entra ID, política de doble factor, inactividad;
+- `autenticacion`: `cuentasLocales`, `ldap.habilitado`, `entra.habilitado`, `politicaDobleFactor` (`todos`, `roles_auditoria_y_administrador` por defecto u `opcional`) e `inactividadMinutos` (30 por defecto). El esquema está en `packages/shared/src/esquemas/autenticacion.ts`; lo que falte toma su valor por defecto;
 - `respaldos`: hora, carpeta, retención;
 - `zona_horaria`.
 
@@ -119,7 +119,7 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 | hash_contrasena | text NULL | argon2id, solo cuentas locales |
 | requiere_doble_factor | bool | |
 | activo | bool | Con historial no se borra; se desactiva |
-| intentos_fallidos, bloqueado_hasta, ultimo_ingreso_en | | |
+| intentos_fallidos, ultimo_intento_fallido_en, bloqueado_hasta, ultimo_ingreso_en | | Bloqueo: 5 fallos dentro de 15 minutos bloquean 15 minutos; los intentos viejos no se acumulan |
 
 **`roles`**:
 - `clave text UNIQUE`: las seis claves base o `personalizado_<n>`;
@@ -130,9 +130,11 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 **`roles_usuario`**: `usuario_id` (clave primaria, por eso un usuario tiene un solo rol), `rol_id → roles`.
 
-**`secretos_doble_factor`**: `usuario_id PK`, `secreto_cifrado bytea`, `codigos_recuperacion_hash text[]`, `confirmado_en`.
+**`secretos_doble_factor`**: `usuario_id PK`, `secreto_cifrado bytea` (AES-256-GCM, ligado al contexto `totp:<usuario>`), `codigos_recuperacion_hash text[]` (SHA-256 de cada código; se consume al usarlo), `confirmado_en` (nulo = inscripción pendiente), `ultimo_paso_usado bigint` (impide reutilizar un código TOTP).
 
-**`sesiones`**: `id text PK` (aleatorio), `usuario_id`, `expira_en`, `ip`, `agente_usuario`, `ultima_actividad_en`, `token_csrf` (token CSRF sincronizado de la sesión).
+**`sesiones`**: `id text PK` (**SHA-256 del token de la cookie**; el token nunca se guarda), `usuario_id`, `expira_en` (12 horas desde el ingreso), `ip`, `agente_usuario`, `ultima_actividad_en` (se actualiza como mucho cada minuto; la inactividad se mide contra ella), `token_csrf` (token CSRF sincronizado de la sesión), `requiere_doble_factor`, `doble_factor_verificado_en` (nulo con `requiere_doble_factor` = sesión parcial) y `reautenticada_en` (última confirmación de identidad, para las acciones sensibles).
+
+**`tokens_recuperacion_contrasena`**: `usuario_id`, `hash_token char(64) UNIQUE` (SHA-256 del enlace enviado por correo), `expira_en` (30 minutos), `usado_en`, `creado_en`. Un enlace nuevo anula los anteriores.
 
 **`revisiones_acceso`**: `periodo` (ej. `2026-Q4`), `certificado_por` (usuario), `certificado_en`, `mantenidos int`, `revocados int`. **`detalles_revision_acceso`**: `revision_id`, `usuario_id`, `decision CHECK IN (mantener, revocar)`.
 

@@ -49,4 +49,42 @@ describe('resolverConfiguracion', () => {
   it('rechaza un archivo con campos inválidos', () => {
     expect(() => resolverConfiguracion({}, { puerto: 'x' }, '/d')).toThrow();
   });
+
+  it('exige que la clave maestra mida 32 bytes y la decodifica', () => {
+    const valida = Buffer.alloc(32, 7).toString('base64');
+    expect(
+      resolverConfiguracion({ SIGAUD_CLAVE_MAESTRA: valida }, undefined, '/d').claveMaestra,
+    ).toEqual(Buffer.alloc(32, 7));
+    expect(() =>
+      resolverConfiguracion(
+        { SIGAUD_CLAVE_MAESTRA: Buffer.alloc(16).toString('base64') },
+        undefined,
+        '/d',
+      ),
+    ).toThrow(/32 bytes/);
+  });
+
+  it('acepta el origen de la dirección pública y los orígenes adicionales sin barra final', () => {
+    const configuracion = resolverConfiguracion(
+      {
+        SIGAUD_URL_PUBLICA: 'https://auditoria.coac.test/',
+        SIGAUD_ORIGENES_PERMITIDOS: 'http://localhost:5173, https://otro.coac.test',
+      },
+      undefined,
+      '/d',
+    );
+    expect(configuracion.urlPublica).toBe('https://auditoria.coac.test');
+    expect(configuracion.origenesPermitidos).toEqual([
+      'https://auditoria.coac.test',
+      'http://localhost:5173',
+      'https://otro.coac.test',
+    ]);
+  });
+
+  it('marca las cookies como seguras salvo que se desactive explícitamente', () => {
+    expect(resolverConfiguracion({}, undefined, '/d').cookiesSeguras).toBe(true);
+    expect(
+      resolverConfiguracion({ SIGAUD_COOKIES_SEGURAS: 'no' }, undefined, '/d').cookiesSeguras,
+    ).toBe(false);
+  });
 });

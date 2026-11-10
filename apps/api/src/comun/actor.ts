@@ -1,8 +1,8 @@
 import type { ClaveRolBase } from '@sigaud/shared';
 
 /**
- * Persona que ejecuta una acción. Lo completa el módulo de autenticación (T-202 a T-204) a partir
- * de la sesión; los casos de uso y los repositorios lo reciben para autorizar y filtrar por alcance.
+ * Persona que ejecuta una acción. Lo completa el módulo de autenticación a partir de la sesión; los
+ * casos de uso y los repositorios lo reciben para autorizar y filtrar por alcance.
  */
 export interface Actor {
   readonly usuarioId: string;
@@ -14,9 +14,30 @@ export interface Actor {
   readonly ip?: string;
 }
 
+/** Sesión de la petición en curso, ya validada contra la base de datos. */
+export interface SesionSolicitud {
+  /** Identificador interno (el SHA-256 del token de la cookie). */
+  readonly id: string;
+  /** `parcial` mientras falta el código del doble factor. */
+  readonly estado: 'activa' | 'parcial';
+  readonly tokenCsrf: string;
+  readonly reautenticadaEn: Date | null;
+  readonly usuario: {
+    readonly id: string;
+    readonly nombreUsuario: string;
+    readonly nombreCompleto: string;
+    readonly correo: string | null;
+  };
+  readonly claveRol: string;
+  readonly nombreRol: string;
+  readonly rolBase: ClaveRolBase;
+}
+
 declare module 'fastify' {
   interface FastifyRequest {
-    /** Persona autenticada; ausente en las rutas públicas y antes de iniciar sesión. */
+    /** Persona autenticada con una sesión completa; ausente en rutas públicas y con sesión parcial. */
     actor?: Actor;
+    /** Sesión válida (activa o parcial); ausente si no hay cookie o ya no sirve. */
+    sesion?: SesionSolicitud;
   }
 }

@@ -1,11 +1,14 @@
 import { DynamicModule, Module, type Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { FiltroExcepciones } from './comun/filtro-excepciones.js';
+import { LimitadorPeticiones } from './comun/limitador-peticiones.js';
 import { GuardiaPermisos } from './comun/permisos.js';
+import { GuardiaCsrf, GuardiaLimitePeticiones } from './comun/proteccion-web.js';
 import { Reloj, RelojSistema } from './comun/reloj.js';
 import type { ConfiguracionAplicacion } from './configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from './configuracion/token-configuracion.js';
 import { BaseDatosModulo } from './modulos/base-datos/base-datos.modulo.js';
+import { AutenticacionModulo } from './modulos/autenticacion/autenticacion.modulo.js';
 import { BitacoraModulo } from './modulos/bitacora/bitacora.modulo.js';
 import { NotificacionesModulo } from './modulos/notificaciones/notificaciones.modulo.js';
 import { TrabajosModulo } from './modulos/trabajos/trabajos.modulo.js';
@@ -17,22 +20,32 @@ export class AplicacionModulo {
    * Crea el módulo raíz con la configuración ya resuelta. En modo instalación (sin base de datos)
    * solo funcionan `/salud` y el asistente; el resto de los módulos se agrega en modo normal.
    */
-  static registrar(configuracion: ConfiguracionAplicacion): DynamicModule {
+  static registrar(configuracion: ConfiguracionAplicacion, reloj?: Reloj): DynamicModule {
     const proveedores: Provider[] = [
       { provide: TOKEN_CONFIGURACION, useValue: configuracion },
-      { provide: Reloj, useClass: RelojSistema },
+      reloj ? { provide: Reloj, useValue: reloj } : { provide: Reloj, useClass: RelojSistema },
+      LimitadorPeticiones,
       { provide: APP_FILTER, useClass: FiltroExcepciones },
+      // El orden importa: primero el límite de peticiones, luego CSRF y por último los permisos.
+      { provide: APP_GUARD, useClass: GuardiaLimitePeticiones },
+      { provide: APP_GUARD, useClass: GuardiaCsrf },
       { provide: APP_GUARD, useClass: GuardiaPermisos },
     ];
     const modulosConBaseDatos = configuracion.urlBaseDatos
-      ? [BaseDatosModulo.registrar(), BitacoraModulo, TrabajosModulo, NotificacionesModulo]
+      ? [
+          BaseDatosModulo.registrar(),
+          BitacoraModulo,
+          TrabajosModulo,
+          NotificacionesModulo,
+          AutenticacionModulo,
+        ]
       : [];
     return {
       module: AplicacionModulo,
       global: true,
       imports: [SaludModulo, ...modulosConBaseDatos],
       providers: proveedores,
-      exports: [TOKEN_CONFIGURACION, Reloj],
+      exports: [TOKEN_CONFIGURACION, Reloj, LimitadorPeticiones],
     };
   }
 }

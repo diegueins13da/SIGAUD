@@ -79,7 +79,7 @@ Requisitos: Node.js 22 o superior y PostgreSQL 15+ (ADR-017). Para no depender d
 git clone <repositorio> sigaud && cd sigaud
 npm ci
 npm run bd:desarrollo:iniciar                         # PostgreSQL de desarrollo (puerto 5433)
-cp apps/api/.env.example apps/api/.env      # ajuste DATABASE_URL si usa otra base
+cp apps/api/.env.example apps/api/.env      # ajuste URL_BASE_DATOS y reemplace SIGAUD_CLAVE_MAESTRA (instrucciones dentro del archivo)
 npm run bd:migrar:desarrollo
 npm run bd:sembrar:demo                         # carga la cooperativa ficticia de demostración
 npm run dev                                  # interfaz en http://localhost:5173

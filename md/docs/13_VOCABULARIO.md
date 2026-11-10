@@ -159,6 +159,10 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | Código | Estado HTTP | Antes |
 |---|---|---|
 | `ERROR_VALIDACION` | 400 | `VALIDATION_ERROR` |
+| `CREDENCIALES_INVALIDAS`, `DOBLE_FACTOR_REQUERIDO`, `CODIGO_DOBLE_FACTOR_INVALIDO` | 401 | — |
+| `REAUTENTICACION_REQUERIDA` | 403 | — |
+| `CUENTA_BLOQUEADA` | 423 | — |
+| `CONTRASENA_DEBIL`, `TOKEN_RECUPERACION_INVALIDO` | 422 | — |
 | `NO_AUTENTICADO` | 401 | `UNAUTHENTICATED` |
 | `PROHIBIDO`, `VIOLACION_SEGREGACION`, `CSRF_INVALIDO` | 403 | `FORBIDDEN`, `SOD_VIOLATION`, `CSRF_INVALID` |
 | `NO_ENCONTRADO` | 404 | `NOT_FOUND` |
@@ -194,6 +198,7 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | Archivo `instalacion.bloqueo` | `install.lock` |
 | `SIGAUD_PUERTO`, `SIGAUD_ANFITRION`, `SIGAUD_DIRECTORIO_DATOS`, `SIGAUD_URL_BASE_DATOS`, `SIGAUD_NIVEL_REGISTRO`, `SIGAUD_ZONA_HORARIA` | `SIGAUD_PORT`, `SIGAUD_HOST`, `SIGAUD_DATA_DIR`, `SIGAUD_DATABASE_URL`, `SIGAUD_LOG_LEVEL`, `SIGAUD_TIMEZONE` |
 | `SIGAUD_PRUEBAS_URL_ADMINISTRACION_BD` | `SIGAUD_TEST_DATABASE_ADMIN_URL` |
+| `SIGAUD_CLAVE_MAESTRA`, `SIGAUD_URL_PUBLICA`, `SIGAUD_ORIGENES_PERMITIDOS`, `SIGAUD_COOKIES_SEGURAS` | — |
 | `URL_BASE_DATOS`, `URL_BASE_DATOS_SOMBRA` (Prisma) | `DATABASE_URL`, `SHADOW_DATABASE_URL` |
 | Ruta `/salud` | `/health` |
 | Ruta `/instalacion` | `/install` |
@@ -223,3 +228,6 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `PrismaServicio`, `ClienteBaseDatos`, `BaseDatosModulo` | — |
 | `FiltroExcepciones`, `ErrorAplicacion` y sus subclases, `TuberiaZod`, `@Publico` | — |
 | `TrabajosServicio`, `DespachoCorreoServicio`, `TransporteCorreo`, `ErrorSmtpNoConfigurado` | — |
+| `@Publico`, `@SoloAutenticado`, `@RequierePermiso`, `@RequiereReautenticacion`, `@SinTokenCsrf` | — |
+| `SesionesServicio`, `AutenticacionServicio`, `DobleFactorServicio`, `ContrasenasServicio`, `RecuperacionContrasenaServicio`, `CifradoServicio`, `LimitadorPeticiones` | — |
+| `GuardiaCsrf`, `GuardiaLimitePeticiones` | — |

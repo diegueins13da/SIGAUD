@@ -155,29 +155,31 @@ model ConfiguracionSistema {
 // ───────────────────────────── Usuarios y acceso ─────────────────────────────
 
 model Usuario {
-  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nombreUsuario       String                      @unique @map("nombre_usuario")
-  nombreCompleto      String                      @map("nombre_completo")
-  correo              String?
-  origenAutenticacion String                      @default("local") @map("origen_autenticacion")
-  idExterno           String?                     @map("id_externo")
-  hashContrasena      String?                     @map("hash_contrasena")
-  requiereDobleFactor Boolean                     @default(false) @map("requiere_doble_factor")
-  activo              Boolean                     @default(true)
-  intentosFallidos    Int                         @default(0) @map("intentos_fallidos") @db.SmallInt
-  bloqueadoHasta      DateTime?                   @map("bloqueado_hasta") @db.Timestamptz(6)
-  ultimoIngresoEn     DateTime?                   @map("ultimo_ingreso_en") @db.Timestamptz(6)
-  creadoEn            DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(6)
-  actualizadoEn       DateTime                    @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
-  creadoPor           String?                     @map("creado_por") @db.Uuid
-  actualizadoPor      String?                     @map("actualizado_por") @db.Uuid
-  version             Int                         @default(1)
-  rolUsuario          RolUsuario?
-  secretoDobleFactor  SecretoDobleFactor?
-  sesiones            Sesion[]
-  integrantesEquipo   IntegranteEquipoAuditoria[]
-  notificaciones      Notificacion[]
-  detallesRevision    DetalleRevisionAcceso[]
+  id                     String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombreUsuario          String                        @unique @map("nombre_usuario")
+  nombreCompleto         String                        @map("nombre_completo")
+  correo                 String?
+  origenAutenticacion    String                        @default("local") @map("origen_autenticacion")
+  idExterno              String?                       @map("id_externo")
+  hashContrasena         String?                       @map("hash_contrasena")
+  requiereDobleFactor    Boolean                       @default(false) @map("requiere_doble_factor")
+  activo                 Boolean                       @default(true)
+  intentosFallidos       Int                           @default(0) @map("intentos_fallidos") @db.SmallInt
+  bloqueadoHasta         DateTime?                     @map("bloqueado_hasta") @db.Timestamptz(6)
+  ultimoIntentoFallidoEn DateTime?                     @map("ultimo_intento_fallido_en") @db.Timestamptz(6)
+  ultimoIngresoEn        DateTime?                     @map("ultimo_ingreso_en") @db.Timestamptz(6)
+  creadoEn               DateTime                      @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoEn          DateTime                      @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  creadoPor              String?                       @map("creado_por") @db.Uuid
+  actualizadoPor         String?                       @map("actualizado_por") @db.Uuid
+  version                Int                           @default(1)
+  rolUsuario             RolUsuario?
+  secretoDobleFactor     SecretoDobleFactor?
+  sesiones               Sesion[]
+  integrantesEquipo      IntegranteEquipoAuditoria[]
+  notificaciones         Notificacion[]
+  detallesRevision       DetalleRevisionAcceso[]
+  tokensRecuperacion     TokenRecuperacionContrasena[]
 
   @@map("usuarios")
 }
@@ -208,24 +210,46 @@ model SecretoDobleFactor {
   secretoCifrado          Bytes     @map("secreto_cifrado")
   codigosRecuperacionHash String[]  @default([]) @map("codigos_recuperacion_hash")
   confirmadoEn            DateTime? @map("confirmado_en") @db.Timestamptz(6)
+  /// Último paso de 30 s aceptado: impide reutilizar el mismo código TOTP.
+  ultimoPasoUsado         BigInt?   @map("ultimo_paso_usado")
   usuario                 Usuario   @relation(fields: [usuarioId], references: [id])
 
   @@map("secretos_doble_factor")
 }
 
 model Sesion {
-  id                String   @id
-  usuarioId         String   @map("usuario_id") @db.Uuid
-  expiraEn          DateTime @map("expira_en") @db.Timestamptz(6)
-  ip                String?  @db.Inet
-  agenteUsuario     String?  @map("agente_usuario")
-  ultimaActividadEn DateTime @default(now()) @map("ultima_actividad_en") @db.Timestamptz(6)
-  tokenCsrf         String?  @map("token_csrf")
-  usuario           Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  /// SHA-256 del token de la cookie: la base de datos nunca guarda el token en claro.
+  id                      String    @id
+  usuarioId               String    @map("usuario_id") @db.Uuid
+  expiraEn                DateTime  @map("expira_en") @db.Timestamptz(6)
+  ip                      String?   @db.Inet
+  agenteUsuario           String?   @map("agente_usuario")
+  ultimaActividadEn       DateTime  @default(now()) @map("ultima_actividad_en") @db.Timestamptz(6)
+  tokenCsrf               String?   @map("token_csrf")
+  /// La sesión exige el doble factor; mientras `dobleFactorVerificadoEn` sea nulo es una sesión parcial.
+  requiereDobleFactor     Boolean   @default(false) @map("requiere_doble_factor")
+  dobleFactorVerificadoEn DateTime? @map("doble_factor_verificado_en") @db.Timestamptz(6)
+  reautenticadaEn         DateTime? @map("reautenticada_en") @db.Timestamptz(6)
+  usuario                 Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([usuarioId])
   @@index([expiraEn])
   @@map("sesiones")
+}
+
+/// Enlace de un solo uso para recuperar la contraseña de una cuenta local (RF-04).
+model TokenRecuperacionContrasena {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuarioId String    @map("usuario_id") @db.Uuid
+  /// SHA-256 del token enviado por correo.
+  hashToken String    @unique @map("hash_token") @db.Char(64)
+  expiraEn  DateTime  @map("expira_en") @db.Timestamptz(6)
+  usadoEn   DateTime? @map("usado_en") @db.Timestamptz(6)
+  creadoEn  DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("tokens_recuperacion_contrasena")
 }
 
 model RevisionAcceso {

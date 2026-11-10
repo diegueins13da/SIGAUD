@@ -34,9 +34,9 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
 | T-201 | Modo instalación y asistente `/instalacion` (9 pasos) con token | P0 | F-14, RNF-01, 10 §3.4 | ⬜ |
-| T-202 | Ingreso local con argon2id, bloqueo y recuperación | P0 | RF-01, RF-04 | ⬜ |
-| T-203 | Doble factor TOTP con enrolamiento y códigos de recuperación | P0 | RF-01 | ⬜ |
-| T-204 | Sesiones en el servidor, CSRF, inactividad y reautenticación | P0 | 08 §2 | ⬜ |
+| T-202 | Ingreso local con argon2id, bloqueo y recuperación | P0 | RF-01, RF-04 | ✅ |
+| T-203 | Doble factor TOTP con enrolamiento y códigos de recuperación | P0 | RF-01 | ✅ |
+| T-204 | Sesiones en el servidor, CSRF, inactividad y reautenticación | P0 | 08 §2 | ✅ (la reautenticación se aplica con `@RequiereReautenticacion()`; las acciones sensibles del Administrador la usarán en T-306) |
 | T-205 | LDAP/AD | P1 | RF-02 | ⬜ |
 | T-206 | Microsoft Entra ID (OIDC + PKCE) | P1 | RF-03 | ⬜ |
 | T-207 | Alcance por fila por rol (repositorios con `Actor`) y pruebas de matriz rol × endpoint | P0 | 02 §2, CA-S.1/2/6 | ⬜ |
@@ -120,6 +120,8 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Tema | Detalle | Se resuelve en |
 |---|---|---|
 | Vulnerabilidad en `prisma` 6 | `npm audit --omit=dev` marca `deepmerge-ts` < 8 (GHSA-ggr8-5vv4-36mx, consumo de pila al fusionar grafos recursivos) dentro de `@prisma/config`, la herramienta de línea de comandos. No se expone a datos del usuario. Prisma 6 fija la versión exacta, por lo que un `override` no funciona; la solución es migrar a Prisma 7 | Antes de publicar (T-107 y T-707) |
+| Lista de contraseñas comprometidas | 08 §1 pide una lista local de 100 000 entradas. Hoy la política (`dominio/politica-contrasena.ts`) usa una lista corta de palabras comunes más reglas (secuencias, repeticiones, datos personales). Falta incorporar la lista completa con una licencia compatible | Endurecimiento de seguridad (T-707) |
+| Cierre de sesiones por el Administrador | `SesionesServicio.revocarTodasDe` existe, pero aún no hay pantalla ni ruta | T-306 |
 | Rotación de archivos de registro | Pino escribe en la salida estándar; falta la rotación diaria con 30 días de retención | T-701 |
 | Comprobaciones de `/salud` | Faltan el NAS y el último correo enviado | T-501 y T-306 |
 

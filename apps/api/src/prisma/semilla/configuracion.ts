@@ -260,4 +260,18 @@ export async function sembrarConfiguracion(contexto: ContextoSemilla): Promise<v
   await prisma.configuracionSistema.create({
     data: { clave: 'zona_horaria', valor: 'America/Guayaquil' },
   });
+  // En la demostración el doble factor es opcional para que todos puedan ingresar solo con la
+  // contraseña "demo"; por defecto el producto lo exige a los roles de auditoría y al Administrador.
+  await prisma.configuracionSistema.create({
+    data: {
+      clave: 'autenticacion',
+      valor: {
+        cuentasLocales: true,
+        ldap: { habilitado: false },
+        entra: { habilitado: false },
+        politicaDobleFactor: 'opcional',
+        inactividadMinutos: 30,
+      },
+    },
+  });
 }

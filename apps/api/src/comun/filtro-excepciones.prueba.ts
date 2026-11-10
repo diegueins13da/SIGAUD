@@ -6,10 +6,17 @@ import { Test } from '@nestjs/testing';
 import { esquemaFecha, esquemaRespuestaError, type RespuestaError } from '@sigaud/shared';
 import { z } from 'zod';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Actor } from './actor.js';
+import type { Actor, SesionSolicitud } from './actor.js';
 import { ErrorDeNegocio, ErrorProhibido } from './errores.js';
 import { FiltroExcepciones } from './filtro-excepciones.js';
-import { GuardiaPermisos, Publico, RequierePermiso } from './permisos.js';
+import {
+  GuardiaPermisos,
+  Publico,
+  RequierePermiso,
+  RequiereReautenticacion,
+  SoloAutenticado,
+} from './permisos.js';
+import { Reloj, RelojSistema } from './reloj.js';
 import { TuberiaZod } from './tuberia-zod.js';
 
 const esquemaPropuesta = z.object({
@@ -47,6 +54,19 @@ class ControladorPrueba {
   @Post('validar')
   validar(@Body(new TuberiaZod(esquemaPropuesta)) cuerpo: z.infer<typeof esquemaPropuesta>) {
     return { datos: cuerpo };
+  }
+
+  @SoloAutenticado()
+  @Get('mi-sesion')
+  miSesion() {
+    return { datos: 'ok' };
+  }
+
+  @RequierePermiso('plan.aprobar')
+  @RequiereReautenticacion()
+  @Get('accion-sensible')
+  accionSensible() {
+    return { datos: 'hecho' };
   }
 
   @RequierePermiso('plan.aprobar')
@@ -91,6 +111,7 @@ beforeAll(async () => {
   const modulo = await Test.createTestingModule({
     controllers: [ControladorPrueba],
     providers: [
+      { provide: Reloj, useClass: RelojSistema },
       { provide: APP_FILTER, useClass: FiltroExcepciones },
       { provide: APP_GUARD, useClass: GuardiaPermisos },
     ],
@@ -103,6 +124,31 @@ beforeAll(async () => {
     .addHook('onRequest', (peticion, _respuesta, terminar) => {
       const cabecera = peticion.headers['x-actor-prueba'];
       if (typeof cabecera === 'string') peticion.actor = JSON.parse(cabecera) as Actor;
+      const sesion = peticion.headers['x-sesion-prueba'];
+      if (typeof sesion === 'string') {
+        const datos = JSON.parse(sesion) as {
+          estado: 'activa' | 'parcial';
+          reautenticadaHaceMinutos?: number;
+        };
+        peticion.sesion = {
+          id: 'sesion-de-prueba',
+          estado: datos.estado,
+          tokenCsrf: 'token',
+          reautenticadaEn:
+            datos.reautenticadaHaceMinutos === undefined
+              ? null
+              : new Date(Date.now() - datos.reautenticadaHaceMinutos * 60_000),
+          usuario: {
+            id: jefatura.usuarioId,
+            nombreUsuario: 'pvega',
+            nombreCompleto: 'Paola Vega',
+            correo: null,
+          },
+          claveRol: 'jefatura_auditoria',
+          nombreRol: 'Auditoría Interna',
+          rolBase: 'jefatura_auditoria',
+        } satisfies SesionSolicitud;
+      }
       terminar();
     });
   await aplicacion.init();
@@ -253,5 +299,76 @@ describe('tubería de validación con Zod', () => {
     });
     expect(respuesta.statusCode).toBe(400);
     expect(respuesta.json<RespuestaError>().error.codigo).toBe('ERROR_VALIDACION');
+  });
+});
+
+describe('sesión completa, parcial y reautenticación (08 §2–3)', () => {
+  const conSesion = (datos: {
+    estado: 'activa' | 'parcial';
+    reautenticadaHaceMinutos?: number;
+  }) => ({
+    'x-sesion-prueba': JSON.stringify(datos),
+  });
+
+  it('una ruta solo-autenticado deja pasar a cualquier rol con sesión completa', async () => {
+    const respuesta = await aplicacion.inject({
+      method: 'GET',
+      url: '/prueba/mi-sesion',
+      headers: comoActor(auditado),
+    });
+    expect(respuesta.statusCode).toBe(200);
+  });
+
+  it('con la sesión parcial (falta el doble factor) responde 401 DOBLE_FACTOR_REQUERIDO', async () => {
+    const respuesta = await aplicacion.inject({
+      method: 'GET',
+      url: '/prueba/mi-sesion',
+      headers: conSesion({ estado: 'parcial' }),
+    });
+    expect(respuesta.statusCode).toBe(401);
+    expect(respuesta.json<RespuestaError>().error.codigo).toBe('DOBLE_FACTOR_REQUERIDO');
+  });
+
+  it('una acción sensible exige haber confirmado la identidad en los últimos 10 minutos', async () => {
+    const sinReautenticar = await aplicacion.inject({
+      method: 'GET',
+      url: '/prueba/accion-sensible',
+      headers: { ...comoActor(jefatura), ...conSesion({ estado: 'activa' }) },
+    });
+    expect(sinReautenticar.statusCode).toBe(403);
+    expect(sinReautenticar.json<RespuestaError>().error.codigo).toBe('REAUTENTICACION_REQUERIDA');
+
+    const vencida = await aplicacion.inject({
+      method: 'GET',
+      url: '/prueba/accion-sensible',
+      headers: {
+        ...comoActor(jefatura),
+        ...conSesion({ estado: 'activa', reautenticadaHaceMinutos: 11 }),
+      },
+    });
+    expect(vencida.statusCode).toBe(403);
+
+    const vigente = await aplicacion.inject({
+      method: 'GET',
+      url: '/prueba/accion-sensible',
+      headers: {
+        ...comoActor(jefatura),
+        ...conSesion({ estado: 'activa', reautenticadaHaceMinutos: 3 }),
+      },
+    });
+    expect(vigente.statusCode).toBe(200);
+  });
+
+  it('la reautenticación no reemplaza al permiso: sin permiso sigue siendo 403 PROHIBIDO', async () => {
+    const respuesta = await aplicacion.inject({
+      method: 'GET',
+      url: '/prueba/accion-sensible',
+      headers: {
+        ...comoActor(auditado),
+        ...conSesion({ estado: 'activa', reautenticadaHaceMinutos: 1 }),
+      },
+    });
+    expect(respuesta.statusCode).toBe(403);
+    expect(respuesta.json<RespuestaError>().error.codigo).toBe('PROHIBIDO');
   });
 });
