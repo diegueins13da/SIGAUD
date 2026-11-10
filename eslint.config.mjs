@@ -12,7 +12,7 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['*.mjs'] },
+        projectService: { allowDefaultProject: ['*.mjs', 'scripts/*.mjs'] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -32,6 +32,14 @@ export default tseslint.config(
     files: ['**/*.spec.ts'],
     rules: { 'security/detect-object-injection': 'off' },
   },
-  { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
+  {
+    files: ['**/*.mjs'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+    rules: {
+      ...tseslint.configs.disableTypeChecked.rules,
+      'security/detect-non-literal-fs-filename': 'off',
+    },
+  },
   prettier,
 );

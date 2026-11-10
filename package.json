@@ -20,7 +20,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run build -w @sigaud/shared && npm run typecheck --workspaces --if-present",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate:dev": "npm run db:migrate:dev -w @sigaud/api --",
+    "db:migrate:deploy": "npm run db:migrate:deploy -w @sigaud/api --",
+    "db:dev:start": "node scripts/dev-db.mjs start",
+    "db:dev:stop": "node scripts/dev-db.mjs stop",
+    "db:dev:status": "node scripts/dev-db.mjs status",
+    "db:generate": "npm run db:generate -w @sigaud/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

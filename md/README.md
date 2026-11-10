@@ -73,18 +73,19 @@ El detalle de cada paso, el certificado HTTPS, las actualizaciones y los respald
 
 ## Desarrollo
 
-Requisitos: Node.js 22 LTS y PostgreSQL 15+ local. En desarrollo se puede usar Docker opcionalmente para la base de datos.
+Requisitos: Node.js 22 o superior y PostgreSQL 15+ (ADR-017). Para no depender de un servidor instalado, `npm run db:dev:start` crea y arranca una instancia propia del proyecto (datos en `.pgdev/`, puerto 5433, solo local; ADR-019). También se puede usar Docker para la base de datos.
 
 ```bash
 git clone <repositorio> sigaud && cd sigaud
 npm ci
-cp apps/api/.env.example apps/api/.env      # ajuste DATABASE_URL
+npm run db:dev:start                         # PostgreSQL de desarrollo (puerto 5433)
+cp apps/api/.env.example apps/api/.env      # ajuste DATABASE_URL si usa otra base
 npm run db:migrate:dev
-npm run db:seed:demo
+npm run db:seed:demo                         # pendiente (T-103b)
 npm run dev                                  # interfaz en http://localhost:5173
 ```
 
-Usuarios de demostración (contraseña `demo`): `amolina` (Auditor), `pvega` (Jefa de Auditoría Interna), `crios` (auditada), `gerencia`, `consejo`, `admin`.
+Usuarios de demostración (contraseña `demo`; llegan con el seed): `amolina` (Auditor), `pvega` (Jefa de Auditoría Interna), `crios` (auditada), `gerencia`, `consejo`, `admin`.
 
 ## Estructura
 

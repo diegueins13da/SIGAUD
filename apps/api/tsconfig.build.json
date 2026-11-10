@@ -9,6 +9,10 @@
     "emitDecoratorMetadata": true
   },
   "include": ["src"],
-  "exclude": ["src/**/*.spec.ts"],
-  "references": [{ "path": "../../packages/shared/tsconfig.build.json" }]
+  "exclude": ["src/**/*.spec.ts", "src/test-support/**"],
+  "references": [
+    {
+      "path": "../../packages/shared/tsconfig.build.json"
+    }
+  ]
 }

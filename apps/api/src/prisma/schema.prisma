@@ -1,0 +1,882 @@
+// SIGAUD — modelo de datos (ver md/docs/04_DATABASE.md).
+//
+// Convenciones:
+//  - Tablas y columnas en inglés, snake_case (@@map / @map).
+//  - Los enums se guardan como text con CHECK; los CHECK, índices parciales, triggers y la cadena
+//    de hashes viven en SQL manual dentro de las migraciones (07 §6).
+//  - Las columnas de actor (created_by, approved_by, uploaded_by…) son uuid sin clave foránea:
+//    los usuarios con historial nunca se borran y las tablas de historial son de solo inserción.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+// ───────────────────────────── Configuración ─────────────────────────────
+
+model Organization {
+  id               Int     @id @default(1)
+  name             String
+  shortName        String? @map("short_name")
+  taxId            String? @map("tax_id") @db.VarChar(13)
+  city             String?
+  segment          String?
+  regulatorAcronym String  @map("regulator_acronym")
+  regulatorName    String? @map("regulator_name")
+  logoFileId       String? @map("logo_file_id") @db.Uuid
+  refAssets        String? @map("ref_assets")
+  refPortfolio     String? @map("ref_portfolio")
+  refDelinquency   String? @map("ref_delinquency")
+  refMembers       String? @map("ref_members")
+  refBranches      String? @map("ref_branches")
+  logoFile         File?   @relation(fields: [logoFileId], references: [id])
+
+  @@map("organization")
+}
+
+model AuditSettings {
+  id                 Int      @id @default(1)
+  scaleSize          Int      @default(5) @map("scale_size") @db.SmallInt
+  approvalBody       String   @map("approval_body")
+  signerPrepared     String?  @map("signer_prepared")
+  signerApproved     String?  @map("signer_approved")
+  submissionDeadline String?  @map("submission_deadline") @db.Char(5)
+  termDaysHigh       Int      @default(90) @map("term_days_high") @db.SmallInt
+  termDaysMedium     Int      @default(180) @map("term_days_medium") @db.SmallInt
+  termDaysLow        Int      @default(365) @map("term_days_low") @db.SmallInt
+  dueSoonDays        Int      @default(15) @map("due_soon_days") @db.SmallInt
+  followUpDays       Int      @default(180) @map("follow_up_days") @db.SmallInt
+  reportCodeInf      String   @default("INF{aaaa}-{n}") @map("report_code_inf")
+  reportCodeInt      String   @default("INT{aaaa}-{n}") @map("report_code_int")
+  retentionYears     Int      @default(10) @map("retention_years") @db.SmallInt
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?  @map("updated_by") @db.Uuid
+  version            Int      @default(1)
+
+  @@map("audit_settings")
+}
+
+model RiskScalePoint {
+  axis      String
+  value     Int    @db.SmallInt
+  name      String
+  criterion String @default("")
+
+  @@id([axis, value])
+  @@map("risk_scale_points")
+}
+
+model RiskLevel {
+  id             Int    @id @default(autoincrement())
+  name           String
+  fromScore      Int    @unique @map("from_score") @db.SmallInt
+  color          String
+  auditFrequency String @default("") @map("audit_frequency")
+  sort           Int    @default(0) @db.SmallInt
+
+  @@map("risk_levels")
+}
+
+model AuditTeamMember {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                String              @unique @db.VarChar(10)
+  name                String
+  title               String              @default("")
+  specialty           String              @default("")
+  userId              String?             @map("user_id") @db.Uuid
+  active              Boolean             @default(true)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version             Int                 @default(1)
+  user                User?               @relation(fields: [userId], references: [id])
+  activityHours       PlanActivityHours[]
+  extraHours          PlanExtraHours[]
+  normativeActivities NormativeActivity[]
+
+  @@map("audit_team_members")
+}
+
+model NormativeActivity {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String
+  periodicity         String           @default("")
+  suggestedHours      Int              @default(0) @map("suggested_hours")
+  responsibleMemberId String?          @map("responsible_member_id") @db.Uuid
+  active              Boolean          @default(true)
+  version             Int              @default(1)
+  responsibleMember   AuditTeamMember? @relation(fields: [responsibleMemberId], references: [id])
+
+  @@map("normative_activities")
+}
+
+model IndicatorDefinition {
+  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key      String  @unique
+  name     String
+  criteria String  @default("")
+  operator String
+  target   Int     @db.SmallInt
+  kind     String
+  active   Boolean @default(true)
+  version  Int     @default(1)
+
+  @@map("indicator_definitions")
+}
+
+model AlertRule {
+  key             String   @id
+  enabled         Boolean  @default(true)
+  days            Int?     @db.SmallInt
+  ccRoles         String[] @default([]) @map("cc_roles")
+  templateSubject String   @default("") @map("template_subject")
+  templateBody    String   @default("") @map("template_body")
+  version         Int      @default(1)
+
+  @@map("alert_rules")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  encrypted Boolean  @default(false)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("system_settings")
+}
+
+// ───────────────────────────── Usuarios y acceso ─────────────────────────────
+
+model User {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username       String             @unique
+  fullName       String             @map("full_name")
+  email          String?
+  authSource     String             @default("local") @map("auth_source")
+  externalId     String?            @map("external_id")
+  passwordHash   String?            @map("password_hash")
+  mfaRequired    Boolean            @default(false) @map("mfa_required")
+  active         Boolean            @default(true)
+  failedAttempts Int                @default(0) @map("failed_attempts") @db.SmallInt
+  lockedUntil    DateTime?          @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt    DateTime?          @map("last_login_at") @db.Timestamptz(6)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy      String?            @map("created_by") @db.Uuid
+  updatedBy      String?            @map("updated_by") @db.Uuid
+  version        Int                @default(1)
+  userRole       UserRole?
+  mfaSecret      MfaSecret?
+  sessions       Session[]
+  teamMembers    AuditTeamMember[]
+  notifications  Notification[]
+  reviewItems    AccessReviewItem[]
+
+  @@map("users")
+}
+
+model Role {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String     @unique
+  name        String
+  description String     @default("")
+  baseRoleKey String?    @map("base_role_key")
+  version     Int        @default(1)
+  userRoles   UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId String @id @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@map("user_roles")
+}
+
+model MfaSecret {
+  userId            String    @id @map("user_id") @db.Uuid
+  secretEnc         Bytes     @map("secret_enc")
+  recoveryCodesHash String[]  @default([]) @map("recovery_codes_hash")
+  confirmedAt       DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  user              User      @relation(fields: [userId], references: [id])
+
+  @@map("mfa_secrets")
+}
+
+model Session {
+  id         String   @id
+  userId     String   @map("user_id") @db.Uuid
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  ip         String?  @db.Inet
+  userAgent  String?  @map("user_agent")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  csrfToken  String?  @map("csrf_token")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AccessReview {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  period      String?
+  certifiedBy String             @map("certified_by") @db.Uuid
+  certifiedAt DateTime           @default(now()) @map("certified_at") @db.Timestamptz(6)
+  kept        Int
+  revoked     Int
+  items       AccessReviewItem[]
+
+  @@map("access_reviews")
+}
+
+model AccessReviewItem {
+  id       String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reviewId String       @map("review_id") @db.Uuid
+  userId   String       @map("user_id") @db.Uuid
+  decision String
+  review   AccessReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user     User         @relation(fields: [userId], references: [id])
+
+  @@unique([reviewId, userId])
+  @@map("access_review_items")
+}
+
+// ───────────────────────────── Cargos ─────────────────────────────
+
+model Position {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  area           String           @unique
+  title          String           @default("")
+  emailAlias     String?          @map("email_alias")
+  managerName    String?          @map("manager_name")
+  managerEmail   String?          @map("manager_email")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  version        Int              @default(1)
+  holders        PositionHolder[]
+  substitutions  Substitution[]
+  findings       Finding[]
+  surveys        Survey[]
+  activityStarts ActivityStart[]
+
+  @@map("positions")
+}
+
+model PositionHolder {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  positionId        String    @map("position_id") @db.Uuid
+  holderName        String    @map("holder_name")
+  holderEmail       String    @map("holder_email")
+  userId            String?   @map("user_id") @db.Uuid
+  fromDate          DateTime  @map("from_date") @db.Date
+  toDate            DateTime? @map("to_date") @db.Date
+  handoverAckAt     DateTime? @map("handover_ack_at") @db.Timestamptz(6)
+  handoverTokenHash String?   @map("handover_token_hash")
+  position          Position  @relation(fields: [positionId], references: [id])
+
+  @@index([positionId])
+  @@map("position_holders")
+}
+
+model Substitution {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  positionId String    @map("position_id") @db.Uuid
+  name       String
+  email      String
+  userId     String?   @map("user_id") @db.Uuid
+  fromDate   DateTime  @map("from_date") @db.Date
+  toDate     DateTime  @map("to_date") @db.Date
+  endedAt    DateTime? @map("ended_at") @db.Timestamptz(6)
+  position   Position  @relation(fields: [positionId], references: [id])
+
+  @@index([positionId])
+  @@map("substitutions")
+}
+
+// ───────────────────────────── PAAR ─────────────────────────────
+
+model AuditPlan {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  year            Int                  @unique @db.SmallInt
+  status          String               @default("draft")
+  approvalMinutes String?              @map("approval_minutes")
+  approvedAt      DateTime?            @map("approved_at") @db.Timestamptz(6)
+  approvedBy      String?              @map("approved_by") @db.Uuid
+  submittedAt     DateTime?            @map("submitted_at") @db.Date
+  origin          String               @default("blank")
+  context         Json                 @default("[]")
+  objectives      String[]             @default([])
+  gaps            String[]             @default([])
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy       String?              @map("created_by") @db.Uuid
+  updatedBy       String?              @map("updated_by") @db.Uuid
+  deletedAt       DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  version         Int                  @default(1)
+  capacity        PlanCapacity?
+  extraHours      PlanExtraHours[]
+  units           PlanUnit[]
+  activities      PlanActivity[]
+  changeRequests  PlanChangeRequest[]
+  changes         PlanChange[]
+  indicatorValues PlanIndicatorValue[]
+
+  @@map("audit_plans")
+}
+
+model PlanCapacity {
+  planId        String    @id @map("plan_id") @db.Uuid
+  people        Int       @db.SmallInt
+  workDays      Int       @map("work_days") @db.SmallInt
+  hoursPerDay   Int       @map("hours_per_day") @db.SmallInt
+  trainingHours Int       @map("training_hours") @db.SmallInt
+  adminPct      Int       @map("admin_pct") @db.SmallInt
+  reservePct    Int       @map("reserve_pct") @db.SmallInt
+  plan          AuditPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@map("plan_capacity")
+}
+
+model PlanExtraHours {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  planId         String          @map("plan_id") @db.Uuid
+  memberId       String          @map("member_id") @db.Uuid
+  followUpHours  Int             @default(0) @map("follow_up_hours")
+  reportingHours Int             @default(0) @map("reporting_hours")
+  plan           AuditPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  member         AuditTeamMember @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([planId, memberId])
+  @@map("plan_extra_hours")
+}
+
+model PlanUnit {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  planId        String         @map("plan_id") @db.Uuid
+  code          String         @db.VarChar(10)
+  name          String
+  owner         String         @default("")
+  regulation    String         @default("")
+  impact        Int            @db.SmallInt
+  probability   Int            @db.SmallInt
+  lastAudit     String?        @map("last_audit")
+  normative     Boolean        @default(false)
+  justification String         @default("")
+  plan          AuditPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  activities    PlanActivity[]
+
+  @@unique([planId, code])
+  @@map("plan_units")
+}
+
+model PlanActivity {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  planId          String              @map("plan_id") @db.Uuid
+  unitCode        String?             @map("unit_code") @db.VarChar(10)
+  code            String              @db.VarChar(10)
+  name            String
+  objective       String              @default("")
+  kind            String
+  status          String              @default("planned")
+  months          Int[]               @default([]) @db.SmallInt
+  periodText      String?             @map("period_text")
+  unplanned       Boolean             @default(false)
+  actualHours     Int?                @map("actual_hours")
+  fieldworkDays   Int?                @map("fieldwork_days")
+  reportId        String?             @map("report_id") @db.Uuid
+  pendingChangeId String?             @map("pending_change_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy       String?             @map("created_by") @db.Uuid
+  updatedBy       String?             @map("updated_by") @db.Uuid
+  deletedAt       DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  version         Int                 @default(1)
+  plan            AuditPlan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+  unit            PlanUnit?           @relation(fields: [planId, unitCode], references: [planId, code])
+  report          AuditReport?        @relation("ActivityReport", fields: [reportId], references: [id])
+  pendingChange   PlanChangeRequest?  @relation("ActivityPendingChange", fields: [pendingChangeId], references: [id])
+  hours           PlanActivityHours[]
+  start           ActivityStart?
+  changeRequests  PlanChangeRequest[] @relation("RequestActivity")
+  linkedReports   AuditReport[]       @relation("ReportActivity")
+
+  @@unique([planId, code])
+  @@index([reportId])
+  @@map("plan_activities")
+}
+
+model PlanActivityHours {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activityId String          @map("activity_id") @db.Uuid
+  memberId   String          @map("member_id") @db.Uuid
+  hours      Int
+  activity   PlanActivity    @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  member     AuditTeamMember @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([activityId, memberId])
+  @@index([memberId])
+  @@map("plan_activity_hours")
+}
+
+model ActivityStart {
+  id                     String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activityId             String       @unique @map("activity_id") @db.Uuid
+  programRef             String       @map("program_ref")
+  notifiedPositionId     String?      @map("notified_position_id") @db.Uuid
+  independenceDeclaredBy String       @map("independence_declared_by") @db.Uuid
+  declaredAt             DateTime     @default(now()) @map("declared_at") @db.Timestamptz(6)
+  approvedBy             String?      @map("approved_by") @db.Uuid
+  approvedAt             DateTime?    @map("approved_at") @db.Timestamptz(6)
+  returnNote             String?      @map("return_note")
+  activity               PlanActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  notifiedPosition       Position?    @relation(fields: [notifiedPositionId], references: [id])
+
+  @@map("activity_starts")
+}
+
+model PlanChangeRequest {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  planId          String         @map("plan_id") @db.Uuid
+  type            String
+  activityId      String?        @map("activity_id") @db.Uuid
+  payload         Json           @default("{}")
+  reason          String
+  status          String         @default("pending")
+  requestedBy     String         @map("requested_by") @db.Uuid
+  requestedAt     DateTime       @default(now()) @map("requested_at") @db.Timestamptz(6)
+  resolvedBy      String?        @map("resolved_by") @db.Uuid
+  resolvedAt      DateTime?      @map("resolved_at") @db.Timestamptz(6)
+  rejectionReason String?        @map("rejection_reason")
+  plan            AuditPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  activity        PlanActivity?  @relation("RequestActivity", fields: [activityId], references: [id])
+  pendingFor      PlanActivity[] @relation("ActivityPendingChange")
+
+  @@index([planId, status])
+  @@map("plan_change_requests")
+}
+
+/// Historial inmutable del PAAR (solo inserción; trigger en la migración).
+model PlanChange {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  planId          String    @map("plan_id") @db.Uuid
+  at              DateTime  @default(now()) @db.Timestamptz(6)
+  actorId         String?   @map("actor_id") @db.Uuid
+  actorName       String    @map("actor_name")
+  actorRole       String    @map("actor_role")
+  action          String
+  object          String
+  before          String?
+  after           String?
+  reason          String?
+  draftPhase      Boolean   @default(false) @map("draft_phase")
+  changeRequestId String?   @map("change_request_id") @db.Uuid
+  plan            AuditPlan @relation(fields: [planId], references: [id])
+
+  @@index([planId, at(sort: Desc)])
+  @@map("plan_changes")
+}
+
+model PlanIndicatorValue {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  planId       String    @map("plan_id") @db.Uuid
+  indicatorKey String    @map("indicator_key")
+  value        Int       @db.SmallInt
+  recordedBy   String?   @map("recorded_by") @db.Uuid
+  recordedAt   DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  plan         AuditPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, indicatorKey])
+  @@map("plan_indicator_values")
+}
+
+// ───────────────────────────── Informes ─────────────────────────────
+
+model AuditReport {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code             String               @unique
+  subject          String
+  origin           String
+  status           String               @default("draft")
+  activityId       String?              @map("activity_id") @db.Uuid
+  issuedAt         DateTime?            @map("issued_at") @db.Timestamptz(6)
+  issuedBy         String?              @map("issued_by") @db.Uuid
+  returnNote       String?              @map("return_note")
+  nasFolder        String?              @map("nas_folder")
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy        String?              @map("created_by") @db.Uuid
+  updatedBy        String?              @map("updated_by") @db.Uuid
+  deletedAt        DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  version          Int                  @default(1)
+  activity         PlanActivity?        @relation("ReportActivity", fields: [activityId], references: [id])
+  closedActivities PlanActivity[]       @relation("ActivityReport")
+  workpapers       Workpaper[]
+  closingMeeting   ClosingMeeting?
+  distributions    ReportDistribution[]
+  surveys          Survey[]
+  findings         Finding[]
+
+  @@index([status])
+  @@map("audit_reports")
+}
+
+model Workpaper {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId   String      @map("report_id") @db.Uuid
+  name       String
+  kind       String
+  fileId     String?     @map("file_id") @db.Uuid
+  url        String?
+  uploadedBy String      @map("uploaded_by") @db.Uuid
+  uploadedAt DateTime    @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+  reviewedBy String?     @map("reviewed_by") @db.Uuid
+  reviewedAt DateTime?   @map("reviewed_at") @db.Timestamptz(6)
+  deletedAt  DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  report     AuditReport @relation(fields: [reportId], references: [id])
+  file       File?       @relation(fields: [fileId], references: [id])
+
+  @@index([reportId])
+  @@map("workpapers")
+}
+
+model ClosingMeeting {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId        String      @unique @map("report_id") @db.Uuid
+  heldOn          DateTime    @map("held_on") @db.Date
+  minutesNumber   String      @map("minutes_number")
+  attendees       String      @default("")
+  writtenResponse Boolean     @default(false) @map("written_response")
+  report          AuditReport @relation(fields: [reportId], references: [id])
+
+  @@map("closing_meetings")
+}
+
+model ReportDistribution {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId       String      @map("report_id") @db.Uuid
+  recipient      String
+  acknowledgedBy String?     @map("acknowledged_by") @db.Uuid
+  acknowledgedAt DateTime?   @map("acknowledged_at") @db.Timestamptz(6)
+  report         AuditReport @relation(fields: [reportId], references: [id])
+
+  @@unique([reportId, recipient])
+  @@map("report_distributions")
+}
+
+model Survey {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId    String      @map("report_id") @db.Uuid
+  positionId  String      @map("position_id") @db.Uuid
+  qClarity    Int?        @map("q_clarity") @db.SmallInt
+  qUsefulness Int?        @map("q_usefulness") @db.SmallInt
+  qConduct    Int?        @map("q_conduct") @db.SmallInt
+  comment     String?
+  /// Solo para evitar respuestas duplicadas; la vista de auditoría nunca la expone.
+  answeredBy  String?     @map("answered_by") @db.Uuid
+  answeredAt  DateTime?   @map("answered_at") @db.Timestamptz(6)
+  report      AuditReport @relation(fields: [reportId], references: [id])
+  position    Position    @relation(fields: [positionId], references: [id])
+
+  @@unique([reportId, positionId])
+  @@map("surveys")
+}
+
+model QuarterlyReport {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  period         String    @unique @db.Char(7)
+  status         String    @default("draft")
+  snapshot       Json      @default("{}")
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(6)
+  sentBy         String?   @map("sent_by") @db.Uuid
+  boardMinutes   String?   @map("board_minutes")
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("quarterly_reports")
+}
+
+// ───────────────────────────── Hallazgos ─────────────────────────────
+
+model Finding {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code            String              @unique
+  reportId        String              @map("report_id") @db.Uuid
+  origin          String
+  title           String
+  condition       String              @default("")
+  criterion       String              @default("")
+  rootCause       String              @default("") @map("root_cause")
+  recommendation  String              @default("")
+  risk            String
+  positionId      String              @map("position_id") @db.Uuid
+  /// Usuario auditor que levantó el hallazgo; `raisedByName` conserva el nombre mostrado.
+  raisedBy        String?             @map("raised_by") @db.Uuid
+  raisedByName    String              @map("raised_by_name")
+  status          String              @default("awaiting_response")
+  progressPct     Int                 @default(0) @map("progress_pct") @db.SmallInt
+  dueDate         DateTime?           @map("due_date") @db.Date
+  originalDueDate DateTime?           @map("original_due_date") @db.Date
+  rescheduleCount Int                 @default(0) @map("reschedule_count") @db.SmallInt
+  closedAt        DateTime?           @map("closed_at") @db.Date
+  recurrenceOfId  String?             @map("recurrence_of_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy       String?             @map("created_by") @db.Uuid
+  updatedBy       String?             @map("updated_by") @db.Uuid
+  deletedAt       DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  version         Int                 @default(1)
+  report          AuditReport         @relation(fields: [reportId], references: [id])
+  position        Position            @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  recurrenceOf    Finding?            @relation("Recurrence", fields: [recurrenceOfId], references: [id])
+  recurrences     Finding[]           @relation("Recurrence")
+  deliverable     FindingDeliverable?
+  actionPlans     ActionPlan[]
+  riskAcceptances RiskAcceptance[]
+  reschedules     Reschedule[]
+  followUpCheck   FollowUpCheck?      @relation("CheckedFinding")
+  followUpOrigin  FollowUpCheck[]     @relation("NewFinding")
+  events          FindingEvent[]
+
+  @@index([positionId, status])
+  @@index([reportId])
+  @@index([status, dueDate])
+  @@map("findings")
+}
+
+model FindingDeliverable {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  findingId   String     @unique @map("finding_id") @db.Uuid
+  description String
+  status      String     @default("preparing")
+  returnNote  String?    @map("return_note")
+  validatedBy String?    @map("validated_by") @db.Uuid
+  validatedAt DateTime?  @map("validated_at") @db.Timestamptz(6)
+  approvedBy  String?    @map("approved_by") @db.Uuid
+  approvedAt  DateTime?  @map("approved_at") @db.Timestamptz(6)
+  finding     Finding    @relation(fields: [findingId], references: [id])
+  evidences   Evidence[]
+
+  @@map("finding_deliverables")
+}
+
+model Evidence {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deliverableId String             @map("deliverable_id") @db.Uuid
+  kind          String
+  fileId        String?            @map("file_id") @db.Uuid
+  url           String?
+  displayName   String             @map("display_name")
+  baseName      String             @map("base_name")
+  version       Int                @default(1) @db.SmallInt
+  sha256        String?            @db.Char(64)
+  sizeBytes     BigInt             @default(0) @map("size_bytes")
+  uploadedBy    String             @map("uploaded_by") @db.Uuid
+  uploadedAt    DateTime           @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  deliverable   FindingDeliverable @relation(fields: [deliverableId], references: [id])
+  file          File?              @relation(fields: [fileId], references: [id])
+
+  @@unique([deliverableId, baseName, version])
+  @@map("evidences")
+}
+
+/// Registro de aperturas de evidencias (solo inserción).
+model EvidenceAccessLog {
+  id         BigInt   @id @default(autoincrement())
+  evidenceId String   @map("evidence_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  at         DateTime @default(now()) @db.Timestamptz(6)
+  ip         String?  @db.Inet
+
+  @@index([evidenceId])
+  @@map("evidence_access_logs")
+}
+
+model ActionPlan {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  findingId       String    @map("finding_id") @db.Uuid
+  positionKind    String    @map("position_kind")
+  action          String?
+  executor        String?
+  proposedDate    DateTime? @map("proposed_date") @db.Date
+  exceedsTerm     Boolean   @default(false) @map("exceeds_term")
+  argument        String?
+  status          String    @default("pending_auditor")
+  reviewNote      String?   @map("review_note")
+  submittedBy     String    @map("submitted_by") @db.Uuid
+  submittedAt     DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  chiefReviewedBy String?   @map("chief_reviewed_by") @db.Uuid
+  chiefReviewedAt DateTime? @map("chief_reviewed_at") @db.Timestamptz(6)
+  finding         Finding   @relation(fields: [findingId], references: [id])
+
+  @@index([findingId])
+  @@map("action_plans")
+}
+
+model RiskAcceptance {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  findingId       String    @map("finding_id") @db.Uuid
+  justification   String
+  status          String    @default("pending_management")
+  requestedBy     String    @map("requested_by") @db.Uuid
+  requestedAt     DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedBy       String?   @map("decided_by") @db.Uuid
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
+  rejectionReason String?   @map("rejection_reason")
+  boardMinutes    String?   @map("board_minutes")
+  acknowledgedAt  DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  finding         Finding   @relation(fields: [findingId], references: [id])
+
+  @@index([findingId])
+  @@map("risk_acceptances")
+}
+
+model Reschedule {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  findingId    String    @map("finding_id") @db.Uuid
+  fromDate     DateTime  @map("from_date") @db.Date
+  toDate       DateTime  @map("to_date") @db.Date
+  reason       String
+  level        String
+  status       String    @default("pending")
+  requestedBy  String    @map("requested_by") @db.Uuid
+  requestedAt  DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote String?   @map("decision_note")
+  finding      Finding   @relation(fields: [findingId], references: [id])
+
+  @@index([findingId])
+  @@map("reschedules")
+}
+
+model FollowUpCheck {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  findingId    String    @unique @map("finding_id") @db.Uuid
+  dueOn        DateTime  @map("due_on") @db.Date
+  result       String?
+  note         String?
+  checkedBy    String?   @map("checked_by") @db.Uuid
+  checkedAt    DateTime? @map("checked_at") @db.Timestamptz(6)
+  newFindingId String?   @map("new_finding_id") @db.Uuid
+  finding      Finding   @relation("CheckedFinding", fields: [findingId], references: [id])
+  newFinding   Finding?  @relation("NewFinding", fields: [newFindingId], references: [id])
+
+  @@index([dueOn])
+  @@map("follow_up_checks")
+}
+
+/// Historial inmutable del hallazgo (solo inserción).
+model FindingEvent {
+  id        BigInt   @id @default(autoincrement())
+  findingId String   @map("finding_id") @db.Uuid
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  actorId   String?  @map("actor_id") @db.Uuid
+  actorName String   @map("actor_name")
+  type      String
+  data      Json     @default("{}")
+  finding   Finding  @relation(fields: [findingId], references: [id])
+
+  @@index([findingId, at])
+  @@map("finding_events")
+}
+
+// ───────────────────────────── Archivos, notificaciones y bitácora ─────────────────────────────
+
+model File {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storage       String
+  relativePath  String         @map("relative_path")
+  originalName  String         @map("original_name")
+  mime          String
+  sizeBytes     BigInt         @map("size_bytes")
+  sha256        String         @db.Char(64)
+  scanned       Boolean        @default(false)
+  content       Bytes?
+  createdBy     String?        @map("created_by") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  organizations Organization[]
+  workpapers    Workpaper[]
+  evidences     Evidence[]
+
+  @@map("files")
+}
+
+model Notification {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  kind      String
+  title     String
+  body      String    @default("")
+  link      String?
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model OutboxMessage {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  to        String[]
+  cc        String[]  @default([])
+  subject   String
+  html      String
+  status    String    @default("pending")
+  attempts  Int       @default(0) @db.SmallInt
+  lastError String?   @map("last_error")
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz(6)
+  dedupeKey String?   @unique @map("dedupe_key")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@map("outbox_messages")
+}
+
+model Import {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind      String
+  fileName  String   @map("file_name")
+  summary   Json     @default("{}")
+  warnings  Json     @default("[]")
+  payload   Json?
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("imports")
+}
+
+/// Bitácora del sistema (solo inserción, con cadena de hashes calculada por trigger).
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  actorId   String?  @map("actor_id") @db.Uuid
+  actorName String?  @map("actor_name")
+  actorRole String?  @map("actor_role")
+  ip        String?  @db.Inet
+  action    String
+  entity    String?
+  entityId  String?  @map("entity_id")
+  before    Json?
+  after     Json?
+  /// Los calcula el trigger `audit_logs_chain`; el valor enviado se ignora.
+  prevHash  String   @default("") @map("prev_hash") @db.Char(64)
+  hash      String   @default("") @db.Char(64)
+
+  @@index([at(sort: Desc)])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}

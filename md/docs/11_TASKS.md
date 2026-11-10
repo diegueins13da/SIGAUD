@@ -19,7 +19,8 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 |---|---|---|---|---|
 | T-101 | Monorepo con npm workspaces (`apps/api`, `apps/web`, `packages/shared`, `packages/ui`), TS estricto, ESLint, Prettier y Husky | P0 | 07 | ✅ (`apps/web` y `packages/ui` se crean en T-108/T-109) |
 | T-102 | NestJS + Fastify, configuración (`sigaud.config.json` + `SIGAUD_*`), Pino y `/health` | P0 | 03 | ✅ (pendiente: rotación diaria de archivos de registro y comprobaciones de BD/cola/NAS/SMTP en `/health`, que llegan con T-103, T-106 y T-501) |
-| T-103 | Prisma: esquema inicial completo (04), triggers de solo inserción y cadena de hashes | P0 | 04, 08 §7 | ⬜ |
+| T-103 | Prisma: esquema inicial completo (04), triggers de solo inserción y cadena de hashes | P0 | 04, 08 §7 | ✅ (19 pruebas contra PostgreSQL real) |
+| T-103b | `seed-demo.ts`: cooperativa ficticia COAC Horizonte Andino (necesita el rol `auditor` de T-104 y Q-09) | P0 | 04 §7 | ⬜ |
 | T-104 | Paquete `shared`: enums, permisos (matriz de 02), códigos de error y esquemas base | P0 | 02, 05 | ⬜ |
 | T-105 | Filtro global de errores, ZodPipe, `PermissionsGuard`, `AuditLogService` y `OutboxService` | P0 | 05 §2, 07 §3 | ⬜ |
 | T-106 | pg-boss: registro de trabajos y `mail.dispatch` con reintentos | P0 | 03 §6, RF-71 | ⬜ |

@@ -7,10 +7,12 @@
 - Columnas comunes:
   - `id`: `uuid`, por defecto `gen_random_uuid()`.
   - `created_at`, `updated_at`: `timestamptz`.
-  - `created_by`, `updated_by`: `uuid` que referencia a `users`.
+  - `created_by`, `updated_by` y las demás columnas de actor (`approved_by`, `uploaded_by`, `requested_by`, `decided_by`…): `uuid` del usuario. **No llevan clave foránea**: los usuarios con historial nunca se borran y las tablas de historial son de solo inserción; el servicio valida el valor.
   - `deleted_at`: `timestamptz`, solo en entidades de negocio con borrado lógico.
   - `version`: `int`, para control de concurrencia optimista en las entidades editables.
 - Los enums se guardan como `text` con `CHECK`, para facilitar las migraciones. Sus valores se definen en `packages/shared/src/enums.ts`.
+- Los `CHECK`, índices parciales, triggers y la cadena de hashes están en la migración `…_constraints_and_triggers` (SQL manual); Prisma no los expresa, pero `prisma migrate diff` no los reporta como diferencia.
+- Los textos comparables sin distinguir mayúsculas (`users.username`) usan `text` con un índice único sobre `lower(...)` en lugar de `citext`, porque Prisma no tipa `citext`. La aplicación guarda el usuario en minúsculas.
 - Fechas de negocio sin hora (fecha compromiso, acta) como `date`. Los eventos como `timestamptz` (UTC); la zona horaria de presentación se configura.
 - Los importes y horas son `integer` (horas enteras). Los porcentajes son `smallint` de 0 a 100.
 - **Tablas de solo inserción** (`audit_logs`, `plan_changes`, `finding_events`, `evidence_access_logs`): un trigger rechaza `UPDATE` y `DELETE` (ver §6).
@@ -90,7 +92,7 @@ notifications · outbox_messages · audit_logs · system_settings · imports
 
 **`normative_activities`**: `name`, `periodicity text` (texto que entiende el analizador de meses), `suggested_hours int`, `responsible_member_id → audit_team_members`, `active`.
 
-**`indicator_definitions`**: `key text UNIQUE` (`compliance`, `coverage`, `normative_on_time`, `reports_30d`, `recs_on_time`, `hours_deviation` o `custom_<n>`), `name`, `operator CHECK IN ('>=','<=')`, `target smallint`, `kind CHECK IN (auto, manual)`, `active`.
+**`indicator_definitions`**: `key text UNIQUE` (`compliance`, `coverage`, `normative_on_time`, `reports_30d`, `recs_on_time`, `hours_deviation` o `custom_<n>`), `name`, `criteria` (texto del criterio), `operator CHECK IN ('>=','<=')`, `target smallint`, `kind CHECK IN (auto, manual)`, `active`.
 
 **`alert_rules`**: `key text UNIQUE` (`report_issued`, `no_plan_after`, `due_soon`, `overdue`, `overdue_escalation`, `holder_change`, `approval_request`, `weekly_digest`), `enabled`, `days smallint NULL`, `cc_roles text[]`, `template_subject`, `template_body`.
 
@@ -107,9 +109,9 @@ notifications · outbox_messages · audit_logs · system_settings · imports
 
 | Columna | Tipo | Notas |
 |---|---|---|
-| username | citext UNIQUE | |
-| full_name | text NOT NULL | Único entre los usuarios activos (SoD-1) |
-| email | citext | |
+| username | text UNIQUE | Además, índice único sobre `lower(username)` |
+| full_name | text NOT NULL | Único entre los usuarios activos, sin distinguir mayúsculas (SoD-1): índice parcial `lower(full_name) WHERE active` |
+| email | text | |
 | auth_source | text CHECK IN (local, ldap, entra) | |
 | external_id | text | DN de LDAP u OID de Entra |
 | password_hash | text NULL | argon2id, solo cuentas locales |
@@ -128,9 +130,9 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 **`mfa_secrets`**: `user_id PK`, `secret_enc bytea`, `recovery_codes_hash text[]`, `confirmed_at`.
 
-**`sessions`**: `id text PK` (aleatorio), `user_id`, `expires_at`, `ip`, `user_agent`, `last_seen_at`.
+**`sessions`**: `id text PK` (aleatorio), `user_id`, `expires_at`, `ip`, `user_agent`, `last_seen_at`, `csrf_token` (token CSRF sincronizado de la sesión).
 
-**`access_reviews`**: `certified_by → users`, `certified_at`, `kept int`, `revoked int`. **`access_review_items`**: `review_id`, `user_id`, `decision CHECK IN (keep, revoke)`.
+**`access_reviews`**: `period` (ej. `2026-Q4`), `certified_by` (usuario), `certified_at`, `kept int`, `revoked int`. **`access_review_items`**: `review_id`, `user_id`, `decision CHECK IN (keep, revoke)`.
 
 ### 3.3 Cargos
 
@@ -230,7 +232,8 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 | title, condition, criterion, root_cause, recommendation | text | |
 | risk | text CHECK IN (high, medium, low) | Riesgo del hallazgo, distinto de los niveles de la matriz |
 | position_id | uuid NOT NULL → positions | |
-| raised_by | uuid → users (o nombre del integrante del equipo) | |
+| raised_by | uuid NULL | Usuario que levantó el hallazgo |
+| raised_by_name | text NOT NULL | Nombre mostrado (conserva el dato si no hay usuario o cambia el nombre) |
 | status | text | Ver `02_USER_FLOWS.md` §4.4 |
 | progress_pct | smallint CHECK 0..100 | |
 | due_date | date NULL | Fecha compromiso vigente |
@@ -243,13 +246,13 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 Índices: `(position_id, status)`, `(report_id)`, `(status, due_date)`.
 
 **`finding_deliverables`**:
-- `finding_id`, `description` (entregable esperado);
+- `finding_id UNIQUE` (un único entregable esperado por hallazgo, RF-45), `description` (entregable esperado);
 - `status CHECK IN (preparing, submitted, returned, pending_chief, approved)`;
 - `return_note`;
 - `validated_by`, `validated_at` (1.er nivel);
 - `approved_by`, `approved_at` (2.º nivel).
 
-**`evidences`**: `deliverable_id`, `kind CHECK IN (nas, sharepoint)`, `file_id NULL`, `url NULL`, `display_name`, `base_name`, `version smallint`, `sha256 char(64) NULL`, `size_bytes bigint`, `uploaded_by`, `uploaded_at`, `deleted_at` (solo si el entregable no está aprobado; se valida en el servicio y con un trigger).
+**`evidences`**: `deliverable_id`, `kind CHECK IN (nas, sharepoint)`, `file_id NULL`, `url NULL`, `display_name`, `base_name`, `version smallint`, `sha256 char(64) NULL`, `size_bytes bigint`, `uploaded_by`, `uploaded_at`, clave única `(deliverable_id, base_name, version)`, `deleted_at` (solo si el entregable no está aprobado; se valida en el servicio y con un trigger).
 
 **`evidence_access_logs`** (solo inserción): `evidence_id`, `user_id`, `at`, `ip`.
 
@@ -265,13 +268,13 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 ### 3.7 Archivos, notificaciones y bitácora
 
-**`files`**: `storage CHECK IN (nas, db)` (`db` solo para el logo), `relative_path text`, `original_name`, `mime`, `size_bytes`, `sha256`, `created_by`, `created_at`. La ruta absoluta se arma con la raíz configurada.
+**`files`**: `storage CHECK IN (nas, db)` (`db` solo para el logo; en ese caso `content bytea` guarda el archivo), `relative_path text`, `original_name`, `mime`, `size_bytes`, `sha256`, `scanned bool` (resultado del antivirus opcional, 08 §5), `created_by`, `created_at`. La ruta absoluta se arma con la raíz configurada.
 
 **`notifications`** (campana): `user_id`, `kind`, `title`, `body`, `link`, `read_at`.
 
 **`outbox_messages`**: `to text[]`, `cc text[]`, `subject`, `html`, `status CHECK IN (pending, sent, failed)`, `attempts smallint`, `last_error`, `sent_at`, `dedupe_key text UNIQUE NULL` (evita repetir la alerta del mismo día).
 
-**`imports`**: `kind CHECK IN (plan_full, plan_activities)`, `file_name`, `summary jsonb`, `warnings jsonb`, `created_by`. Sirve de trazabilidad de cada importación.
+**`imports`**: `kind CHECK IN (plan_full, plan_activities)`, `file_name`, `summary jsonb`, `warnings jsonb`, `payload jsonb` (datos analizados que espera la confirmación, 05 §4.4), `created_by`. Sirve de trazabilidad de cada importación.
 
 **`audit_logs`** (solo inserción, bitácora del sistema):
 
@@ -284,12 +287,13 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 | action | text | Ej.: `config.updated`, `user.disabled`, `report.issued` |
 | entity, entity_id | text | |
 | before, after | jsonb | Sin secretos |
-| prev_hash, hash | char(64) | Cadena de integridad: `hash = sha256(prev_hash ‖ fila)` |
+| prev_hash, hash | char(64) | Cadena de integridad: `hash = sha256(prev_hash ‖ fila)`. **Los calcula el trigger `audit_logs_chain`**: la aplicación no los envía y el primero encadena con 64 ceros |
 
 ## 4. Restricciones de negocio en la base
 
 - `findings.origin = audit_reports.origin`: se valida en el servicio y con un trigger.
 - No se puede pasar un plan a `approved` sin actividades: se valida en el servicio.
+- Un plan solo se elimina en borrador, y un informe solo en borrador o devuelto.
 - No se borra (ni lógicamente):
   - un `audit_reports` emitido;
   - un `positions` con hallazgos;
@@ -318,7 +322,8 @@ CREATE TRIGGER audit_logs_ro BEFORE UPDATE OR DELETE ON audit_logs
 ```
 
 - El usuario de base de datos de la aplicación **no** es dueño de las tablas en producción. El asistente crea un rol propietario y un rol de aplicación sin permiso de `TRUNCATE`, `ALTER` ni `DROP`.
-- La cadena de hashes de `audit_logs` se verifica en "Sistema → Integridad de la bitácora".
+- La cadena de hashes de `audit_logs` se calcula en la base de datos (`audit_logs_chain` serializa las inserciones con un bloqueo y asigna el `id` dentro del bloqueo) y se verifica con la función `audit_logs_verify()` (`valid`, `checked`, `broken_id`), que usa "Sistema → Integridad de la bitácora".
+- Además de `UPDATE` y `DELETE`, un trigger de sentencia rechaza `TRUNCATE` en las cuatro tablas de solo inserción.
 
 ## 7. Datos de demostración
 

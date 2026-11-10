@@ -133,3 +133,12 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Contexto:** Al crear el monorepo (T-101), `npm audit` marcó una vulnerabilidad alta en Zod 3 (consumo de memoria al validar colecciones muy grandes). Los documentos piden no publicar con vulnerabilidades altas.
 - **Decisión:** Usar **Zod 4** (`^4.6.7`) en `packages/shared` y en la API. Herramientas de desarrollo: Vitest con `unplugin-swc` (necesario para los decoradores de NestJS), ESLint 9 con `typescript-eslint` *strict-type-checked* y `eslint-plugin-security`, Prettier, Husky y `lint-staged`. Todo el proyecto es ESM (`"type": "module"`, `NodeNext`); la API se compila con `tsc -b` y `packages/shared` se consume desde `dist/`.
 - **Consecuencias:** Las importaciones relativas llevan la extensión `.js`. Se debe construir `shared` antes de la API (`npm run build` ya lo hace). `eslint-plugin-import` y `eslint-plugin-jsx-a11y` se agregan junto con la interfaz (T-108/T-109).
+
+### ADR-019 · Base de datos de desarrollo propia del proyecto y pruebas con bases temporales
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** Hace falta PostgreSQL real para migraciones y pruebas (09 §1), sin pedir al desarrollador credenciales de un servidor existente ni exigir Docker.
+- **Decisión:**
+  - `npm run db:dev:start` crea e inicia una instancia propia con los binarios de PostgreSQL instalados (`scripts/dev-db.mjs`): datos en `.pgdev/` (ignorado por git), puerto 5433, usuario `sigaud` sin contraseña, solo en `127.0.0.1`.
+  - Las pruebas de integración crean una **base temporal por suite**, aplican las migraciones con `prisma migrate deploy` y la eliminan al terminar. La conexión administrativa sale de `SIGAUD_TEST_DATABASE_ADMIN_URL` (por defecto, la instancia anterior).
+  - La configuración de Prisma está en `apps/api/prisma.config.ts` (la clave `package.json#prisma` está obsoleta).
+- **Consecuencias:** La instancia de desarrollo no es para producción. La CI define su propia `SIGAUD_TEST_DATABASE_ADMIN_URL`.
