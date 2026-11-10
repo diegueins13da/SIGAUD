@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs';
 
-function readVersion(): string {
+/** Lee la versión del `package.json` de la API; si no se puede leer, devuelve "0.0.0". */
+function leerVersion(): string {
   try {
-    // Ruta fija relativa al propio módulo.
+    // La ruta es fija y relativa a este mismo módulo; no depende de datos del usuario.
     // eslint-disable-next-line security/detect-non-literal-fs-filename
-    const raw = readFileSync(new URL('../package.json', import.meta.url), 'utf-8');
-    const parsed = JSON.parse(raw) as { version?: string };
-    return parsed.version ?? '0.0.0';
+    const contenido = readFileSync(new URL('../package.json', import.meta.url), 'utf-8');
+    const paquete = JSON.parse(contenido) as { version?: string };
+    return paquete.version ?? '0.0.0';
   } catch {
     return '0.0.0';
   }
 }
 
-export const APP_VERSION = readVersion();
+export const VERSION_APLICACION = leerVersion();

@@ -21,12 +21,12 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run build -w @sigaud/shared && npm run typecheck --workspaces --if-present",
     "prepare": "husky",
-    "db:migrate:dev": "npm run db:migrate:dev -w @sigaud/api --",
-    "db:migrate:deploy": "npm run db:migrate:deploy -w @sigaud/api --",
-    "db:dev:start": "node scripts/dev-db.mjs start",
-    "db:dev:stop": "node scripts/dev-db.mjs stop",
-    "db:dev:status": "node scripts/dev-db.mjs status",
-    "db:generate": "npm run db:generate -w @sigaud/api"
+    "bd:desarrollo:iniciar": "node scripts/base-datos-desarrollo.mjs iniciar",
+    "bd:desarrollo:detener": "node scripts/base-datos-desarrollo.mjs detener",
+    "bd:desarrollo:estado": "node scripts/base-datos-desarrollo.mjs estado",
+    "bd:migrar:desarrollo": "npm run bd:migrar:desarrollo -w @sigaud/api --",
+    "bd:migrar:aplicar": "npm run bd:migrar:aplicar -w @sigaud/api --",
+    "bd:generar": "npm run bd:generar -w @sigaud/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

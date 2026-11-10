@@ -19,5 +19,6 @@ export default defineConfig({
       ),
     },
   },
-  test: { include: ['src/**/*.spec.ts'] },
+  // Pruebas unitarias (.prueba.ts) y de integración con base de datos real (.prueba-integracion.ts).
+  test: { include: ['src/**/*.prueba.ts', 'src/**/*.prueba-integracion.ts'] },
 });

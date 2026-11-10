@@ -52,7 +52,7 @@ No hace falta instalar Node.js, Docker ni Redis: el paquete trae todo lo necesar
    - Elija la carpeta y el puerto (443 por defecto).
    - Indique si quiere usar un PostgreSQL existente o instalar el que viene incluido.
    - El instalador registra el servicio de Windows "SIGAUD" y lo inicia.
-2. Abra `https://<servidor>/install` y siga el asistente:
+2. Abra `https://<servidor>/instalacion` y siga el asistente:
    1. requisitos;
    2. conexión a la base de datos (servidor, puerto, nombre de la base, usuario y contraseña);
    3. creación de tablas;
@@ -64,28 +64,28 @@ No hace falta instalar Node.js, Docker ni Redis: el paquete trae todo lo necesar
 
 ```bash
 sudo tar -xzf sigaud-x.y.z-linux-x64.tar.gz -C /opt/sigaud
-sudo /opt/sigaud/install.sh        # crea el usuario y el servicio systemd, y lo inicia
+sudo /opt/sigaud/instalacion.sh        # crea el usuario y el servicio systemd, y lo inicia
 ```
 
-Luego abra `https://<servidor>/install` y siga el mismo asistente.
+Luego abra `https://<servidor>/instalacion` y siga el mismo asistente.
 
-El detalle de cada paso, el certificado HTTPS, las actualizaciones y los respaldos están en [`docs/10_DEPLOYMENT.md`](docs/10_DEPLOYMENT.md).
+El detalle de cada paso, el certificado HTTPS, las actualizaciones y los respaldos están en [`docs/10_DESPLIEGUE.md`](docs/10_DESPLIEGUE.md).
 
 ## Desarrollo
 
-Requisitos: Node.js 22 o superior y PostgreSQL 15+ (ADR-017). Para no depender de un servidor instalado, `npm run db:dev:start` crea y arranca una instancia propia del proyecto (datos en `.pgdev/`, puerto 5433, solo local; ADR-019). También se puede usar Docker para la base de datos.
+Requisitos: Node.js 22 o superior y PostgreSQL 15+ (ADR-017). Para no depender de un servidor instalado, `npm run bd:desarrollo:iniciar` crea y arranca una instancia propia del proyecto (datos en `.pgdev/`, puerto 5433, solo local; ADR-019). También se puede usar Docker para la base de datos.
 
 ```bash
 git clone <repositorio> sigaud && cd sigaud
 npm ci
-npm run db:dev:start                         # PostgreSQL de desarrollo (puerto 5433)
+npm run bd:desarrollo:iniciar                         # PostgreSQL de desarrollo (puerto 5433)
 cp apps/api/.env.example apps/api/.env      # ajuste DATABASE_URL si usa otra base
-npm run db:migrate:dev
-npm run db:seed:demo                         # pendiente (T-103b)
+npm run bd:migrar:desarrollo
+npm run bd:sembrar:demo                         # pendiente (T-103b)
 npm run dev                                  # interfaz en http://localhost:5173
 ```
 
-Usuarios de demostración (contraseña `demo`; llegan con el seed): `amolina` (Auditor), `pvega` (Jefa de Auditoría Interna), `crios` (auditada), `gerencia`, `consejo`, `admin`.
+Usuarios de demostración (contraseña `demo`; llegan con el seed): `amolina` (Auditor), `pvega` (Jefa de Auditoría Interna), `crios` (auditada), `gerencia`, `consejo`, `administrador`.
 
 ## Estructura
 
@@ -98,7 +98,7 @@ packages/
   ui/             Componentes de la interfaz (sistema de diseño)
 build/            Empaquetado: instalador de Windows y tar.gz de Linux
 e2e/              Pruebas de punta a punta (Playwright)
-md/               Documentación del proyecto: README, AGENTS, CLAUDE y docs/01–12 (empiece por AGENTS.md)
+md/               Documentación del proyecto: README, AGENTS, CLAUDE y docs/01–13 (empiece por AGENTS.md)
 CLAUDE.md         Archivo raíz mínimo que importa md/CLAUDE.md y md/AGENTS.md (ver ADR-016)
 ```
 
@@ -108,4 +108,4 @@ Empiece por [`AGENTS.md`](AGENTS.md). Los documentos funcionales y técnicos est
 
 ## Licencia
 
-Por definir (ver `docs/12_DECISIONS.md`, ADR-015).
+Por definir (ver `docs/12_DECISIONES.md`, ADR-015).

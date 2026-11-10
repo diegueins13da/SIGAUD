@@ -1,0 +1,341 @@
+# 04 · Base de datos
+
+Los nombres de las tablas y de las columnas siguen `13_VOCABULARIO.md`. El esquema vigente está en `apps/api/src/prisma/schema.prisma`; este documento lo explica y registra las reglas que Prisma no expresa.
+
+## 1. Convenciones
+
+- Motor: **PostgreSQL 15+**. Esquema único `public`. Las migraciones se gestionan con Prisma (`apps/api/src/prisma/migraciones`).
+- Tablas y columnas en español, `snake_case`, sin tildes; las tablas, en plural (la única fila de configuración se llama en singular: `organizacion`).
+- Columnas comunes:
+  - `id`: `uuid`, por defecto `gen_random_uuid()`.
+  - `creado_en`, `actualizado_en`: `timestamptz`.
+  - `creado_por`, `actualizado_por` y las demás columnas de "quién lo hizo" (`aprobado_por`, `subido_por`, `solicitado_por`, `decidido_por`…): `uuid` del usuario. **No llevan clave foránea**: los usuarios con historial nunca se borran y las tablas de historial son de solo inserción; el servicio valida el valor.
+  - `eliminado_en`: `timestamptz`, solo en entidades de negocio con borrado lógico.
+  - `version`: `int`, para el control de concurrencia optimista en las entidades editables.
+- Los enums se guardan como `text` con `CHECK`, para facilitar las migraciones. Sus valores se definen en `packages/shared/src/enumeraciones.ts` y se listan en `13_VOCABULARIO.md` §3. Una prueba de integración verifica que ambos coincidan.
+- Los `CHECK`, índices parciales, triggers y la cadena de hashes están en la migración `…_restricciones_y_triggers` (SQL manual). Prisma no los expresa, pero `prisma migrate diff` no los reporta como diferencia.
+- Los textos comparables sin distinguir mayúsculas (`usuarios.nombre_usuario`) usan `text` con un índice único sobre `lower(...)` en lugar de `citext`, porque Prisma no tipa `citext`. La aplicación guarda el usuario en minúsculas.
+- Fechas de negocio sin hora (fecha compromiso, acta) como `date`. Los eventos, como `timestamptz` (UTC); la zona horaria de presentación se configura.
+- Las horas son `integer` (horas enteras). Los porcentajes son `smallint` de 0 a 100.
+- **Tablas de solo inserción** (`bitacora`, `historial_cambios_plan`, `eventos_hallazgo`, `accesos_evidencia`): un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE` (ver §6).
+
+## 2. Diagrama de relaciones (resumen)
+
+```
+organizacion (1 fila)      configuracion_auditoria (1 fila) ── niveles_riesgo, puntos_escala_riesgo
+usuarios ─┬─ roles_usuario ─ roles (clave_rol_base)    integrantes_equipo_auditoria ─ usuarios?
+          └─ secretos_doble_factor, sesiones
+
+cargos ─ titulares_cargo (historial) ─ suplencias
+
+planes_auditoria ─┬─ unidades_auditables
+                  ├─ actividades_plan ─┬─ horas_actividad ─ integrantes_equipo_auditoria
+                  │                    └─ inicios_actividad
+                  ├─ capacidad_plan (1:1)  ├─ horas_adicionales_plan ─ integrantes_equipo_auditoria
+                  ├─ solicitudes_cambio_plan
+                  ├─ historial_cambios_plan (solo inserción)
+                  └─ valores_indicador_plan
+
+informes_auditoria ─┬─ papeles_trabajo
+ (actividad_id?)    ├─ reuniones_cierre (1:1)
+                    ├─ distribuciones_informe
+                    └─ encuestas
+                      │
+hallazgos ─┬─ entregables_hallazgo ─ evidencias ─ accesos_evidencia
+ (cargo_id)├─ planes_accion
+           ├─ riesgos_asumidos
+           ├─ reprogramaciones
+           ├─ verificaciones_posteriores
+           ├─ eventos_hallazgo (solo inserción)
+           └─ reincidencia_de_id → hallazgos
+
+actividades_normativas · definiciones_indicador · reglas_alerta
+informes_trimestrales · revisiones_acceso ─ detalles_revision_acceso
+notificaciones · mensajes_salida · bitacora · configuracion_sistema · importaciones · archivos
+```
+
+## 3. Tablas
+
+### 3.1 Configuración
+
+**`organizacion`** (una sola fila, `id = 1`)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| nombre | text NOT NULL | Nombre legal |
+| nombre_corto | text | |
+| ruc | varchar(13) | |
+| ciudad | text | |
+| segmento | text | "1"…"5" o el valor que use el ente de control |
+| sigla_ente_control | text NOT NULL | Ej.: SEPS |
+| nombre_ente_control | text | |
+| archivo_logo_id | uuid → archivos | |
+| referencia_activos, referencia_cartera, referencia_morosidad, referencia_socios, referencia_agencias | text | Cifras de referencia (texto libre) |
+
+**`configuracion_auditoria`** (una sola fila)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| tamano_escala | smallint CHECK (3..5) | Tamaño de la escala de riesgo |
+| organo_aprobador | text NOT NULL | Ej.: Consejo de Vigilancia |
+| firma_elabora, firma_aprueba | text | Cargos que firman |
+| fecha_limite_envio | char(5) | `dd/mm` del año anterior al plan |
+| plazo_dias_alto / _medio / _bajo | smallint | Plazos máximos (90 / 180 / 365) |
+| dias_por_vencer | smallint | Días para "Por vencer" (15) |
+| dias_verificacion_posterior | smallint | Días para la verificación posterior (180) |
+| patron_codigo_informe_inf, patron_codigo_informe_int | text | Patrones con `{n}` y `{aaaa}` |
+| anios_retencion | smallint | 10 |
+
+**`puntos_escala_riesgo`**: `(eje: impacto|probabilidad, valor smallint, nombre text, criterio text)`. Clave primaria `(eje, valor)`. El valor está entre 1 y `tamano_escala`.
+
+**`niveles_riesgo`**: `nombre text`, `desde_puntaje smallint`, `color text CHECK IN (verde, amarillo, naranja, rojo, morado, azul)`, `frecuencia_auditoria text`, `orden smallint`. Clave única `desde_puntaje`. Debe haber al menos 2 niveles y el primero empieza en 1. Se valida en el servicio.
+
+**`integrantes_equipo_auditoria`**: `codigo varchar(10) UNIQUE` (encabezado de la columna de horas), `nombre`, `puesto`, `especialidad`, `usuario_id uuid NULL → usuarios`, `activo bool`. No se elimina si tiene horas asignadas (`ON DELETE RESTRICT` desde `horas_actividad`).
+
+**`actividades_normativas`**: `nombre`, `periodicidad text` (texto que entiende el analizador de meses), `horas_sugeridas int`, `integrante_responsable_id → integrantes_equipo_auditoria`, `activa`.
+
+**`definiciones_indicador`**: `clave text UNIQUE` (`cumplimiento`, `cobertura`, `normativas_a_tiempo`, `informes_30_dias`, `recomendaciones_en_plazo`, `desviacion_horas` o `personalizado_<n>`), `nombre`, `criterio` (texto del criterio), `operador CHECK IN ('>=','<=')`, `meta smallint`, `tipo CHECK IN (automatico, manual)`, `activo`.
+
+**`reglas_alerta`**: `clave text PK` (`informe_emitido`, `sin_plan_despues_de`, `por_vencer`, `vencido`, `escalamiento_vencido`, `cambio_titular`, `solicitud_aprobacion`, `resumen_semanal`), `habilitada`, `dias smallint NULL`, `roles_copia text[]`, `asunto_plantilla`, `cuerpo_plantilla`.
+
+**`configuracion_sistema`**: `clave text PK`, `valor jsonb`, `cifrado bool`. Claves:
+- `smtp`: servidor, puerto, TLS, usuario, contraseña cifrada, remitente;
+- `almacenamiento`: raíz del NAS, cuenta, contraseña cifrada, dominios de SharePoint, tamaño máximo, extensiones;
+- `autenticacion`: cuentas locales, LDAP, Entra ID, política de doble factor, inactividad;
+- `respaldos`: hora, carpeta, retención;
+- `zona_horaria`.
+
+### 3.2 Usuarios y acceso
+
+**`usuarios`**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| nombre_usuario | text UNIQUE | Además, índice único sobre `lower(nombre_usuario)` |
+| nombre_completo | text NOT NULL | Único entre los usuarios activos, sin distinguir mayúsculas (SoD-1): índice parcial `lower(nombre_completo) WHERE activo` |
+| correo | text | |
+| origen_autenticacion | text CHECK IN (local, ldap, entra) | |
+| id_externo | text | DN de LDAP u OID de Entra |
+| hash_contrasena | text NULL | argon2id, solo cuentas locales |
+| requiere_doble_factor | bool | |
+| activo | bool | Con historial no se borra; se desactiva |
+| intentos_fallidos, bloqueado_hasta, ultimo_ingreso_en | | |
+
+**`roles`**:
+- `clave text UNIQUE`: las seis claves base o `personalizado_<n>`;
+- `nombre text`, `descripcion text`: configurables;
+- `clave_rol_base text NULL`: obligatoria en los roles personalizados; referencia a una clave base.
+
+Los permisos se derivan del rol base y están en código (`packages/shared/src/permisos.ts`), versionados con la matriz de `02_FLUJOS_DE_USUARIO.md`.
+
+**`roles_usuario`**: `usuario_id` (clave primaria, por eso un usuario tiene un solo rol), `rol_id → roles`.
+
+**`secretos_doble_factor`**: `usuario_id PK`, `secreto_cifrado bytea`, `codigos_recuperacion_hash text[]`, `confirmado_en`.
+
+**`sesiones`**: `id text PK` (aleatorio), `usuario_id`, `expira_en`, `ip`, `agente_usuario`, `ultima_actividad_en`, `token_csrf` (token CSRF sincronizado de la sesión).
+
+**`revisiones_acceso`**: `periodo` (ej. `2026-Q4`), `certificado_por` (usuario), `certificado_en`, `mantenidos int`, `revocados int`. **`detalles_revision_acceso`**: `revision_id`, `usuario_id`, `decision CHECK IN (mantener, revocar)`.
+
+### 3.3 Cargos
+
+**`cargos`**: `area text UNIQUE`, `denominacion text`, `alias_correo text NULL`, `nombre_jefe text`, `correo_jefe`. `eliminado_en`. No se borra si tiene hallazgos (`RESTRICT`).
+
+**`titulares_cargo`** (historial): `cargo_id`, `nombre_titular`, `correo_titular`, `usuario_id NULL`, `desde date`, `hasta date NULL`, `confirmacion_traspaso_en timestamptz NULL`, `hash_token_traspaso`. Restricción: un único titular con `hasta IS NULL` por cargo (índice único parcial).
+
+**`suplencias`**: `cargo_id`, `nombre`, `correo`, `usuario_id NULL`, `desde`, `hasta`, `terminada_en NULL`. `CHECK (hasta >= desde)`.
+
+### 3.4 PAAR
+
+**`planes_auditoria`**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| anio | smallint UNIQUE | |
+| estado | text CHECK IN (borrador, aprobado, enviado) | |
+| numero_acta_aprobacion | text | Número de acta |
+| aprobado_en, aprobado_por | | |
+| enviado_en | date | Envío al ente de control |
+| origen | text | `en_blanco`, `importacion:<archivo>` o `copia:<anio>` |
+| contexto | jsonb | Pares {etiqueta, valor}; se inicializa desde `organizacion` |
+| objetivos | text[] | |
+| brechas | text[] | Brechas y riesgo aceptado |
+| eliminado_en | | Solo en borrador |
+
+**`capacidad_plan`** (1:1 con el plan): `personas smallint`, `dias_laborables smallint`, `horas_por_dia smallint`, `horas_capacitacion smallint`, `porcentaje_administracion smallint`, `porcentaje_reserva smallint`.
+
+**`horas_adicionales_plan`**: `plan_id`, `integrante_id`, `horas_seguimiento int`, `horas_informes int`. Clave única `(plan_id, integrante_id)`.
+
+**`unidades_auditables`**: `plan_id`, `codigo varchar(10)`, `nombre`, `dueno_proceso`, `normativa`, `impacto smallint`, `probabilidad smallint`, `ultima_auditoria text`, `es_normativa bool`, `justificacion text`. Clave única `(plan_id, codigo)`. `CHECK impacto BETWEEN 1 AND 5`; el máximo efectivo lo valida el servicio con `tamano_escala`. El puntaje y el nivel **se calculan** y no se guardan.
+
+**`actividades_plan`**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| plan_id | uuid | |
+| codigo_unidad | varchar(10) NULL | NULL en actividades normativas sin unidad (código `N<n>`) |
+| codigo | varchar(10) | Único por plan |
+| nombre, objetivo | text | |
+| tipo | text CHECK IN (basada_en_riesgo, normativa, continua) | |
+| estado | text CHECK IN (planificada, inicio_por_aprobar, en_ejecucion, reprogramada, ejecutada, cancelada) | |
+| meses | smallint[] | Valores de 1 a 12, ordenados |
+| texto_periodo | text NULL | Ej.: "Según calendario SEPS" |
+| no_planificada | bool | Agregada después de la aprobación |
+| horas_reales | int NULL | |
+| dias_trabajo_campo | int NULL | |
+| informe_id | uuid NULL → informes_auditoria | Informe con el que se cerró |
+| solicitud_pendiente_id | uuid NULL → solicitudes_cambio_plan | |
+| eliminado_en | | Solo en borrador |
+
+**`horas_actividad`**: `actividad_id`, `integrante_id → integrantes_equipo_auditoria (RESTRICT)`, `horas int CHECK > 0`. Clave única `(actividad_id, integrante_id)`.
+
+**`inicios_actividad`**: `actividad_id UNIQUE`, `referencia_programa text`, `cargo_notificado_id`, `independencia_declarada_por`, `declarada_en`, `aprobado_por NULL`, `aprobado_en NULL`, `nota_devolucion NULL`.
+
+**`solicitudes_cambio_plan`**: `plan_id`, `tipo CHECK IN (agregar, modificar, reprogramar, cancelar)`, `actividad_id NULL`, `datos jsonb` (los datos propuestos), `motivo text NOT NULL`, `estado CHECK IN (pendiente, aprobada, rechazada, aplicada)`, `solicitado_por`, `solicitado_en`, `resuelto_por`, `resuelto_en`, `motivo_rechazo`. Una sola solicitud pendiente por actividad (índice único parcial).
+
+**`historial_cambios_plan`** (solo inserción): `plan_id`, `ocurrido_en timestamptz`, `actor_id`, `nombre_actor`, `rol_actor`, `accion text`, `objeto text`, `antes text`, `despues text`, `motivo text`, `fase_borrador bool`, `solicitud_cambio_id NULL`.
+
+**`valores_indicador_plan`**: `plan_id`, `clave_indicador`, `valor smallint`, `registrado_por`, `registrado_en`. Solo para los indicadores manuales. Clave única `(plan_id, clave_indicador)`.
+
+### 3.5 Informes
+
+**`informes_auditoria`**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| codigo | text UNIQUE | Según el patrón configurado |
+| asunto | text | |
+| origen | text CHECK IN (INF, INT) | Tipo de auditoría: Informática o Interna. No restringe quién lo crea (Q-09) |
+| estado | text CHECK IN (borrador, en_revision, devuelto, emitido) | |
+| actividad_id | uuid NULL | |
+| emitido_en, emitido_por | | |
+| nota_devolucion | text | |
+| carpeta_nas | text | Ruta relativa |
+| creado_por | uuid | Es el **dueño** del informe |
+| eliminado_en | | Solo en borrador o devuelto |
+
+**`papeles_trabajo`**: `informe_id`, `nombre`, `tipo CHECK IN (nas, sharepoint)`, `archivo_id NULL → archivos`, `url NULL`, `subido_por`, `revisado_por NULL`, `revisado_en NULL`, `eliminado_en` (solo si `revisado_en IS NULL`). `CHECK ((tipo='nas' AND archivo_id IS NOT NULL) OR (tipo='sharepoint' AND url IS NOT NULL))`.
+
+**`reuniones_cierre`**: `informe_id UNIQUE`, `realizada_el date`, `numero_acta`, `asistentes text`, `respuesta_escrita bool`.
+
+**`distribuciones_informe`**: `informe_id`, `destinatario CHECK IN (gerencia, organo_aprobador)`, `acuse_dado_por NULL`, `acuse_en NULL`. Clave única `(informe_id, destinatario)`.
+
+**`encuestas`**: `informe_id`, `cargo_id`, `claridad smallint`, `utilidad smallint`, `conducta smallint` (cada una con `CHECK 1..5`), `comentario`, `respondida_por` (solo evita duplicados), `respondida_en`. Anónima para el auditor: la vista de auditoría no expone `respondida_por`. Clave única `(informe_id, cargo_id)`.
+
+**`informes_trimestrales`**: `periodo char(7)` (ej. `2026-Q3`) UNIQUE, `estado CHECK IN (borrador, enviado, conocido)`, `instantanea jsonb` (datos congelados al generar), `enviado_en`, `enviado_por`, `acta_organo`, `conocido_en`.
+
+### 3.6 Hallazgos
+
+**`hallazgos`**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| codigo | text UNIQUE | Ej.: INF2026-12; reincidencia: `<código>-R` |
+| informe_id | uuid NOT NULL | |
+| origen | text CHECK IN (INF, INT) | Igual al del informe |
+| titulo, condicion, criterio, causa_raiz, recomendacion | text | |
+| riesgo | text CHECK IN (alto, medio, bajo) | Riesgo del hallazgo, distinto de los niveles de la matriz |
+| cargo_id | uuid NOT NULL → cargos | |
+| levantado_por | uuid NULL | Usuario que levantó el hallazgo: es su **dueño** |
+| nombre_levantado_por | text NOT NULL | Nombre mostrado (conserva el dato si cambia el nombre) |
+| estado | text | Ver `02_FLUJOS_DE_USUARIO.md` §4.4 |
+| porcentaje_avance | smallint CHECK 0..100 | |
+| fecha_compromiso | date NULL | Fecha compromiso vigente |
+| fecha_compromiso_original | date NULL | |
+| cantidad_reprogramaciones | smallint | |
+| cerrado_el | date NULL | |
+| reincidencia_de_id | uuid NULL → hallazgos | |
+| eliminado_en | | |
+
+Índices: `(cargo_id, estado)`, `(informe_id)`, `(estado, fecha_compromiso)`.
+
+**`entregables_hallazgo`**:
+- `hallazgo_id UNIQUE` (un único entregable esperado por hallazgo, RF-45), `descripcion` (entregable esperado);
+- `estado CHECK IN (en_preparacion, enviado, devuelto, pendiente_jefatura, aprobado)`;
+- `nota_devolucion`;
+- `validado_por`, `validado_en` (1.er nivel);
+- `aprobado_por`, `aprobado_en` (2.º nivel).
+
+**`evidencias`**: `entregable_id`, `tipo CHECK IN (nas, sharepoint)`, `archivo_id NULL`, `url NULL`, `nombre_mostrado`, `nombre_base`, `version smallint`, `sha256 char(64) NULL`, `tamano_bytes bigint`, `subido_por`, `subido_en`, clave única `(entregable_id, nombre_base, version)`, `eliminado_en` (solo si el entregable no está aprobado; se valida en el servicio y con un trigger).
+
+**`accesos_evidencia`** (solo inserción): `evidencia_id`, `usuario_id`, `ocurrido_en`, `ip`.
+
+**`planes_accion`**: `hallazgo_id`, `postura CHECK IN (acepta, discrepa, asume_riesgo)`, `accion text`, `ejecutor text`, `fecha_propuesta date`, `excede_plazo bool`, `argumento text`, `estado CHECK IN (pendiente_auditor, pendiente_jefatura, aprobado, devuelto, discrepancia_abierta, discrepancia_aceptada, reemplazado)`, `nota_revision`, `enviado_por`, `enviado_en`, `revisado_por`, `revisado_en`, `revisado_jefatura_por`, `revisado_jefatura_en`. Solo un plan "vigente" por hallazgo: índice único parcial donde `estado NOT IN ('reemplazado','devuelto')`.
+
+**`riesgos_asumidos`**: `hallazgo_id` (uno vigente: índice único parcial donde `estado <> 'rechazado'`), `justificacion`, `estado CHECK IN (pendiente_gerencia, aprobado, rechazado, conocido)`, `solicitado_por`, `solicitado_en`, `decidido_por`, `decidido_en`, `motivo_rechazo`, `acta_organo`, `conocido_en`.
+
+**`reprogramaciones`**: `hallazgo_id`, `fecha_origen`, `fecha_nueva`, `motivo`, `nivel CHECK IN (auditor, jefatura, gerencia)`, `estado CHECK IN (pendiente, aprobada, rechazada)`, `solicitado_por`, `solicitado_en`, `decidido_por`, `decidido_en`, `nota_decision`. Una sola `pendiente` por hallazgo (índice único parcial).
+
+**`verificaciones_posteriores`**: `hallazgo_id UNIQUE`, `vence_el date`, `resultado CHECK IN (confirmada, reincidente) NULL`, `nota`, `verificado_por`, `verificado_en`, `hallazgo_nuevo_id NULL`.
+
+**`eventos_hallazgo`** (solo inserción): `hallazgo_id`, `ocurrido_en`, `actor_id`, `nombre_actor`, `tipo text` (ej. `creado`, `notificado`, `plan_enviado`, `plan_aprobado`, `titular_cambiado`, `evidencia_subida`, `reprogramado`, `cerrado`, `reabierto`, `eliminado`), `datos jsonb`.
+
+### 3.7 Archivos, notificaciones y bitácora
+
+**`archivos`**: `almacenamiento CHECK IN (nas, bd)` (`bd` solo para el logo; en ese caso `contenido bytea` guarda el archivo), `ruta_relativa text`, `nombre_original`, `tipo_mime`, `tamano_bytes`, `sha256`, `escaneado bool` (resultado del antivirus opcional, 08 §5), `creado_por`, `creado_en`. La ruta absoluta se arma con la raíz configurada.
+
+**`notificaciones`** (campana): `usuario_id`, `tipo`, `titulo`, `cuerpo`, `enlace`, `leida_en`.
+
+**`mensajes_salida`**: `destinatarios text[]`, `con_copia text[]`, `asunto`, `html`, `estado CHECK IN (pendiente, enviado, fallido)`, `intentos smallint`, `ultimo_error`, `enviado_en`, `clave_deduplicacion text UNIQUE NULL` (evita repetir la alerta del mismo día).
+
+**`importaciones`**: `tipo CHECK IN (plan_completo, actividades_plan)`, `nombre_archivo`, `resumen jsonb`, `advertencias jsonb`, `datos jsonb` (datos analizados que espera la confirmación, 05 §4.4), `creado_por`. Sirve de trazabilidad de cada importación.
+
+**`bitacora`** (solo inserción, bitácora del sistema):
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | bigserial | |
+| ocurrido_en | timestamptz | |
+| actor_id, nombre_actor, rol_actor | | |
+| ip | inet | |
+| accion | text | Ej.: `configuracion.actualizada`, `usuario.desactivado`, `informe.emitido` |
+| entidad, entidad_id | text | |
+| antes, despues | jsonb | Sin secretos |
+| hash_anterior, hash | char(64) | Cadena de integridad: `hash = sha256(hash_anterior ‖ fila)`. **Los calcula el trigger `bitacora_encadenar`**: la aplicación no los envía y el primero encadena con 64 ceros |
+
+## 4. Restricciones de negocio en la base
+
+- `hallazgos.origen = informes_auditoria.origen`: se valida en el servicio y con un trigger.
+- No se puede pasar un plan a `aprobado` sin actividades: se valida en el servicio.
+- Un plan solo se elimina en borrador, y un informe solo en borrador o devuelto.
+- No se borra (ni lógicamente):
+  - un informe emitido;
+  - un cargo con hallazgos;
+  - un integrante del equipo con horas;
+  - un papel de trabajo revisado;
+  - una evidencia aprobada.
+
+  Se refuerza con triggers `BEFORE UPDATE OF eliminado_en` y `BEFORE DELETE`.
+- Edición de actividades de un plan `aprobado` o `enviado`: solo por la ruta de solicitudes. El servicio lo valida y la columna `solicitud_pendiente_id` lo marca en la interfaz.
+
+## 5. Índices y rendimiento
+
+- Índices en todas las claves foráneas.
+- Índices parciales para los estados activos, por ejemplo `hallazgos WHERE eliminado_en IS NULL AND estado NOT IN ('completado','riesgo_asumido','desestimado')`.
+- `historial_cambios_plan (plan_id, ocurrido_en DESC)`, `bitacora (ocurrido_en DESC)`, `bitacora (entidad, entidad_id)`.
+- Vistas materializadas para el tablero, refrescadas por evento o cada 5 minutos, si los volúmenes lo requieren. No son necesarias para la versión 1.0.
+
+## 6. Inmutabilidad
+
+```sql
+CREATE FUNCTION prohibir_cambio() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'tabla de solo inserción: %', TG_TABLE_NAME; END $$ LANGUAGE plpgsql;
+CREATE TRIGGER bitacora_solo_lectura BEFORE UPDATE OR DELETE ON bitacora
+  FOR EACH ROW EXECUTE FUNCTION prohibir_cambio();
+CREATE TRIGGER bitacora_sin_truncar BEFORE TRUNCATE ON bitacora
+  FOR EACH STATEMENT EXECUTE FUNCTION prohibir_cambio();
+-- ídem: historial_cambios_plan, eventos_hallazgo, accesos_evidencia
+```
+
+- El usuario de base de datos de la aplicación **no** es dueño de las tablas en producción. El asistente crea un rol propietario y un rol de aplicación sin permiso de `TRUNCATE`, `ALTER` ni `DROP`.
+- La cadena de hashes de `bitacora` se calcula en la base de datos (`bitacora_encadenar` serializa las inserciones con un bloqueo y asigna el `id` dentro del bloqueo) y se verifica con la función `bitacora_verificar()` (`valida`, `revisadas`, `id_roto`), que usa "Sistema → Integridad de la bitácora".
+
+## 7. Datos de demostración
+
+`npm run bd:sembrar:demo` (pendiente, T-103b) carga la cooperativa ficticia **COAC Horizonte Andino Ltda.** con los datos del prototipo:
+
+- 6 cargos y sus titulares;
+- 9 informes y unos 20 hallazgos, en todos los estados;
+- PAAR 2026 aprobado y en ejecución, y PAAR 2027 en borrador, importado del Excel de ejemplo con 12 unidades y 15 actividades;
+- la configuración por defecto: escala 5×5, niveles Bajo 1 / Medio 5 / Alto 10 / Crítico 16, y las 4 actividades normativas y los 6 indicadores.
+
+Nunca se ejecuta en producción: el asistente no lo ofrece.

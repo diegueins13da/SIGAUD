@@ -6,12 +6,12 @@
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "dev": "concurrently -k -n tsc,node \"tsc -b tsconfig.build.json -w --preserveWatchOutput\" \"node --watch --env-file-if-exists=.env dist/main.js\"",
-    "start": "node dist/main.js",
+    "dev": "concurrently -k -n tsc,node \"tsc -b tsconfig.build.json -w --preserveWatchOutput\" \"node --watch --env-file-if-exists=.env dist/principal.js\"",
+    "start": "node dist/principal.js",
     "test": "vitest run --passWithNoTests",
-    "db:migrate:dev": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate dev",
-    "db:migrate:deploy": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate deploy",
-    "db:generate": "node ../../node_modules/prisma/build/index.js generate"
+    "bd:migrar:desarrollo": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate dev",
+    "bd:migrar:aplicar": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate deploy",
+    "bd:generar": "node ../../node_modules/prisma/build/index.js generate"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

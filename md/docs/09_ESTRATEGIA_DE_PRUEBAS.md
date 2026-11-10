@@ -1,0 +1,107 @@
+# 09 · Estrategia de pruebas
+
+## 1. Pirámide
+
+| Nivel | Herramienta | Qué cubre | Meta |
+|---|---|---|---|
+| **Unitarias de dominio** | Vitest | Máquinas de estado, cálculo de riesgo y niveles, plazos, capacidad, carga por persona, *diff* del PAAR, analizador de periodos ("Mar–may", "Ene–feb y jul", "Semestral"), patrones de código de informe | ≥ 95 % de líneas en `dominio/` |
+| **Servicios / casos de uso** | Vitest + Prisma sobre PostgreSQL real (base temporal por suite) | Transacciones, bitácora, bandeja de salida, alcance por fila y segregación de funciones | ≥ 80 % |
+| **API (integración)** | Vitest + Supertest sobre la app Nest completa | Cada endpoint: validación, códigos de error, permisos por rol y concurrencia (`If-Match`) | 100 % de los endpoints con al menos un caso feliz y uno de permiso |
+| **Interfaz (componentes)** | Vitest + Testing Library | Formularios, estados vacíos, permisos en la interfaz, accesibilidad (`jest-axe`) | Componentes de `packages/ui` y formularios críticos |
+| **Punta a punta** | Playwright (Chromium y Firefox) | Flujos F-01 a F-13 con los usuarios de demostración | Los flujos de §3 en verde antes de cada versión |
+| **Instalación** | Script en una VM limpia (Windows Server 2022 y Ubuntu 24.04) | Instalador, asistente, actualización desde la versión anterior y restauración de un respaldo | En cada versión candidata |
+| **Rendimiento** | k6 | RNF-03 con 10 000 hallazgos y 50 usuarios | Antes de 1.0 y en cada versión mayor |
+| **Seguridad** | Suite dedicada + OWASP ZAP (*baseline*) | Ver 08 §9 | Sin hallazgos altos |
+
+## 2. Datos de prueba
+
+- Se generan con *factories* (`test/factories/*.ts`). No se comparten datos entre pruebas.
+- `seed-demo` es el escenario de las E2E: cooperativa ficticia, 6 usuarios, PAAR 2026 aprobado y 2027 en borrador, y hallazgos en todos los estados.
+- Archivos de prueba en `e2e/fixtures/`: `PAAR_ejemplo.xlsx` (ficticio), un CSV de actividades, un PDF, una imagen y un archivo malicioso (EICAR, doble extensión, *magic bytes* falsos).
+- Reloj inyectable (`Reloj`) fijado en las pruebas, para que los vencimientos sean deterministas.
+
+## 3. Criterios de aceptación por flujo
+
+Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API con el código del flujo en el nombre.
+
+### F-01 · PAAR
+
+- **CA-01.1** Dado un plan en borrador, cuando el Auditor importa el Excel de ejemplo, entonces la vista previa muestra 12 unidades y 15 actividades (4 650 h), con la advertencia "Según calendario" sin meses, y al confirmar aparecen en el cronograma.
+- **CA-01.2** Dado un borrador sin actividades, cuando la Jefatura pulsa "Aprobar plan anual", entonces se muestra "Cargue las actividades…" y el plan sigue en borrador.
+- **CA-01.3** Dado un borrador con actividades, cuando la Jefatura aprueba con el acta "CV-052-2026", entonces el estado es Aprobado, la edición directa responde `PLAN_BLOQUEADO` y el historial registra "Borrador → Aprobado (acta CV-052-2026)".
+- **CA-01.4** Dado un plan aprobado, cuando el Auditor agrega una actividad con motivo, entonces aparece rayada como "Pendiente de aprobación", no suma horas al plan y llega a la bandeja de la Jefatura. Al aprobarla, se suma y el historial dice "solicitado por …".
+- **CA-01.5** Cuando se cambia la escala a 3×3, entonces el mapa de calor tiene 3×3 celdas y las calificaciones de 4 o 5 se muestran como 3.
+
+### F-04 · Informe
+
+- **CA-04.1** Dado un informe en revisión con un papel sin visto bueno, cuando la Jefatura intenta emitir, entonces recibe `INFORME_NO_LISTO` con `missing` = [papeles, reunión de cierre].
+- **CA-04.2** Dado que todo está completo, cuando se emite, entonces:
+  - cada responsable recibe un correo (bandeja de salida);
+  - se crean las distribuciones para Gerencia y el órgano aprobador;
+  - se crea la encuesta;
+  - los hallazgos quedan en `esperando_respuesta`.
+- **CA-04.3** Dado un informe emitido donde un responsable ya envió su plan, cuando se intenta revertir la emisión, entonces responde `INFORME_CON_ACTIVIDAD`.
+
+### F-05 · Respuesta
+
+- **CA-05.1** Dado un hallazgo de riesgo alto con plazo de 90 días, cuando el auditado propone una fecha a 200 días, entonces la respuesta trae `requiresChief: true`. Tras la aprobación del auditor, el estado es `plan_por_aprobar_jefatura`; tras la de la Jefatura, la fecha compromiso queda registrada.
+- **CA-05.2** Un Auditor no puede aprobar el plan de un hallazgo que levantó otro (`VIOLACION_SEGREGACION`); tampoco el de uno de la Jefatura.
+- **CA-05.3** Cuando el auditado propone asumir el riesgo y la Gerencia aprueba, entonces el estado es `riesgo_asumido`, aparece en la bandeja del órgano aprobador y no cuenta como "Completado" en los indicadores.
+
+### F-06 · Cierre
+
+- **CA-06.1** Dado un hallazgo de riesgo alto (de cualquier origen) con evidencias enviadas, cuando el Auditor valida, entonces el estado es `evidencia_por_aprobar_jefatura` y el auditor no puede aprobar el segundo nivel.
+- **CA-06.2** Cuando se sube dos veces `politica.pdf`, entonces existen las versiones 1 y 2, ambas con SHA-256, y la descarga de cualquiera registra el acceso.
+- **CA-06.3** No se puede quitar una evidencia de un entregable aprobado (`EVIDENCIA_BLOQUEADA`).
+
+### F-07 · Reprogramación
+
+- **CA-07.1** Con 0 reprogramaciones previas aprueba el auditor; con 1, la Jefatura; con 2 o más, la Gerencia. Otro rol recibe 403.
+- **CA-07.2** La fecha original se conserva después de N reprogramaciones.
+
+### F-08 · Verificación
+
+- **CA-08.1** Dado un hallazgo de riesgo alto cerrado hace 180 días, entonces aparece en la bandeja del auditor dueño. Si registra "Reincidente", se crea `<código>-R` vinculado y notificado.
+
+### F-09 / F-10 · Cargos
+
+- **CA-09.1** Cuando se cambia el titular de un cargo con 3 hallazgos abiertos, entonces los 3 pasan a la nueva persona, se encola un correo con la lista y el enlace de confirmación, y cada hallazgo registra el evento `titular_cambiado`.
+- **CA-10.1** Durante una suplencia vigente, las alertas del cargo van al suplente con copia al titular. Al día siguiente del fin, vuelven solo al titular.
+
+### F-13 · Configuración
+
+- **CA-13.1** Los umbrales repetidos o mayores a n² responden `NIVELES_RIESGO_INVALIDOS`.
+- **CA-13.2** Quitar a un integrante del equipo con horas responde `INTEGRANTE_CON_HORAS`. Agregar a "A3" crea una columna de horas en el formulario de actividad, en la carga por persona y en la plantilla CSV.
+- **CA-13.3** Renombrar el rol `organo_aprobador` a "Comité de Auditoría" cambia el texto en el ingreso, en la barra superior y en el flujo del PAAR, sin cambiar los permisos.
+- **CA-13.4** Cada cambio de configuración genera `config.updated` con el antes y el después.
+
+### Seguridad (transversal)
+
+- **CA-S.1** Matriz automatizada: para cada endpoint y cada rol, el resultado coincide con `permisos.ts` (prueba generada).
+- **CA-S.2** El auditado no puede ver hallazgos de otro cargo ni de informes no emitidos (404).
+- **CA-S.3** Las peticiones de cambio sin `X-CSRF-Token` → 403.
+- **CA-S.4** `UPDATE bitacora` desde la conexión de la aplicación → error de la base.
+- **CA-S.5** Subir `factura.pdf.exe` o un EICAR → `TIPO_ARCHIVO_NO_PERMITIDO`.
+- **CA-S.6** El Administrador no accede a `/hallazgos`, `/informes`, `/planes` ni `/archivos` de evidencias.
+
+## 4. Integración continua
+
+```
+lint → typecheck → unit → integration (PostgreSQL 15 y 17 en contenedor de la CI) → build → e2e (Playwright) → npm audit
+```
+
+- La CI usa contenedores solo para levantar PostgreSQL. El producto no los necesita.
+- Una PR no se fusiona con pruebas fallidas, cobertura menor a la meta en `dominio/` ni accesibilidad con errores (axe).
+- En una versión candidata se agregan: pruebas de instalación en VM, actualización desde la versión anterior y k6.
+
+## 5. Definición de terminado (DoD)
+
+Una tarea está terminada cuando:
+
+1. cumple sus criterios de aceptación;
+2. tiene pruebas en el nivel que corresponde y pasan;
+3. el lint y el typecheck están limpios;
+4. los textos están en `es.json`;
+5. los documentos (`04`, `05`, `11` y `12` si aplica) están actualizados;
+6. otra persona la revisó;
+7. funciona en escritorio y en celular, si tiene interfaz.

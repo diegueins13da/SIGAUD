@@ -1,0 +1,131 @@
+# 11 · Tareas y estado de implementación
+
+**Estados:** ⬜ pendiente · 🟦 en curso · ✅ hecho · ⛔ bloqueado.
+**Prioridad:** P0 (imprescindible para la versión 1.0) · P1 (importante) · P2 (deseable).
+
+Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los requisitos (RF/RNF) y flujos (F) que cubre.
+
+## Hito 0 · Definición (completado)
+
+| ID | Tarea | Estado |
+|---|---|---|
+| T-000 | Prototipo navegable con todos los flujos y datos ficticios (Claude Design) | ✅ |
+| T-001 | Documentación del proyecto (AGENTS, CLAUDE, README, 01–12) | ✅ |
+| T-003 | Todo el código y los documentos en español (ADR-020, `13_VOCABULARIO.md`); migraciones reescritas | ✅ |
+| T-002 | Repositorio git inicializado, `.gitignore`, `CLAUDE.md` raíz y entorno verificado (Node 24, npm 11, PostgreSQL 18, Docker; ADR-016/017) | ✅ |
+
+## Hito 1 · Base técnica
+
+| ID | Tarea | Prioridad | Cubre | Estado |
+|---|---|---|---|---|
+| T-101 | Monorepo con npm workspaces (`apps/api`, `apps/web`, `packages/shared`, `packages/ui`), TS estricto, ESLint, Prettier y Husky | P0 | 07 | ✅ (`apps/web` y `packages/ui` se crean en T-108/T-109) |
+| T-102 | NestJS + Fastify, configuración (`sigaud.configuracion.json` + `SIGAUD_*`), Pino y `/salud` | P0 | 03 | ✅ (pendiente: rotación diaria de archivos de registro y comprobaciones de BD/cola/NAS/SMTP en `/salud`, que llegan con T-103, T-106 y T-501) |
+| T-103 | Prisma: esquema inicial completo (04), triggers de solo inserción y cadena de hashes | P0 | 04, 08 §7 | ✅ (19 pruebas contra PostgreSQL real) |
+| T-103b | `seed-demo.ts`: cooperativa ficticia COAC Horizonte Andino (T-104 ya está; queda por escribir) | P0 | 04 §7 | ⬜ |
+| T-104 | Paquete `shared`: enums, permisos (matriz de 02), códigos de error y esquemas base | P0 | 02, 05 | ✅ (los enums se comparan con los CHECK de la base en una prueba de integración) |
+| T-105 | Filtro global de errores, `TuberiaZod`, `GuardiaPermisos`, `BitacoraServicio` y `BandejaSalidaServicio` | P0 | 05 §2, 07 §3 | ⬜ |
+| T-106 | pg-boss: registro de trabajos y `correo.despachar` con reintentos | P0 | 03 §6, RF-71 | ⬜ |
+| T-107 | CI: lint, typecheck, unitarias, integración con PostgreSQL, *build* y `npm audit` | P0 | 09 §4 | ⬜ |
+| T-108 | `packages/ui`: tokens, Button, IconButton + Tooltip, Pill, Table/Card, Drawer, Modal, ConfirmDialog, Toast, EmptyState, Tabs y Stepper | P0 | 06 | ⬜ |
+| T-109 | *Shell* de la interfaz: barra lateral plegable, barra superior, cabecera de página, rutas *lazy* e i18n `es.json` | P0 | 06 §2 | ⬜ |
+
+## Hito 2 · Instalación y acceso
+
+| ID | Tarea | Prioridad | Cubre | Estado |
+|---|---|---|---|---|
+| T-201 | Modo instalación y asistente `/instalacion` (9 pasos) con token | P0 | F-14, RNF-01, 10 §3.4 | ⬜ |
+| T-202 | Ingreso local con argon2id, bloqueo y recuperación | P0 | RF-01, RF-04 | ⬜ |
+| T-203 | Doble factor TOTP con enrolamiento y códigos de recuperación | P0 | RF-01 | ⬜ |
+| T-204 | Sesiones en el servidor, CSRF, inactividad y reautenticación | P0 | 08 §2 | ⬜ |
+| T-205 | LDAP/AD | P1 | RF-02 | ⬜ |
+| T-206 | Microsoft Entra ID (OIDC + PKCE) | P1 | RF-03 | ⬜ |
+| T-207 | Alcance por fila por rol (repositorios con `Actor`) y pruebas de matriz rol × endpoint | P0 | 02 §2, CA-S.1/2/6 | ⬜ |
+
+## Hito 3 · Configuración
+
+| ID | Tarea | Prioridad | Cubre | Estado |
+|---|---|---|---|---|
+| T-301 | Cooperativa (incluido el logo) | P0 | RF-90 | ⬜ |
+| T-302 | Equipo de auditoría (columnas dinámicas de horas) | P0 | RF-91, CA-13.2 | ⬜ |
+| T-303 | Metodología de riesgo: escala, criterios y niveles con validaciones y vista previa | P0 | RF-92, CA-13.1 | ⬜ |
+| T-304 | Catálogo normativo, indicadores, aprobación y plazos, y codificación de informes | P0 | RF-93–95 | ⬜ |
+| T-305 | Roles: renombrar y crear a partir de un rol base | P1 | RF-96, CA-13.3 | ⬜ |
+| T-306 | Administración: usuarios (SoD-1), SMTP con prueba, almacenamiento con prueba, autenticación y reglas de alerta | P0 | RF-100–104 | ⬜ |
+| T-307 | Cargos, cambio de titular con traspaso y enlace de confirmación, y suplencias | P0 | RF-60–63, F-09, F-10 | ⬜ |
+| T-308 | Bitácora del sistema con filtros, exportación y verificación de la cadena | P0 | RF-105, 08 §7 | ⬜ |
+
+## Hito 4 · PAAR
+
+| ID | Tarea | Prioridad | Cubre | Estado |
+|---|---|---|---|---|
+| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19 | ⬜ |
+| T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ⬜ |
+| T-403 | Matriz de riesgos y mapa de calor | P0 | RF-11 | ⬜ |
+| T-404 | Actividades y cronograma (Gantt con clic en el mes) | P0 | RF-12, RF-13 | ⬜ |
+| T-405 | Importación Excel/CSV en dos pasos con vista previa y plantilla | P0 | RF-14, CA-01.1 | ⬜ |
+| T-406 | Agregar desde el catálogo normativo | P1 | RF-15 | ⬜ |
+| T-407 | Recursos y carga por persona | P0 | RF-16 | ⬜ |
+| T-408 | Aprobación con acta, anulación y registro del envío | P0 | RF-17, CA-01.2/3 | ⬜ |
+| T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ⬜ |
+| T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ⬜ |
+| T-411 | Ejecución: inicio formal con programa e independencia, aprobación del programa, cierre, revertir y reabrir | P0 | RF-20, F-02 | ⬜ |
+| T-412 | Indicadores automáticos y manuales | P1 | RF-21 | ⬜ |
+| T-413 | Exportación a Excel y resumen PDF para el órgano aprobador | P1 | RF-22 | ⬜ |
+
+## Hito 5 · Informes y hallazgos
+
+| ID | Tarea | Prioridad | Cubre | Estado |
+|---|---|---|---|---|
+| T-501 | `AlmacenamientoServicio` (NAS): carpetas del informe, subida en *streaming*, SHA-256, versiones y descarga con registro | P0 | RF-30, RF-46, 08 §5 | ⬜ |
+| T-502 | Informes: CRUD, estados, retirar, devolver y revertir emisión | P0 | RF-31, RF-36 | ⬜ |
+| T-503 | Papeles de trabajo con visto bueno | P0 | RF-32 | ⬜ |
+| T-504 | Reunión de cierre, verificación de requisitos y emisión controlada | P0 | RF-33, RF-34, CA-04.1/2 | ⬜ |
+| T-505 | Distribución con acuse y encuesta | P1 | RF-35 | ⬜ |
+| T-506 | Hallazgos: CRUD con las reglas de edición y eliminación, filtros y exportación | P0 | RF-40, RF-51, RF-53 | ⬜ |
+| T-507 | Dominio y casos de uso: respuesta, plan de acción, plazo máximo, 2.º nivel y discrepancia | P0 | RF-41–43, F-05, CA-05.* | ⬜ |
+| T-508 | Riesgo asumido: Gerencia y conocimiento del órgano aprobador | P0 | RF-44, CA-05.3 | ⬜ |
+| T-509 | Avance, evidencias, envío y retiro | P0 | RF-45 | ⬜ |
+| T-510 | Cierre en dos niveles | P0 | RF-47, CA-06.1 | ⬜ |
+| T-511 | Reprogramación escalonada | P0 | RF-48, CA-07.* | ⬜ |
+| T-512 | Verificación posterior y reincidencia | P1 | RF-49, CA-08.1 | ⬜ |
+| T-513 | Panel de detalle (drawer) con bitácora, accesos a evidencias y enlace a los papeles | P0 | RF-52 | ⬜ |
+
+## Hito 6 · Notificaciones, bandeja y reportes
+
+| ID | Tarea | Prioridad | Cubre | Estado |
+|---|---|---|---|---|
+| T-601 | Plantillas de correo (HTML accesible) y reglas de alerta: diario, escalamiento y resumen semanal | P0 | RF-70 | ⬜ |
+| T-602 | Notificaciones en la aplicación (campana) | P1 | RF-72 | ⬜ |
+| T-603 | Bandeja "Por aprobar" por rol (`GET /inbox`) | P0 | RF-72, 02 §6 | ⬜ |
+| T-604 | Dashboard gerencial | P0 | RF-80 | ⬜ |
+| T-605 | Reporte por informe (Excel/PDF) | P1 | RF-81 | ⬜ |
+| T-606 | Informe trimestral: generación, envío y acta | P1 | RF-82, F-11 | ⬜ |
+| T-607 | Revisión trimestral de accesos | P1 | RF-101, F-12 | ⬜ |
+
+## Hito 7 · Empaquetado y publicación
+
+| ID | Tarea | Prioridad | Cubre | Estado |
+|---|---|---|---|---|
+| T-701 | *Build* de producción (esbuild + Vite) y servicio estático de la interfaz desde la API | P0 | 03 | ⬜ |
+| T-702 | Instalador de Windows (Inno Setup + WinSW + Node portable + opción PostgreSQL) firmado | P0 | RNF-01, 10 §3.2 | ⬜ |
+| T-703 | Paquete de Linux (tar.gz + `install.sh` + systemd) | P0 | 10 §3.3 | ⬜ |
+| T-704 | Respaldos programados, restauración y verificación de huellas | P0 | RNF-04, 10 §6 | ⬜ |
+| T-705 | Actualización con respaldo previo, modo actualización y vuelta atrás | P0 | RNF-09, 10 §7 | ⬜ |
+| T-706 | Pruebas de instalación en VM limpias (Windows Server 2022 y Ubuntu 24.04) | P0 | 09 §1 | ⬜ |
+| T-707 | Pruebas de rendimiento (k6) y de seguridad (ZAP), y corrección de hallazgos | P0 | RNF-03, RNF-05 | ⬜ |
+| T-708 | Manuales: instalación (TI), Administrador, Auditoría y Auditado (con capturas) | P1 | — | ⬜ |
+
+## Preguntas abiertas
+
+| ID | Pregunta | Afecta |
+|---|---|---|
+| Q-01 | ¿Se necesita una matriz de permisos editable por función, o basta con roles base + roles derivados? (decisión actual: roles derivados, ADR-012) | T-305 |
+| Q-02 | ¿El informe trimestral debe incluir también los hallazgos de otras auditorías (externa o del ente de control)? | T-606 |
+| Q-03 | ¿Se importarán los hallazgos históricos desde la matriz Excel actual? Si es así, hay que definir el mapeo de columnas | Nuevo T-514 |
+| Q-04 | Licencia y modelo de distribución del producto (ADR-015) | Publicación |
+| Q-05 | ¿Las encuestas deben ser completamente anónimas también para la Jefatura? | T-505 |
+| Q-06 | **Resuelta (10/11/2026):** el rol `it_auditor` se generaliza como `auditor`, el rol de todos los integrantes del equipo bajo la Jefatura (Auditor 1, Auditor 2, Auditor informático). La Jefatura (`jefatura_auditoria`) queda por encima. Consecuencias abiertas en Q-09. Pregunta original: | El Excel de ejemplo tiene un equipo de 4 personas: Jefe (JA), Auditor 1 (A1), Auditor 2 (A2) y Auditor informático (AI). Hoy solo hay dos roles que levantan hallazgos (`auditor` para INF y `jefatura_auditoria` para INT). ¿A1 y A2 necesitan un rol base nuevo (por ejemplo `internal_auditor`) que levante hallazgos INT y no los cierre (SoD-5)? | 02 §1–2, SoD-5, T-104 |
+| Q-07 | El estado `devuelto` del informe (RF-31, 04) no coincide con el diagrama de 02 §4.3, que devuelve el informe a Borrador. ¿Cuál vale? | T-502 |
+| Q-08 | En un hallazgo INT, el "auditor dueño" es la Jefatura, así que aprobaría la 1.ª y la 2.ª reprogramación. ¿Es aceptable, o la 2.ª pasa a la Gerencia? | T-511 |
+| Q-09 | **Resuelta (10/11/2026):** el origen INF/INT es la clasificación del informe (Auditoría Informática o Auditoría Interna). Cualquier auditor puede crear informes de los dos. Consecuencias aplicadas (a confirmar en Q-10) | 02, RF-30, RF-47 |
+| Q-10 | **Confirmada por el responsable del producto (10/11/2026).** Cuatro reglas derivadas de Q-09: (1) los auditores ven todo el contenido de auditoría y editan solo lo propio; (2) el flujo del informe depende del dueño: el de un Auditor pasa por revisión y lo emite la Jefatura, el de la Jefatura va directo a emisión; (3) el cierre de dos niveles aplica a todo hallazgo de riesgo alto, de cualquier origen, y los de riesgo medio o bajo los cierra el auditor dueño (antes, la Jefatura cerraba todos los INT); (4) si la Jefatura es dueña, el órgano aprobador toma conocimiento en el trimestral (SoD-5) | 02, T-104, T-502, T-510 |

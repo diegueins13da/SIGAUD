@@ -29,7 +29,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.spec.ts'],
+    files: ['**/*.prueba.ts', '**/*.prueba-integracion.ts'],
     rules: { 'security/detect-object-injection': 'off' },
   },
   {

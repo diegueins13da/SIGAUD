@@ -9,7 +9,7 @@
     "emitDecoratorMetadata": true
   },
   "include": ["src"],
-  "exclude": ["src/**/*.spec.ts", "src/test-support/**"],
+  "exclude": ["src/**/*.prueba.ts", "src/**/*.prueba-integracion.ts", "src/soporte-pruebas/**"],
   "references": [
     {
       "path": "../../packages/shared/tsconfig.build.json"
