@@ -46,10 +46,10 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
-| T-301 | Cooperativa (incluido el logo) | P0 | RF-90 | ⬜ |
-| T-302 | Equipo de auditoría (columnas dinámicas de horas) | P0 | RF-91, CA-13.2 | ⬜ |
-| T-303 | Metodología de riesgo: escala, criterios y niveles con validaciones y vista previa | P0 | RF-92, CA-13.1 | ⬜ |
-| T-304 | Catálogo normativo, indicadores, aprobación y plazos, y codificación de informes | P0 | RF-93–95 | ⬜ |
+| T-301 | Cooperativa (incluido el logo) | P0 | RF-90 | ✅ (datos, cifras de referencia y logo con validación de firma) |
+| T-302 | Equipo de auditoría (columnas dinámicas de horas) | P0 | RF-91, CA-13.2 | ✅ (alta, edición, activar/desactivar y baja con `INTEGRANTE_CON_HORAS`) |
+| T-303 | Metodología de riesgo: escala, criterios y niveles con validaciones y vista previa | P0 | RF-92, CA-13.1 | ✅ (escala 3×3 a 5×5, niveles con validaciones, vista previa del mapa de calor y ajuste de los borradores) |
+| T-304 | Catálogo normativo, indicadores, aprobación y plazos, y codificación de informes | P0 | RF-93–95 | ✅ (catálogo normativo, indicadores automáticos y manuales, y aprobación y plazos) |
 | T-305 | Roles: renombrar y crear a partir de un rol base | P1 | RF-96, CA-13.3 | ⬜ |
 | T-306 | Administración: usuarios (SoD-1), SMTP con prueba, almacenamiento con prueba, autenticación y reglas de alerta | P0 | RF-100–104 | ⬜ |
 | T-307 | Cargos, cambio de titular con traspaso y enlace de confirmación, y suplencias | P0 | RF-60–63, F-09, F-10 | ⬜ |
@@ -125,6 +125,8 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Cierre de sesiones por el Administrador | `SesionesServicio.revocarTodasDe` existe, pero aún no hay pantalla ni ruta | T-306 |
 | Escucha HTTPS directa | El servicio escucha en HTTP; 10 §3.1 prevé un certificado TLS (PFX o PEM, o uno autofirmado que genera el asistente) y 08 pide cookies `Secure`. Hoy el asistente fija `cookiesSeguras` según el protocolo de la dirección pública, por lo que con HTTPS hace falta un proxy inverso delante. Falta la escucha TLS propia y el paso del certificado | T-701 |
 | `.env` de desarrollo | `@prisma/client` carga `apps/api/.env` al importarse y esas variables ganan sobre `sigaud.configuracion.json`. Es cómodo en desarrollo y no afecta a producción (no hay `.env`), pero para probar el modo instalación en desarrollo hay que vaciar `SIGAUD_URL_BASE_DATOS=` en la línea de comandos | Documentado en 03 §9 |
+| Roles en la configuración | `GET /configuracion/auditoria` no devuelve aún los roles ni la pestaña de configuración los muestra; llegan con el renombrado y la creación de roles | T-305 |
+| Logo en barra y reportes | El logo ya se guarda y se sirve (`GET /configuracion/organizacion/logo`), pero la barra lateral aún no lo usa; los reportes lo usarán al generarse | T-605 y T-109 |
 | Buscador y campana | La barra superior (06 §2) todavía no tiene el buscador ni la campana de notificaciones; llegan con sus módulos | T-304 y T-4xx |
 | Contador de "Por aprobar" | La barra lateral no muestra aún el contador de pendientes (06 §2); necesita el endpoint de la bandeja | T-4xx |
 | Paquete de la interfaz | El servicio busca la interfaz en `SIGAUD_DIRECTORIO_INTERFAZ` y, en el repositorio, en `apps/web/dist`; falta fijar su carpeta dentro del instalador y del tar.gz | T-701 |

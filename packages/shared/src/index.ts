@@ -6,3 +6,5 @@ export * from './esquemas/consultas.js';
 export * from './esquemas/instalacion.js';
 export * from './permisos.js';
 export * from './salud.js';
+export * from './esquemas/configuracion.js';
+export * from './metodologia.js';

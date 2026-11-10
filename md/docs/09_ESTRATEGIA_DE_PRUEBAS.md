@@ -73,7 +73,7 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 - **CA-13.1** Los umbrales repetidos o mayores a n² responden `NIVELES_RIESGO_INVALIDOS`.
 - **CA-13.2** Quitar a un integrante del equipo con horas responde `INTEGRANTE_CON_HORAS`. Agregar a "A3" crea una columna de horas en el formulario de actividad, en la carga por persona y en la plantilla CSV.
 - **CA-13.3** Renombrar el rol `organo_aprobador` a "Comité de Auditoría" cambia el texto en el ingreso, en la barra superior y en el flujo del PAAR, sin cambiar los permisos.
-- **CA-13.4** Cada cambio de configuración genera `config.updated` con el antes y el después.
+- **CA-13.4** Cada cambio de configuración genera `configuracion.actualizada` con el antes y el después.
 
 ### Seguridad (transversal)
 

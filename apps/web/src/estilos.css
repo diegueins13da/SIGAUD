@@ -434,3 +434,72 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ───── Configuración de auditoría ───── */
+.configuracion__rejilla {
+  display: grid;
+  gap: 16px;
+}
+.configuracion__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.configuracion__ayuda {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.configuracion__acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.configuracion__acciones--pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.configuracion__logo {
+  display: block;
+  max-width: 240px;
+  max-height: 120px;
+  margin-bottom: 12px;
+  object-fit: contain;
+}
+.configuracion__puntos {
+  display: grid;
+  gap: 12px;
+}
+.configuracion__punto {
+  display: grid;
+  grid-template-columns: 24px minmax(120px, 1fr) minmax(200px, 3fr);
+  align-items: end;
+  gap: 12px;
+}
+.configuracion__niveles {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.configuracion__nivel {
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 2fr) minmax(90px, 1fr) minmax(110px, 1fr) minmax(160px, 3fr)
+    auto;
+  align-items: end;
+  gap: 12px;
+}
+.configuracion__problemas {
+  margin: 12px 0 0;
+  padding: 8px 12px 8px 28px;
+  border-radius: var(--radio-campo);
+  background: var(--estado-vencido-fondo);
+  color: var(--estado-vencido-texto);
+  font-weight: 600;
+}
+@media (width < 768px) {
+  .configuracion__punto,
+  .configuracion__nivel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

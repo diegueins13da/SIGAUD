@@ -612,3 +612,59 @@ h3 {
 select.sg-entrada {
   padding-right: 8px;
 }
+
+/* ───── Mapa de calor ───── */
+.sg-mapa-calor {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.sg-mapa-calor__eje {
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.sg-mapa-calor__celda {
+  min-width: 64px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  background: var(--estado-neutro-fondo);
+  color: var(--estado-neutro-texto);
+  text-align: center;
+}
+.sg-mapa-calor__puntaje {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+}
+.sg-mapa-calor__nivel {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sg-mapa-calor__celda--verde {
+  background: var(--riesgo-verde-fondo);
+  color: var(--riesgo-verde-texto);
+}
+.sg-mapa-calor__celda--amarillo {
+  background: var(--riesgo-amarillo-fondo);
+  color: var(--riesgo-amarillo-texto);
+}
+.sg-mapa-calor__celda--naranja {
+  background: var(--riesgo-naranja-fondo);
+  color: var(--riesgo-naranja-texto);
+}
+.sg-mapa-calor__celda--rojo {
+  background: var(--riesgo-rojo-fondo);
+  color: var(--riesgo-rojo-texto);
+}
+.sg-mapa-calor__celda--morado {
+  background: var(--riesgo-morado-fondo);
+  color: var(--riesgo-morado-texto);
+}
+.sg-mapa-calor__celda--azul {
+  background: var(--riesgo-azul-fondo);
+  color: var(--riesgo-azul-texto);
+}

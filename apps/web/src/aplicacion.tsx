@@ -12,6 +12,7 @@ import { ELEMENTOS_NAVEGACION, rutaInicial } from './shell/navegacion';
 
 // Cada sección se carga cuando se visita. Mientras se construyen, todas usan la pantalla provisional.
 const PaginaEnConstruccion = lazy(() => import('./paginas/PaginaEnConstruccion'));
+const PaginaConfiguracion = lazy(() => import('./configuracion/PaginaConfiguracion'));
 
 function RedirigirAlInicio(): ReactNode {
   const { sesion } = useSesion();
@@ -46,7 +47,11 @@ export function Aplicacion() {
               path={elemento.ruta}
               element={
                 <RequierePermiso permiso={elemento.requiere}>
-                  <PaginaEnConstruccion titulo={t(`navegacion.${elemento.clave}`)} />
+                  {elemento.clave === 'configuracion' ? (
+                    <PaginaConfiguracion />
+                  ) : (
+                    <PaginaEnConstruccion titulo={t(`navegacion.${elemento.clave}`)} />
+                  )}
                 </RequierePermiso>
               }
             />

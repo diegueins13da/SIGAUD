@@ -10,6 +10,7 @@ export {
   type PropiedadesDialogoConfirmacion,
 } from './componentes/DialogoConfirmacion';
 export { EstadoVacio } from './componentes/EstadoVacio';
+export { MapaCalor, type ColorNivel, type NivelParaMapa } from './componentes/MapaCalor';
 export { Modal, type PropiedadesModal } from './componentes/Modal';
 export { PanelLateral, type PropiedadesPanelLateral } from './componentes/PanelLateral';
 export { Pasos, type PasoFlujo } from './componentes/Pasos';

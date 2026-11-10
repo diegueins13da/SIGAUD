@@ -239,6 +239,10 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `@Publico`, `@SoloAutenticado`, `@RequierePermiso`, `@RequiereReautenticacion`, `@SinTokenCsrf` | — |
 | `SesionesServicio`, `AutenticacionServicio`, `DobleFactorServicio`, `ContrasenasServicio`, `RecuperacionContrasenaServicio`, `CifradoServicio`, `LimitadorPeticiones` | — |
 | `GuardiaCsrf`, `GuardiaLimitePeticiones` | — |
+| `ConfiguracionModulo`, `ConfiguracionAuditoriaServicio`, `ConfiguracionAuditoriaControlador` | `ConfigModule`, `AuditConfigService`, `AuditConfigController` |
+| Acción de bitácora `configuracion.actualizada` (entidades `organizacion`, `integrantes_equipo_auditoria`, `escala_riesgo`, `niveles_riesgo`, `actividades_normativas`, `definiciones_indicador`, `configuracion_auditoria`) | `config.updated` |
+| Esquemas compartidos `esquemaActualizarOrganizacion`, `esquemaSubirLogo`, `esquemaCrearIntegrante`, `esquemaActualizarEscala`, `esquemaActualizarNiveles`, `esquemaActualizarAprobacion`, `esquemaRespuestaConfiguracionAuditoria` | — |
+| Reglas `validarEscala`, `validarNiveles`, `nivelDePuntaje`, `puntajeMaximo` y códigos de problema (`UMBRAL_REPETIDO`, `UMBRAL_FUERA_DE_RANGO`, `FALTA_UMBRAL_INICIAL`, `NOMBRE_REPETIDO`, `SIN_NIVELES`, `TAMANO_NO_SOPORTADO`, `PUNTOS_IMPACTO_INCOMPLETOS`, `PUNTOS_PROBABILIDAD_INCOMPLETOS`) | — |
 | `AlcanceDatosServicio`, `HallazgosRepositorio`, `InformesRepositorio`, `PlanesRepositorio`, `@ActorActual` | — |
 | `InstaladorModulo`, `InstaladorServicio`, `InstaladorControlador`, `EstadoInstalacion`, `TokenInstalacionServicio`, `GuardiaTokenInstalacion`, `@SinTokenInstalacion`, `ControlReinicio` | — |
 | `aplicarMigraciones`, `prepararBaseDatos`, `probarConexion`, `comprobarRequisitos`, `escribirConfiguracionFinal`, `cargarConfiguracionPorDefecto` | — |
@@ -252,6 +256,8 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | Propiedades: `variante` (`primario`, `secundario`, `exito`, `peligro`, `peligro-solido`), `tamano`, `icono`, `cargando`, `etiqueta`, `abierto`, `alCerrar`, `titulo`, `descripcion`, `tono` | `variant`, `size`, `icon`, `loading`, `label`, `open`, `onClose`, `title`, `description`, `tone` |
 | Clases CSS con prefijo `sg-` y tokens `--brand-*`, `--estado-*`, `--riesgo-*` | — |
 | Carpetas `autenticacion/`, `shell/`, `paginas/`, `i18n/`, `api/`, `soporte-pruebas/` | `auth/`, `shell/`, `pages/`, `i18n/`, `api/`, `test-support/` |
+| Componente `MapaCalor` | `HeatMap` |
+| `PaginaConfiguracion`, `PestanaCooperativa`, `PestanaEquipo`, `PestanaMetodologia`, `PestanaNormativas`, `PestanaAprobacion`, `CampoGuardable`, `useConfiguracion`, `useGuardarConfiguracion`, `textoDeFallo` | `ConfigPage`, `*Tab`, `AutosaveField` |
 | Componentes `CampoSeleccion` y `CasillaVerificacion` | `SelectField`, `Checkbox` |
 | `PaginaInstalacion`, `PasoBienvenida`, `PasoRequisitos`, `PasoBaseDatos`, `PasoInstalacion`, `PasoCooperativa`, `PasoCuenta`, `PasoOpcional`, `PasoListo`, `pasoParaRetomar`, `llamarAsistente`, `escucharProgreso` | `InstallPage`, `Step*`, `resumeStep` |
 | Esquemas compartidos `esquemaRespuestaEstadoInstalacion`, `esquemaRespuestaPruebaBaseDatos`, `esquemaResultadoPrueba`, `esquemaRespuestaOpcional` | — |

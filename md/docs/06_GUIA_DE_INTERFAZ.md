@@ -105,7 +105,7 @@ Los colores de los **niveles de riesgo** los elige la cooperativa entre seis ton
 | **CabeceraPagina** | Título (`h1`), subtítulo y acciones a la derecha |
 | **Stepper** (`Pasos`) | Flujo del PAAR (Borrador → Aprobado → Enviado al ente de control), con un subtítulo por paso |
 | **Gantt** | Una fila por actividad y 12 columnas de mes; barra con el color del nivel de riesgo. En borrador, clic en el mes para marcar y desmarcar, y clic en el nombre para editar. Las actividades **pendientes de aprobación** van con barra rayada y borde punteado ámbar |
-| **HeatMap** | Matriz `n × n` según la escala configurada, con los códigos de las unidades en cada celda y el *tooltip* con I × P |
+| **HeatMap** (`MapaCalor`) | Matriz `n × n` según la escala configurada, con los códigos de las unidades en cada celda y el *tooltip* con I × P |
 | **FileDrop** | Selección múltiple; muestra el nombre, el tamaño, el progreso, la huella SHA-256 abreviada y la versión |
 | **Inbox item** | Etiqueta del tipo, título, subtítulo y botones de acción; enlaza al lugar exacto |
 

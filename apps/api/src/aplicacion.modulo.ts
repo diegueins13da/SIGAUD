@@ -10,6 +10,7 @@ import { TOKEN_CONFIGURACION } from './configuracion/token-configuracion.js';
 import { BaseDatosModulo } from './modulos/base-datos/base-datos.modulo.js';
 import { AlcanceModulo } from './modulos/alcance/alcance.modulo.js';
 import { AutenticacionModulo } from './modulos/autenticacion/autenticacion.modulo.js';
+import { ConfiguracionModulo } from './modulos/configuracion/configuracion.modulo.js';
 import { BitacoraModulo } from './modulos/bitacora/bitacora.modulo.js';
 import { HallazgosModulo } from './modulos/hallazgos/hallazgos.modulo.js';
 import { InformesModulo } from './modulos/informes/informes.modulo.js';
@@ -47,6 +48,7 @@ export class AplicacionModulo {
           HallazgosModulo,
           InformesModulo,
           PlanesModulo,
+          ConfiguracionModulo,
         ]
       : [];
     // Sin base de datos solo corre el asistente de instalación; al terminar el servicio se reinicia en modo normal.

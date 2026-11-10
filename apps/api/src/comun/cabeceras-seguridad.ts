@@ -11,7 +11,10 @@ export const POLITICA_CONTENIDO =
  */
 export function instalarCabecerasSeguridad(servidor: FastifyInstance, conHsts: boolean): void {
   servidor.addHook('onSend', (_peticion, respuesta, _contenido, terminar) => {
-    void respuesta.header('Content-Security-Policy', POLITICA_CONTENIDO);
+    // Una ruta puede fijar una política más estricta (el logo se entrega con `sandbox`): no se pisa.
+    if (!respuesta.hasHeader('Content-Security-Policy')) {
+      void respuesta.header('Content-Security-Policy', POLITICA_CONTENIDO);
+    }
     void respuesta.header('X-Content-Type-Options', 'nosniff');
     void respuesta.header('X-Frame-Options', 'DENY');
     void respuesta.header('Referrer-Policy', 'same-origin');

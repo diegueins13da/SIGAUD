@@ -244,19 +244,23 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 
 ### 4.9 Configuración de auditoría (`configuracion_auditoria.administrar`)
 
-| Método y ruta | Cuerpo |
-|---|---|
-| `GET /configuracion/auditoria` | Todo: organización, equipo, escala, niveles, catálogo normativo, indicadores, aprobación, plazos y roles |
-| `PATCH /configuracion/organizacion` | Campos parciales; `POST /configuracion/organizacion/logo` (multipart, PNG/JPG/SVG ≤ 400 KB) |
-| `GET/POST/PATCH/DELETE /configuracion/integrantes[/:id]` | `422 INTEGRANTE_CON_HORAS` |
-| `PUT /configuracion/escala-riesgo` | `{tamano, impacto[{valor,nombre,criterio}], probabilidad[...]}`. Al cambiar el tamaño devuelve `{unidadesAjustadas}` |
-| `PUT /configuracion/niveles-riesgo` | `[{nombre, desdePuntaje, color, frecuenciaAuditoria}]` → `422 NIVELES_RIESGO_INVALIDOS` |
-| `GET/POST/PATCH/DELETE /configuracion/actividades-normativas[/:id]` | |
-| `GET/POST/PATCH/DELETE /configuracion/indicadores[/:clave]` | `DELETE` solo en `personalizado_*` |
-| `PATCH /configuracion/aprobacion` | Órgano, firmas, fecha límite, plazos, verificación y patrones de código |
-| `PATCH /configuracion/roles/:clave` · `POST /configuracion/roles` · `DELETE /configuracion/roles/:clave` | Renombrar y crear roles a partir de `claveRolBase` |
+Solo la Jefatura de Auditoría lee y modifica (`configuracion_auditoria.administrar`). Todas las lecturas salen de `GET /configuracion/auditoria`; no hay `GET` por recurso. Los `PATCH` envían solo los campos que cambian (al menos uno) y los textos vacíos se guardan como `null`. Los recursos con columna `version` (integrantes, actividades normativas, indicadores y la fila de aprobación) exigen `version` en el cuerpo del `PATCH`; si otra persona se adelantó responde `409 CONFLICTO_VERSION` con `detalles.versionActual`. Los `PATCH` y `DELETE` responden `204`; los `POST` de alta, `201 {datos:{id}}`.
 
-Cada `PATCH`, `PUT` o `DELETE` registra `configuracion.actualizada` en `bitacora` con el antes y el después.
+| Método y ruta | Cuerpo y respuesta |
+|---|---|
+| `GET /configuracion/auditoria` | Organización, equipo (con `conHoras`), escala, niveles, catálogo normativo, indicadores y aprobación y plazos. Los roles llegan con T-305 |
+| `PATCH /configuracion/organizacion` | Nombre, nombre corto, RUC (13 dígitos), ciudad, segmento, ente de control y cifras de referencia. No usa `version` |
+| `POST` · `DELETE /configuracion/organizacion/logo` | `{nombreArchivo, tipoMime, contenidoBase64}` con PNG, JPG o SVG de hasta 400 KB (el contenido va en base64 dentro del JSON, no en *multipart*). Se valida la firma del archivo y se rechaza el SVG con scripts: `422 TIPO_ARCHIVO_NO_PERMITIDO` / `ARCHIVO_MUY_GRANDE`. Se guarda en `archivos` (`almacenamiento = 'bd'`) y el logo anterior se borra |
+| `GET /configuracion/organizacion/logo` | Cualquier persona con sesión. Entrega la imagen con `ETag` y la política `default-src 'none'; sandbox`; `404` si no hay logo |
+| `POST /configuracion/integrantes` · `PATCH`/`DELETE …/:id` | Alta `{codigo, nombre, puesto?, especialidad?, usuarioId?}` (el código no cambia después, `409 DUPLICADO` si se repite). `DELETE` con horas asignadas: `422 INTEGRANTE_CON_HORAS`; sin horas, también deja sin responsable a sus actividades normativas |
+| `PUT /configuracion/escala-riesgo` | `{tamano: 3\|4\|5, impacto[{valor,nombre,criterio}], probabilidad[...], niveles?[...]}` → `{unidadesAjustadas}`. Exige los puntos 1…n de cada eje. Los `niveles` (opcionales) se validan con el tamaño nuevo y reemplazan a los actuales; sin ellos, los vigentes deben seguir siendo válidos. Si la escala baja, el impacto y la probabilidad de las unidades de los PAAR en **borrador** se acotan al nuevo máximo; los aprobados y enviados no se tocan |
+| `PUT /configuracion/niveles-riesgo` | `[{nombre, desdePuntaje, color, frecuenciaAuditoria}]` → `422 NIVELES_RIESGO_INVALIDOS` con `detalles.problemas[]` (`UMBRAL_REPETIDO`, `UMBRAL_FUERA_DE_RANGO` si no está entre 1 y n², `FALTA_UMBRAL_INICIAL` si ninguno empieza en 1, `NOMBRE_REPETIDO`, `SIN_NIVELES`) |
+| `POST` · `PATCH`/`DELETE /configuracion/actividades-normativas[/:id]` | `{nombre, periodicidad?, horasSugeridas?, integranteResponsableId?}`; `PATCH` también `activa` |
+| `POST` · `PATCH`/`DELETE /configuracion/indicadores[/:id]` | El alta crea un indicador manual con clave `personalizado_<n>`. En los automáticos solo se cambian nombre, criterio, meta y `activo` (su `operador` es fijo: `400 operador: NO_EDITABLE`); `DELETE` solo en los manuales (`409` en los automáticos) |
+| `PATCH /configuracion/aprobacion` | Órgano, firmas, fecha límite (`dd/mm` real; `''` la deja vacía), plazos por riesgo, días por vencer y de verificación, patrones de código de informe (`{aaaa}` y `{n}` obligatorio; los dos tipos no pueden repetir patrón: `PATRON_REPETIDO`) y años de retención |
+| `PATCH /configuracion/roles/:clave` · `POST /configuracion/roles` · `DELETE /configuracion/roles/:clave` | Renombrar y crear roles a partir de `claveRolBase` (T-305, pendiente) |
+
+Cada cambio corre en una transacción y registra `configuracion.actualizada` en `bitacora` (entidad y `entidad_id`) con **solo los campos que cambiaron**, su valor anterior y el nuevo.
 
 ### 4.10 Administración del sistema (`sistema.administrar`)
 

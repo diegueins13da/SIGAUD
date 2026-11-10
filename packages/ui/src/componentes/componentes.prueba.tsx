@@ -12,6 +12,7 @@ import { CampoTexto } from './CampoTexto';
 import { CasillaVerificacion } from './CasillaVerificacion';
 import { DialogoConfirmacion } from './DialogoConfirmacion';
 import { EstadoVacio } from './EstadoVacio';
+import { MapaCalor } from './MapaCalor';
 import { Modal } from './Modal';
 import { PanelLateral } from './PanelLateral';
 import { Pasos } from './Pasos';
@@ -333,5 +334,36 @@ describe('CampoSeleccion y CasillaVerificacion', () => {
     expect(casilla).toHaveAccessibleDescription('Recomendado');
     await userEvent.click(screen.getByText('Crear los roles'));
     expect(casilla).toBeChecked();
+  });
+});
+
+describe('MapaCalor', () => {
+  it('dibuja n × n celdas con el puntaje y el nombre del nivel, de mayor a menor impacto', () => {
+    render(
+      <MapaCalor
+        descripcion="Mapa de calor de la escala 3×3"
+        tamano={3}
+        nivelDePuntaje={(puntaje) =>
+          puntaje >= 6 ? { nombre: 'Alto', color: 'rojo' } : { nombre: 'Bajo', color: 'verde' }
+        }
+      />,
+    );
+    expect(
+      screen.getByRole('table', { name: 'Mapa de calor de la escala 3×3' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('cell')).toHaveLength(9);
+    // La primera fila es el impacto más alto: 3 × 3 = 9 en la última columna.
+    const filas = screen.getAllByRole('row');
+    expect(filas[1]).toHaveTextContent('3');
+    const esquina = screen.getByTitle('Impacto 3 × probabilidad 3 = 9');
+    expect(esquina).toHaveTextContent('9');
+    expect(esquina).toHaveTextContent('Alto');
+    expect(esquina).toHaveClass('sg-mapa-calor__celda--rojo');
+    expect(screen.getByTitle('Impacto 1 × probabilidad 1 = 1')).toHaveTextContent('Bajo');
+  });
+
+  it('una celda sin nivel muestra una raya, no un color', () => {
+    render(<MapaCalor descripcion="Mapa" tamano={3} nivelDePuntaje={() => undefined} />);
+    expect(screen.getAllByText('—')).toHaveLength(9);
   });
 });
