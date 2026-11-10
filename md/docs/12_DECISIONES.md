@@ -205,3 +205,4 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - Se agregan las rutas de consulta de hallazgos, informes y PAAR (lista y detalle) como base de los módulos de negocio y para poder probar el alcance de extremo a extremo.
   - La **matriz automática** descubre las rutas por reflexión, exige que cada una declare su acceso y comprueba los seis roles contra `permisos.ts`; sirve a las rutas futuras sin tocar la prueba.
 - **Consecuencias:** Cada módulo nuevo debe exponer sus lecturas a través de un repositorio que reciba el `Actor`. Las rutas de descarga de archivos (T-501) deberán heredar el alcance del hallazgo o informe al que pertenece el archivo.
+- **Actualización (Q-11):** Gerencia y el órgano aprobador ven solo los PAAR aprobados y enviados; el borrador es trabajo interno de Auditoría.

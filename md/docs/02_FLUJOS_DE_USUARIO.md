@@ -22,7 +22,7 @@ Además del permiso, cada consulta filtra **qué filas** ve la persona. Lo aplic
 | Rol | Hallazgos | Informes | PAAR |
 |---|---|---|---|
 | `auditor`, `jefatura_auditoria` | Todos | Todos | Todos |
-| `gerencia`, `organo_aprobador` | Los de informes **emitidos** | Los emitidos | Todos (también los borradores; ver Q-11) |
+| `gerencia`, `organo_aprobador` | Los de informes **emitidos** | Los emitidos | Solo los **aprobados y enviados**: un borrador es trabajo interno de Auditoría (Q-11) |
 | `auditado` | Los de los cargos de los que es titular o suplente **vigente**, y solo de informes emitidos | Los emitidos que tienen hallazgos de sus cargos | Ninguno |
 | `administrador` | Ninguno (SoD-2) | Ninguno | Ninguno |
 

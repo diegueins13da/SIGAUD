@@ -22,7 +22,7 @@ const NADA = { id: { in: [] as string[] } };
  * | Rol | Hallazgos | Informes | PAAR |
  * |---|---|---|---|
  * | Auditor y Jefatura | todos | todos | todos |
- * | Gerencia y órgano aprobador | los de informes emitidos | los emitidos | todos |
+ * | Gerencia y órgano aprobador | los de informes emitidos | los emitidos | los aprobados y enviados (no los borradores) |
  * | Auditado | los de sus cargos (titular o suplente vigente) y de informes emitidos | los emitidos con hallazgos de sus cargos | ninguno |
  * | Administrador | ninguno (SoD-2) | ninguno | ninguno |
  *
@@ -111,9 +111,11 @@ export class AlcanceDatosServicio {
     switch (actor.rolBase) {
       case 'auditor':
       case 'jefatura_auditoria':
+        return { eliminadoEn: null };
       case 'gerencia':
       case 'organo_aprobador':
-        return { eliminadoEn: null };
+        // Un borrador aún es trabajo interno de Auditoría: se consulta desde su aprobación (Q-11).
+        return { eliminadoEn: null, estado: { in: ['aprobado', 'enviado'] } };
       case 'auditado':
       case 'administrador':
         return NADA;

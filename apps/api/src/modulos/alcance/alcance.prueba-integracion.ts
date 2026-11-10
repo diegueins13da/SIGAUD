@@ -184,7 +184,7 @@ describe('Gerencia y órgano aprobador: todo lo emitido', () => {
     },
   );
 
-  it('ven solo los informes emitidos, pero todos los PAAR', async () => {
+  it('ven solo los informes emitidos y los PAAR aprobados o enviados', async () => {
     const gerencia = await entorno.ingresar('gerencia');
     const informes = await entorno.peticion('GET', '/api/v1/informes', gerencia);
     expect(informes.cuerpo.total).toBe(5);
@@ -195,10 +195,14 @@ describe('Gerencia y órgano aprobador: todo lo emitido', () => {
       (await entorno.peticion('GET', `/api/v1/informes/${borrador.id}`, gerencia)).estado,
     ).toBe(404);
 
+    // El PAAR 2027 sigue en borrador: solo se ve desde que se aprueba (Q-11).
     const planes = await entorno.peticion('GET', '/api/v1/planes', gerencia);
-    expect((planes.cuerpo.datos as { anio: number }[]).map((plan) => plan.anio)).toEqual([
-      2027, 2026,
-    ]);
+    expect((planes.cuerpo.datos as { anio: number }[]).map((plan) => plan.anio)).toEqual([2026]);
+    expect((await entorno.peticion('GET', '/api/v1/planes/2026', gerencia)).estado).toBe(200);
+    expect((await entorno.peticion('GET', '/api/v1/planes/2027', gerencia)).estado).toBe(404);
+
+    const consejo = await entorno.ingresar('consejo');
+    expect((await entorno.peticion('GET', '/api/v1/planes/2027', consejo)).estado).toBe(404);
   });
 });
 
