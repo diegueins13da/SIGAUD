@@ -107,7 +107,7 @@ Todo se nombra en español. La tabla completa de entidades (clase de Prisma y ta
 npm ci                         # dependencias de todo el monorepo (npm workspaces)
 npm run bd:desarrollo:iniciar # PostgreSQL de desarrollo propio (puerto 5433)
 npm run bd:migrar:desarrollo   # aplica migraciones en la base local
-npm run bd:sembrar:demo        # carga la cooperativa ficticia de demostración (pendiente, T-103b)
+npm run bd:sembrar:demo        # carga la cooperativa ficticia de demostración
 npm run dev                    # API (http://localhost:3000) + interfaz (http://localhost:5173)
 npm run test                   # pruebas unitarias e integración (Vitest)
 npm run e2e                    # pruebas de punta a punta (Playwright)

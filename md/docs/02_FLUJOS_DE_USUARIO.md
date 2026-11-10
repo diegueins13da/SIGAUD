@@ -15,6 +15,21 @@ Los nombres de los roles son **configurables** (RF-96). En el código se usan la
 
 Cada usuario tiene **un solo rol** (segregación de funciones).
 
+### Alcance por fila (T-207)
+
+Además del permiso, cada consulta filtra **qué filas** ve la persona. Lo aplican los repositorios, que reciben el `Actor` (`AlcanceDatosServicio`); una fila fuera del alcance responde `404`, igual que una que no existe.
+
+| Rol | Hallazgos | Informes | PAAR |
+|---|---|---|---|
+| `auditor`, `jefatura_auditoria` | Todos | Todos | Todos |
+| `gerencia`, `organo_aprobador` | Los de informes **emitidos** | Los emitidos | Todos (también los borradores; ver Q-11) |
+| `auditado` | Los de los cargos de los que es titular o suplente **vigente**, y solo de informes emitidos | Los emitidos que tienen hallazgos de sus cargos | Ninguno |
+| `administrador` | Ninguno (SoD-2) | Ninguno | Ninguno |
+
+- Una fila eliminada lógicamente (`eliminado_en`) no la ve nadie, ni la Jefatura.
+- La titularidad y la suplencia se evalúan con la fecha de hoy en la zona horaria de la cooperativa: al terminar una suplencia o cambiar el titular, la persona pierde el acceso de inmediato.
+- Un auditor ve todo el contenido de auditoría, pero solo **modifica** lo que le pertenece (Q-09, Q-10); eso lo aplica el caso de uso con `dominio/propiedad.ts`.
+
 ## 2. Matriz de permisos
 
 ✓ = permitido · (n) = con condición, ver la nota n · — = no permitido. Los permisos `tablero.ver`, `informe.ver` y `hallazgo.ver` son de consulta; el alcance por fila (por ejemplo, el auditado solo ve sus cargos y los informes emitidos) lo aplica el servicio. La fuente de verdad en el código es `packages/shared/src/permisos.ts`.

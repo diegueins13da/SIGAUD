@@ -20,5 +20,10 @@ export default defineConfig({
     },
   },
   // Pruebas unitarias (.prueba.ts) y de integración con base de datos real (.prueba-integracion.ts).
-  test: { include: ['src/**/*.prueba.ts', 'src/**/*.prueba-integracion.ts'] },
+  test: {
+    include: ['src/**/*.prueba.ts', 'src/**/*.prueba-integracion.ts'],
+    // Cada suite de integración crea su base y aplica las migraciones; con varias en paralelo tarda más.
+    hookTimeout: 120_000,
+    testTimeout: 60_000,
+  },
 });

@@ -29,6 +29,7 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
   - el Auditor ve todo el contenido de auditoría, pero solo puede modificar lo que le pertenece (informes que creó y hallazgos que levantó);
   - el Administrador no ve contenido de auditoría.
 - **Segregación de funciones** (SoD-1 a SoD-8) validada en el caso de uso, con pruebas dedicadas.
+- La **matriz automática** de pruebas (CA-S.1) descubre todas las rutas de la aplicación y comprueba, para cada rol, que el resultado coincide con `packages/shared/src/permisos.ts`; además falla si una ruta no declara su acceso (`@Publico`, `@SoloAutenticado` o `@RequierePermiso`). Una prueba de mutación confirmó que detecta un permiso concedido por error.
 - Los IDs son UUID. Ante un recurso fuera del alcance, la API responde **404**, no 403, para no revelar que existe.
 - Las acciones administrativas sensibles (cambiar SMTP, almacenamiento o autenticación; crear Administradores) piden **reautenticación** (contraseña o doble factor en los últimos 10 minutos).
 

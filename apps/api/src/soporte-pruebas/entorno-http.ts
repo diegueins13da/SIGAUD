@@ -19,6 +19,9 @@ export class RelojPrueba extends Reloj {
   avanzarMinutos(minutos: number): void {
     this.actual = new Date(this.actual.getTime() + minutos * 60_000);
   }
+  avanzarSegundos(segundos: number): void {
+    this.actual = new Date(this.actual.getTime() + segundos * 1000);
+  }
   avanzarDias(dias: number): void {
     this.actual = new Date(this.actual.getTime() + dias * 24 * 60 * 60_000);
   }
@@ -108,6 +111,8 @@ export async function iniciarEntornoHttp(reloj: RelojPrueba): Promise<EntornoHtt
     reloj,
     peticion,
     async ingresar(nombreUsuario) {
+      // El ingreso admite 10 intentos por minuto: el reloj avanza lo justo para no toparse con ese límite.
+      reloj.avanzarSegundos(10);
       const conexion = nuevaConexion();
       const respuesta = await peticion('POST', '/api/v1/autenticacion/ingreso', conexion, {
         nombreUsuario,

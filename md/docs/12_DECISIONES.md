@@ -194,3 +194,14 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Clave maestra** de 32 bytes (`SIGAUD_CLAVE_MAESTRA` o `claveMaestra` en `sigaud.configuracion.json`), obligatoria en modo normal. Si falta, el servicio no inicia y explica qué falta (`abortOnError: false`).
   - Dependencias nuevas: `otplib`, `@fastify/cookie` (MIT) y `@node-rs/argon2`.
 - **Consecuencias:** La interfaz debe guardar el token CSRF que recibe en el ingreso y enviarlo en cada petición que cambia datos. LDAP y Entra ID (T-205 y T-206) reutilizan las sesiones y el doble factor. El restablecimiento del doble factor por el Administrador (`DobleFactorServicio.restablecer`) queda listo para T-306.
+
+### ADR-024 · Alcance por fila en los repositorios y matriz automática de acceso
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** El permiso por rol no basta: un auditado con `hallazgo.ver` no debe ver los hallazgos de otro cargo (CA-S.2) y el Administrador no debe ver contenido de auditoría (SoD-2). Además, con decenas de rutas por venir, revisar a mano que cada una declare su acceso no escala.
+- **Decisión:**
+  - Un `AlcanceDatosServicio` traduce el `Actor` en filtros de Prisma (`filtroHallazgos`, `filtroInformes`, `filtroPlanes`). Los repositorios los combinan con los de cada consulta; los controladores nunca filtran por su cuenta (07 §3.5).
+  - Fuera del alcance se responde `404`, idéntico al de un recurso inexistente, para no revelar su existencia. Sin alcance sobre un tipo de dato, el filtro no coincide con ninguna fila.
+  - "Hoy" para titulares y suplentes se calcula en la zona horaria configurada (`comun/fechas.ts`).
+  - Se agregan las rutas de consulta de hallazgos, informes y PAAR (lista y detalle) como base de los módulos de negocio y para poder probar el alcance de extremo a extremo.
+  - La **matriz automática** descubre las rutas por reflexión, exige que cada una declare su acceso y comprueba los seis roles contra `permisos.ts`; sirve a las rutas futuras sin tocar la prueba.
+- **Consecuencias:** Cada módulo nuevo debe exponer sus lecturas a través de un repositorio que reciba el `Actor`. Las rutas de descarga de archivos (T-501) deberán heredar el alcance del hallazgo o informe al que pertenece el archivo.

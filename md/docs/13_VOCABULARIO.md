@@ -231,3 +231,4 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `@Publico`, `@SoloAutenticado`, `@RequierePermiso`, `@RequiereReautenticacion`, `@SinTokenCsrf` | — |
 | `SesionesServicio`, `AutenticacionServicio`, `DobleFactorServicio`, `ContrasenasServicio`, `RecuperacionContrasenaServicio`, `CifradoServicio`, `LimitadorPeticiones` | — |
 | `GuardiaCsrf`, `GuardiaLimitePeticiones` | — |
+| `AlcanceDatosServicio`, `HallazgosRepositorio`, `InformesRepositorio`, `PlanesRepositorio`, `@ActorActual` | — |

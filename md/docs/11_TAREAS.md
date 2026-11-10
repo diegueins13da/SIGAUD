@@ -39,7 +39,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-204 | Sesiones en el servidor, CSRF, inactividad y reautenticación | P0 | 08 §2 | ✅ (la reautenticación se aplica con `@RequiereReautenticacion()`; las acciones sensibles del Administrador la usarán en T-306) |
 | T-205 | LDAP/AD | P1 | RF-02 | ⬜ |
 | T-206 | Microsoft Entra ID (OIDC + PKCE) | P1 | RF-03 | ⬜ |
-| T-207 | Alcance por fila por rol (repositorios con `Actor`) y pruebas de matriz rol × endpoint | P0 | 02 §2, CA-S.1/2/6 | ⬜ |
+| T-207 | Alcance por fila por rol (repositorios con `Actor`) y pruebas de matriz rol × endpoint | P0 | 02 §2, CA-S.1/2/6 | ✅ (rutas de consulta de hallazgos, informes y PAAR; el alcance de archivos y evidencias llega con T-501) |
 
 ## Hito 3 · Configuración
 
@@ -139,3 +139,4 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Q-08 | En un hallazgo INT, el "auditor dueño" es la Jefatura, así que aprobaría la 1.ª y la 2.ª reprogramación. ¿Es aceptable, o la 2.ª pasa a la Gerencia? | T-511 |
 | Q-09 | **Resuelta (10/11/2026):** el origen INF/INT es la clasificación del informe (Auditoría Informática o Auditoría Interna). Cualquier auditor puede crear informes de los dos. Consecuencias aplicadas (a confirmar en Q-10) | 02, RF-30, RF-47 |
 | Q-10 | **Confirmada por el responsable del producto (10/11/2026).** Cuatro reglas derivadas de Q-09: (1) los auditores ven todo el contenido de auditoría y editan solo lo propio; (2) el flujo del informe depende del dueño: el de un Auditor pasa por revisión y lo emite la Jefatura, el de la Jefatura va directo a emisión; (3) el cierre de dos niveles aplica a todo hallazgo de riesgo alto, de cualquier origen, y los de riesgo medio o bajo los cierra el auditor dueño (antes, la Jefatura cerraba todos los INT); (4) si la Jefatura es dueña, el órgano aprobador toma conocimiento en el trimestral (SoD-5) | 02, T-104, T-502, T-510 |
+| Q-11 | ¿Gerencia General y el órgano aprobador deben ver los PAAR en borrador? Hoy ven todos los PAAR no eliminados, porque 02 §1 dice "el PAAR" sin distinguir estados. Si no deben, se limita a aprobados y enviados | T-401, `AlcanceDatosServicio.filtroPlanes` |
