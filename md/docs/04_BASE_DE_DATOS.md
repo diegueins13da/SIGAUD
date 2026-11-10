@@ -335,11 +335,11 @@ CREATE TRIGGER bitacora_sin_truncar BEFORE TRUNCATE ON bitacora
 
 ## 7. Datos de demostración
 
-`npm run bd:sembrar:demo` (pendiente, T-103b) carga la cooperativa ficticia **COAC Horizonte Andino Ltda.** con los datos del prototipo:
+`npm run bd:sembrar:demo` carga la cooperativa ficticia **COAC Horizonte Andino Ltda.** (código en `apps/api/src/prisma/semilla/`):
 
-- 6 cargos y sus titulares;
-- 9 informes y unos 20 hallazgos, en todos los estados;
-- PAAR 2026 aprobado y en ejecución, y PAAR 2027 en borrador, importado del Excel de ejemplo con 12 unidades y 15 actividades;
+- 13 usuarios (contraseña `demo`, un rol cada uno), el equipo de auditoría (JA, A1, A2, AI), 6 cargos con su titular y una suplencia vigente;
+- 9 informes en los cuatro estados (2 borradores, 1 en revisión, 1 devuelto y 5 emitidos) y 23 hallazgos en los 12 estados, con sus planes de acción, evidencias (algunas en el NAS con SHA-256 y versiones), reprogramaciones escalonadas, riesgos asumidos y verificaciones posteriores; uno es reincidente (`-R`);
+- PAAR 2026 aprobado (acta CV-061-2025), enviado a la SEPS y en ejecución, con actividades en todos los estados y solicitudes de cambio pendientes y aplicadas; y PAAR 2027 en borrador, tal como quedaría tras importar el Excel de ejemplo: 12 unidades, 15 actividades y 4 650 horas;
 - la configuración por defecto: escala 5×5, niveles Bajo 1 / Medio 5 / Alto 10 / Crítico 16, y las 4 actividades normativas y los 6 indicadores.
 
-Nunca se ejecuta en producción: el asistente no lo ofrece.
+Los vencimientos de los hallazgos se calculan respecto a la fecha en que se carga la demostración, por lo que siempre hay hallazgos vencidos, por vencer y en plazo. Nunca se ejecuta en producción: el asistente no lo ofrece y el comando se niega si `NODE_ENV` es `production`, si la base no es local (salvo `SIGAUD_FORZAR_SEMILLA=si`) o si la base ya tiene datos.

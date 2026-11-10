@@ -167,3 +167,15 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - Los casos de uso reciben el cliente de la transacción (`ClienteBaseDatos`) para que bitácora, bandeja de salida y cambio de datos se confirmen juntos.
 - **Consecuencias:** pg-boss necesita permiso para crear su esquema; el asistente de instalación lo prepara con el rol propietario (T-201). El transporte SMTP real se enlaza con la configuración del Administrador en T-306.
 - **Riesgo conocido:** la herramienta de Prisma 6 arrastra `deepmerge-ts` < 8 con un aviso de seguridad alto; ver "Pendientes técnicos" en `11_TAREAS.md`.
+
+### ADR-022 · Semilla de demostración determinista y con protecciones
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** El producto necesita datos ficticios completos para desarrollar las pantallas, las pruebas de punta a punta (09 §2) y las demostraciones, sin riesgo de mezclarlos con datos reales.
+- **Decisión:**
+  - La semilla es código TypeScript (`apps/api/src/prisma/semilla/`), no un volcado SQL: usa los mismos nombres y restricciones que la aplicación y se verifica con una prueba de integración.
+  - Los datos del PAAR 2027 salen del Excel de ejemplo, copiados como constantes (`datos-plan-2027.ts`) para no depender de un archivo ni del importador (T-405).
+  - Las fechas son relativas a la fecha de carga, de modo que siempre hay hallazgos vencidos, por vencer y en plazo.
+  - Cada titular de cargo tiene su cuenta de auditado, para poder probar el alcance por fila (un auditado solo ve su cargo).
+  - Las contraseñas de demostración (`demo`) se guardan con argon2id (`@node-rs/argon2`, ADR-009), igual que las reales. La política de 12 caracteres rige al crear cuentas, no a las de demostración.
+  - Protecciones: se niega si `NODE_ENV=production`, si la base no es local (salvo `SIGAUD_FORZAR_SEMILLA=si`) o si la base ya tiene datos.
+- **Consecuencias:** Para volver a cargar la demostración hay que reiniciar la base de desarrollo. La semilla se amplía cuando se agreguen módulos nuevos; los cambios del esquema obligan a mantenerla al día.

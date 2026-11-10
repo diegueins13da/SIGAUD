@@ -21,7 +21,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-101 | Monorepo con npm workspaces (`apps/api`, `apps/web`, `packages/shared`, `packages/ui`), TS estricto, ESLint, Prettier y Husky | P0 | 07 | ✅ (`apps/web` y `packages/ui` se crean en T-108/T-109) |
 | T-102 | NestJS + Fastify, configuración (`sigaud.configuracion.json` + `SIGAUD_*`), Pino y `/salud` | P0 | 03 | ✅ (pendiente: rotación diaria de archivos de registro y comprobaciones de BD/cola/NAS/SMTP en `/salud`, que llegan con T-103, T-106 y T-501) |
 | T-103 | Prisma: esquema inicial completo (04), triggers de solo inserción y cadena de hashes | P0 | 04, 08 §7 | ✅ (19 pruebas contra PostgreSQL real) |
-| T-103b | `seed-demo.ts`: cooperativa ficticia COAC Horizonte Andino (T-104 ya está; queda por escribir) | P0 | 04 §7 | ⬜ |
+| T-103b | Semilla de demostración: cooperativa ficticia COAC Horizonte Andino (`bd:sembrar:demo`) | P0 | 04 §7 | ✅ (18 pruebas; se actualizará cuando existan las pantallas) |
 | T-104 | Paquete `shared`: enums, permisos (matriz de 02), códigos de error y esquemas base | P0 | 02, 05 | ✅ (los enums se comparan con los CHECK de la base en una prueba de integración) |
 | T-105 | Filtro global de errores, `TuberiaZod`, `GuardiaPermisos`, `BitacoraServicio` y `BandejaSalidaServicio` | P0 | 05 §2, 07 §3 | ✅ (la guardia lee `request.actor`, que completará el módulo de autenticación en T-202/T-204) |
 | T-106 | pg-boss: registro de trabajos y `correo.despachar` con reintentos | P0 | 03 §6, RF-71 | ✅ (el transporte SMTP real se enlaza en T-306; mientras tanto los mensajes esperan sin gastar intentos) |
@@ -58,7 +58,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
-| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19 | ⬜ |
+| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19 | ⬜ **Regla a fijar:** el Excel de ejemplo redondea a la decena las horas de administración y de reserva (748,8 → 750), lo que da 5 668 horas disponibles; sin redondeo daría 5 670 |
 | T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ⬜ |
 | T-403 | Matriz de riesgos y mapa de calor | P0 | RF-11 | ⬜ |
 | T-404 | Actividades y cronograma (Gantt con clic en el mes) | P0 | RF-12, RF-13 | ⬜ |

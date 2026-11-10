@@ -11,12 +11,14 @@
     "test": "vitest run --passWithNoTests",
     "bd:migrar:desarrollo": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate dev",
     "bd:migrar:aplicar": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate deploy",
-    "bd:generar": "node ../../node_modules/prisma/build/index.js generate"
+    "bd:generar": "node ../../node_modules/prisma/build/index.js generate",
+    "bd:sembrar:demo": "tsc -b tsconfig.build.json && node --env-file-if-exists=.env dist/prisma/semilla-demo.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-fastify": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
     "@sigaud/shared": "*",
     "fastify": "^5.12.8",

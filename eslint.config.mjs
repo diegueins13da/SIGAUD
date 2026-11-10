@@ -33,6 +33,11 @@ export default tseslint.config(
     rules: { 'security/detect-object-injection': 'off' },
   },
   {
+    // La semilla de demostración indexa tablas con claves fijas del propio código, nunca con datos externos.
+    files: ['**/prisma/semilla/**/*.ts'],
+    rules: { 'security/detect-object-injection': 'off' },
+  },
+  {
     files: ['**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: { globals: { process: 'readonly', console: 'readonly' } },

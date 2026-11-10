@@ -81,11 +81,22 @@ npm ci
 npm run bd:desarrollo:iniciar                         # PostgreSQL de desarrollo (puerto 5433)
 cp apps/api/.env.example apps/api/.env      # ajuste DATABASE_URL si usa otra base
 npm run bd:migrar:desarrollo
-npm run bd:sembrar:demo                         # pendiente (T-103b)
+npm run bd:sembrar:demo                         # carga la cooperativa ficticia de demostración
 npm run dev                                  # interfaz en http://localhost:5173
 ```
 
-Usuarios de demostración (contraseña `demo`; llegan con el seed): `amolina` (Auditor), `pvega` (Jefa de Auditoría Interna), `crios` (auditada), `gerencia`, `consejo`, `administrador`.
+Usuarios de demostración (contraseña `demo`):
+
+| Usuario | Rol |
+|---|---|
+| `pvega` | Jefa de Auditoría Interna |
+| `amolina` | Auditor informático (Auditor) |
+| `rparedes`, `mcastillo` | Auditora 1 y Auditor 2 (Auditor) |
+| `crios` | Auditada, titular de Jefatura de TI |
+| `enavarrete`, `gortiz`, `psalazar`, `vchavez`, `fyanez` | Auditados, titulares de los otros cinco cargos |
+| `gerencia` | Gerencia General |
+| `consejo` | Consejo de Vigilancia (órgano aprobador) |
+| `admin` | Administrador |
 
 ## Estructura
 
