@@ -220,3 +220,6 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | Carpetas `dominio/`, `modulos/`, `trabajos/`, `comun/`, `configuracion/`, `salud/`, `soporte-pruebas/` | `domain/`, `modules/`, `jobs/`, `common/`, `config/`, `health/`, `test-support/` |
 | Trabajos: `correo.despachar`, `alertas.diarias`, `alertas.resumen_semanal`, `suplencias.vencer`, `seguimiento.programar`, `trimestral.generar`, `acuses.recordar`, `respaldo.base_datos`, `archivos.integridad` | `mail.dispatch`, `alerts.daily`, `alerts.weekly_digest`, `substitutions.expire`, `followup.schedule`, `quarterly.generate`, `acknowledgements.remind`, `backup.database`, `files.integrity` |
 | Eventos de dominio: `informe.emitido`, … | `report.issued`, … |
+| `PrismaServicio`, `ClienteBaseDatos`, `BaseDatosModulo` | — |
+| `FiltroExcepciones`, `ErrorAplicacion` y sus subclases, `TuberiaZod`, `@Publico` | — |
+| `TrabajosServicio`, `DespachoCorreoServicio`, `TransporteCorreo`, `ErrorSmtpNoConfigurado` | — |

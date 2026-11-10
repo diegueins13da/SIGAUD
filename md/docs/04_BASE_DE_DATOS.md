@@ -275,7 +275,7 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 **`notificaciones`** (campana): `usuario_id`, `tipo`, `titulo`, `cuerpo`, `enlace`, `leida_en`.
 
-**`mensajes_salida`**: `destinatarios text[]`, `con_copia text[]`, `asunto`, `html`, `estado CHECK IN (pendiente, enviado, fallido)`, `intentos smallint`, `ultimo_error`, `enviado_en`, `clave_deduplicacion text UNIQUE NULL` (evita repetir la alerta del mismo día).
+**`mensajes_salida`**: `destinatarios text[]`, `con_copia text[]`, `asunto`, `html`, `estado CHECK IN (pendiente, enviado, fallido)`, `intentos smallint`, `ultimo_error`, `proximo_intento_en` (cuándo vuelve a estar disponible: espera entre reintentos o alquiler mientras un despachador lo envía), `enviado_en`, `clave_deduplicacion text UNIQUE NULL` (evita repetir la alerta del mismo día).
 
 **`importaciones`**: `tipo CHECK IN (plan_completo, actividades_plan)`, `nombre_archivo`, `resumen jsonb`, `advertencias jsonb`, `datos jsonb` (datos analizados que espera la confirmación, 05 §4.4), `creado_por`. Sirve de trazabilidad de cada importación.
 
@@ -291,6 +291,10 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 | entidad, entidad_id | text | |
 | antes, despues | jsonb | Sin secretos |
 | hash_anterior, hash | char(64) | Cadena de integridad: `hash = sha256(hash_anterior ‖ fila)`. **Los calcula el trigger `bitacora_encadenar`**: la aplicación no los envía y el primero encadena con 64 ceros |
+
+### 3.8 Esquema de pg-boss
+
+pg-boss guarda sus colas y programaciones en el esquema `pgboss` de la misma base de datos (ADR-006, ADR-021). Lo crea y lo migra el propio pg-boss al iniciar; la cuenta que lo inicia necesita permiso de `CREATE` en la base. El asistente de instalación (T-201) lo prepara con el rol propietario para que el rol de la aplicación no necesite ese permiso. No se modifica a mano.
 
 ## 4. Restricciones de negocio en la base
 

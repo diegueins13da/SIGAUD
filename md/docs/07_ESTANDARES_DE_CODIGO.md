@@ -57,7 +57,7 @@ dominio/hallazgo.estado.ts        # transiciones puras + hallazgo.estado.prueba.
    Devuelven el nuevo estado y los **efectos** (eventos, notificaciones y registros) que el servicio aplica.
 3. **Transacciones:** cada caso de uso que cambia datos usa `prisma.$transaction`, e incluye la bitácora y la bandeja de salida en la misma transacción.
 4. **Autorización en dos capas:**
-   - `GuardiaPermisos`: ¿el rol tiene el permiso?
+   - `GuardiaPermisos` (global y **segura por defecto**): ¿el rol tiene el permiso? Toda ruta declara `@RequierePermiso(...)` o `@Publico()`; una ruta sin ninguna de las dos se rechaza con `PROHIBIDO`, para que ninguna quede abierta por olvido.
    - Política del caso de uso: ¿la persona es el dueño del informe o del hallazgo? ¿el nivel corresponde? ¿viola la segregación? Si no, lanza `ErrorProhibido('VIOLACION_SEGREGACION')`.
 5. **Alcance de datos:** los repositorios reciben el `Actor` y aplican el filtro de alcance (por ejemplo, el auditado solo ve sus cargos). Nunca se filtra solo en el controlador.
 6. **Errores:** lance `ErrorDeNegocio(codigo, detalles)`, `ErrorNoEncontrado` o `ErrorDeConflicto`. Un filtro global los traduce al formato de `05_ESPECIFICACION_API.md` §2. Los mensajes de la API son códigos estables; el texto para la persona lo pone la interfaz.

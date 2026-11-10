@@ -110,7 +110,7 @@ md/                           # documentación (README, AGENTS, CLAUDE y docs/)
 
 - **Llamadas directas** entre servicios para operaciones síncronas (por ejemplo, `hallazgos` consulta a `configuracion-auditoria` el plazo máximo).
 - **Eventos de dominio en proceso** (`@nestjs/event-emitter`) para efectos secundarios. Por ejemplo, `informe.emitido` → `notificaciones` encola correos, `hallazgos` pasa los hallazgos a `esperando_respuesta` y `trimestral` registra los datos.
-- **Bandeja de salida (*outbox*)**: los eventos que generan correo se guardan en `mensajes_salida` **dentro de la misma transacción**. El trabajo `correo.despachar` de pg-boss los envía con reintentos. Así no se pierden correos si el SMTP falla.
+- **Bandeja de salida (*outbox*)**: los eventos que generan correo se guardan en `mensajes_salida` **dentro de la misma transacción**. El trabajo `correo.despachar` de pg-boss los envía con reintentos. Así no se pierden correos si el SMTP falla. Cada despachador "alquila" los mensajes que va a enviar (`proximo_intento_en`), de modo que dos despachadores nunca toman el mismo; un fallo suma un intento y programa el siguiente con espera exponencial (30 s, 1 min, 2 min, 4 min); al quinto fallo el mensaje queda `fallido`. Si el SMTP no está configurado, los mensajes esperan sin gastar intentos.
 
 ## 6. Trabajos programados (pg-boss)
 

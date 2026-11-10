@@ -23,8 +23,8 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-103 | Prisma: esquema inicial completo (04), triggers de solo inserción y cadena de hashes | P0 | 04, 08 §7 | ✅ (19 pruebas contra PostgreSQL real) |
 | T-103b | `seed-demo.ts`: cooperativa ficticia COAC Horizonte Andino (T-104 ya está; queda por escribir) | P0 | 04 §7 | ⬜ |
 | T-104 | Paquete `shared`: enums, permisos (matriz de 02), códigos de error y esquemas base | P0 | 02, 05 | ✅ (los enums se comparan con los CHECK de la base en una prueba de integración) |
-| T-105 | Filtro global de errores, `TuberiaZod`, `GuardiaPermisos`, `BitacoraServicio` y `BandejaSalidaServicio` | P0 | 05 §2, 07 §3 | ⬜ |
-| T-106 | pg-boss: registro de trabajos y `correo.despachar` con reintentos | P0 | 03 §6, RF-71 | ⬜ |
+| T-105 | Filtro global de errores, `TuberiaZod`, `GuardiaPermisos`, `BitacoraServicio` y `BandejaSalidaServicio` | P0 | 05 §2, 07 §3 | ✅ (la guardia lee `request.actor`, que completará el módulo de autenticación en T-202/T-204) |
+| T-106 | pg-boss: registro de trabajos y `correo.despachar` con reintentos | P0 | 03 §6, RF-71 | ✅ (el transporte SMTP real se enlaza en T-306; mientras tanto los mensajes esperan sin gastar intentos) |
 | T-107 | CI: lint, typecheck, unitarias, integración con PostgreSQL, *build* y `npm audit` | P0 | 09 §4 | ⬜ |
 | T-108 | `packages/ui`: tokens, Button, IconButton + Tooltip, Pill, Table/Card, Drawer, Modal, ConfirmDialog, Toast, EmptyState, Tabs y Stepper | P0 | 06 | ⬜ |
 | T-109 | *Shell* de la interfaz: barra lateral plegable, barra superior, cabecera de página, rutas *lazy* e i18n `es.json` | P0 | 06 §2 | ⬜ |
@@ -114,6 +114,14 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-706 | Pruebas de instalación en VM limpias (Windows Server 2022 y Ubuntu 24.04) | P0 | 09 §1 | ⬜ |
 | T-707 | Pruebas de rendimiento (k6) y de seguridad (ZAP), y corrección de hallazgos | P0 | RNF-03, RNF-05 | ⬜ |
 | T-708 | Manuales: instalación (TI), Administrador, Auditoría y Auditado (con capturas) | P1 | — | ⬜ |
+
+## Pendientes técnicos registrados
+
+| Tema | Detalle | Se resuelve en |
+|---|---|---|
+| Vulnerabilidad en `prisma` 6 | `npm audit --omit=dev` marca `deepmerge-ts` < 8 (GHSA-ggr8-5vv4-36mx, consumo de pila al fusionar grafos recursivos) dentro de `@prisma/config`, la herramienta de línea de comandos. No se expone a datos del usuario. Prisma 6 fija la versión exacta, por lo que un `override` no funciona; la solución es migrar a Prisma 7 | Antes de publicar (T-107 y T-707) |
+| Rotación de archivos de registro | Pino escribe en la salida estándar; falta la rotación diaria con 30 días de retención | T-701 |
+| Comprobaciones de `/salud` | Faltan el NAS y el último correo enviado | T-501 y T-306 |
 
 ## Preguntas abiertas
 

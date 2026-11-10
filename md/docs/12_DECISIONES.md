@@ -153,3 +153,17 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - Las reglas y el vocabulario viven en `13_VOCABULARIO.md`, que se actualiza en el mismo cambio que introduzca un término nuevo.
   - Se renombró el código de T-101 a T-104 y se reescribieron las dos migraciones, porque todavía no estaban publicadas.
 - **Consecuencias:** Los documentos 02, 04, 05 y 07 se tradujeron. Quien se incorpore al proyecto lee un solo idioma. Las dependencias siguen exponiendo nombres en inglés, que se usan tal cual (por ejemplo, `prisma.hallazgo.findMany`).
+
+### ADR-021 · pg-boss, Nodemailer y bandeja de salida con alquiler de mensajes
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** T-105 y T-106 necesitan una cola de trabajos y el envío de correo (ADR-006 y ADR-007).
+- **Decisión:**
+  - **pg-boss 12** (MIT, Node ≥ 22.12) para los trabajos y el cron; guarda sus tablas en el esquema `pgboss` de la misma base. **Nodemailer** (MIT-0) para el SMTP.
+  - Cada módulo registra sus trabajos en `onModuleInit` con `TrabajosServicio.registrar`; el servicio los inicia en `onApplicationBootstrap` y los detiene al cerrar.
+  - El despacho de correo se solicita cada 10 segundos (con deduplicación) y, como respaldo, por cron cada minuto.
+  - Los mensajes de la bandeja se **alquilan** con `FOR UPDATE SKIP LOCKED` y `proximo_intento_en`: dos despachadores no toman el mismo mensaje y, si el proceso muere a mitad del envío, el mensaje reaparece al vencer el alquiler (5 minutos).
+  - 5 intentos con espera exponencial desde 30 segundos. Sin SMTP configurado no se gastan intentos.
+  - La guardia de permisos es global y segura por defecto (`@RequierePermiso` o `@Publico`).
+  - Los casos de uso reciben el cliente de la transacción (`ClienteBaseDatos`) para que bitácora, bandeja de salida y cambio de datos se confirmen juntos.
+- **Consecuencias:** pg-boss necesita permiso para crear su esquema; el asistente de instalación lo prepara con el rol propietario (T-201). El transporte SMTP real se enlaza con la configuración del Administrador en T-306.
+- **Riesgo conocido:** la herramienta de Prisma 6 arrastra `deepmerge-ts` < 8 con un aviso de seguridad alto; ver "Pendientes técnicos" en `11_TAREAS.md`.

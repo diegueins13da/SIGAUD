@@ -1,11 +1,8 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { ResultadoComprobacionSalud, RespuestaSalud } from '@sigaud/shared';
 import type { ConfiguracionAplicacion } from '../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../configuracion/token-configuracion.js';
 import { VERSION_APLICACION } from '../version.js';
-
-/** Identificador con el que cada módulo registra sus comprobaciones de salud. */
-export const TOKEN_COMPROBACIONES_SALUD = Symbol('TOKEN_COMPROBACIONES_SALUD');
 
 /** Una comprobación individual (base de datos, cola, NAS, correo…) que aporta un módulo. */
 export interface ComprobacionSalud {
@@ -15,17 +12,21 @@ export interface ComprobacionSalud {
 
 @Injectable()
 export class SaludServicio {
+  private readonly comprobaciones = new Map<string, ComprobacionSalud>();
+
   constructor(
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
-    @Optional()
-    @Inject(TOKEN_COMPROBACIONES_SALUD)
-    private readonly comprobaciones: ComprobacionSalud[] = [],
   ) {}
+
+  /** Cada módulo registra sus comprobaciones al iniciar; una con el mismo nombre reemplaza a la anterior. */
+  registrar(comprobacion: ComprobacionSalud): void {
+    this.comprobaciones.set(comprobacion.nombre, comprobacion);
+  }
 
   /** Ejecuta todas las comprobaciones; una que falle se informa como caída, sin interrumpir las demás. */
   async consultar(): Promise<RespuestaSalud> {
     const resultados = await Promise.all(
-      this.comprobaciones.map(
+      [...this.comprobaciones.values()].map(
         async (comprobacion): Promise<[string, ResultadoComprobacionSalud]> => {
           try {
             return [comprobacion.nombre, await comprobacion.ejecutar()];

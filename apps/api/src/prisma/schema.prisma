@@ -840,11 +840,12 @@ model MensajeSalida {
   estado             String    @default("pendiente")
   intentos           Int       @default(0) @db.SmallInt
   ultimoError        String?   @map("ultimo_error")
+  proximoIntentoEn   DateTime? @map("proximo_intento_en") @db.Timestamptz(6)
   enviadoEn          DateTime? @map("enviado_en") @db.Timestamptz(6)
   claveDeduplicacion String?   @unique @map("clave_deduplicacion")
   creadoEn           DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
 
-  @@index([estado, creadoEn])
+  @@index([estado, proximoIntentoEn, creadoEn])
   @@map("mensajes_salida")
 }
 

@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaServicio } from '../modulos/base-datos/prisma.servicio.js';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,7 @@ const rutaRaizApi = fileURLToPath(new URL('../..', import.meta.url));
 
 export interface BaseDatosPrueba {
   readonly url: string;
-  readonly prisma: PrismaClient;
+  readonly prisma: PrismaServicio;
   /** Cierra la conexión y elimina la base temporal. */
   eliminar(): Promise<void>;
 }
@@ -59,7 +60,7 @@ export async function crearBaseDatosPrueba(): Promise<BaseDatosPrueba> {
     throw new Error(`prisma migrate deploy falló:\n${migracion.stdout}\n${migracion.stderr}`);
   }
 
-  const prisma = new PrismaClient({ datasources: { db: { url } } });
+  const prisma = new PrismaServicio(url);
   return {
     url,
     prisma,
