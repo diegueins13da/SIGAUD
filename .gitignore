@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/out/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+sigaud.config.json
+install.lock
+.claude/settings.local.json

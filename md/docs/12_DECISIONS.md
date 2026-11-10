@@ -1,0 +1,135 @@
+# 12 · Registro de decisiones (ADR)
+
+Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propuesta** o **Reemplazada por ADR-xxx**. Agregue las nuevas decisiones al final, sin borrar las anteriores.
+
+---
+
+### ADR-001 · Producto instalable por cooperativa, sin multi-inquilino
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** El sistema debe servir a cualquier cooperativa. Los datos de auditoría son sensibles y las cooperativas prefieren alojarlos en su propia infraestructura.
+- **Decisión:** Una instalación = una cooperativa, en sus servidores. No hay `tenant_id`.
+- **Consecuencias:** El modelo es más simple. Cada cooperativa actualiza su instalación, por lo que el instalador y el actualizador deben ser muy robustos (Hito 7).
+
+### ADR-002 · TypeScript en todo el proyecto: React en la interfaz y NestJS en el backend
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** El responsable del producto pidió una aplicación web con TypeScript y React. Se descartaron PHP (por baja confianza del equipo en la tecnología) y un backend en otro lenguaje (dos lenguajes y tipos duplicados).
+- **Decisión:**
+  - Interfaz: React 19 + Vite.
+  - Backend: Node.js 22 LTS + NestJS 11 (adaptador Fastify).
+  - Tipos y esquemas compartidos en `packages/shared` (Zod).
+- **Consecuencias:** Un solo lenguaje y validación idéntica en los dos lados. NestJS da una estructura modular predecible, útil para el equipo y para los agentes de IA.
+
+### ADR-003 · Instalación al estilo GLPI, sin Docker: Node.js incluido y asistente web
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** Los equipos de TI de las cooperativas no conocen Docker y esperan una instalación como la de GLPI: copiar, abrir el navegador e ingresar los datos de la base.
+- **Decisión:**
+  - Instalador de Windows (Inno Setup) y tar.gz de Linux, ambos con **Node.js portable incluido**.
+  - El servicio del sistema operativo se registra con WinSW en Windows y systemd en Linux.
+  - Asistente web `/install` para la base de datos, la cooperativa y el administrador.
+  - El servidor no compila nada.
+- **Consecuencias:** Se evitan las dependencias con módulos nativos que requieran compilación (ver ADR-009). El empaquetado es responsabilidad del proyecto (Hito 7).
+
+### ADR-004 · PostgreSQL como único motor de base de datos
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** Soportar varios motores duplica migraciones y pruebas. Se necesitan triggers para la bitácora inmutable, JSONB e índices parciales.
+- **Decisión:** PostgreSQL 15+. El instalador de Windows puede instalarlo si la cooperativa no lo tiene.
+- **Consecuencias:** Las cooperativas que solo tienen SQL Server deben instalar PostgreSQL (gratuito). Con el instalador incluido, el impacto es menor.
+
+### ADR-005 · Prisma como ORM y herramienta de migraciones
+- **Estado:** Aceptada.
+- **Decisión:** Prisma 6, con migraciones SQL versionadas y SQL manual para triggers, `CHECK` e índices parciales.
+- **Consecuencias:** Tipos generados y migraciones revisables. Para consultas complejas del dashboard se permite `$queryRaw` con `Prisma.sql`.
+- **Alternativas consideradas:** Drizzle (menor madurez del sistema de migraciones en su momento) y TypeORM (tipado más débil).
+
+### ADR-006 · Cola y tareas programadas con pg-boss, sin Redis
+- **Estado:** Aceptada.
+- **Contexto:** Las alertas diarias, los correos con reintento, el trimestral y los respaldos necesitan trabajos en segundo plano. Exigir Redis complicaría la instalación.
+- **Decisión:** pg-boss sobre la misma base PostgreSQL, ejecutado dentro del servicio.
+- **Consecuencias:** No hace falta configurar tareas en el sistema operativo. Hay que monitorear la cola desde la pantalla "Sistema".
+
+### ADR-007 · Correos con un patrón *outbox*
+- **Estado:** Aceptada.
+- **Decisión:** Los mensajes se guardan en `outbox_messages` dentro de la misma transacción de negocio. Un trabajo los envía con reintentos y `dedupe_key`.
+- **Consecuencias:** No se pierden correos si el SMTP falla y no se duplican alertas.
+
+### ADR-008 · Archivos en el NAS de la cooperativa; SharePoint solo como enlace
+- **Estado:** Aceptada.
+- **Contexto:** Las cooperativas ya organizan sus informes en un NAS (`\\NAS\Auditoria\<año>\<informe>`) y algunas usan SharePoint.
+- **Decisión:** `StorageService` escribe en una ruta UNC o un punto de montaje configurable, con la estructura `01_Informe firmado`, `02_Papeles de trabajo` y `03_Evidencias\<ID>`. Para SharePoint solo se guarda la URL, validada por dominio. Las descargas pasan por la API.
+- **Consecuencias:** El servicio debe correr con una cuenta con acceso al NAS. La integración con la API de SharePoint queda para una versión futura.
+
+### ADR-009 · Dependencias sin compilación nativa en destino
+- **Estado:** Aceptada.
+- **Decisión:** Usar paquetes con binarios precompilados para Windows y Linux x64, o JavaScript puro: `@node-rs/argon2`, `ldapts`, `openid-client`, ExcelJS, pdfmake y Nodemailer. Prohibido `node-gyp` en tiempo de instalación.
+- **Consecuencias:** El empaquetado es reproducible. Hay que verificarlo en la CI con un *build* limpio para cada plataforma.
+
+### ADR-010 · PDF en el servidor con pdfmake
+- **Estado:** Aceptada.
+- **Contexto:** Usar Chromium (Puppeteer o Playwright) para generar PDF agrega unos 150 MB y complica el servidor.
+- **Decisión:** pdfmake (MIT), con plantillas en código para el resumen del PAAR, el reporte por informe y el trimestral.
+- **Consecuencias:** El diseño de los PDF es más limitado que con HTML, pero suficiente para reportes tabulares.
+
+### ADR-011 · Sin "deshacer" genérico: correcciones explícitas y borrado lógico
+- **Estado:** Aceptada.
+- **Contexto:** El prototipo tiene un botón "Deshacer" para la demostración. En auditoría, eso rompería la trazabilidad.
+- **Decisión:** Cada error se corrige con una acción explícita y registrada: retirar, revertir, anular, reabrir, cancelar o editar con motivo. Las entidades usan `deleted_at`. Bitácora e historial de solo inserción.
+- **Consecuencias:** Hay más endpoints de transición, pero cada uno queda auditado.
+
+### ADR-012 · Roles base fijos en el código y roles derivados configurables
+- **Estado:** Aceptada (revisable según Q-01).
+- **Contexto:** Cada cooperativa nombra distinto a sus órganos (Consejo de Vigilancia, Comité de Auditoría…) y puede tener figuras adicionales. Una matriz de permisos totalmente editable aumenta el riesgo de configuraciones inseguras y la complejidad de las pruebas.
+- **Decisión:**
+  - Seis roles base con claves fijas, y permisos en `packages/shared/permissions.ts`.
+  - La cooperativa puede renombrarlos y crear roles derivados que heredan los permisos de una base.
+  - Un usuario tiene un solo rol.
+- **Consecuencias:** Los permisos se prueban automáticamente (CA-S.1). Si se requiere una granularidad mayor, se evaluará en una versión 2.
+
+### ADR-013 · Todo dato de la cooperativa es configuración
+- **Estado:** Aceptada.
+- **Contexto:** El Excel de ejemplo del PAAR corresponde a una cooperativa concreta (ficticia), pero el producto es genérico.
+- **Decisión:** Son parámetros, editables por la Jefatura en Configuración:
+  - cooperativa, segmento y ente de control;
+  - equipo de auditoría (columnas de horas dinámicas);
+  - escala de riesgo (3–5) con criterios, niveles, colores y frecuencias;
+  - catálogo normativo, indicadores y plazos;
+  - órgano aprobador y firmas;
+  - formatos de código y nombres de los roles.
+
+  Los datos del Excel solo se usan en `seed-demo`.
+- **Consecuencias:** Los textos de la interfaz se construyen con la configuración, y las pruebas deben cubrir configuraciones distintas a la de demostración.
+
+### ADR-014 · Sesiones en el servidor con cookie y CSRF, no JWT en el navegador
+- **Estado:** Aceptada.
+- **Decisión:** Sesión en PostgreSQL y cookie `HttpOnly`/`Secure`, con token CSRF sincronizado.
+- **Consecuencias:** La revocación es inmediata (cerrar sesiones de un usuario) y no hay tokens en `localStorage`. Si en el futuro se necesitan integraciones externas, se agregarán tokens de API por separado.
+
+### ADR-015 · Licencia del producto
+- **Estado:** Propuesta (pendiente, Q-04).
+- **Opciones:** (a) licencia comercial por instalación; (b) código abierto (AGPL-3.0, como GLPI) con soporte pagado; (c) uso interno de una sola cooperativa.
+- **Decisión:** Pendiente. Hasta definirla, todas las dependencias deben ser compatibles con las tres opciones (MIT, Apache-2.0, BSD o ISC).
+
+---
+
+### ADR-016 · La documentación vive en `md/`; el código, en la raíz del repositorio
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** Los documentos asumían `docs/`, `AGENTS.md` y `CLAUDE.md` en la raíz. El equipo los tiene reunidos en `md/` y quiere que sea el lugar fijo donde se consulta y se mantiene el contexto del proyecto.
+- **Decisión:**
+  - Todo el material (README, AGENTS, CLAUDE y `docs/01–12`) permanece en `md/`. Las rutas internas son relativas a esa carpeta.
+  - El código va en la raíz: `apps/`, `packages/`, `build/`, `e2e/`.
+  - La raíz tiene un `CLAUDE.md` mínimo que importa `md/CLAUDE.md` y `md/AGENTS.md`, para que Claude Code los cargue al abrir el repositorio.
+- **Consecuencias:** No hay que reescribir los vínculos entre documentos. Quien edite la documentación debe hacerlo en `md/`, en el mismo cambio que el código (regla de AGENTS §4).
+
+### ADR-017 · Versiones de Node.js y PostgreSQL en desarrollo
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** El equipo de desarrollo tiene Node.js 24 y PostgreSQL 18 instalados. El producto empaqueta Node.js 22 LTS y exige PostgreSQL 15 o superior (ADR-003, ADR-004).
+- **Decisión:**
+  - `engines.node` = `>=22`: en desarrollo se acepta Node 22 o 24; el paquete de publicación lleva Node 22 LTS.
+  - La integración continua prueba con Node 22 y con PostgreSQL 15 y 17 (y 18 localmente).
+  - No se usan funciones exclusivas de Node 24 ni de PostgreSQL 18.
+- **Consecuencias:** Un error que solo aparezca en Node 22 se detecta en la CI y no en el equipo de desarrollo; por eso es obligatorio que la CI use Node 22.
+
+### ADR-018 · Zod 4 y herramientas base del monorepo
+- **Estado:** Aceptada (10/11/2026).
+- **Contexto:** Al crear el monorepo (T-101), `npm audit` marcó una vulnerabilidad alta en Zod 3 (consumo de memoria al validar colecciones muy grandes). Los documentos piden no publicar con vulnerabilidades altas.
+- **Decisión:** Usar **Zod 4** (`^4.6.7`) en `packages/shared` y en la API. Herramientas de desarrollo: Vitest con `unplugin-swc` (necesario para los decoradores de NestJS), ESLint 9 con `typescript-eslint` *strict-type-checked* y `eslint-plugin-security`, Prettier, Husky y `lint-staged`. Todo el proyecto es ESM (`"type": "module"`, `NodeNext`); la API se compila con `tsc -b` y `packages/shared` se consume desde `dist/`.
+- **Consecuencias:** Las importaciones relativas llevan la extensión `.js`. Se debe construir `shared` antes de la API (`npm run build` ya lo hace). `eslint-plugin-import` y `eslint-plugin-jsx-a11y` se agregan junto con la interfaz (T-108/T-109).
