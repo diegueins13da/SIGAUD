@@ -72,7 +72,8 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 
 ## 8. Instalador y actualizaciones
 
-- `/instalacion` solo funciona si no existe `instalacion.bloqueo`, y desde la IP local o con el token mostrado en la consola o el registro al iniciar el servicio por primera vez.
+- `/instalacion` solo funciona si no existe `instalacion.bloqueo` y **siempre** exige el token de instalación (16 caracteres de un alfabeto de 31, unos 80 bits) en la cabecera `X-Token-Instalacion`, sin excepción por IP local. El token se muestra en el registro al iniciar el servicio por primera vez, se guarda en `instalacion.token` y se borra al terminar. La comparación es en tiempo constante y hay un límite de 60 peticiones por minuto y dirección.
+- El asistente no reconfigura una instalación en uso: se niega si la bitácora de la base ya tiene acciones que no son de la instalación.
 - Los paquetes de publicación se firman: el instalador de Windows con certificado Authenticode, y el tar.gz con una firma SHA-256 publicada.
 - Antes de cada actualización se hace un respaldo automático y se puede volver atrás (ver 10 §7).
 

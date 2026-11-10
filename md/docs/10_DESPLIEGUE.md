@@ -51,7 +51,7 @@ El servidor no compila nada: todo viene listo para ejecutarse.
    1. pide la carpeta, el puerto HTTPS (443) y la cuenta con la que correrá el servicio (recomendado: la cuenta de servicio con acceso al NAS);
    2. pregunta si usará un PostgreSQL existente o el incluido;
    3. registra el servicio **SIGAUD** (inicio automático, reinicio ante falla), abre el puerto en el firewall de Windows y lo inicia;
-   4. muestra la dirección `https://<servidor>/instalacion` y un **token de instalación** de un solo uso.
+   4. muestra la dirección `https://<servidor>/instalacion` y el **token de instalación**, que el servicio también escribe en su registro y en `<datos>/instalacion.token`.
 2. Continúe con el asistente (§3.4).
 
 ### 3.3 Linux
@@ -70,15 +70,15 @@ Para el NAS, monte el recurso CIFS en `/etc/fstab` con las credenciales de la cu
 
 | Paso | Qué se ingresa | Qué hace el sistema |
 |---|---|---|
-| 1. Bienvenida | Token de instalación | Lo valida. Solo funciona si no existe `instalacion.bloqueo` |
-| 2. Requisitos | — | Revisa la versión, la escritura en la carpeta de datos, el espacio en disco, el puerto y la hora |
-| 3. Base de datos | Servidor, puerto, nombre de la base, usuario, contraseña y SSL | Prueba la conexión. Con un superusuario, ofrece crear la base y los roles `sigaud_propietario` y `sigaud_aplicacion` |
-| 4. Instalación | — | Aplica las migraciones y muestra el progreso |
+| 1. Bienvenida | Token de instalación | Lo valida. Se exige siempre (no depende de la IP) y en cada petición. Solo funciona si no existe `instalacion.bloqueo` |
+| 2. Requisitos | — | Revisa la versión de Node, la escritura en la carpeta de datos, el espacio en disco (20 GB recomendados, 5 GB mínimos), las migraciones del paquete, el puerto y la hora |
+| 3. Base de datos | Servidor, puerto, nombre de la base, usuario, contraseña y SSL | Prueba la conexión: versión (15 o superior), privilegios, si la base existe y la diferencia de reloj con el servidor. Con un usuario que pueda crear roles, ofrece crear la base y los roles `sigaud_propietario` y `sigaud_aplicacion` |
+| 4. Instalación | — | Crea la base y los roles (con contraseñas aleatorias), aplica las migraciones y asigna los permisos, mostrando el progreso. Es repetible. Se niega a continuar si la base ya la usa una instalación en funcionamiento |
 | 5. Cooperativa | Nombre, RUC, segmento, ente de control y ciudad | Crea `organizacion` y la configuración por defecto (escala 5×5, niveles, indicadores y plazos), todo editable después |
-| 6. Administrador | Usuario, nombre, correo y contraseña | Crea el rol `administrador` y pide configurar el doble factor en el primer ingreso |
-| 7. Jefatura de Auditoría | Nombre, usuario y correo de la persona a cargo de Auditoría Interna | Crea el usuario `jefatura_auditoria`, que completará la configuración de auditoría |
-| 8. Correo y NAS (opcional) | Datos del SMTP y ruta del NAS | Envía un correo de prueba y escribe un archivo de prueba |
-| 9. Listo | — | Escribe `sigaud.configuracion.json` y `instalacion.bloqueo` y reinicia en modo normal |
+| 6. Administrador | Usuario, nombre, correo y contraseña (política de 08 §1) | Crea la cuenta con el rol `administrador` y pide configurar el doble factor en el primer ingreso |
+| 7. Jefatura de Auditoría | Nombre, usuario, correo y contraseña de la persona a cargo de Auditoría Interna (distinta del Administrador) | Crea el usuario `jefatura_auditoria` y su ficha `JA` en el equipo; esa persona completará la configuración de auditoría |
+| 8. Correo y NAS (opcional) | Datos del SMTP y ruta del NAS | Envía un correo de prueba y escribe un archivo de prueba. Lo que no funciona no se guarda y se configura después como Administrador. La contraseña del SMTP se guarda cifrada |
+| 9. Listo | Dirección pública (`https://…`) | Escribe `sigaud.configuracion.json` (permiso solo del propietario) con la conexión del rol de aplicación, la del rol propietario para las actualizaciones, la clave maestra generada y la dirección pública; crea `instalacion.bloqueo`, borra el token y reinicia el servicio dentro del mismo proceso en modo normal |
 
 El asistente toma **unos 10 minutos**. Luego, la Jefatura ingresa a **Configuración** para cargar el equipo, la metodología, las normativas, los indicadores y los plazos.
 

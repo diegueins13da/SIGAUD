@@ -1,38 +1,10 @@
 import { hash } from '@node-rs/argon2';
-import { CLAVES_ROL_BASE, type ClaveRolBase } from '@sigaud/shared';
+import type { ClaveRolBase } from '@sigaud/shared';
 import { correoDemo, fecha, sumarDias, type ContextoSemilla } from './contexto.js';
 import type { CodigoEquipo } from './datos-plan-2027.js';
 
 /** Contraseña de todas las cuentas de demostración. Nunca se usa fuera de la semilla. */
 export const CONTRASENA_DEMO = 'demo';
-
-const ROLES_BASE: Record<ClaveRolBase, { nombre: string; descripcion: string }> = {
-  auditor: {
-    nombre: 'Auditor',
-    descripcion: 'Integrante del equipo de auditoría bajo la Jefatura',
-  },
-  jefatura_auditoria: {
-    nombre: 'Auditoría Interna (Jefatura)',
-    descripcion: 'Aprueba el PAAR, emite informes y administra la configuración de auditoría',
-  },
-  auditado: {
-    nombre: 'Auditado',
-    descripcion: 'Titular de un cargo que responde los hallazgos',
-  },
-  gerencia: {
-    nombre: 'Gerencia General',
-    descripcion: 'Consulta, aprueba riesgos asumidos y reprogramaciones de tercer nivel',
-  },
-  organo_aprobador: {
-    nombre: 'Consejo de Vigilancia',
-    descripcion: 'Órgano aprobador: toma conocimiento de riesgos asumidos e informes trimestrales',
-  },
-  administrador: {
-    nombre: 'Administrador',
-    descripcion:
-      'Administra usuarios, correo, almacenamiento y autenticación; sin acceso a auditoría',
-  },
-};
 
 interface UsuarioDemo {
   readonly nombreUsuario: string;
@@ -134,11 +106,9 @@ const CARGOS_DEMO: readonly CargoDemo[] = [
 export async function sembrarPersonas(contexto: ContextoSemilla): Promise<void> {
   const { prisma, hoy } = contexto;
 
+  // Los roles base ya los creó `cargarConfiguracionPorDefecto`.
   const rolesPorClave: Record<string, string> = {};
-  for (const clave of CLAVES_ROL_BASE) {
-    const rol = await prisma.rol.create({ data: { clave, ...ROLES_BASE[clave] } });
-    rolesPorClave[clave] = rol.id;
-  }
+  for (const rol of await prisma.rol.findMany()) rolesPorClave[rol.clave] = rol.id;
 
   // Una sola vez: el hash de argon2id es costoso y todas las cuentas comparten la contraseña.
   const hashContrasena = await hash(CONTRASENA_DEMO, {

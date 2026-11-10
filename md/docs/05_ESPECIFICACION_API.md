@@ -42,6 +42,7 @@ Las rutas, los campos JSON y los códigos de error siguen `13_VOCABULARIO.md`. L
 | 404 `NO_ENCONTRADO` | No existe o no está en el alcance del usuario (no se revela que existe) |
 | 423 `CUENTA_BLOQUEADA` | Cuenta bloqueada temporalmente por intentos fallidos |
 | 409 `TRANSICION_INVALIDA` / `CONFLICTO_VERSION` / `DUPLICADO` | Conflicto de estado o de datos |
+| 401 `TOKEN_INSTALACION_INVALIDO` · 409 `INSTALACION_BLOQUEADA` / `INSTALACION_INCOMPLETA` / `INSTALACION_EN_CURSO` | Solo en `/instalacion` (ver §4.1) |
 | 422 *código de negocio* | Regla de negocio incumplida (ver §3) |
 | 429 `LIMITE_EXCEDIDO` | Demasiadas peticiones |
 | 500 `ERROR_INTERNO` | Error inesperado (sin detalles internos en la respuesta) |
@@ -57,6 +58,7 @@ Las rutas, los campos JSON y los códigos de error siguen `13_VOCABULARIO.md`. L
 | `ACTA_REQUERIDA` | Aprobación o conocimiento sin número de acta |
 | `MOTIVO_REQUERIDO` | Cambio a un plan aprobado, rechazo o devolución sin motivo |
 | `INDEPENDENCIA_NO_DECLARADA` | Iniciar una actividad sin la declaración |
+| `BASE_DATOS_EN_USO` | Solo en el progreso de la instalación (§4.1): la base ya tiene actividad de una instalación en uso |
 | `INFORME_NO_LISTO` | Emitir con papeles sin visto bueno o sin reunión de cierre (`detalles.faltantes[]`) |
 | `INFORME_CON_ACTIVIDAD` | Revertir la emisión cuando un responsable ya actuó |
 | `PAPEL_YA_REVISADO` | Quitar un papel con visto bueno |
@@ -78,16 +80,20 @@ En las tablas, *Permiso* indica la clave de `02_FLUJOS_DE_USUARIO.md`.
 
 ### 4.1 Instalación (solo en modo instalación; fuera de `/api/v1`)
 
+Todas las rutas, salvo `GET /instalacion/estado`, exigen la cabecera **`X-Token-Instalacion`** con el token que muestra el registro al iniciar el servicio (también está en `<datos>/instalacion.token`; se ignoran mayúsculas y guiones). El token se pide siempre, esté la persona donde esté. Sin token o con uno incorrecto responde `401 TOKEN_INSTALACION_INVALIDO`; si ya existe `instalacion.bloqueo`, `409 INSTALACION_BLOQUEADA`. Límite: 60 peticiones por minuto y dirección. Estas rutas no usan sesión ni token CSRF, y mientras no esté instalado todo lo demás (salvo `/salud`) responde `503 NO_INSTALADO`.
+
 | Método y ruta | Descripción |
 |---|---|
-| `GET /instalacion/requisitos` | Verifica la versión, el espacio, la escritura en la carpeta de datos y los puertos |
-| `POST /instalacion/base-datos/probar` | `{servidor, puerto, baseDatos, usuario, contrasena, ssl}` → prueba la conexión y los privilegios |
-| `POST /instalacion/base-datos/aplicar` | Crea los roles, el esquema y las migraciones. Respuesta: progreso por SSE en `GET /instalacion/progreso` |
-| `POST /instalacion/organizacion` | Datos de la cooperativa (esquema `EntradaOrganizacion`) |
-| `POST /instalacion/administrador` | `{nombreUsuario, nombreCompleto, correo, contrasena}`. Contraseña de 12 o más caracteres |
-| `POST /instalacion/opcional` | SMTP y NAS, con prueba. Se pueden omitir |
-| `POST /instalacion/finalizar` | Escribe `sigaud.configuracion.json` e `instalacion.bloqueo`, y reinicia en modo normal |
-| `GET /instalacion/actualizacion` · `POST /instalacion/actualizacion/aplicar` | Actualización: respaldo previo y migraciones pendientes |
+| `GET /instalacion/estado` | Sin token. `{bloqueado, pasosCompletos[]}` |
+| `GET /instalacion/requisitos` | Lista `{clave, estado: ok \| advertencia \| error, detalle}`: Node, escritura en la carpeta de datos, espacio en disco, migraciones del paquete, anfitrión y puerto, hora |
+| `POST /instalacion/base-datos/probar` | `{servidor, puerto, baseDatos, usuario, contrasena, ssl: no \| si \| si_sin_verificar}` → `{conectado, version, versionSoportada, puedeCrearRoles, puedeCrearBaseDatos, existeBaseDatos, tieneTablas, desfaseRelojSegundos, advertencias[]}`. No modifica nada; un fallo de conexión responde 200 con `conectado: false` |
+| `POST /instalacion/base-datos/aplicar` | `{conexion, crearRoles, nombreRolPropietario, nombreRolAplicacion}`. Responde `202` y trabaja en segundo plano: crea la base y los roles, aplica las migraciones y asigna permisos. Repetirla es seguro. El avance llega por SSE en `GET /instalacion/progreso` (`{mensaje, porcentaje, terminado, error?, codigoError?}`); si la base ya tiene actividad de una instalación en uso, termina con `codigoError: BASE_DATOS_EN_USO` |
+| `POST /instalacion/organizacion` | Datos de la cooperativa (`esquemaOrganizacionInstalacion`). Crea `organizacion` y la configuración por defecto; repetirla solo actualiza la cooperativa |
+| `POST /instalacion/administrador` | `{nombreUsuario, nombreCompleto, correo, contrasena}`. Aplica la política de contraseñas (`422 CONTRASENA_DEBIL`). Queda con doble factor obligatorio |
+| `POST /instalacion/jefatura` | Mismos campos. Crea la Jefatura de Auditoría y su ficha `JA` del equipo. Una persona no puede tener los dos roles (`422 UN_ROL_POR_PERSONA`) |
+| `POST /instalacion/opcional` | `{smtp?, nas?}`. Prueba el servidor de correo (con mensaje de prueba si se indica `correoPrueba`) y la ruta del NAS (escribe y borra un archivo). Devuelve `{smtp?: {ok, mensaje}, nas?: {ok, mensaje}}`. Solo lo que funciona se guarda, y se hace al finalizar; se puede omitir enviando `{}` |
+| `POST /instalacion/finalizar` | `{urlPublica}`. Guarda el correo y el NAS, escribe `sigaud.configuracion.json` e `instalacion.bloqueo`, borra el token y reinicia el servicio en modo normal. Antes exige los pasos de base de datos, cooperativa, Administrador y Jefatura (`409 INSTALACION_INCOMPLETA`) |
+| `GET /instalacion/actualizacion` · `POST /instalacion/actualizacion/aplicar` | Actualización: respaldo previo y migraciones pendientes (T-702) |
 
 ### 4.2 Autenticación
 

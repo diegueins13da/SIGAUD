@@ -11,7 +11,13 @@ const esquemaArchivoConfiguracion = z.object({
   anfitrion: z.string().min(1).optional(),
   nivelRegistro: z.enum(NIVELES_REGISTRO).optional(),
   zonaHoraria: z.string().min(1).optional(),
-  baseDatos: z.object({ url: z.string().min(1) }).optional(),
+  baseDatos: z
+    .object({
+      url: z.string().min(1),
+      /** Conexión del rol propietario, que solo usan las actualizaciones (10 §5). El servicio no la usa. */
+      urlMigraciones: z.string().min(1).optional(),
+    })
+    .optional(),
   /** Clave de 32 bytes en base64 con la que se cifran los secretos guardados (03 §9, 08 §4). */
   claveMaestra: z.string().min(1).optional(),
   /** Dirección con la que las personas abren SIGAUD; se usa en los enlaces de los correos. */

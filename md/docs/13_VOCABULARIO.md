@@ -170,6 +170,9 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `LIMITE_EXCEDIDO` | 429 | `RATE_LIMITED` |
 | `ERROR_INTERNO` | 500 | `INTERNAL_ERROR` |
 | `NO_INSTALADO`, `ACTUALIZACION_REQUERIDA` | 503 | `NOT_INSTALLED`, `UPGRADE_REQUIRED` |
+| `TOKEN_INSTALACION_INVALIDO` | 401 | — |
+| `INSTALACION_BLOQUEADA`, `INSTALACION_INCOMPLETA`, `INSTALACION_EN_CURSO` | 409 | — |
+| `BASE_DATOS_EN_USO` (solo en el progreso de la instalación) | 422 | — |
 | `PLAN_VACIO` | 422 | `PLAN_EMPTY` |
 | `PLAN_BLOQUEADO` | 422 | `PLAN_LOCKED` |
 | `PLAN_ANIO_EXISTE` | 422 | `PLAN_YEAR_EXISTS` |
@@ -196,6 +199,10 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 |---|---|
 | Archivo `sigaud.configuracion.json` | `sigaud.config.json` |
 | Archivo `instalacion.bloqueo` | `install.lock` |
+| Archivo `instalacion.token`, cabecera `X-Token-Instalacion` | — |
+| Campo `baseDatos.urlMigraciones` de `sigaud.configuracion.json` | — |
+| `SIGAUD_DIRECTORIO_MIGRACIONES` | — |
+| Roles de PostgreSQL `sigaud_propietario`, `sigaud_aplicacion` | — |
 | `SIGAUD_PUERTO`, `SIGAUD_ANFITRION`, `SIGAUD_DIRECTORIO_DATOS`, `SIGAUD_URL_BASE_DATOS`, `SIGAUD_NIVEL_REGISTRO`, `SIGAUD_ZONA_HORARIA` | `SIGAUD_PORT`, `SIGAUD_HOST`, `SIGAUD_DATA_DIR`, `SIGAUD_DATABASE_URL`, `SIGAUD_LOG_LEVEL`, `SIGAUD_TIMEZONE` |
 | `SIGAUD_PRUEBAS_URL_ADMINISTRACION_BD` | `SIGAUD_TEST_DATABASE_ADMIN_URL` |
 | `SIGAUD_CLAVE_MAESTRA`, `SIGAUD_URL_PUBLICA`, `SIGAUD_ORIGENES_PERMITIDOS`, `SIGAUD_COOKIES_SEGURAS` | — |
@@ -232,3 +239,6 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `SesionesServicio`, `AutenticacionServicio`, `DobleFactorServicio`, `ContrasenasServicio`, `RecuperacionContrasenaServicio`, `CifradoServicio`, `LimitadorPeticiones` | — |
 | `GuardiaCsrf`, `GuardiaLimitePeticiones` | — |
 | `AlcanceDatosServicio`, `HallazgosRepositorio`, `InformesRepositorio`, `PlanesRepositorio`, `@ActorActual` | — |
+| `InstaladorModulo`, `InstaladorServicio`, `InstaladorControlador`, `EstadoInstalacion`, `TokenInstalacionServicio`, `GuardiaTokenInstalacion`, `@SinTokenInstalacion`, `ControlReinicio` | — |
+| `aplicarMigraciones`, `prepararBaseDatos`, `probarConexion`, `comprobarRequisitos`, `escribirConfiguracionFinal`, `cargarConfiguracionPorDefecto` | — |
+| Acciones de bitácora `instalacion.organizacion_configurada`, `instalacion.administrador_creado`, `instalacion.jefatura_creada`, `instalacion.finalizada` | — |

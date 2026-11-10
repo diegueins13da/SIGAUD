@@ -25,6 +25,14 @@ export const ERRORES_TECNICOS = {
   ERROR_INTERNO: 500,
   NO_INSTALADO: 503,
   ACTUALIZACION_REQUERIDA: 503,
+  /** Asistente de instalación (10 §3.4): falta el token o no coincide. */
+  TOKEN_INSTALACION_INVALIDO: 401,
+  /** Ya existe `instalacion.bloqueo`: el asistente no vuelve a funcionar. */
+  INSTALACION_BLOQUEADA: 409,
+  /** Se pidió un paso del asistente antes de completar el anterior. */
+  INSTALACION_INCOMPLETA: 409,
+  /** Ya hay una operación del asistente en curso. */
+  INSTALACION_EN_CURSO: 409,
 } as const;
 
 /** Reglas de negocio incumplidas: siempre responden con el estado HTTP 422. */
@@ -52,6 +60,8 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'DOMINIO_URL_NO_PERMITIDO',
   'CONTRASENA_DEBIL',
   'TOKEN_RECUPERACION_INVALIDO',
+  /** La base indicada ya la usa una instalación de SIGAUD en funcionamiento. */
+  'BASE_DATOS_EN_USO',
 ] as const;
 
 export type CodigoErrorTecnico = keyof typeof ERRORES_TECNICOS;

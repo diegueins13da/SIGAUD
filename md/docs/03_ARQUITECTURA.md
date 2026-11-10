@@ -145,7 +145,7 @@ Al arrancar, `main.ts` busca `sigaud.configuracion.json` en la carpeta de datos:
 - **No existe:** levanta solo `/instalacion` (asistente) y `/salud`. Ver el flujo en `10_DESPLIEGUE.md` §3.
 - **Existe:** conecta a la base de datos y, si hay migraciones pendientes, se niega a iniciar la API y muestra `/instalacion/actualizacion`. Si no hay pendientes, inicia normalmente.
 
-El asistente genera los secretos (clave de sesión y clave de cifrado de la configuración), los escribe en `sigaud.configuracion.json` con permisos restringidos y crea un bloqueo (`instalacion.bloqueo`) que desactiva `/instalacion`.
+El asistente genera la clave maestra de cifrado y las contraseñas de los roles de la base de datos, y los escribe en `sigaud.configuracion.json` con permisos restringidos al terminar (escritura atómica). Crea un bloqueo (`instalacion.bloqueo`) que desactiva `/instalacion` y pide el reinicio: `principal.ts` cierra la aplicación y vuelve a arrancar dentro del mismo proceso, ya en modo normal, sin necesidad de reiniciar el servicio del sistema operativo. Las migraciones las aplica el propio servicio (`aplicador-migraciones.ts`) y deja el mismo registro que `prisma migrate`; así el paquete no necesita la herramienta de línea de comandos de Prisma.
 
 ## 9. Configuración
 

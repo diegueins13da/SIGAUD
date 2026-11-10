@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { pino } from 'pino';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,11 +10,19 @@ import { resolverConfiguracion } from '../configuracion/configuracion.js';
 import { crearAplicacion } from '../crear-aplicacion.js';
 
 let aplicacion: NestFastifyApplication | undefined;
+// El modo instalación escribe el token de instalación en la carpeta de datos: cada prueba usa una temporal.
+const directoriosTemporales: string[] = [];
+
+function directorioTemporal(): string {
+  const directorio = mkdtempSync(path.join(tmpdir(), 'sigaud-salud-'));
+  directoriosTemporales.push(directorio);
+  return directorio;
+}
 
 async function iniciarAplicacion(
   entorno: Record<string, string> = {},
 ): Promise<NestFastifyApplication> {
-  const configuracion = resolverConfiguracion(entorno, undefined, '/tmp');
+  const configuracion = resolverConfiguracion(entorno, undefined, directorioTemporal());
   aplicacion = await crearAplicacion(configuracion, pino({ level: 'silent' }));
   await aplicacion.init();
   await aplicacion.getHttpAdapter().getInstance().ready();
@@ -21,6 +32,9 @@ async function iniciarAplicacion(
 afterEach(async () => {
   await aplicacion?.close();
   aplicacion = undefined;
+  for (const directorio of directoriosTemporales.splice(0)) {
+    rmSync(directorio, { recursive: true, force: true });
+  }
 });
 
 describe('GET /salud', () => {
@@ -54,9 +68,10 @@ describe('GET /salud', () => {
     expect(respuesta.headers['x-request-id']).not.toBe('corto');
   });
 
-  it('no expone /salud bajo el prefijo de la API', async () => {
+  it('no expone /salud bajo el prefijo de la API (en modo instalación todo lo demás es NO_INSTALADO)', async () => {
     const app = await iniciarAplicacion();
     const respuesta = await app.inject({ method: 'GET', url: '/api/v1/salud' });
-    expect(respuesta.statusCode).toBe(404);
+    expect(respuesta.statusCode).toBe(503);
+    expect(respuesta.json()).toMatchObject({ error: { codigo: 'NO_INSTALADO' } });
   });
 });

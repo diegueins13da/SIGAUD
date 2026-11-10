@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { momento, sumarDias, type ContextoSemilla } from './contexto.js';
+import { cargarConfiguracionPorDefecto } from '../configuracion-por-defecto.js';
 import { sembrarConfiguracion } from './configuracion.js';
 import { AREA_POR_INFORME, sembrarHallazgos } from './hallazgos.js';
 import { USUARIO_DUENO_POR_INFORME, sembrarEncuestas, sembrarInformes } from './informes.js';
@@ -36,6 +37,8 @@ export async function sembrarDemostracion(
     cargos: {},
   };
 
+  // En la demostración el doble factor es opcional para que todos ingresen solo con la contraseña "demo".
+  await cargarConfiguracionPorDefecto(prisma, { politicaDobleFactor: 'opcional' });
   await sembrarPersonas(contexto);
   await sembrarConfiguracion(contexto);
   await sembrarPlan2027(contexto);

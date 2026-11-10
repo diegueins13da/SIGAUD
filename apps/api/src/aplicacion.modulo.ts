@@ -13,6 +13,7 @@ import { AutenticacionModulo } from './modulos/autenticacion/autenticacion.modul
 import { BitacoraModulo } from './modulos/bitacora/bitacora.modulo.js';
 import { HallazgosModulo } from './modulos/hallazgos/hallazgos.modulo.js';
 import { InformesModulo } from './modulos/informes/informes.modulo.js';
+import { InstaladorModulo } from './modulos/instalador/instalador.modulo.js';
 import { NotificacionesModulo } from './modulos/notificaciones/notificaciones.modulo.js';
 import { PlanesModulo } from './modulos/planes/planes.modulo.js';
 import { TrabajosModulo } from './modulos/trabajos/trabajos.modulo.js';
@@ -48,10 +49,12 @@ export class AplicacionModulo {
           PlanesModulo,
         ]
       : [];
+    // Sin base de datos solo corre el asistente de instalación; al terminar el servicio se reinicia en modo normal.
+    const modulosDeInstalacion = configuracion.modo === 'instalacion' ? [InstaladorModulo] : [];
     return {
       module: AplicacionModulo,
       global: true,
-      imports: [SaludModulo, ...modulosConBaseDatos],
+      imports: [SaludModulo, ...modulosDeInstalacion, ...modulosConBaseDatos],
       providers: proveedores,
       exports: [TOKEN_CONFIGURACION, Reloj, LimitadorPeticiones],
     };

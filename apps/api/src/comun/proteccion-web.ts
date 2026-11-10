@@ -40,6 +40,9 @@ export class GuardiaCsrf implements CanActivate {
   canActivate(contexto: ExecutionContext): boolean {
     const solicitud = contexto.switchToHttp().getRequest<FastifyRequest>();
     if (METODOS_SEGUROS.has(solicitud.method)) return true;
+    // En modo instalación aún no hay sesiones ni dirección pública definida: quien llama se
+    // identifica con el token de instalación, que exige la guardia del asistente.
+    if (this.configuracion.modo === 'instalacion') return true;
 
     const origen = solicitud.headers.origin;
     if (origen !== undefined && !this.configuracion.origenesPermitidos.includes(origen)) {

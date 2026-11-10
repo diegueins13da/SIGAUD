@@ -33,14 +33,25 @@ export async function crearAplicacion(
     // Sin abortar el proceso: un error al iniciar (por ejemplo, falta la clave maestra) se informa y se registra.
     { logger: new RegistroNest(registro), abortOnError: false },
   );
-  aplicacion.setGlobalPrefix('api/v1', { exclude: ['salud'] });
+  aplicacion.setGlobalPrefix('api/v1', { exclude: ['salud', 'instalacion', 'instalacion/*ruta'] });
   if (configuracion.urlBaseDatos) await instalarAutenticacion(aplicacion, registro);
-  aplicacion
-    .getHttpAdapter()
-    .getInstance()
-    .addHook('onSend', (peticion, respuesta, _contenido, terminar) => {
-      void respuesta.header('x-request-id', peticion.id);
-      terminar();
+  const servidor = aplicacion.getHttpAdapter().getInstance();
+  servidor.addHook('onSend', (peticion, respuesta, _contenido, terminar) => {
+    void respuesta.header('x-request-id', peticion.id);
+    terminar();
+  });
+  if (configuracion.modo === 'instalacion') {
+    // Mientras no se instale, todo lo que no sea el asistente o `/salud` responde 503 (05 §2).
+    servidor.addHook('onRequest', (peticion, respuesta, continuar) => {
+      const ruta = peticion.url.split('?')[0] ?? '';
+      if (ruta === '/salud' || ruta === '/instalacion' || ruta.startsWith('/instalacion/')) {
+        continuar();
+        return;
+      }
+      void respuesta.status(503).send({
+        error: { codigo: 'NO_INSTALADO', mensaje: 'SIGAUD aún no está instalado' },
+      });
     });
+  }
   return aplicacion;
 }
