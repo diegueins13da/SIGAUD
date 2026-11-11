@@ -1,11 +1,14 @@
 import type {
   ClaveRolBase,
   RespuestaActividad,
+  RespuestaCambioPlan,
   RespuestaCapacidad,
   RespuestaCatalogoNormativo,
+  RespuestaIndicador,
   RespuestaMapaCalor,
   RespuestaPlan,
   RespuestaPrioridad,
+  RespuestaSolicitudCambio,
   RespuestaUnidad,
 } from '@sigaud/shared';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -244,6 +247,11 @@ const ACTIVIDADES: RespuestaActividad[] = [
     horas: [{ integranteId: 'ja', codigo: 'JA', nombre: 'Paola Vega', horas: 300 }],
     totalHoras: 300,
     version: 1,
+    horasReales: null,
+    diasTrabajoCampo: null,
+    informeId: null,
+    inicio: null,
+    cambioPendiente: null,
   },
   {
     id: 'act-2',
@@ -262,6 +270,11 @@ const ACTIVIDADES: RespuestaActividad[] = [
     horas: [{ integranteId: 'a1', codigo: 'A1', nombre: 'Rosa Paredes', horas: 120 }],
     totalHoras: 120,
     version: 2,
+    horasReales: null,
+    diasTrabajoCampo: null,
+    informeId: null,
+    inicio: null,
+    cambioPendiente: null,
   },
 ];
 
@@ -323,6 +336,8 @@ function servidor(
     [`GET ${BASE}/2027/capacidad`]: datos(capacidad),
     [`GET ${BASE}/2027/actividades`]: datos(ACTIVIDADES),
     [`GET ${BASE}/2027/catalogo-normativo`]: datos(CATALOGO),
+    [`GET ${BASE}/2027/solicitudes-cambio`]: datos([]),
+    [`GET ${BASE}/2027/indicadores`]: datos([]),
     ...rutas,
   });
 }
@@ -432,6 +447,8 @@ describe('detalle del plan', () => {
       'Cronograma',
       'Actividades',
       'Recursos',
+      'Indicadores',
+      'Cambios',
     ]);
   });
 
@@ -1167,5 +1184,657 @@ describe('cronograma', () => {
     await abrirCronograma('jefatura_auditoria', {}, plan({ estado: 'aprobado' }));
     expect(screen.queryByRole('button', { name: /Marcar|Quitar/ })).not.toBeInTheDocument();
     expect(screen.getByText('U1 programada en Mar')).toBeInTheDocument();
+  });
+});
+
+const SOLICITUD_PENDIENTE: RespuestaSolicitudCambio = {
+  id: 'sol-1',
+  tipo: 'modificar',
+  estado: 'pendiente',
+  actividadId: 'act-2',
+  codigoActividad: 'U1',
+  nombreActividad: 'Auditoría de crédito',
+  datos: { meses: [3, 4, 5, 6] },
+  motivo: 'Se amplía el alcance',
+  solicitadoPor: 'Andrés Molina',
+  solicitadoEn: '2027-03-01T15:00:00.000Z',
+  resueltoPor: null,
+  resueltoEn: null,
+  motivoRechazo: null,
+};
+
+const ACTIVIDADES_CON_PENDIENTE: RespuestaActividad[] = ACTIVIDADES.map((actividad) =>
+  actividad.codigo === 'U1'
+    ? {
+        ...actividad,
+        cambioPendiente: {
+          solicitudId: 'sol-1',
+          tipo: 'modificar',
+          motivo: 'Se amplía el alcance',
+          solicitadoPor: 'Andrés Molina',
+        },
+      }
+    : actividad,
+);
+
+describe('cambios al plan aprobado', () => {
+  const APROBADO = plan({ estado: 'aprobado', numeroActaAprobacion: 'CV-001-2027' });
+
+  async function abrirActividadesAprobado(
+    rol: ClaveRolBase,
+    rutas: Record<string, RespuestaFalsa | ((c: unknown) => RespuestaFalsa)> = {},
+  ) {
+    const servicio = servidor(
+      rol,
+      { [`GET ${BASE}/2027/solicitudes-cambio`]: datos([]), ...rutas },
+      APROBADO,
+    );
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Actividades' }));
+    await screen.findByRole('table', { name: 'Actividades del plan' });
+    return servicio;
+  }
+
+  it('el Auditor no edita directo: ve solo los botones para solicitar', async () => {
+    await abrirActividadesAprobado('auditor');
+    expect(screen.queryByRole('button', { name: 'Agregar actividad' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar U1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Solicitar nueva actividad' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Solicitar cambio en U1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reprogramar U1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelar U1' })).toBeInTheDocument();
+  });
+
+  it('Gerencia no puede pedir cambios', async () => {
+    await abrirActividadesAprobado('gerencia');
+    expect(
+      screen.queryByRole('button', { name: 'Solicitar nueva actividad' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('pedir una actividad nueva exige el motivo y envía la solicitud', async () => {
+    const { llamadas } = await abrirActividadesAprobado('auditor', {
+      [`POST ${BASE}/2027/solicitudes-cambio`]: {
+        estado: 201,
+        cuerpo: { datos: { id: 'sol-9', estado: 'pendiente' } },
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Solicitar nueva actividad' }));
+    const modal = await screen.findByRole('dialog', { name: 'Solicitar una nueva actividad' });
+    await userEvent.type(within(modal).getByLabelText('Nombre de la actividad'), 'Revisión nueva');
+    await userEvent.selectOptions(within(modal).getByLabelText('Tipo de trabajo'), 'continua');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('Escriba el motivo.');
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)).toHaveLength(0);
+
+    await userEvent.type(within(modal).getByLabelText('Motivo del cambio'), 'La Gerencia lo pidió');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)[0]?.cuerpo).toMatchObject({
+      tipo: 'agregar',
+      motivo: 'La Gerencia lo pidió',
+      datos: { nombre: 'Revisión nueva', tipo: 'continua' },
+    });
+    expect(await screen.findByText('Solicitud enviada a la Jefatura.')).toBeInTheDocument();
+  });
+
+  it('pedir un cambio manda solo lo que cambió', async () => {
+    const { llamadas } = await abrirActividadesAprobado('auditor', {
+      [`POST ${BASE}/2027/solicitudes-cambio`]: {
+        estado: 201,
+        cuerpo: { datos: { id: 'sol-9', estado: 'pendiente' } },
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Solicitar cambio en U1' }));
+    const modal = await screen.findByRole('dialog', {
+      name: 'Solicitar un cambio en la actividad U1',
+    });
+    await userEvent.click(within(modal).getByLabelText('Jun'));
+    await userEvent.type(within(modal).getByLabelText('Motivo del cambio'), 'Se amplía');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)[0]?.cuerpo).toEqual({
+      tipo: 'modificar',
+      actividadId: 'act-2',
+      motivo: 'Se amplía',
+      datos: { meses: [3, 4, 5, 6] },
+    });
+  });
+
+  it('la Jefatura ve «Aplicar el cambio»: lo que pide se aplica en el acto', async () => {
+    const { llamadas } = await abrirActividadesAprobado('jefatura_auditoria', {
+      [`POST ${BASE}/2027/solicitudes-cambio`]: {
+        estado: 201,
+        cuerpo: { datos: { id: 'sol-9', estado: 'aplicada' } },
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar U1' }));
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar la actividad U1' });
+    await userEvent.type(within(modal).getByLabelText('Motivo del cambio'), 'El área se fusionó');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Cancelar la actividad' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)[0]?.cuerpo).toEqual({
+      tipo: 'cancelar',
+      actividadId: 'act-2',
+      motivo: 'El área se fusionó',
+    });
+    expect(await screen.findByText('Cambio aplicado.')).toBeInTheDocument();
+  });
+
+  it('reprogramar manda el mes de inicio elegido', async () => {
+    const { llamadas } = await abrirActividadesAprobado('auditor', {
+      [`POST ${BASE}/2027/solicitudes-cambio`]: {
+        estado: 201,
+        cuerpo: { datos: { id: 'sol-9', estado: 'pendiente' } },
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Reprogramar U1' }));
+    const modal = await screen.findByRole('dialog', { name: 'Reprogramar la actividad U1' });
+    expect(modal).toHaveTextContent('Hoy está en Mar–may');
+    await userEvent.selectOptions(within(modal).getByLabelText('Nuevo mes de inicio'), '7');
+    await userEvent.type(within(modal).getByLabelText('Motivo del cambio'), 'Cambió el calendario');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio`)[0]?.cuerpo).toEqual({
+      tipo: 'reprogramar',
+      actividadId: 'act-2',
+      motivo: 'Cambió el calendario',
+      datos: { mesDestino: 7 },
+    });
+  });
+
+  it('una actividad con un cambio por aprobar no admite otro y lo dice', async () => {
+    await abrirActividadesAprobado('auditor', {
+      [`GET ${BASE}/2027/actividades`]: datos(ACTIVIDADES_CON_PENDIENTE),
+      [`GET ${BASE}/2027/solicitudes-cambio`]: datos([SOLICITUD_PENDIENTE]),
+    });
+    const tabla = screen.getByRole('table', { name: 'Actividades del plan' });
+    const fila = within(tabla).getByText('Auditoría de crédito').closest('tr') as HTMLElement;
+    expect(fila).toHaveTextContent('Cambio por aprobar');
+    expect(within(fila).getByRole('button', { name: 'Solicitar cambio en U1' })).toBeDisabled();
+    expect(within(fila).getByRole('button', { name: 'Cancelar U1' })).toBeDisabled();
+  });
+
+  it('la Jefatura aprueba o rechaza desde el panel de solicitudes', async () => {
+    const { llamadas } = await abrirActividadesAprobado('jefatura_auditoria', {
+      [`GET ${BASE}/2027/actividades`]: datos(ACTIVIDADES_CON_PENDIENTE),
+      [`GET ${BASE}/2027/solicitudes-cambio`]: datos([SOLICITUD_PENDIENTE]),
+      [`POST ${BASE}/2027/solicitudes-cambio/sol-1/aprobar`]: { estado: 204 },
+      [`POST ${BASE}/2027/solicitudes-cambio/sol-1/rechazar`]: { estado: 204 },
+    });
+    const panel = await screen.findByRole('table', { name: 'Solicitudes de cambio al plan' });
+    const fila = within(panel).getByText('Se amplía el alcance').closest('tr') as HTMLElement;
+    expect(fila).toHaveTextContent('Andrés Molina');
+    expect(fila).toHaveTextContent('Pendiente');
+
+    await userEvent.click(within(fila).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => {
+      expect(
+        llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio/sol-1/aprobar`),
+      ).toHaveLength(1);
+    });
+
+    await userEvent.click(within(fila).getByRole('button', { name: 'Rechazar' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Rechazar la solicitud' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Rechazar' }));
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Escriba el motivo.');
+    await userEvent.type(within(dialogo).getByLabelText('Motivo del rechazo'), 'No hay horas');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Rechazar' }));
+    await waitFor(() => {
+      expect(
+        llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio/sol-1/rechazar`),
+      ).toHaveLength(1);
+    });
+    expect(
+      llamadasA(llamadas, `POST ${BASE}/2027/solicitudes-cambio/sol-1/rechazar`)[0]?.cuerpo,
+    ).toEqual({ motivo: 'No hay horas' });
+  });
+
+  it('el Auditor ve las solicitudes pero no los botones para resolverlas', async () => {
+    await abrirActividadesAprobado('auditor', {
+      [`GET ${BASE}/2027/actividades`]: datos(ACTIVIDADES_CON_PENDIENTE),
+      [`GET ${BASE}/2027/solicitudes-cambio`]: datos([SOLICITUD_PENDIENTE]),
+    });
+    const panel = await screen.findByRole('table', { name: 'Solicitudes de cambio al plan' });
+    expect(within(panel).queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
+  });
+
+  it('el cronograma raya lo que espera aprobación y lo dice con texto', async () => {
+    servidor(
+      'jefatura_auditoria',
+      { [`GET ${BASE}/2027/actividades`]: datos(ACTIVIDADES_CON_PENDIENTE) },
+      APROBADO,
+    );
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Cronograma' }));
+    const tabla = await screen.findByRole('table', { name: 'Cronograma de actividades del plan' });
+    const fila = within(tabla).getByText('Auditoría de crédito').closest('tr') as HTMLElement;
+    expect(fila).toHaveTextContent('Cambio por aprobar');
+    expect(fila.querySelector('.sg-cronograma__celda--pendiente')).not.toBeNull();
+  });
+});
+
+describe('historial del plan', () => {
+  const FILAS: RespuestaCambioPlan[] = [
+    {
+      id: 'c1',
+      ocurridoEn: '2027-03-02T15:00:00.000Z',
+      nombreActor: 'Paola Vega',
+      rolActor: 'jefatura_auditoria',
+      accion: 'actividad.modificada',
+      objeto: 'Actividad U1 · meses',
+      antes: 'Mar–may',
+      despues: 'Mar–jun',
+      motivo: 'Se amplía el alcance (solicitado por Andrés Molina)',
+      faseBorrador: false,
+      solicitudCambioId: 'sol-1',
+    },
+    {
+      id: 'c2',
+      ocurridoEn: '2027-01-10T15:00:00.000Z',
+      nombreActor: 'Paola Vega',
+      rolActor: 'jefatura_auditoria',
+      accion: 'actividad.creada',
+      objeto: 'Actividad U1',
+      antes: null,
+      despues: 'Auditoría de crédito · Mar–may',
+      motivo: null,
+      faseBorrador: true,
+      solicitudCambioId: null,
+    },
+  ];
+
+  async function abrirCambios(
+    rutas: Record<string, RespuestaFalsa | ((c: unknown) => RespuestaFalsa)> = {},
+  ) {
+    const servicio = servidor('jefatura_auditoria', {
+      [`GET ${BASE}/2027/cambios?pagina=1&tamanoPagina=20`]: {
+        cuerpo: { datos: FILAS, pagina: 1, tamanoPagina: 20, total: 2 },
+      },
+      ...rutas,
+    });
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Cambios' }));
+    await screen.findByRole('table', { name: 'Historial de cambios del plan' });
+    return servicio;
+  }
+
+  it('lista quién cambió qué, de qué a qué y con qué motivo', async () => {
+    await abrirCambios();
+    const tabla = screen.getByRole('table', { name: 'Historial de cambios del plan' });
+    const filas = within(tabla).getAllByRole('row').slice(1);
+    expect(filas).toHaveLength(2);
+    expect(filas[0]).toHaveTextContent('Paola Vega');
+    expect(filas[0]).toHaveTextContent('Actividad U1 · meses');
+    expect(filas[0]).toHaveTextContent('Mar–may → Mar–jun');
+    expect(filas[0]).toHaveTextContent('Se amplía el alcance (solicitado por Andrés Molina)');
+    expect(filas[1]).toHaveTextContent('Borrador');
+    expect(filas[1]).toHaveTextContent('Auditoría de crédito · Mar–may');
+  });
+
+  it('ofrece descargar el historial en CSV con el mismo filtro', async () => {
+    await abrirCambios({
+      [`GET ${BASE}/2027/cambios?pagina=1&tamanoPagina=20&fase=formal`]: {
+        cuerpo: { datos: [FILAS[0]], pagina: 1, tamanoPagina: 20, total: 1 },
+      },
+    });
+    expect(screen.getByRole('link', { name: /Descargar CSV/ })).toHaveAttribute(
+      'href',
+      '/api/v1/planes/2027/cambios?formato=csv',
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Mostrar'), 'formal');
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Descargar CSV/ })).toHaveAttribute(
+        'href',
+        '/api/v1/planes/2027/cambios?formato=csv&fase=formal',
+      );
+    });
+    expect(await screen.findAllByRole('row')).toHaveLength(2);
+  });
+
+  it('pagina el historial', async () => {
+    await abrirCambios({
+      [`GET ${BASE}/2027/cambios?pagina=1&tamanoPagina=20`]: {
+        cuerpo: { datos: FILAS, pagina: 1, tamanoPagina: 20, total: 45 },
+      },
+      [`GET ${BASE}/2027/cambios?pagina=2&tamanoPagina=20`]: {
+        cuerpo: { datos: [FILAS[1]], pagina: 2, tamanoPagina: 20, total: 45 },
+      },
+    });
+    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByText('Página 2 de 3')).toBeInTheDocument();
+  });
+});
+
+const INDICADORES: RespuestaIndicador[] = [
+  {
+    clave: 'cumplimiento',
+    nombre: 'Cumplimiento del PAAR',
+    criterio: 'Trabajos terminados / planificados',
+    operador: '>=',
+    meta: 90,
+    tipo: 'automatico',
+    valor: 20,
+    cumple: false,
+    detalle: '1 de 5 trabajos',
+    sinDato: null,
+  },
+  {
+    clave: 'informes_30_dias',
+    nombre: 'Informes emitidos ≤ 30 días',
+    criterio: 'Informes emitidos dentro de 30 días',
+    operador: '>=',
+    meta: 90,
+    tipo: 'automatico',
+    valor: null,
+    cumple: null,
+    detalle: null,
+    sinDato: 'requiere_informes',
+  },
+  {
+    clave: 'personalizado_1',
+    nombre: 'Satisfacción de los auditados',
+    criterio: 'Encuestas con nota 4 o más',
+    operador: '>=',
+    meta: 80,
+    tipo: 'manual',
+    valor: 85,
+    cumple: true,
+    detalle: null,
+    sinDato: null,
+  },
+];
+
+const INICIO = {
+  referenciaPrograma: 'Programa U1.pdf',
+  cargoNotificado: 'Gerencia de Negocios',
+  declaradaPor: 'Andrés Molina',
+  declaradaEn: '2027-03-01T15:00:00.000Z',
+  aprobadoPor: null,
+  aprobadoEn: null,
+  notaDevolucion: null,
+};
+
+describe('ejecución de actividades', () => {
+  const APROBADO = plan({ estado: 'aprobado', numeroActaAprobacion: 'CV-001-2027' });
+  const con = (estado: RespuestaActividad['estado'], extra: Partial<RespuestaActividad> = {}) =>
+    ACTIVIDADES.map((actividad) =>
+      actividad.codigo === 'U1' ? { ...actividad, estado, ...extra } : actividad,
+    );
+
+  async function abrir(
+    rol: ClaveRolBase,
+    actividades: RespuestaActividad[],
+    rutas: Record<string, RespuestaFalsa | ((c: unknown) => RespuestaFalsa)> = {},
+  ) {
+    const servicio = servidor(
+      rol,
+      {
+        [`GET ${BASE}/2027/actividades`]: datos(actividades),
+        [`GET ${BASE}/2027/solicitudes-cambio`]: datos([]),
+        'GET /api/v1/cargos': datos([
+          { id: 'cargo-1', area: 'Gerencia de Negocios' },
+          { id: 'cargo-2', area: 'Tecnología' },
+        ]),
+        ...rutas,
+      },
+      APROBADO,
+    );
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Actividades' }));
+    await screen.findByRole('table', { name: 'Actividades del plan' });
+    return servicio;
+  }
+
+  it('cada actividad muestra su estado con texto', async () => {
+    await abrir('jefatura_auditoria', con('en_ejecucion', { inicio: INICIO }));
+    const tabla = screen.getByRole('table', { name: 'Actividades del plan' });
+    const fila = within(tabla).getByText('Auditoría de crédito').closest('tr') as HTMLElement;
+    expect(fila).toHaveTextContent('En ejecución');
+    expect(fila).toHaveTextContent(
+      'Programa: Programa U1.pdf · Se notifica a Gerencia de Negocios',
+    );
+    expect(
+      within(tabla).getByText('Revisión de EE. FF. para la SEPS').closest('tr'),
+    ).toHaveTextContent('Planificada');
+  });
+
+  it('el borrador no tiene estado de ejecución', async () => {
+    servidor('jefatura_auditoria');
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Actividades' }));
+    const tabla = await screen.findByRole('table', { name: 'Actividades del plan' });
+    expect(within(tabla).queryByText('Planificada')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Iniciar U1' })).not.toBeInTheDocument();
+  });
+
+  it('iniciar pide programa, área y declaración; con un conflicto no se puede', async () => {
+    const { llamadas } = await abrir('auditor', con('planificada'), {
+      [`POST ${BASE}/2027/actividades/act-2/iniciar`]: datos({ estado: 'inicio_por_aprobar' }),
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar U1' }));
+    const modal = await screen.findByRole('dialog', { name: 'Iniciar el trabajo U1' });
+    const iniciar = within(modal).getByRole('button', { name: 'Iniciar' });
+    expect(iniciar).toBeDisabled();
+
+    await userEvent.type(within(modal).getByLabelText('Programa de auditoría'), 'Programa U1.pdf');
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('Área a la que se notifica'),
+      'cargo-1',
+    );
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('Declaración de independencia'),
+      'conflicto',
+    );
+    expect(iniciar).toBeDisabled();
+    expect(within(modal).getByRole('alert')).toHaveTextContent(
+      'Con un posible conflicto de interés',
+    );
+
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('Declaración de independencia'),
+      'sin_conflicto',
+    );
+    expect(iniciar).toBeEnabled();
+    await userEvent.click(iniciar);
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/iniciar`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/iniciar`)[0]?.cuerpo).toEqual({
+      referenciaPrograma: 'Programa U1.pdf',
+      cargoNotificadoId: 'cargo-1',
+      independencia: true,
+    });
+    expect(
+      await screen.findByText('Trabajo registrado. La Jefatura debe aprobar el programa.'),
+    ).toBeInTheDocument();
+  });
+
+  it('la Jefatura aprueba o devuelve el programa que inició un Auditor', async () => {
+    const { llamadas } = await abrir(
+      'jefatura_auditoria',
+      con('inicio_por_aprobar', { inicio: INICIO }),
+      {
+        [`POST ${BASE}/2027/actividades/act-2/iniciar/aprobar`]: { estado: 204 },
+        [`POST ${BASE}/2027/actividades/act-2/iniciar/devolver`]: { estado: 204 },
+      },
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar el programa de U1' }));
+    await waitFor(() => {
+      expect(
+        llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/iniciar/aprobar`),
+      ).toHaveLength(1);
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Devolver el programa de U1' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Devolver el programa de U1' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Devolver el programa de' }));
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Escriba el motivo.');
+    await userEvent.type(
+      within(dialogo).getByLabelText('Nota para quien lo inició'),
+      'Falta el alcance',
+    );
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Devolver el programa de' }));
+    await waitFor(() => {
+      expect(
+        llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/iniciar/devolver`),
+      ).toHaveLength(1);
+    });
+    expect(
+      llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/iniciar/devolver`)[0]?.cuerpo,
+    ).toEqual({ nota: 'Falta el alcance' });
+  });
+
+  it('el Auditor no ve cómo aprobar programas', async () => {
+    await abrir('auditor', con('inicio_por_aprobar', { inicio: INICIO }));
+    expect(
+      screen.queryByRole('button', { name: 'Aprobar el programa de U1' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Revertir el inicio de U1' })).toBeInTheDocument();
+  });
+
+  it('cerrar pide las horas reales', async () => {
+    const { llamadas } = await abrir('auditor', con('en_ejecucion', { inicio: INICIO }), {
+      [`POST ${BASE}/2027/actividades/act-2/cerrar`]: { estado: 204 },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar trabajo U1' }));
+    const modal = await screen.findByRole('dialog', { name: 'Cerrar el trabajo U1' });
+    expect(modal).toHaveTextContent('Estaban planificadas 120 h');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Cerrar trabajo' }));
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('Escriba las horas reales');
+    await userEvent.type(within(modal).getByLabelText('Horas reales'), '135');
+    await userEvent.type(within(modal).getByLabelText('Días de trabajo de campo'), '9');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Cerrar trabajo' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/cerrar`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/cerrar`)[0]?.cuerpo).toEqual({
+      horasReales: 135,
+      diasTrabajoCampo: 9,
+    });
+  });
+
+  it('un trabajo ejecutado se puede reabrir con un motivo y muestra sus horas reales', async () => {
+    const { llamadas } = await abrir(
+      'jefatura_auditoria',
+      con('ejecutada', { inicio: INICIO, horasReales: 135 }),
+      { [`POST ${BASE}/2027/actividades/act-2/reabrir`]: { estado: 204 } },
+    );
+    const fila = screen.getByText('Auditoría de crédito').closest('tr') as HTMLElement;
+    expect(fila).toHaveTextContent('Horas reales: 135 h (planificadas 120 h)');
+    await userEvent.click(screen.getByRole('button', { name: 'Reabrir U1' }));
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Reabrir el trabajo U1' });
+    await userEvent.type(
+      within(dialogo).getByLabelText('Motivo (opcional)'),
+      'Faltaba una revisión',
+    );
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reabrir' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/reabrir`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/reabrir`)[0]?.cuerpo).toEqual({
+      motivo: 'Faltaba una revisión',
+    });
+  });
+
+  it('una actividad con un cambio por aprobar no se inicia', async () => {
+    await abrir(
+      'jefatura_auditoria',
+      ACTIVIDADES.map((actividad) =>
+        actividad.codigo === 'U1'
+          ? {
+              ...actividad,
+              cambioPendiente: {
+                solicitudId: 'sol-1',
+                tipo: 'cancelar' as const,
+                motivo: 'x',
+                solicitadoPor: 'Andrés Molina',
+              },
+            }
+          : actividad,
+      ),
+    );
+    expect(screen.queryByRole('button', { name: 'Iniciar U1' })).not.toBeInTheDocument();
+  });
+});
+
+describe('indicadores', () => {
+  async function abrirIndicadores(
+    rol: ClaveRolBase,
+    rutas: Record<string, RespuestaFalsa | ((c: unknown) => RespuestaFalsa)> = {},
+  ) {
+    const servicio = servidor(rol, {
+      [`GET ${BASE}/2027/indicadores`]: datos(INDICADORES),
+      ...rutas,
+    });
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Indicadores' }));
+    await screen.findByRole('table', { name: 'Indicadores del plan' });
+    return servicio;
+  }
+
+  it('muestra cada indicador con su meta, su valor y si cumple, con texto', async () => {
+    await abrirIndicadores('jefatura_auditoria');
+    const tabla = screen.getByRole('table', { name: 'Indicadores del plan' });
+    const cumplimiento = within(tabla)
+      .getByText('Cumplimiento del PAAR')
+      .closest('tr') as HTMLElement;
+    expect(cumplimiento).toHaveTextContent('>= 90');
+    expect(cumplimiento).toHaveTextContent('20');
+    expect(cumplimiento).toHaveTextContent('No cumple');
+    expect(cumplimiento).toHaveTextContent('1 de 5 trabajos');
+    const manual = within(tabla)
+      .getByText('Satisfacción de los auditados')
+      .closest('tr') as HTMLElement;
+    expect(manual).toHaveTextContent('Cumple la meta');
+  });
+
+  it('lo que no se puede medir aún dice por qué, en vez de mostrar un número inventado', async () => {
+    await abrirIndicadores('jefatura_auditoria');
+    const fila = screen.getByText('Informes emitidos ≤ 30 días').closest('tr') as HTMLElement;
+    expect(fila).toHaveTextContent('Sin dato');
+    expect(fila).toHaveTextContent('Se calculará con los informes de auditoría.');
+  });
+
+  it('la Jefatura registra el valor de un indicador manual', async () => {
+    const { llamadas } = await abrirIndicadores('jefatura_auditoria', {
+      [`PUT ${BASE}/2027/indicadores/personalizado_1`]: { estado: 204 },
+    });
+    // Solo el indicador manual ofrece registrar.
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar valor' }));
+    const modal = await screen.findByRole('dialog', {
+      name: 'Registrar: Satisfacción de los auditados',
+    });
+    expect(modal).toHaveTextContent('La meta es >= 80.');
+    const campo = within(modal).getByLabelText('Valor');
+    expect(campo).toHaveValue('85');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, 'abc');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('número entero');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '90');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `PUT ${BASE}/2027/indicadores/personalizado_1`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `PUT ${BASE}/2027/indicadores/personalizado_1`)[0]?.cuerpo).toEqual({
+      valor: 90,
+    });
+  });
+
+  it('el Auditor ve los indicadores pero no puede registrar valores', async () => {
+    await abrirIndicadores('auditor');
+    expect(screen.queryByRole('button', { name: 'Registrar valor' })).not.toBeInTheDocument();
   });
 });

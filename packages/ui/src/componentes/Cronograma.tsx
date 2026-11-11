@@ -11,6 +11,8 @@ export interface FilaCronograma {
   tono?: ColorNivel;
   /** Texto breve bajo el nombre, por ejemplo el nivel de riesgo. */
   detalle?: string;
+  /** Texto de lo que espera aprobación («Pendiente de aprobación»): la barra va rayada y con borde punteado (06 §4). */
+  pendiente?: string;
 }
 
 interface PropiedadesCronograma {
@@ -85,10 +87,13 @@ export function Cronograma({
                 {fila.detalle ? (
                   <span className="sg-cronograma__detalle">{fila.detalle}</span>
                 ) : null}
+                {fila.pendiente ? (
+                  <span className="sg-cronograma__pendiente">{fila.pendiente}</span>
+                ) : null}
               </th>
               {MESES.map((mes) => {
                 const activo = fila.meses.includes(mes);
-                const clase = `sg-cronograma__celda${activo ? ` sg-cronograma__celda--activa sg-cronograma__celda--${fila.tono ?? 'neutro'}` : ''}`;
+                const clase = `sg-cronograma__celda${activo ? ` sg-cronograma__celda--activa sg-cronograma__celda--${fila.tono ?? 'neutro'}${fila.pendiente ? ' sg-cronograma__celda--pendiente' : ''}` : ''}`;
                 return (
                   <td key={mes} className={clase}>
                     {alAlternarMes ? (

@@ -47,6 +47,8 @@ interface OpcionesSolicitud {
   sinAvisoDeExpiracion?: boolean;
   /** Cabeceras adicionales, por ejemplo el token de instalación. */
   cabeceras?: Readonly<Record<string, string>>;
+  /** Devuelve el cuerpo completo (`datos`, `pagina`, `total`…) en lugar de solo `datos`: listas paginadas. */
+  cuerpoCompleto?: boolean;
 }
 
 /** Hace una petición y devuelve el contenido de `datos`; lanza `ErrorApi` con el código estable del error. */
@@ -91,6 +93,7 @@ export async function solicitar<T>(
     );
   }
 
+  if (opciones.cuerpoCompleto) return contenido as T;
   const datos = (contenido as { datos?: unknown }).datos;
   // El ingreso y el doble factor entregan un token CSRF nuevo (rota la sesión).
   if (typeof datos === 'object' && datos !== null && 'tokenCsrf' in datos) {

@@ -43,6 +43,10 @@ export const CODIGOS_ERROR_NEGOCIO = [
   /** Quitar una unidad de la matriz que todavía tiene actividades en el plan. */
   'UNIDAD_CON_ACTIVIDADES',
   'PLAN_BLOQUEADO',
+  /** La actividad ya tiene una solicitud de cambio sin resolver (F-03). */
+  'CAMBIO_PENDIENTE',
+  /** La actividad ya se ejecutó o se canceló: no admite más cambios. */
+  'ACTIVIDAD_CERRADA',
   'PLAN_ANIO_EXISTE',
   'ACTA_REQUERIDA',
   'MOTIVO_REQUERIDO',

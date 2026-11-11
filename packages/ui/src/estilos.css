@@ -796,3 +796,14 @@ select.sg-entrada {
 .sg-cronograma__celda--activa {
   box-shadow: inset 0 -4px 0 currentcolor;
 }
+.sg-cronograma__pendiente {
+  display: block;
+  color: var(--estado-por-vencer-texto);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sg-cronograma__celda--pendiente {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgb(0 0 0 / 14%) 5px 9px);
+  outline: 2px dashed var(--estado-por-vencer-punto);
+  outline-offset: -3px;
+}

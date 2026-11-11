@@ -9,25 +9,44 @@ import {
   Tabla,
   Tarjeta,
   type ColumnaTabla,
+  type TonoPildora,
 } from '@sigaud/ui';
-import { AlertCircle, BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, BookOpen, CalendarClock, Ban, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { DialogoCatalogo } from './DialogoCatalogo';
+import { AccionesEjecucion } from './Ejecucion';
 import { FormularioActividad } from './FormularioActividad';
+import { DialogoCancelar, DialogoReprogramar, PanelSolicitudes } from './SolicitudesCambio';
 import { useActividades, useCambioPlan } from './api';
+
+const TONO_ESTADO_ACTIVIDAD: Record<RespuestaActividad['estado'], TonoPildora> = {
+  planificada: 'neutro',
+  inicio_por_aprobar: 'por_vencer',
+  en_ejecucion: 'en_plazo',
+  reprogramada: 'por_vencer',
+  ejecutada: 'completado',
+  cancelada: 'vencido',
+};
 
 /** Pestaña «Actividades» (RF-12, RF-13, RF-15, RF-21): el listado de trabajos del año con sus horas. */
 export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
   const permisos = useSesionActiva().permisos;
   const editable = plan.estado === 'borrador' && permisos.includes('plan.editar_borrador');
+  // Con el plan aprobado o enviado, los cambios se piden con una solicitud y un motivo (F-03).
+  const solicitable = plan.estado !== 'borrador' && permisos.includes('plan.solicitar_cambio');
   const actividades = useActividades(plan.anio);
   const { ejecutarConAviso } = useCambioPlan();
   const [formulario, setFormulario] = useState<RespuestaActividad | 'nueva' | undefined>(undefined);
   const [catalogoAbierto, setCatalogoAbierto] = useState(false);
   const [eliminando, setEliminando] = useState<RespuestaActividad | undefined>(undefined);
   const [motivo, setMotivo] = useState('');
+  const [solicitando, setSolicitando] = useState<RespuestaActividad | 'nueva' | undefined>(
+    undefined,
+  );
+  const [reprogramando, setReprogramando] = useState<RespuestaActividad | undefined>(undefined);
+  const [cancelando, setCancelando] = useState<RespuestaActividad | undefined>(undefined);
 
   const columnas: ColumnaTabla<RespuestaActividad>[] = [
     {
@@ -41,9 +60,35 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
       celda: (fila) => (
         <>
           {fila.nombre}
+          {fila.cambioPendiente ? (
+            <span className="sg-cronograma__pendiente">
+              {fila.cambioPendiente.tipo === 'agregar'
+                ? t('paar.cronograma.pendienteAlta')
+                : t('paar.cronograma.pendienteCambio')}
+            </span>
+          ) : null}
           {fila.solicitadaPor ? (
             <span className="sg-cronograma__detalle">
               {t('paar.actividades.solicitadaPor', { quien: fila.solicitadaPor })}
+            </span>
+          ) : null}
+          {fila.inicio ? (
+            <span className="sg-cronograma__detalle">
+              {t('paar.ejecucion.programaDe', {
+                programa: fila.inicio.referenciaPrograma,
+                area: fila.inicio.cargoNotificado ?? '—',
+              })}
+              {fila.inicio.notaDevolucion
+                ? ` · ${t('paar.ejecucion.devueltoCon', { nota: fila.inicio.notaDevolucion })}`
+                : ''}
+            </span>
+          ) : null}
+          {fila.horasReales !== null ? (
+            <span className="sg-cronograma__detalle">
+              {t('paar.ejecucion.horasRealesDe', {
+                reales: fila.horasReales,
+                planificadas: fila.totalHoras,
+              })}
             </span>
           ) : null}
         </>
@@ -69,6 +114,19 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
       celda: (fila) =>
         fila.meses.length > 0 ? describirMeses(fila.meses) : t('paar.actividades.sinMeses'),
     },
+    ...(plan.estado === 'borrador'
+      ? []
+      : [
+          {
+            clave: 'estado',
+            titulo: t('paar.ejecucion.estado'),
+            celda: (fila: RespuestaActividad) => (
+              <Pildora tono={TONO_ESTADO_ACTIVIDAD[fila.estado]}>
+                {t(`paar.ejecucion.estados.${fila.estado}`)}
+              </Pildora>
+            ),
+          },
+        ]),
     {
       clave: 'horas',
       titulo: t('paar.actividades.horas'),
@@ -104,6 +162,49 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
           },
         ]
       : []),
+    ...(solicitable
+      ? [
+          {
+            clave: 'acciones',
+            titulo: t('paar.actividades.acciones'),
+            alineacion: 'derecha' as const,
+            celda: (fila: RespuestaActividad) => {
+              const cerrada = fila.estado === 'ejecutada' || fila.estado === 'cancelada';
+              const bloqueada = cerrada || fila.cambioPendiente !== null;
+              return (
+                <span className="configuracion__acciones">
+                  <AccionesEjecucion anio={plan.anio} actividad={fila} />
+                  <BotonIcono
+                    etiqueta={`${t('paar.cambios.solicitarCambio')} ${fila.codigo}`}
+                    icono={<Pencil />}
+                    disabled={bloqueada}
+                    onClick={() => {
+                      setSolicitando(fila);
+                    }}
+                  />
+                  <BotonIcono
+                    etiqueta={`${t('paar.cambios.reprogramar')} ${fila.codigo}`}
+                    icono={<CalendarClock />}
+                    disabled={bloqueada || fila.meses.length === 0}
+                    onClick={() => {
+                      setReprogramando(fila);
+                    }}
+                  />
+                  <BotonIcono
+                    etiqueta={`${t('paar.cambios.cancelarActividad')} ${fila.codigo}`}
+                    icono={<Ban />}
+                    variante="peligro"
+                    disabled={bloqueada}
+                    onClick={() => {
+                      setCancelando(fila);
+                    }}
+                  />
+                </span>
+              );
+            },
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -131,10 +232,21 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
                 {t('paar.actividades.agregar')}
               </Boton>
             </span>
+          ) : solicitable ? (
+            <Boton
+              icono={<Plus size={16} />}
+              onClick={() => {
+                setSolicitando('nueva');
+              }}
+            >
+              {t('paar.cambios.solicitarAlta')}
+            </Boton>
           ) : undefined
         }
       >
-        <p className="configuracion__ayuda">{t('paar.actividades.descripcion')}</p>
+        <p className="configuracion__ayuda">
+          {solicitable ? t('paar.cambios.ayudaAprobado') : t('paar.actividades.descripcion')}
+        </p>
         {actividades.isPending ? <p role="status">{t('paar.cargando')}</p> : null}
         {actividades.isError ? (
           <EstadoVacio icono={<AlertCircle size={28} />} titulo={t('paar.errorCarga')} />
@@ -164,6 +276,35 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
           }}
         />
       ) : null}
+      {solicitando !== undefined ? (
+        <FormularioActividad
+          anio={plan.anio}
+          modo="solicitud"
+          actividad={solicitando === 'nueva' ? undefined : solicitando}
+          alCerrar={() => {
+            setSolicitando(undefined);
+          }}
+        />
+      ) : null}
+      {reprogramando ? (
+        <DialogoReprogramar
+          anio={plan.anio}
+          actividad={reprogramando}
+          alCerrar={() => {
+            setReprogramando(undefined);
+          }}
+        />
+      ) : null}
+      {cancelando ? (
+        <DialogoCancelar
+          anio={plan.anio}
+          actividad={cancelando}
+          alCerrar={() => {
+            setCancelando(undefined);
+          }}
+        />
+      ) : null}
+      {plan.estado !== 'borrador' ? <PanelSolicitudes anio={plan.anio} /> : null}
       {catalogoAbierto ? (
         <DialogoCatalogo
           anio={plan.anio}

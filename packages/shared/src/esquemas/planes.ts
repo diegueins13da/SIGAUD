@@ -1,10 +1,12 @@
 import { z } from 'zod';
-import { esquemaFecha, esquemaIdentificador } from '../comunes.js';
+import { esquemaConsultaPaginacion, esquemaFecha, esquemaIdentificador } from '../comunes.js';
 import {
   COLORES_NIVEL_RIESGO,
   ESTADOS_ACTIVIDAD,
   ESTADOS_PLAN,
+  ESTADOS_SOLICITUD_CAMBIO,
   TIPOS_ACTIVIDAD,
+  TIPOS_SOLICITUD_CAMBIO,
 } from '../enumeraciones.js';
 import { esquemaAnioPlan } from './consultas.js';
 
@@ -219,6 +221,101 @@ export const esquemaEliminarActividad = z
   .optional();
 export type EntradaEliminarActividad = z.infer<typeof esquemaEliminarActividad>;
 
+// ───────────── Solicitudes de cambio al plan aprobado (F-03) ─────────────
+
+/** Lo que se puede cambiar de una actividad con una solicitud de tipo `modificar` (los mismos campos que en borrador). */
+export const esquemaCambiosDeActividad = z
+  .strictObject({
+    nombre: campoActividad.nombre,
+    objetivo: campoActividad.objetivo,
+    tipo: campoActividad.tipo,
+    codigoUnidad: campoActividad.codigoUnidad,
+    meses: campoActividad.meses,
+    textoPeriodo: campoActividad.textoPeriodo,
+    solicitadaPor: campoActividad.solicitadaPor,
+    fechaSolicitud: campoActividad.fechaSolicitud,
+    horas: campoActividad.horas,
+  })
+  .partial()
+  .refine(...exigirAlgunCambio());
+
+const motivoDelCambio = z.string().trim().min(1).max(1000);
+
+/** Pide un cambio al plan aprobado. El motivo es obligatorio en los cuatro tipos (RF-18). */
+export const esquemaCrearSolicitudCambio = z.discriminatedUnion('tipo', [
+  z.strictObject({
+    tipo: z.literal('agregar'),
+    motivo: motivoDelCambio,
+    datos: esquemaCrearActividad,
+  }),
+  z.strictObject({
+    tipo: z.literal('modificar'),
+    motivo: motivoDelCambio,
+    actividadId: esquemaIdentificador,
+    datos: esquemaCambiosDeActividad,
+  }),
+  z.strictObject({
+    tipo: z.literal('reprogramar'),
+    motivo: motivoDelCambio,
+    actividadId: esquemaIdentificador,
+    /** Mes en que pasa a empezar la actividad; los demás meses conservan su separación. */
+    datos: z.strictObject({ mesDestino: z.number().int().min(1).max(12) }),
+  }),
+  z.strictObject({
+    tipo: z.literal('cancelar'),
+    motivo: motivoDelCambio,
+    actividadId: esquemaIdentificador,
+  }),
+]);
+export type EntradaCrearSolicitudCambio = z.infer<typeof esquemaCrearSolicitudCambio>;
+export type EntradaCambiosDeActividad = z.infer<typeof esquemaCambiosDeActividad>;
+
+export const esquemaRechazarSolicitudCambio = z.strictObject({ motivo: motivoDelCambio });
+export type EntradaRechazarSolicitudCambio = z.infer<typeof esquemaRechazarSolicitudCambio>;
+
+/** Filtro de la lista: solo las pendientes, o todas. */
+export const esquemaConsultaSolicitudesCambio = z.object({
+  estado: z.enum(ESTADOS_SOLICITUD_CAMBIO).optional(),
+});
+export type ConsultaSolicitudesCambio = z.infer<typeof esquemaConsultaSolicitudesCambio>;
+
+// ───────────── Ejecución de una actividad (F-02) ─────────────
+
+export const esquemaIniciarActividad = z.strictObject({
+  /** Referencia al programa de auditoría: nombre del archivo o enlace en el repositorio de la cooperativa. */
+  referenciaPrograma: z.string().trim().min(1).max(500),
+  /** Área a la que se le notifica el inicio. */
+  cargoNotificadoId: esquemaIdentificador,
+  /** Declaración de independencia: `false` equivale a «tengo un posible conflicto» y no permite iniciar. */
+  independencia: z.boolean(),
+});
+export type EntradaIniciarActividad = z.infer<typeof esquemaIniciarActividad>;
+
+export const esquemaDevolverPrograma = z.strictObject({ nota: z.string().trim().min(1).max(1000) });
+export type EntradaDevolverPrograma = z.infer<typeof esquemaDevolverPrograma>;
+
+export const esquemaCerrarActividad = z.strictObject({
+  horasReales: z.number().int().min(0).max(100000),
+  diasTrabajoCampo: z.number().int().min(0).max(366).optional(),
+  /** Informe con el que se cerró el trabajo, si ya existe. */
+  informeId: esquemaIdentificador.optional(),
+});
+export type EntradaCerrarActividad = z.infer<typeof esquemaCerrarActividad>;
+
+/** Cuerpo opcional de revertir el inicio y de reabrir: el motivo queda en el historial. */
+export const esquemaMotivoOpcional = z
+  .strictObject({ motivo: z.string().trim().max(1000).optional() })
+  .optional();
+export type EntradaMotivoOpcional = z.infer<typeof esquemaMotivoOpcional>;
+
+// ───────────── Indicadores del plan (RF-21) ─────────────
+
+export const esquemaRegistrarIndicador = z.strictObject({
+  /** Valor del indicador manual, como porcentaje o cantidad según su definición. */
+  valor: z.number().int().min(0).max(100000),
+});
+export type EntradaRegistrarIndicador = z.infer<typeof esquemaRegistrarIndicador>;
+
 // ───────────── Respuestas ─────────────
 
 const esquemaNivelAplicado = z.object({
@@ -268,6 +365,30 @@ export const esquemaRespuestaActividad = z.object({
   ),
   totalHoras: z.number(),
   version: z.number(),
+  /** La solicitud de cambio sin resolver sobre esta actividad (F-03); `null` si no hay. */
+  horasReales: z.number().nullable(),
+  diasTrabajoCampo: z.number().nullable(),
+  informeId: z.string().nullable(),
+  /** El inicio formal (F-02): programa, área notificada, independencia y aprobación. `null` si no se ha iniciado. */
+  inicio: z
+    .object({
+      referenciaPrograma: z.string(),
+      cargoNotificado: z.string().nullable(),
+      declaradaPor: z.string(),
+      declaradaEn: z.string(),
+      aprobadoPor: z.string().nullable(),
+      aprobadoEn: z.string().nullable(),
+      notaDevolucion: z.string().nullable(),
+    })
+    .nullable(),
+  cambioPendiente: z
+    .object({
+      solicitudId: z.string(),
+      tipo: z.enum(TIPOS_SOLICITUD_CAMBIO),
+      motivo: z.string(),
+      solicitadoPor: z.string(),
+    })
+    .nullable(),
 });
 export type RespuestaActividad = z.infer<typeof esquemaRespuestaActividad>;
 
@@ -291,6 +412,76 @@ export const esquemaRespuestaAgregarDesdeCatalogo = z.object({
   omitidas: z.array(z.string()),
 });
 export type RespuestaAgregarDesdeCatalogo = z.infer<typeof esquemaRespuestaAgregarDesdeCatalogo>;
+
+export const esquemaRespuestaSolicitudCambio = z.object({
+  id: z.string(),
+  tipo: z.enum(TIPOS_SOLICITUD_CAMBIO),
+  estado: z.enum(ESTADOS_SOLICITUD_CAMBIO),
+  actividadId: z.string().nullable(),
+  codigoActividad: z.string().nullable(),
+  nombreActividad: z.string().nullable(),
+  /** Los datos propuestos, tal como los envió quien pidió el cambio. */
+  datos: z.record(z.string(), z.unknown()),
+  motivo: z.string(),
+  solicitadoPor: z.string(),
+  solicitadoEn: z.string(),
+  resueltoPor: z.string().nullable(),
+  resueltoEn: z.string().nullable(),
+  motivoRechazo: z.string().nullable(),
+});
+export type RespuestaSolicitudCambio = z.infer<typeof esquemaRespuestaSolicitudCambio>;
+
+/** Resultado de pedir un cambio: queda pendiente, o se aplica de inmediato si lo pide la Jefatura. */
+export const esquemaRespuestaCrearSolicitudCambio = z.object({
+  id: z.string(),
+  estado: z.enum(ESTADOS_SOLICITUD_CAMBIO),
+});
+export type RespuestaCrearSolicitudCambio = z.infer<typeof esquemaRespuestaCrearSolicitudCambio>;
+
+export const esquemaRespuestaCambioPlan = z.object({
+  id: z.string(),
+  ocurridoEn: z.string(),
+  nombreActor: z.string(),
+  rolActor: z.string(),
+  accion: z.string(),
+  objeto: z.string(),
+  antes: z.string().nullable(),
+  despues: z.string().nullable(),
+  motivo: z.string().nullable(),
+  /** `true` mientras el plan era un borrador: se muestra aparte del historial formal. */
+  faseBorrador: z.boolean(),
+  solicitudCambioId: z.string().nullable(),
+});
+export type RespuestaCambioPlan = z.infer<typeof esquemaRespuestaCambioPlan>;
+
+export const esquemaConsultaCambiosPlan = esquemaConsultaPaginacion.extend({
+  fase: z.enum(['borrador', 'formal']).optional(),
+  formato: z.enum(['json', 'csv']).default('json'),
+});
+export type ConsultaCambiosPlan = z.infer<typeof esquemaConsultaCambiosPlan>;
+
+export const esquemaRespuestaCargoNotificable = z.object({ id: z.string(), area: z.string() });
+export type RespuestaCargoNotificable = z.infer<typeof esquemaRespuestaCargoNotificable>;
+
+/** Un indicador del plan con su valor y si cumple la meta (RF-21). */
+export const esquemaRespuestaIndicador = z.object({
+  clave: z.string(),
+  nombre: z.string(),
+  criterio: z.string(),
+  operador: z.enum(['>=', '<=']),
+  meta: z.number(),
+  tipo: z.enum(['automatico', 'manual']),
+  /** `null` si todavía no hay dato: no hay nada que medir o el indicador manual no se ha registrado. */
+  valor: z.number().nullable(),
+  cumple: z.boolean().nullable(),
+  /** De qué cantidades sale el valor, por ejemplo «9 de 15 trabajos». */
+  detalle: z.string().nullable(),
+  /** Por qué no hay valor aún; solo si `valor` es `null`. */
+  sinDato: z
+    .enum(['sin_base', 'sin_calculo', 'requiere_informes', 'requiere_hallazgos', 'sin_registro'])
+    .nullable(),
+});
+export type RespuestaIndicador = z.infer<typeof esquemaRespuestaIndicador>;
 
 export const esquemaRespuestaPlan = z.object({
   anio: z.number(),

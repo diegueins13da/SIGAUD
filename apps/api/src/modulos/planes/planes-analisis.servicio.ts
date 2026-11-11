@@ -19,6 +19,7 @@ import {
   cargarActividadesVigentes,
   cargarMetodologia,
   presentarUnidad,
+  ACTIVIDAD_VIGENTE,
 } from './planes.datos.js';
 import { PlanesRepositorio } from './planes.repositorio.js';
 
@@ -124,7 +125,7 @@ export class PlanesAnalisisServicio {
       this.prisma.integranteEquipoAuditoria.findMany({ orderBy: { creadoEn: 'asc' } }),
       this.prisma.horasActividad.findMany({
         where: {
-          actividad: { planId: plan.id, eliminadoEn: null, estado: { not: 'cancelada' } },
+          actividad: { planId: plan.id, ...ACTIVIDAD_VIGENTE },
         },
         select: { integranteId: true, horas: true, actividad: { select: { tipo: true } } },
       }),

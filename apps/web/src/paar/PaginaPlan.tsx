@@ -7,7 +7,9 @@ import { t } from '../i18n/textos';
 import { AccionesPlan } from './AccionesPlan';
 import { usePlan } from './api';
 import { PestanaActividades } from './PestanaActividades';
+import { PestanaCambios } from './PestanaCambios';
 import { PestanaCronograma } from './PestanaCronograma';
+import { PestanaIndicadores } from './PestanaIndicadores';
 import { PestanaMatriz } from './PestanaMatriz';
 import { PestanaRecursos } from './PestanaRecursos';
 import { PestanaResumen } from './PestanaResumen';
@@ -111,6 +113,16 @@ export default function PaginaPlan() {
             valor: 'recursos',
             etiqueta: t('paar.pestana.recursos'),
             contenido: <PestanaRecursos plan={plan} />,
+          },
+          {
+            valor: 'indicadores',
+            etiqueta: t('paar.pestana.indicadores'),
+            contenido: <PestanaIndicadores plan={plan} />,
+          },
+          {
+            valor: 'cambios',
+            etiqueta: t('paar.pestana.cambios'),
+            contenido: <PestanaCambios plan={plan} />,
           },
         ]}
       />

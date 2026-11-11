@@ -24,7 +24,12 @@ import {
   textoHistorial,
   type EntradaHistorialPlan,
 } from './historial-plan.servicio.js';
-import { comoEstadoActividad, comoTipoActividad, obtenerPlanEditable } from './planes.datos.js';
+import {
+  comoEstadoActividad,
+  comoTipoActividad,
+  comoTipoSolicitud,
+  obtenerPlanEditable,
+} from './planes.datos.js';
 import { PlanesRepositorio } from './planes.repositorio.js';
 
 type Transaccion = Prisma.TransactionClient;
@@ -39,8 +44,17 @@ const fechaDeTexto = (texto: string): Date => new Date(`${texto}T00:00:00.000Z`)
 
 const INCLUIR_HORAS = {
   horas: { include: { integrante: true }, orderBy: { integrante: { codigo: 'asc' } } },
+  solicitudPendiente: true,
+  inicio: { include: { cargoNotificado: true } },
 } satisfies Prisma.ActividadPlanInclude;
-type ActividadConHoras = Prisma.ActividadPlanGetPayload<{ include: typeof INCLUIR_HORAS }>;
+export type ActividadConHoras = Prisma.ActividadPlanGetPayload<{ include: typeof INCLUIR_HORAS }>;
+
+/** De dónde sale una modificación: el borrador (directo) o una solicitud de cambio resuelta (F-03). */
+export interface OpcionesCambio {
+  readonly faseBorrador: boolean;
+  readonly motivo?: string | null;
+  readonly solicitudCambioId?: string | null;
+}
 
 /** Los campos simples que se comparan para el historial (las horas y los meses se tratan aparte). */
 const CAMPOS_SIMPLES = [
@@ -52,7 +66,10 @@ const CAMPOS_SIMPLES = [
   ['solicitadaPor', 'solicitada por'],
 ] as const;
 
-function presentar(actividad: ActividadConHoras): RespuestaActividad {
+function presentar(
+  actividad: ActividadConHoras,
+  nombres: ReadonlyMap<string, string>,
+): RespuestaActividad {
   const horas = actividad.horas.map((registro) => ({
     integranteId: registro.integranteId,
     codigo: registro.integrante.codigo,
@@ -78,6 +95,32 @@ function presentar(actividad: ActividadConHoras): RespuestaActividad {
     horas,
     totalHoras: horas.reduce((suma, registro) => suma + registro.horas, 0),
     version: actividad.version,
+    horasReales: actividad.horasReales,
+    diasTrabajoCampo: actividad.diasTrabajoCampo,
+    informeId: actividad.informeId,
+    inicio: actividad.inicio
+      ? {
+          referenciaPrograma: actividad.inicio.referenciaPrograma,
+          cargoNotificado: actividad.inicio.cargoNotificado?.area ?? null,
+          declaradaPor: nombres.get(actividad.inicio.independenciaDeclaradaPor) ?? '',
+          declaradaEn: actividad.inicio.declaradaEn.toISOString(),
+          aprobadoPor: actividad.inicio.aprobadoPor
+            ? (nombres.get(actividad.inicio.aprobadoPor) ?? '')
+            : null,
+          aprobadoEn: actividad.inicio.aprobadoEn
+            ? actividad.inicio.aprobadoEn.toISOString()
+            : null,
+          notaDevolucion: actividad.inicio.notaDevolucion,
+        }
+      : null,
+    cambioPendiente: actividad.solicitudPendiente
+      ? {
+          solicitudId: actividad.solicitudPendiente.id,
+          tipo: comoTipoSolicitud(actividad.solicitudPendiente.tipo),
+          motivo: actividad.solicitudPendiente.motivo,
+          solicitadoPor: nombres.get(actividad.solicitudPendiente.solicitadoPor) ?? '',
+        }
+      : null,
   };
 }
 
@@ -111,7 +154,28 @@ export class ActividadesServicio {
       include: INCLUIR_HORAS,
       orderBy: { codigo: 'asc' },
     });
-    return actividades.map(presentar);
+    const personas = [
+      ...new Set(
+        actividades.flatMap((a) => [
+          ...(a.solicitudPendiente ? [a.solicitudPendiente.solicitadoPor] : []),
+          ...(a.inicio
+            ? [
+                a.inicio.independenciaDeclaradaPor,
+                ...(a.inicio.aprobadoPor ? [a.inicio.aprobadoPor] : []),
+              ]
+            : []),
+        ]),
+      ),
+    ];
+    const usuarios =
+      personas.length === 0
+        ? []
+        : await this.prisma.usuario.findMany({
+            where: { id: { in: personas } },
+            select: { id: true, nombreCompleto: true },
+          });
+    const nombres = new Map(usuarios.map((u) => [u.id, u.nombreCompleto]));
+    return actividades.map((actividad) => presentar(actividad, nombres));
   }
 
   /** El catálogo normativo con los meses que se entienden de cada periodicidad y si ya está en el plan. */
@@ -157,38 +221,68 @@ export class ActividadesServicio {
   async crear(anio: number, entrada: EntradaCrearActividad, actor: Actor): Promise<string> {
     return this.prisma.$transaction(async (tx) => {
       const plan = await obtenerPlanEditable(tx, anio);
-      const datos = this.normalizar(entrada);
-      await this.validar(tx, plan.id, datos);
-      const horas = await this.validarHoras(tx, entrada.horas);
+      const creada = await this.crearEnTransaccion(tx, plan, entrada, actor, {
+        faseBorrador: true,
+      });
+      return creada.id;
+    });
+  }
 
-      const usados = new Set(
-        (
-          await tx.actividadPlan.findMany({ where: { planId: plan.id }, select: { codigo: true } })
-        ).map((actividad) => actividad.codigo),
-      );
-      const codigo = codigoParaActividad(datos, usados);
-      const creada = await this.insertar(tx, plan.id, codigo, datos, horas, actor, null);
+  /**
+   * Crea una actividad, con su historial y su bitácora, dentro de la transacción de quien llama. Lo usan
+   * el alta en borrador y las solicitudes de cambio de tipo `agregar` (F-03). `pendienteDe` deja la
+   * actividad enlazada a una solicitud sin resolver: no cuenta para las horas ni la cobertura hasta que se apruebe.
+   */
+  async crearEnTransaccion(
+    tx: Transaccion,
+    plan: { id: string; anio: number },
+    entrada: EntradaCrearActividad,
+    actor: Actor,
+    opciones: OpcionesCambio & {
+      readonly noPlanificada?: boolean;
+      readonly pendienteDe?: string;
+      /** No escribe el renglón de historial: lo escribe quien llama (un alta pendiente aún no existe en el plan). */
+      readonly omitirHistorial?: boolean;
+    },
+  ): Promise<{ id: string; codigo: string }> {
+    const datos = this.normalizar(entrada);
+    await this.validar(tx, plan.id, datos);
+    const horas = await this.validarHoras(tx, entrada.horas);
 
+    const usados = new Set(
+      (
+        await tx.actividadPlan.findMany({ where: { planId: plan.id }, select: { codigo: true } })
+      ).map((actividad) => actividad.codigo),
+    );
+    const codigo = codigoParaActividad(datos, usados);
+    const creada = await this.insertar(tx, plan.id, codigo, datos, horas, actor, null, {
+      noPlanificada: opciones.noPlanificada ?? false,
+      solicitudPendienteId: opciones.pendienteDe ?? null,
+    });
+
+    if (opciones.omitirHistorial !== true) {
       await this.historial.registrar(tx, actor, plan.id, [
         {
           accion: 'actividad.creada',
           objeto: `Actividad ${codigo}`,
           despues: `${datos.nombre} · ${describirMeses(datos.meses)}`,
-          faseBorrador: true,
+          motivo: opciones.motivo ?? null,
+          faseBorrador: opciones.faseBorrador,
+          solicitudCambioId: opciones.solicitudCambioId ?? null,
         },
       ]);
-      await this.bitacora.registrar(
-        {
-          accion: 'actividad.creada',
-          entidad: 'actividades_plan',
-          entidadId: creada.id,
-          despues: { anio, codigo, ...datos },
-          actor,
-        },
-        tx,
-      );
-      return creada.id;
-    });
+    }
+    await this.bitacora.registrar(
+      {
+        accion: 'actividad.creada',
+        entidad: 'actividades_plan',
+        entidadId: creada.id,
+        despues: { anio: plan.anio, codigo, ...datos },
+        actor,
+      },
+      tx,
+    );
+    return { id: creada.id, codigo };
   }
 
   async actualizar(
@@ -201,102 +295,140 @@ export class ActividadesServicio {
       const plan = await obtenerPlanEditable(tx, anio);
       const antes = await this.buscar(tx, plan.id, id);
       if (antes.version !== cambios.version) throw conflictoDeVersion(antes.version);
-
-      const tipo = cambios.tipo ?? comoTipoActividad(antes.tipo);
-      // Al dejar de ser una solicitud de la dirección se limpian sus datos; si la petición trae datos
-      // de solicitud para otro tipo, se rechaza (CA-01.9).
-      const arrastrar = tipo === 'solicitud_direccion';
-      const fechaAnterior = antes.fechaSolicitud
-        ? formatearFechaNegocio(antes.fechaSolicitud)
-        : null;
-      const resultante = this.normalizar({
-        nombre: cambios.nombre ?? antes.nombre,
-        objetivo: cambios.objetivo ?? antes.objetivo,
-        tipo,
-        codigoUnidad:
-          cambios.codigoUnidad === undefined ? antes.codigoUnidad : cambios.codigoUnidad,
-        meses: cambios.meses ?? antes.meses,
-        textoPeriodo:
-          cambios.textoPeriodo === undefined ? antes.textoPeriodo : cambios.textoPeriodo,
-        solicitadaPor:
-          cambios.solicitadaPor === undefined
-            ? arrastrar
-              ? antes.solicitadaPor
-              : null
-            : cambios.solicitadaPor,
-        fechaSolicitud:
-          cambios.fechaSolicitud === undefined
-            ? arrastrar
-              ? fechaAnterior
-              : null
-            : cambios.fechaSolicitud,
-      });
-      await this.validar(tx, plan.id, resultante);
-      const horasNuevas =
-        cambios.horas === undefined ? undefined : await this.validarHoras(tx, cambios.horas);
-
-      const entradas: EntradaHistorialPlan[] = [];
-      const objeto = (campo: string) => `Actividad ${antes.codigo} · ${campo}`;
-      const registrarSiCambia = (campo: string, previo: unknown, nuevo: unknown) => {
-        if (textoHistorial(previo) === textoHistorial(nuevo)) return;
-        entradas.push({
-          accion: 'actividad.modificada',
-          objeto: objeto(campo),
-          antes: textoHistorial(previo),
-          despues: textoHistorial(nuevo),
-          faseBorrador: true,
-        });
-      };
-      for (const [campo, etiqueta] of CAMPOS_SIMPLES) {
-        registrarSiCambia(etiqueta, antes[campo], resultante[campo]);
-      }
-      if (describirMeses(antes.meses) !== describirMeses(resultante.meses)) {
-        registrarSiCambia('meses', describirMeses(antes.meses), describirMeses(resultante.meses));
-      }
-      const fechaAntes = antes.fechaSolicitud ? formatearFechaNegocio(antes.fechaSolicitud) : null;
-      registrarSiCambia('fecha de la solicitud', fechaAntes, resultante.fechaSolicitud);
-      if (horasNuevas !== undefined) {
-        registrarSiCambia(
-          'horas',
-          textoHoras(antes.horas.map((r) => ({ codigo: r.integrante.codigo, horas: r.horas }))),
-          textoHoras(horasNuevas.map((r) => ({ codigo: r.codigo, horas: r.horas }))),
-        );
-      }
-      if (entradas.length === 0) return;
-
-      const actualizadas = await tx.actividadPlan.updateMany({
-        where: { id: antes.id, version: cambios.version },
-        data: {
-          nombre: resultante.nombre,
-          objetivo: resultante.objetivo,
-          tipo: resultante.tipo,
-          codigoUnidad: resultante.codigoUnidad,
-          meses: resultante.meses,
-          textoPeriodo: resultante.textoPeriodo,
-          solicitadaPor: resultante.solicitadaPor,
-          fechaSolicitud: resultante.fechaSolicitud
-            ? fechaDeTexto(resultante.fechaSolicitud)
-            : null,
-          version: { increment: 1 },
-          actualizadoPor: actor.usuarioId,
-        },
-      });
-      if (actualizadas.count === 0) throw conflictoDeVersion(antes.version);
-      if (horasNuevas !== undefined) await this.reemplazarHoras(tx, antes.id, horasNuevas);
-
-      await this.historial.registrar(tx, actor, plan.id, entradas);
-      await this.bitacora.registrar(
-        {
-          accion: 'actividad.modificada',
-          entidad: 'actividades_plan',
-          entidadId: antes.id,
-          antes: { codigo: antes.codigo, meses: antes.meses, nombre: antes.nombre },
-          despues: { cambios: entradas.map((entrada) => entrada.objeto) },
-          actor,
-        },
-        tx,
-      );
+      const preparada = await this.prepararModificacion(tx, plan.id, antes, cambios);
+      await this.aplicarModificacion(tx, plan.id, antes, preparada, actor, { faseBorrador: true });
     });
+  }
+
+  /**
+   * Calcula cómo quedaría la actividad con los cambios y valida el resultado, sin escribir nada. Sirve
+   * para rechazar una solicitud de cambio mal formada desde que se pide, no al aprobarla.
+   */
+  async prepararModificacion(
+    tx: Transaccion,
+    planId: string,
+    antes: ActividadConHoras,
+    cambios: Omit<EntradaActualizarActividad, 'version'>,
+  ) {
+    const tipo = cambios.tipo ?? comoTipoActividad(antes.tipo);
+    // Al dejar de ser una solicitud de la dirección se limpian sus datos; si la petición trae datos
+    // de solicitud para otro tipo, se rechaza (CA-01.9).
+    const arrastrar = tipo === 'solicitud_direccion';
+    const fechaAnterior = antes.fechaSolicitud ? formatearFechaNegocio(antes.fechaSolicitud) : null;
+    const resultante = this.normalizar({
+      nombre: cambios.nombre ?? antes.nombre,
+      objetivo: cambios.objetivo ?? antes.objetivo,
+      tipo,
+      codigoUnidad: cambios.codigoUnidad === undefined ? antes.codigoUnidad : cambios.codigoUnidad,
+      meses: cambios.meses ?? antes.meses,
+      textoPeriodo: cambios.textoPeriodo === undefined ? antes.textoPeriodo : cambios.textoPeriodo,
+      solicitadaPor:
+        cambios.solicitadaPor === undefined
+          ? arrastrar
+            ? antes.solicitadaPor
+            : null
+          : cambios.solicitadaPor,
+      fechaSolicitud:
+        cambios.fechaSolicitud === undefined
+          ? arrastrar
+            ? fechaAnterior
+            : null
+          : cambios.fechaSolicitud,
+    });
+    await this.validar(tx, planId, resultante);
+    const horasNuevas =
+      cambios.horas === undefined ? undefined : await this.validarHoras(tx, cambios.horas);
+
+    const diferencias: { campo: string; previo: string; nuevo: string }[] = [];
+    const comparar = (campo: string, previo: unknown, nuevo: unknown) => {
+      const textoPrevio = textoHistorial(previo);
+      const textoNuevo = textoHistorial(nuevo);
+      if (textoPrevio !== textoNuevo)
+        diferencias.push({ campo, previo: textoPrevio, nuevo: textoNuevo });
+    };
+    for (const [campo, etiqueta] of CAMPOS_SIMPLES) {
+      comparar(etiqueta, antes[campo], resultante[campo]);
+    }
+    comparar('meses', describirMeses(antes.meses), describirMeses(resultante.meses));
+    comparar('fecha de la solicitud', fechaAnterior, resultante.fechaSolicitud);
+    if (horasNuevas !== undefined) {
+      comparar(
+        'horas',
+        textoHoras(antes.horas.map((r) => ({ codigo: r.integrante.codigo, horas: r.horas }))),
+        textoHoras(horasNuevas.map((r) => ({ codigo: r.codigo, horas: r.horas }))),
+      );
+    }
+    return { resultante, horasNuevas, diferencias };
+  }
+
+  /**
+   * Escribe una modificación ya preparada con su historial (una fila por campo) y su bitácora. Devuelve
+   * `false` si no cambiaba nada: entonces no sube la versión ni deja rastro.
+   */
+  async aplicarModificacion(
+    tx: Transaccion,
+    planId: string,
+    antes: ActividadConHoras,
+    preparada: Awaited<ReturnType<ActividadesServicio['prepararModificacion']>>,
+    actor: Actor,
+    opciones: OpcionesCambio,
+    estadoNuevo?: string,
+  ): Promise<boolean> {
+    const { resultante, horasNuevas, diferencias } = preparada;
+    if (diferencias.length === 0 && estadoNuevo === undefined) return false;
+
+    const actualizadas = await tx.actividadPlan.updateMany({
+      where: { id: antes.id, version: antes.version },
+      data: {
+        nombre: resultante.nombre,
+        objetivo: resultante.objetivo,
+        tipo: resultante.tipo,
+        codigoUnidad: resultante.codigoUnidad,
+        meses: resultante.meses,
+        textoPeriodo: resultante.textoPeriodo,
+        solicitadaPor: resultante.solicitadaPor,
+        fechaSolicitud: resultante.fechaSolicitud ? fechaDeTexto(resultante.fechaSolicitud) : null,
+        ...(estadoNuevo === undefined ? {} : { estado: estadoNuevo }),
+        version: { increment: 1 },
+        actualizadoPor: actor.usuarioId,
+      },
+    });
+    if (actualizadas.count === 0) throw conflictoDeVersion(antes.version);
+    if (horasNuevas !== undefined) await this.reemplazarHoras(tx, antes.id, horasNuevas);
+
+    const entradas: EntradaHistorialPlan[] = diferencias.map((diferencia) => ({
+      accion: 'actividad.modificada',
+      objeto: `Actividad ${antes.codigo} · ${diferencia.campo}`,
+      antes: diferencia.previo,
+      despues: diferencia.nuevo,
+      motivo: opciones.motivo ?? null,
+      faseBorrador: opciones.faseBorrador,
+      solicitudCambioId: opciones.solicitudCambioId ?? null,
+    }));
+    if (estadoNuevo !== undefined && estadoNuevo !== antes.estado) {
+      entradas.push({
+        accion: 'actividad.modificada',
+        objeto: `Actividad ${antes.codigo} · estado`,
+        antes: antes.estado,
+        despues: estadoNuevo,
+        motivo: opciones.motivo ?? null,
+        faseBorrador: opciones.faseBorrador,
+        solicitudCambioId: opciones.solicitudCambioId ?? null,
+      });
+    }
+    await this.historial.registrar(tx, actor, planId, entradas);
+    await this.bitacora.registrar(
+      {
+        accion: 'actividad.modificada',
+        entidad: 'actividades_plan',
+        entidadId: antes.id,
+        antes: { codigo: antes.codigo, meses: antes.meses, nombre: antes.nombre },
+        despues: { cambios: entradas.map((entrada) => entrada.objeto) },
+        actor,
+      },
+      tx,
+    );
+    return true;
   }
 
   /** Marca o desmarca un mes (un clic en el cronograma). Es un cambio más: deja su fila de historial. */
@@ -481,7 +613,7 @@ export class ActividadesServicio {
 
   // ───────────── Apoyo ─────────────
 
-  private async buscar(tx: Transaccion, planId: string, id: string) {
+  async buscar(tx: Transaccion, planId: string, id: string) {
     const actividad = await tx.actividadPlan.findFirst({
       where: { id, planId, eliminadoEn: null },
       include: INCLUIR_HORAS,
@@ -557,6 +689,10 @@ export class ActividadesServicio {
     horas: readonly { integranteId: string; horas: number }[],
     actor: Actor,
     actividadNormativaId: string | null,
+    extra: { noPlanificada: boolean; solicitudPendienteId: string | null } = {
+      noPlanificada: false,
+      solicitudPendienteId: null,
+    },
   ) {
     const creada = await tx.actividadPlan.create({
       data: {
@@ -571,6 +707,8 @@ export class ActividadesServicio {
         solicitadaPor: datos.solicitadaPor,
         fechaSolicitud: datos.fechaSolicitud ? fechaDeTexto(datos.fechaSolicitud) : null,
         actividadNormativaId,
+        noPlanificada: extra.noPlanificada,
+        solicitudPendienteId: extra.solicitudPendienteId,
         creadoPor: actor.usuarioId,
       },
     });

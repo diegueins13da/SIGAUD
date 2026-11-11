@@ -15,6 +15,7 @@ import {
 } from '@sigaud/ui';
 import { useState } from 'react';
 import { textoDeFallo } from '../api/mensajes';
+import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useCambioPlan, useCapacidad, useUnidades } from './api';
 
@@ -63,13 +64,19 @@ export function FormularioActividad({
   anio,
   actividad,
   alCerrar,
+  modo = 'directo',
 }: {
   anio: number;
   /** `undefined` = actividad nueva. */
   actividad: RespuestaActividad | undefined;
   alCerrar: () => void;
+  /** `solicitud`: el plan está aprobado, el cambio se pide con un motivo (F-03). */
+  modo?: 'directo' | 'solicitud';
 }) {
   const { ejecutar, ejecutando } = useCambioPlan();
+  const permisos = useSesionActiva().permisos;
+  const seAplicaAlInstante = permisos.includes('plan.resolver_cambio');
+  const [motivo, setMotivo] = useState('');
   const unidades = useUnidades(anio);
   const capacidad = useCapacidad(anio);
   const [valores, setValores] = useState<Valores>(() => valoresIniciales(actividad));
@@ -104,26 +111,66 @@ export function FormularioActividad({
   );
   const esSolicitud = valores.tipo === 'solicitud_direccion';
 
+  /** Los datos del formulario tal como los espera la API. */
+  function cuerpoDe(de: Valores): Record<string, unknown> {
+    const solicitud = de.tipo === 'solicitud_direccion';
+    return {
+      nombre: de.nombre,
+      objetivo: de.objetivo,
+      tipo: de.tipo,
+      codigoUnidad: de.codigoUnidad === '' ? null : de.codigoUnidad,
+      meses: de.meses,
+      textoPeriodo: de.textoPeriodo === '' ? null : de.textoPeriodo,
+      solicitadaPor: solicitud && de.solicitadaPor !== '' ? de.solicitadaPor : null,
+      fechaSolicitud: solicitud && de.fechaSolicitud !== '' ? de.fechaSolicitud : null,
+      horas: integrantes
+        .map((integrante) => ({
+          integranteId: integrante.id,
+          horas: textoAEnteroPositivo(de.horas[integrante.id] ?? ''),
+        }))
+        .filter((registro) => registro.horas > 0),
+    };
+  }
+
+  /** Solo lo que cambió respecto de la actividad original: es lo que se pide en una solicitud de `modificar`. */
+  function soloLoQueCambio(comun: Record<string, unknown>, original: Valores) {
+    const anterior = new Map(Object.entries(cuerpoDe(original)));
+    return Object.fromEntries(
+      Object.entries(comun).filter(
+        ([campo, valor]) => JSON.stringify(valor) !== JSON.stringify(anterior.get(campo)),
+      ),
+    );
+  }
+
+  async function pedirCambio(comun: Record<string, unknown>): Promise<void> {
+    if (motivo.trim() === '') {
+      setError(t('errores.MOTIVO_REQUERIDO'));
+      return;
+    }
+    const cuerpo = actividad
+      ? {
+          tipo: 'modificar',
+          actividadId: actividad.id,
+          motivo,
+          datos: soloLoQueCambio(comun, valoresIniciales(actividad)),
+        }
+      : { tipo: 'agregar', motivo, datos: comun };
+    await ejecutar<{ estado: string }>(
+      { metodo: 'POST', ruta: `/${String(anio)}/solicitudes-cambio`, cuerpo },
+      (resultado) =>
+        resultado.estado === 'aplicada' ? t('paar.cambios.aplicada') : t('paar.cambios.enviada'),
+    );
+    alCerrar();
+  }
+
   async function guardar(): Promise<void> {
     setError(undefined);
-    const horas = integrantes
-      .map((integrante) => ({
-        integranteId: integrante.id,
-        horas: textoAEnteroPositivo(valores.horas[integrante.id] ?? ''),
-      }))
-      .filter((registro) => registro.horas > 0);
-    const comun = {
-      nombre: valores.nombre,
-      objetivo: valores.objetivo,
-      tipo: valores.tipo,
-      codigoUnidad: valores.codigoUnidad === '' ? null : valores.codigoUnidad,
-      meses: valores.meses,
-      textoPeriodo: valores.textoPeriodo === '' ? null : valores.textoPeriodo,
-      solicitadaPor: esSolicitud && valores.solicitadaPor !== '' ? valores.solicitadaPor : null,
-      fechaSolicitud: esSolicitud && valores.fechaSolicitud !== '' ? valores.fechaSolicitud : null,
-      horas,
-    };
+    const comun = cuerpoDe(valores);
     try {
+      if (modo === 'solicitud') {
+        await pedirCambio(comun);
+        return;
+      }
       if (actividad) {
         await ejecutar({
           metodo: 'PATCH',
@@ -144,10 +191,21 @@ export function FormularioActividad({
       abierto
       alCerrar={alCerrar}
       titulo={
-        actividad
-          ? t('paar.actividades.editarTitulo', { codigo: actividad.codigo })
-          : t('paar.actividades.nuevoTitulo')
+        modo === 'solicitud'
+          ? actividad
+            ? t('paar.cambios.solicitarCambioTitulo', { codigo: actividad.codigo })
+            : t('paar.cambios.solicitarAltaTitulo')
+          : actividad
+            ? t('paar.actividades.editarTitulo', { codigo: actividad.codigo })
+            : t('paar.actividades.nuevoTitulo')
       }
+      {...(modo === 'solicitud'
+        ? {
+            descripcion: seAplicaAlInstante
+              ? t('paar.cambios.descripcionJefatura')
+              : t('paar.cambios.descripcionAuditor'),
+          }
+        : {})}
       error={error}
       pie={
         <>
@@ -160,12 +218,26 @@ export function FormularioActividad({
               void guardar();
             }}
           >
-            {t('paar.actividades.guardar')}
+            {modo === 'solicitud'
+              ? seAplicaAlInstante
+                ? t('paar.cambios.aplicar')
+                : t('paar.cambios.enviar')
+              : t('paar.actividades.guardar')}
           </Boton>
         </>
       }
     >
       <div className="configuracion__campos">
+        {modo === 'solicitud' ? (
+          <CampoAreaTexto
+            etiqueta={t('paar.cambios.motivo')}
+            ayuda={t('paar.cambios.motivoAyuda')}
+            value={motivo}
+            onChange={(e) => {
+              setMotivo(e.target.value);
+            }}
+          />
+        ) : null}
         <CampoTexto
           etiqueta={t('paar.actividades.campoNombre')}
           value={valores.nombre}

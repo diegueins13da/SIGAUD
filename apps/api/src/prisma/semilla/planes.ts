@@ -408,7 +408,7 @@ async function sembrarCambios2026(
       planId,
       tipo: 'reprogramar',
       actividadId: idActividad('U10'),
-      datos: { mesOrigen: 12, mesDestino: 3 },
+      datos: { mesOrigen: 12, mesDestino: 3, meses: [3] },
       motivo: 'Los contratos de la migración se firman en enero; se audita después',
       estado: 'pendiente',
       solicitadoPor: usuarioDe(contexto, 'mcastillo'),
@@ -418,10 +418,9 @@ async function sembrarCambios2026(
       planId,
       tipo: 'agregar',
       datos: {
-        codigo: 'N4',
         nombre: 'Revisión especial de reprogramaciones sucesivas',
+        tipo: 'continua',
         meses: [11, 12],
-        horas: { A1: 120 },
       },
       motivo: 'La mora por inundaciones exige revisar las reprogramaciones de crédito',
       estado: 'pendiente',
@@ -440,6 +439,30 @@ async function sembrarCambios2026(
     await prisma.actividadPlan.update({
       where: { id: idActividad('U10') },
       data: { solicitudPendienteId: reprogramacionPendiente.id },
+    });
+  }
+
+  // El alta pendiente existe como actividad «no planificada» enlazada a su solicitud: no suma horas hasta que se apruebe.
+  const altaPendiente = creadas[3];
+  if (altaPendiente) {
+    const actividad = await prisma.actividadPlan.create({
+      data: {
+        planId,
+        codigo: 'N4',
+        nombre: 'Revisión especial de reprogramaciones sucesivas',
+        tipo: 'continua',
+        meses: [11, 12],
+        noPlanificada: true,
+        solicitudPendienteId: altaPendiente.id,
+        creadoPor: usuarioDe(contexto, 'rparedes'),
+      },
+    });
+    await prisma.horasActividad.create({
+      data: { actividadId: actividad.id, integranteId: contexto.integrantes.A1, horas: 120 },
+    });
+    await prisma.solicitudCambioPlan.update({
+      where: { id: altaPendiente.id },
+      data: { actividadId: actividad.id },
     });
   }
 

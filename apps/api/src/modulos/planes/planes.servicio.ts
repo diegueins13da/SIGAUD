@@ -40,6 +40,7 @@ import {
   cargarActividadesVigentes,
   cargarMetodologia,
   comoEstadoPlan,
+  ACTIVIDAD_VIGENTE,
 } from './planes.datos.js';
 import { lanzarRechazoPlan } from './planes.errores.js';
 
@@ -211,8 +212,7 @@ export class PlanesServicio {
         horasAdicionales: true,
         actividades: {
           where: {
-            eliminadoEn: null,
-            estado: { not: 'cancelada' },
+            ...ACTIVIDAD_VIGENTE,
             tipo: { not: 'solicitud_direccion' },
           },
           include: { horas: true },
@@ -641,6 +641,7 @@ export class PlanesServicio {
         },
       });
       if (resultado.count === 0) throw conflictoDeVersion(plan.version);
+      await this.cerrarSolicitudesPendientes(tx, actor, plan.id);
 
       await this.historial.registrar(tx, actor, plan.id, [
         {
@@ -664,6 +665,55 @@ export class PlanesServicio {
         tx,
       );
     });
+  }
+
+  /**
+   * Al volver a borrador, las solicitudes de cambio que seguían esperando respuesta ya no tienen sentido:
+   * se rechazan con ese motivo, las altas pendientes se dan de baja y las demás actividades quedan libres.
+   */
+  private async cerrarSolicitudesPendientes(
+    tx: Prisma.TransactionClient,
+    actor: Actor,
+    planId: string,
+  ): Promise<void> {
+    const pendientes = await tx.solicitudCambioPlan.findMany({
+      where: { planId, estado: 'pendiente' },
+    });
+    if (pendientes.length === 0) return;
+    const ahora = new Date();
+    for (const solicitud of pendientes) {
+      await tx.solicitudCambioPlan.update({
+        where: { id: solicitud.id },
+        data: {
+          estado: 'rechazada',
+          resueltoPor: actor.usuarioId,
+          resueltoEn: ahora,
+          motivoRechazo: 'Se anuló la aprobación del plan',
+        },
+      });
+      if (solicitud.actividadId) {
+        await tx.actividadPlan.update({
+          where: { id: solicitud.actividadId },
+          data: {
+            solicitudPendienteId: null,
+            ...(solicitud.tipo === 'agregar' ? { eliminadoEn: ahora } : {}),
+          },
+        });
+      }
+    }
+    await this.historial.registrar(
+      tx,
+      actor,
+      planId,
+      pendientes.map((solicitud) => ({
+        accion: 'solicitud.rechazada',
+        objeto: 'Solicitud de cambio',
+        despues: 'Rechazada al anular la aprobación del plan',
+        motivo: solicitud.motivo,
+        faseBorrador: false,
+        solicitudCambioId: solicitud.id,
+      })),
+    );
   }
 
   /** Registra el envío al ente de control. Si pasó la fecha límite configurada, lo avisa pero lo registra. */

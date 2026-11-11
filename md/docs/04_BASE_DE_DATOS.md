@@ -198,7 +198,7 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 **`solicitudes_cambio_plan`**: `plan_id`, `tipo CHECK IN (agregar, modificar, reprogramar, cancelar)`, `actividad_id NULL`, `datos jsonb` (los datos propuestos), `motivo text NOT NULL`, `estado CHECK IN (pendiente, aprobada, rechazada, aplicada)`, `solicitado_por`, `solicitado_en`, `resuelto_por`, `resuelto_en`, `motivo_rechazo`. Una sola solicitud pendiente por actividad (índice único parcial).
 
-**`historial_cambios_plan`** (solo inserción): `plan_id`, `ocurrido_en timestamptz`, `actor_id`, `nombre_actor`, `rol_actor`, `accion text`, `objeto text`, `antes text`, `despues text`, `motivo text`, `fase_borrador bool`, `solicitud_cambio_id NULL`.
+**`historial_cambios_plan`** (solo inserción): `plan_id`, `ocurrido_en timestamptz`, `actor_id`, `nombre_actor`, `rol_actor`, `accion text`, `objeto text`, `antes text`, `despues text`, `motivo text`, `fase_borrador bool`, `solicitud_cambio_id NULL`, `secuencia bigserial` (orden de inserción: las filas de una misma operación comparten la hora de la transacción).
 
 **`valores_indicador_plan`**: `plan_id`, `clave_indicador`, `valor smallint`, `registrado_por`, `registrado_en`. Solo para los indicadores manuales. Clave única `(plan_id, clave_indicador)`.
 

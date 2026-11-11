@@ -40,6 +40,14 @@ export function PestanaCronograma({ plan }: { plan: RespuestaPlan }) {
       nombre: actividad.nombre,
       meses: actividad.meses,
       detalle,
+      ...(actividad.cambioPendiente
+        ? {
+            pendiente:
+              actividad.cambioPendiente.tipo === 'agregar'
+                ? t('paar.cronograma.pendienteAlta')
+                : t('paar.cronograma.pendienteCambio'),
+          }
+        : {}),
       ...(unidad?.nivel ? { tono: unidad.nivel.color } : {}),
     };
   });

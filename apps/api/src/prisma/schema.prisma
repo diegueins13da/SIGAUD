@@ -521,6 +521,8 @@ model CambioPlan {
   motivo            String?
   faseBorrador      Boolean       @default(false) @map("fase_borrador")
   solicitudCambioId String?       @map("solicitud_cambio_id") @db.Uuid
+  /// Orden de inserción: las filas de una misma operación comparten la hora de la transacción.
+  secuencia         BigInt        @default(autoincrement())
   plan              PlanAuditoria @relation(fields: [planId], references: [id])
 
   @@index([planId, ocurridoEn(sort: Desc)])

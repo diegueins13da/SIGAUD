@@ -1,5 +1,9 @@
 import type {
   RespuestaActividad,
+  RespuestaCambioPlan,
+  RespuestaCargoNotificable,
+  RespuestaIndicador,
+  RespuestaSolicitudCambio,
   RespuestaAgregarDesdeCatalogo,
   RespuestaCapacidad,
   RespuestaCatalogoNormativo,
@@ -65,6 +69,49 @@ export function useCatalogoNormativo(anio: number, habilitado: boolean) {
 }
 
 export type ResultadoCatalogo = RespuestaAgregarDesdeCatalogo;
+
+export function useCargos() {
+  return useQuery({
+    queryKey: ['cargos'],
+    queryFn: () => solicitar<RespuestaCargoNotificable[]>('GET', '/api/v1/cargos'),
+  });
+}
+
+export function useIndicadores(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'indicadores'),
+    queryFn: () => solicitar<RespuestaIndicador[]>('GET', `${RUTA}/${String(anio)}/indicadores`),
+  });
+}
+
+export function useSolicitudes(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'solicitudes'),
+    queryFn: () =>
+      solicitar<RespuestaSolicitudCambio[]>('GET', `${RUTA}/${String(anio)}/solicitudes-cambio`),
+  });
+}
+
+export interface PaginaCambios {
+  datos: RespuestaCambioPlan[];
+  pagina: number;
+  tamanoPagina: number;
+  total: number;
+}
+
+export function useCambios(anio: number, pagina: number, fase: 'todas' | 'borrador' | 'formal') {
+  return useQuery({
+    queryKey: clavePaar(anio, 'cambios', pagina, fase),
+    queryFn: () =>
+      solicitar<PaginaCambios>(
+        'GET',
+        `${RUTA}/${String(anio)}/cambios?pagina=${String(pagina)}&tamanoPagina=${String(TAMANO_PAGINA_CAMBIOS)}${fase === 'todas' ? '' : `&fase=${fase}`}`,
+        { cuerpoCompleto: true },
+      ),
+  });
+}
+
+export const TAMANO_PAGINA_CAMBIOS = 20;
 
 export function useMapaCalor(anio: number) {
   return useQuery({

@@ -4,6 +4,7 @@ import {
   ESTADOS_ACTIVIDAD,
   ESTADOS_PLAN,
   TIPOS_ACTIVIDAD,
+  TIPOS_SOLICITUD_CAMBIO,
   nivelDePuntaje,
   puntajeDeRiesgo,
   type ActividadDelPlan,
@@ -14,6 +15,7 @@ import {
   type NivelConUmbral,
   type RespuestaUnidad,
   type UnidadDeRiesgo,
+  type TipoSolicitudCambio,
 } from '@sigaud/shared';
 import { ErrorNoEncontrado } from '../../comun/errores.js';
 import { puedeEditarse } from '../../dominio/plan.js';
@@ -63,6 +65,12 @@ export function comoTipoActividad(tipo: string): TipoActividad {
   return conocido;
 }
 
+export function comoTipoSolicitud(tipo: string): TipoSolicitudCambio {
+  const conocido = TIPOS_SOLICITUD_CAMBIO.find((candidato) => candidato === tipo);
+  if (!conocido) throw new Error(`Tipo de solicitud desconocido: ${tipo}`);
+  return conocido;
+}
+
 export function comoEstadoActividad(estado: string): EstadoActividad {
   const conocido = ESTADOS_ACTIVIDAD.find((candidato) => candidato === estado);
   if (!conocido) throw new Error(`Estado de actividad desconocido: ${estado}`);
@@ -93,13 +101,23 @@ export function aUnidadDeRiesgo(unidad: UnidadGuardada): UnidadDeRiesgo {
   };
 }
 
+/**
+ * Las actividades que cuentan para el plan: no eliminadas, no canceladas y que no estén a la espera de
+ * que se apruebe su alta (una actividad pendiente no suma horas ni cubre un riesgo, CA-01.4).
+ */
+export const ACTIVIDAD_VIGENTE = {
+  eliminadoEn: null,
+  estado: { not: 'cancelada' },
+  NOT: { solicitudPendiente: { is: { tipo: 'agregar' } } },
+} satisfies Prisma.ActividadPlanWhereInput;
+
 /** Las actividades que cuentan para el plan: las vigentes (no eliminadas) y no canceladas. */
 export async function cargarActividadesVigentes(
   cliente: ClienteBaseDatos,
   planId: string,
 ): Promise<ActividadDelPlan[]> {
   const actividades = await cliente.actividadPlan.findMany({
-    where: { planId, eliminadoEn: null, estado: { not: 'cancelada' } },
+    where: { planId, ...ACTIVIDAD_VIGENTE },
     select: { codigoUnidad: true, tipo: true, meses: true },
   });
   return actividades.map((actividad) => ({

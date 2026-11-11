@@ -1,4 +1,18 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import {
   esquemaActualizarActividad,
   esquemaActualizarPlan,
@@ -8,28 +22,46 @@ import {
   esquemaAnioPlan,
   esquemaAnularAprobacion,
   esquemaAprobarPlan,
+  esquemaCerrarActividad,
   esquemaCrearActividad,
+  esquemaDevolverPrograma,
+  esquemaIniciarActividad,
+  esquemaMotivoOpcional,
+  esquemaRegistrarIndicador,
+  esquemaConsultaCambiosPlan,
+  esquemaConsultaSolicitudesCambio,
   esquemaCrearPlan,
+  esquemaCrearSolicitudCambio,
   esquemaCrearUnidad,
   esquemaEliminarActividad,
   esquemaEliminarPlan,
   esquemaHorasAdicionales,
   esquemaIdentificador,
   esquemaParContexto,
+  esquemaRechazarSolicitudCambio,
   esquemaRegistrarEnvio,
   type EntradaActualizarActividad,
   type EntradaActualizarPlan,
   type EntradaActualizarUnidad,
   type EntradaAgregarDesdeCatalogo,
   type EntradaAlternarMes,
+  type ConsultaCambiosPlan,
+  type ConsultaSolicitudesCambio,
   type EntradaAnularAprobacion,
   type EntradaAprobarPlan,
+  type EntradaCerrarActividad,
   type EntradaCrearActividad,
+  type EntradaDevolverPrograma,
+  type EntradaIniciarActividad,
+  type EntradaMotivoOpcional,
+  type EntradaRegistrarIndicador,
   type EntradaCrearPlan,
+  type EntradaCrearSolicitudCambio,
   type EntradaCrearUnidad,
   type EntradaEliminarActividad,
   type EntradaEliminarPlan,
   type EntradaHorasAdicionales,
+  type EntradaRechazarSolicitudCambio,
   type EntradaRegistrarEnvio,
   type RespuestaPlan,
 } from '@sigaud/shared';
@@ -42,9 +74,13 @@ import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { ActividadesServicio } from './actividades.servicio.js';
 import { comoEstadoPlan } from './planes.datos.js';
+import { historialACsv, HistorialPlanServicio } from './historial-plan.servicio.js';
 import { PlanesAnalisisServicio } from './planes-analisis.servicio.js';
 import { PlanesRepositorio, type PlanDetalle, type PlanResumen } from './planes.repositorio.js';
 import { PlanesServicio } from './planes.servicio.js';
+import { EjecucionServicio } from './ejecucion.servicio.js';
+import { IndicadoresServicio } from './indicadores.servicio.js';
+import { SolicitudesCambioServicio } from './solicitudes-cambio.servicio.js';
 import { UnidadesServicio } from './unidades.servicio.js';
 
 const anioDeRuta = () => new TuberiaZod(esquemaAnioPlan);
@@ -84,6 +120,10 @@ export class PlanesControlador {
     private readonly servicio: PlanesServicio,
     private readonly unidades: UnidadesServicio,
     private readonly actividades: ActividadesServicio,
+    private readonly solicitudes: SolicitudesCambioServicio,
+    private readonly ejecucion: EjecucionServicio,
+    private readonly indicadores: IndicadoresServicio,
+    private readonly historial: HistorialPlanServicio,
     private readonly analisis: PlanesAnalisisServicio,
     private readonly prisma: PrismaServicio,
   ) {}
@@ -146,6 +186,45 @@ export class PlanesControlador {
   @Get(':anio/catalogo-normativo')
   async catalogoNormativo(@ActorActual() actor: Actor, @Param('anio', anioDeRuta()) anio: number) {
     return { datos: await this.actividades.catalogo(actor, anio) };
+  }
+
+  @RequierePermiso('plan.ver')
+  @Get(':anio/solicitudes-cambio')
+  async listarSolicitudes(
+    @ActorActual() actor: Actor,
+    @Param('anio', anioDeRuta()) anio: number,
+    @Query(new TuberiaZod(esquemaConsultaSolicitudesCambio)) consulta: ConsultaSolicitudesCambio,
+  ) {
+    return { datos: await this.solicitudes.listar(actor, anio, consulta) };
+  }
+
+  /** Historial del plan (RF-19). `?formato=csv` descarga todo el historial filtrado, listo para Excel. */
+  @RequierePermiso('plan.ver')
+  @Get(':anio/cambios')
+  async cambios(
+    @ActorActual() actor: Actor,
+    @Param('anio', anioDeRuta()) anio: number,
+    @Query(new TuberiaZod(esquemaConsultaCambiosPlan)) consulta: ConsultaCambiosPlan,
+    @Res({ passthrough: true }) respuesta: FastifyReply,
+  ) {
+    if (consulta.formato === 'csv') {
+      const { filas } = await this.historial.listar(actor, anio, consulta, true);
+      void respuesta.header(
+        'Content-Disposition',
+        `attachment; filename="historial-paar-${String(anio)}.csv"`,
+      );
+      return new StreamableFile(Buffer.from(historialACsv(filas), 'utf-8'), {
+        type: 'text/csv; charset=utf-8',
+      });
+    }
+    const { filas, total } = await this.historial.listar(actor, anio, consulta);
+    return { datos: filas, pagina: consulta.pagina, tamanoPagina: consulta.tamanoPagina, total };
+  }
+
+  @RequierePermiso('plan.ver')
+  @Get(':anio/indicadores')
+  async listarIndicadores(@ActorActual() actor: Actor, @Param('anio', anioDeRuta()) anio: number) {
+    return { datos: await this.indicadores.listar(actor, anio) };
   }
 
   @RequierePermiso('plan.ver')
@@ -343,5 +422,129 @@ export class PlanesControlador {
     @ActorActual() actor: Actor,
   ): Promise<void> {
     await this.actividades.eliminar(anio, id, entrada?.motivo, actor);
+  }
+
+  // ───── Cambios al plan aprobado (F-03) ─────
+
+  /** Pide un cambio; si lo pide la Jefatura se aplica de inmediato (`estado: aplicada`). */
+  @RequierePermiso('plan.solicitar_cambio')
+  @Post(':anio/solicitudes-cambio')
+  async crearSolicitud(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Body(new TuberiaZod(esquemaCrearSolicitudCambio)) entrada: EntradaCrearSolicitudCambio,
+    @ActorActual() actor: Actor,
+  ) {
+    return { datos: await this.solicitudes.crear(anio, entrada, actor) };
+  }
+
+  @RequierePermiso('plan.resolver_cambio')
+  @Post(':anio/solicitudes-cambio/:id/aprobar')
+  @HttpCode(204)
+  async aprobarSolicitud(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.solicitudes.aprobar(anio, id, actor);
+  }
+
+  @RequierePermiso('plan.resolver_cambio')
+  @Post(':anio/solicitudes-cambio/:id/rechazar')
+  @HttpCode(204)
+  async rechazarSolicitud(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaRechazarSolicitudCambio)) entrada: EntradaRechazarSolicitudCambio,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.solicitudes.rechazar(anio, id, entrada.motivo, actor);
+  }
+
+  // ───── Indicadores manuales ─────
+
+  /** Registra el valor de un indicador manual (RF-21); los automáticos se calculan solos. */
+  @RequierePermiso('plan.editar_matriz')
+  @Put(':anio/indicadores/:clave')
+  @HttpCode(204)
+  async registrarIndicador(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('clave') clave: string,
+    @Body(new TuberiaZod(esquemaRegistrarIndicador)) entrada: EntradaRegistrarIndicador,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.indicadores.registrar(anio, clave, entrada.valor, actor);
+  }
+
+  // ───── Ejecución de actividades (F-02) ─────
+
+  @RequierePermiso('actividad.iniciar')
+  @Post(':anio/actividades/:id/iniciar')
+  @HttpCode(200)
+  async iniciarActividad(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaIniciarActividad)) entrada: EntradaIniciarActividad,
+    @ActorActual() actor: Actor,
+  ) {
+    return { datos: await this.ejecucion.iniciar(anio, id, entrada, actor) };
+  }
+
+  @RequierePermiso('actividad.aprobar_programa')
+  @Post(':anio/actividades/:id/iniciar/aprobar')
+  @HttpCode(204)
+  async aprobarPrograma(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.ejecucion.aprobarPrograma(anio, id, actor);
+  }
+
+  @RequierePermiso('actividad.aprobar_programa')
+  @Post(':anio/actividades/:id/iniciar/devolver')
+  @HttpCode(204)
+  async devolverPrograma(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaDevolverPrograma)) entrada: EntradaDevolverPrograma,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.ejecucion.devolverPrograma(anio, id, entrada.nota, actor);
+  }
+
+  @RequierePermiso('actividad.cerrar')
+  @Post(':anio/actividades/:id/cerrar')
+  @HttpCode(204)
+  async cerrarActividad(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaCerrarActividad)) entrada: EntradaCerrarActividad,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.ejecucion.cerrar(anio, id, entrada, actor);
+  }
+
+  @RequierePermiso('actividad.iniciar')
+  @Post(':anio/actividades/:id/revertir-inicio')
+  @HttpCode(204)
+  async revertirInicio(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaMotivoOpcional)) entrada: EntradaMotivoOpcional,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.ejecucion.revertirInicio(anio, id, entrada?.motivo, actor);
+  }
+
+  @RequierePermiso('actividad.iniciar')
+  @Post(':anio/actividades/:id/reabrir')
+  @HttpCode(204)
+  async reabrirActividad(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaMotivoOpcional)) entrada: EntradaMotivoOpcional,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.ejecucion.reabrir(anio, id, entrada?.motivo, actor);
   }
 }

@@ -59,7 +59,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
-| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19, RF-24 a RF-26 | 🟡 (hecho: nivel y puntaje, capacidad y carga igual al Excel —con el redondeo a la decena, ADR-029—, cobertura y orden por riesgo, y el ciclo de vida del plan en `dominio/plan.ts`; hecho también el analizador de periodos, `analizarPeriodo` y `describirMeses` en `packages/shared/src/periodos.ts`, y las reglas de la actividad en `dominio/actividad.ts`; falta el *diff* del plan, que llega con T-410) |
+| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19, RF-24 a RF-26 | ✅ (nivel y puntaje, capacidad y carga igual al Excel —con el redondeo a la decena, ADR-029—, cobertura y orden por riesgo, ciclo de vida del plan en `dominio/plan.ts`, analizador de periodos en `shared/periodos.ts`, reglas de la actividad y de su ejecución en `dominio/actividad.ts` y `dominio/ejecucion.ts`; el *diff* del plan se resolvió con el historial por campo, ADR-031) |
 | T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ✅ (en blanco y copia; la importación llega con T-405) |
 | T-403 | Matriz de riesgos, mapa de calor y panel de prioridad (ranking por puntaje, cobertura y orden sugerido) | P0 | RF-11, RF-24 a RF-26 | ✅ |
 | T-404 | Actividades y cronograma (Gantt con clic en el mes) | P0 | RF-12, RF-13 (incluye el tipo solicitud de la dirección) | ✅ (borrador: alta, edición, mes por clic, baja lógica y horas por persona; la API, las pestañas «Cronograma» y «Actividades» y el componente `Cronograma`. La barra rayada de lo pendiente llega con T-409) |
@@ -67,10 +67,10 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-406 | Agregar desde el catálogo normativo | P1 | RF-15 | ✅ |
 | T-407 | Recursos y carga por persona | P0 | RF-16 | ✅ (capacidad, uso por destino y carga por persona, con edición de seguimiento e informes) |
 | T-408 | Aprobación con acta (y validación de cobertura de riesgo con justificación), anulación y registro del envío | P0 | RF-17, RF-25, CA-01.2/3/6 | ✅ |
-| T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ⬜ |
-| T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ⬜ |
-| T-411 | Ejecución: inicio formal con programa e independencia, aprobación del programa, cierre, revertir y reabrir | P0 | RF-20, F-02 | ⬜ |
-| T-412 | Indicadores automáticos y manuales | P1 | RF-21 | ⬜ |
+| T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ✅ (API, panel de solicitudes con aprobar y rechazar, y la barra rayada; el aviso por correo y la bandeja "Por aprobar" llegan con T-601 y T-603) |
+| T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ✅ (lectura paginada con filtro de fase y descarga en CSV; el `.xlsx` llega con T-413) |
+| T-411 | Ejecución: inicio formal con programa e independencia, aprobación del programa, cierre, revertir y reabrir | P0 | RF-20, F-02 | ✅ (sin el memorando de inicio por correo, T-601, ni el informe vinculado, que llega con el Hito 5: hoy `informeId` es opcional) |
+| T-412 | Indicadores automáticos y manuales | P1 | RF-21 | ✅ (cumplimiento, cobertura y desviación de horas se calculan; `normativas_a_tiempo`, `informes_30_dias` y `recomendaciones_en_plazo` salen «sin dato» con su motivo hasta tener fechas de entrega, informes y hallazgos) |
 | T-413 | Exportación a Excel y resumen PDF para el órgano aprobador | P1 | RF-22 | ⬜ |
 
 ## Hito 5 · Informes y hallazgos
@@ -128,10 +128,10 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Roles en la configuración | `GET /configuracion/auditoria` no devuelve aún los roles ni la pestaña de configuración los muestra; llegan con el renombrado y la creación de roles | T-305 |
 | Logo en barra y reportes | El logo ya se guarda y se sirve (`GET /configuracion/organizacion/logo`), pero la barra lateral aún no lo usa; los reportes lo usarán al generarse | T-605 y T-109 |
 | Aviso «listo para revisión» | `POST /planes/:anio/listo` (F-01, paso 6) no existe todavía: necesita las plantillas de correo y la bandeja | T-601 y T-603 |
-| Lectura del historial del plan | El historial del PAAR ya se escribe (`historial_cambios_plan`) pero aún no hay `GET /planes/:anio/cambios` ni la pestaña «Cambios». Las entradas de una misma operación comparten la hora de la transacción: al leerlas hay que ordenar también por un campo estable | T-410 |
-| Pestañas del PAAR | Hoy: Resumen, Matriz de riesgos, Cronograma, Actividades y Recursos. Indicadores y Cambios llegan con T-410 y T-412 | T-410 y T-412 |
+| Pestañas del PAAR | Resumen, Matriz de riesgos, Cronograma, Actividades, Recursos, Indicadores y Cambios: completas | — |
+| Avisos de cambios y de inicio | Pedir un cambio, aprobarlo o iniciar un trabajo debería avisar por correo (a la Jefatura, al solicitante y al área notificada); falta la plantilla y el envío | T-601 |
+| Fechas de entrega de lo normativo | `normativas_a_tiempo` necesita la fecha en que se entregó cada actividad normativa al ente de control; hoy el cierre solo guarda horas reales | A decidir con el responsable del producto |
 | Contexto del plan | El contexto (pares etiqueta-valor) se muestra pero solo se edita por API; la pantalla edita objetivos y brechas | Sin tarea; se agrega a la pestaña «Resumen» cuando se pida |
-| Cambios al plan aprobado | Sobre un plan aprobado o enviado, crear, editar, mover y eliminar actividades responde `PLAN_BLOQUEADO`; la conversión a solicitud de cambio, con motivo y barra rayada en el cronograma, llega con T-409 | T-409 |
 | Buscador y campana | La barra superior (06 §2) todavía no tiene el buscador ni la campana de notificaciones; llegan con sus módulos | T-304 y T-4xx |
 | Contador de "Por aprobar" | La barra lateral no muestra aún el contador de pendientes (06 §2); necesita el endpoint de la bandeja | T-4xx |
 | Paquete de la interfaz | El servicio busca la interfaz en `SIGAUD_DIRECTORIO_INTERFAZ` y, en el repositorio, en `apps/web/dist`; falta fijar su carpeta dentro del instalador y del tar.gz | T-701 |

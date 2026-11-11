@@ -38,6 +38,11 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 - **CA-01.11** Cuando se elimina un borrador, entonces se puede crear otro plan del mismo año; un plan aprobado o enviado no se elimina.
 - **CA-01.12** Dado un borrador, cuando el Auditor o la Jefatura hacen clic en un mes del cronograma, entonces el mes se marca o se desmarca, la actividad sube de versión y el historial dice «meses: Mar–may → Mar–jun»; un segundo clic con la versión vencida responde `CONFLICTO_VERSION`.
 - **CA-01.13** Dado el catálogo normativo de la demostración, cuando la Jefatura agrega «Conducta de mercado» (Semestral), entonces nace una actividad normativa sin unidad en jun y dic con 200 h para su responsable; «Plan de recuperación» (Según calendario SEPS) nace sin meses; volver a agregar una que ya está en el plan no la repite.
+- **CA-01.14** Dado un plan aprobado, cuando la Jefatura pide un cambio, entonces se aplica en el acto y el historial lo registra con su motivo; cuando lo pide un Auditor, queda pendiente, la actividad no se puede cambiar de nuevo (`CAMBIO_PENDIENTE`) y quien lo pidió no puede aprobarlo.
+- **CA-01.15** Dado un cambio pendiente, cuando la Jefatura lo rechaza con un motivo, entonces la actividad queda como estaba (o, si era un alta, desaparece) y la solicitud conserva el motivo; al anular la aprobación del plan, las pendientes se rechazan solas.
+- **CA-01.16** Dada una actividad planificada, cuando un Auditor la inicia con el programa, el área y la declaración de independencia, entonces queda por aprobar hasta que la Jefatura apruebe o devuelva el programa; con «posible conflicto» no se puede iniciar. Al cerrarla con las horas reales pasa a ejecutada y se puede reabrir.
+- **CA-01.17** Dado un plan con 5 trabajos de los que 1 se ejecutó, entonces el indicador de cumplimiento es 20 % y no cumple su meta; los indicadores que necesitan informes u hallazgos muestran «sin dato» con su motivo.
+- **CA-01.18** El historial del plan se descarga en CSV sin que una celda que empieza con `=`, `+`, `-` o `@` se ejecute como fórmula.
 - **CA-01.5** Cuando se cambia la escala a 3×3, entonces el mapa de calor tiene 3×3 celdas y las calificaciones de 4 o 5 se muestran como 3.
 
 ### F-04 · Informe

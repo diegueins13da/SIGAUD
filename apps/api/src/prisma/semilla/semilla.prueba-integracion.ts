@@ -177,7 +177,8 @@ describe('PAAR 2026 aprobado y en ejecución (F-02, F-03)', () => {
     const conPendiente = await prisma.actividadPlan.findMany({
       where: { solicitudPendienteId: { not: null } },
     });
-    expect(conPendiente).toHaveLength(1);
+    // La reprogramación de U10 y el alta N4: el alta existe como actividad aparte, sin contar hasta aprobarse.
+    expect(conPendiente.map((actividad) => actividad.codigo).sort()).toEqual(['N4', 'U10']);
     expect(
       await prisma.cambioPlan.count({ where: { plan: { anio: 2026 } } }),
     ).toBeGreaterThanOrEqual(6);
