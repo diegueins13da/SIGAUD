@@ -1,5 +1,6 @@
 import * as Dialogo from '@radix-ui/react-dialog';
 import { AlertTriangle } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Boton } from './Boton';
 
 export interface PropiedadesDialogoConfirmacion {
@@ -19,6 +20,8 @@ export interface PropiedadesDialogoConfirmacion {
   /** Variante informativa: explica por qué no se puede y solo ofrece "Entendido". */
   informativo?: boolean;
   cargando?: boolean;
+  /** Contenido extra bajo la descripción, por ejemplo un campo para el motivo. */
+  contenido?: ReactNode;
 }
 
 /** Confirmación de una acción, o aviso informativo con un solo botón (06 §4). */
@@ -34,6 +37,7 @@ export function DialogoConfirmacion({
   peligro = false,
   informativo = false,
   cargando = false,
+  contenido,
 }: PropiedadesDialogoConfirmacion) {
   return (
     <Dialogo.Root
@@ -57,6 +61,7 @@ export function DialogoConfirmacion({
               {descripcion}
             </Dialogo.Description>
           </div>
+          {contenido ? <div className="sg-modal__cuerpo">{contenido}</div> : null}
           <div className="sg-capa__pie">
             {informativo ? (
               <Boton onClick={alCerrar}>{textoEntendido}</Boton>

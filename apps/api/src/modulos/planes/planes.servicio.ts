@@ -272,6 +272,9 @@ export class PlanesServicio {
           tipo: actividad.tipo,
           meses: actividad.meses,
           textoPeriodo: actividad.textoPeriodo,
+          solicitadaPor: actividad.solicitadaPor,
+          fechaSolicitud: actividad.fechaSolicitud,
+          actividadNormativaId: actividad.actividadNormativaId,
         },
       });
       if (actividad.horas.length > 0) {

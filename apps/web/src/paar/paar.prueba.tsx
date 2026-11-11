@@ -1,6 +1,8 @@
 import type {
   ClaveRolBase,
+  RespuestaActividad,
   RespuestaCapacidad,
+  RespuestaCatalogoNormativo,
   RespuestaMapaCalor,
   RespuestaPlan,
   RespuestaPrioridad,
@@ -224,6 +226,78 @@ const capacidad: RespuestaCapacidad = {
   diferenciaConDisponibles: 0,
 };
 
+const ACTIVIDADES: RespuestaActividad[] = [
+  {
+    id: 'act-1',
+    codigo: 'N1',
+    nombre: 'Revisión de EE. FF. para la SEPS',
+    objetivo: '',
+    tipo: 'normativa',
+    estado: 'planificada',
+    codigoUnidad: null,
+    meses: [1, 2, 7],
+    textoPeriodo: 'Ene–feb y jul',
+    noPlanificada: false,
+    solicitadaPor: null,
+    fechaSolicitud: null,
+    actividadNormativaId: 'cat-1',
+    horas: [{ integranteId: 'ja', codigo: 'JA', nombre: 'Paola Vega', horas: 300 }],
+    totalHoras: 300,
+    version: 1,
+  },
+  {
+    id: 'act-2',
+    codigo: 'U1',
+    nombre: 'Auditoría de crédito',
+    objetivo: 'Revisar la originación',
+    tipo: 'basada_en_riesgo',
+    estado: 'planificada',
+    codigoUnidad: 'U1',
+    meses: [3, 4, 5],
+    textoPeriodo: 'Mar–may',
+    noPlanificada: false,
+    solicitadaPor: null,
+    fechaSolicitud: null,
+    actividadNormativaId: null,
+    horas: [{ integranteId: 'a1', codigo: 'A1', nombre: 'Rosa Paredes', horas: 120 }],
+    totalHoras: 120,
+    version: 2,
+  },
+];
+
+const CATALOGO: RespuestaCatalogoNormativo[] = [
+  {
+    id: 'cat-1',
+    nombre: 'Revisión de EE. FF. para la SEPS',
+    periodicidad: 'Ene–feb y jul',
+    horasSugeridas: 300,
+    responsable: { id: 'ja', codigo: 'JA', nombre: 'Paola Vega' },
+    mesesSugeridos: [1, 2, 7],
+    periodoReconocido: true,
+    yaEnPlan: 'N1',
+  },
+  {
+    id: 'cat-2',
+    nombre: 'Conducta de mercado',
+    periodicidad: 'Semestral',
+    horasSugeridas: 200,
+    responsable: { id: 'a1', codigo: 'A1', nombre: 'Rosa Paredes' },
+    mesesSugeridos: [6, 12],
+    periodoReconocido: true,
+    yaEnPlan: null,
+  },
+  {
+    id: 'cat-3',
+    nombre: 'Plan de recuperación',
+    periodicidad: 'Según calendario SEPS',
+    horasSugeridas: 250,
+    responsable: null,
+    mesesSugeridos: [],
+    periodoReconocido: false,
+    yaEnPlan: null,
+  },
+];
+
 /** Servidor con el plan 2027 completo; `rutas` agrega o reemplaza respuestas. */
 function servidor(
   rol: ClaveRolBase,
@@ -247,6 +321,8 @@ function servidor(
     [`GET ${BASE}/2027/mapa-calor`]: datos(mapa()),
     [`GET ${BASE}/2027/prioridad`]: datos(prioridad()),
     [`GET ${BASE}/2027/capacidad`]: datos(capacidad),
+    [`GET ${BASE}/2027/actividades`]: datos(ACTIVIDADES),
+    [`GET ${BASE}/2027/catalogo-normativo`]: datos(CATALOGO),
     ...rutas,
   });
 }
@@ -353,6 +429,8 @@ describe('detalle del plan', () => {
     expect(screen.getAllByRole('tab').map((p) => p.textContent)).toEqual([
       'Resumen',
       'Matriz de riesgos',
+      'Cronograma',
+      'Actividades',
       'Recursos',
     ]);
   });
@@ -800,5 +878,294 @@ describe('recursos', () => {
     await abrirRecursos('auditor');
     expect(screen.getByLabelText('Auditores (personas)')).toBeDisabled();
     expect(screen.queryByLabelText('Seguimiento (h) de A1')).not.toBeInTheDocument();
+  });
+});
+
+describe('actividades', () => {
+  async function abrirActividades(
+    rol: ClaveRolBase = 'jefatura_auditoria',
+    rutas: Record<string, RespuestaFalsa | ((c: unknown) => RespuestaFalsa)> = {},
+    elPlan = plan(),
+  ) {
+    const servicio = servidor(rol, rutas, elPlan);
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Actividades' }));
+    await screen.findByRole('table', { name: 'Actividades del plan' });
+    return servicio;
+  }
+
+  it('lista cada actividad con su tipo, unidad, periodo y horas', async () => {
+    await abrirActividades();
+    const tabla = screen.getByRole('table', { name: 'Actividades del plan' });
+    const normativa = within(tabla).getByText('N1').closest('tr') as HTMLElement;
+    expect(normativa).toHaveTextContent('Normativa');
+    expect(normativa).toHaveTextContent('Ene–feb y jul');
+    expect(normativa).toHaveTextContent('300');
+    const riesgo = within(tabla).getByText('Auditoría de crédito').closest('tr') as HTMLElement;
+    expect(riesgo).toHaveTextContent('Basada en riesgo');
+    expect(riesgo).toHaveTextContent('Mar–may');
+    expect(riesgo).toHaveTextContent('120');
+  });
+
+  it('el Auditor también edita un borrador', async () => {
+    await abrirActividades('auditor');
+    expect(screen.getByRole('button', { name: 'Agregar actividad' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar U1' })).toBeInTheDocument();
+  });
+
+  it('en un plan aprobado no hay botones de edición', async () => {
+    await abrirActividades('jefatura_auditoria', {}, plan({ estado: 'aprobado' }));
+    expect(screen.queryByRole('button', { name: 'Agregar actividad' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar U1' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Agregar desde el catálogo normativo' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('agrega una actividad con sus meses y las horas de cada persona', async () => {
+    const { llamadas } = await abrirActividades('jefatura_auditoria', {
+      [`POST ${BASE}/2027/actividades`]: { estado: 201, cuerpo: { datos: { id: 'act-9' } } },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar actividad' }));
+    const modal = await screen.findByRole('dialog', { name: 'Nueva actividad' });
+    await userEvent.type(within(modal).getByLabelText('Nombre de la actividad'), 'Auditoría de TI');
+    await userEvent.selectOptions(within(modal).getByLabelText('Unidad auditable'), 'U4');
+    await userEvent.click(within(modal).getByLabelText('Jun'));
+    await userEvent.click(within(modal).getByLabelText('Jul'));
+    await userEvent.type(within(modal).getByLabelText('A1 · Rosa Paredes'), '90');
+    await userEvent.type(within(modal).getByLabelText('JA · Paola Vega'), '30');
+    expect(within(modal).getByRole('status')).toHaveTextContent('Total: 120 h');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades`)[0]?.cuerpo).toEqual({
+      nombre: 'Auditoría de TI',
+      objetivo: '',
+      tipo: 'basada_en_riesgo',
+      codigoUnidad: 'U4',
+      meses: [6, 7],
+      textoPeriodo: null,
+      solicitadaPor: null,
+      fechaSolicitud: null,
+      horas: [
+        { integranteId: 'ja', horas: 30 },
+        { integranteId: 'a1', horas: 90 },
+      ],
+    });
+  });
+
+  it('«Tomar los meses del texto» marca los meses del periodo escrito, y avisa si no lo entiende', async () => {
+    await abrirActividades();
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar actividad' }));
+    const modal = await screen.findByRole('dialog', { name: 'Nueva actividad' });
+    const periodo = within(modal).getByLabelText('Periodo (texto)');
+    await userEvent.type(periodo, 'Ene–feb y jul');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Tomar los meses del texto' }));
+    expect(within(modal).getByLabelText('Ene')).toBeChecked();
+    expect(within(modal).getByLabelText('Feb')).toBeChecked();
+    expect(within(modal).getByLabelText('Jul')).toBeChecked();
+    expect(within(modal).getByLabelText('Mar')).not.toBeChecked();
+    expect(within(modal).getByText('Se marcaron: Ene–feb y jul.')).toBeInTheDocument();
+
+    await userEvent.clear(periodo);
+    await userEvent.type(periodo, 'Según calendario');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Tomar los meses del texto' }));
+    expect(
+      within(modal).getByText('No se entendió el periodo; marque los meses a mano.'),
+    ).toBeInTheDocument();
+    expect(within(modal).getByLabelText('Ene')).toBeChecked();
+  });
+
+  it('una solicitud de la dirección pide quién la hizo', async () => {
+    await abrirActividades();
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar actividad' }));
+    const modal = await screen.findByRole('dialog', { name: 'Nueva actividad' });
+    expect(within(modal).queryByLabelText('Quién la solicitó')).not.toBeInTheDocument();
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('Tipo de trabajo'),
+      'solicitud_direccion',
+    );
+    expect(within(modal).getByLabelText('Quién la solicitó')).toBeInTheDocument();
+    expect(within(modal).getByLabelText('Fecha de la solicitud')).toBeInTheDocument();
+  });
+
+  it('el error de validación de la API se explica con el nombre del campo', async () => {
+    await abrirActividades('jefatura_auditoria', {
+      [`POST ${BASE}/2027/actividades`]: {
+        estado: 400,
+        cuerpo: {
+          error: {
+            codigo: 'ERROR_VALIDACION',
+            mensaje: 'x',
+            campos: { codigoUnidad: 'REQUERIDO' },
+          },
+        },
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar actividad' }));
+    const modal = await screen.findByRole('dialog', { name: 'Nueva actividad' });
+    await userEvent.type(within(modal).getByLabelText('Nombre de la actividad'), 'Sin unidad');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('Falta «Unidad auditable».');
+  });
+
+  it('edita una actividad enviando la versión vigente y precargando sus datos', async () => {
+    const { llamadas } = await abrirActividades('jefatura_auditoria', {
+      [`PATCH ${BASE}/2027/actividades/act-2`]: { estado: 204 },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Editar U1' }));
+    const modal = await screen.findByRole('dialog', { name: 'Editar la actividad U1' });
+    expect(within(modal).getByLabelText('Nombre de la actividad')).toHaveValue(
+      'Auditoría de crédito',
+    );
+    expect(within(modal).getByLabelText('Mar')).toBeChecked();
+    expect(within(modal).getByLabelText('A1 · Rosa Paredes')).toHaveValue('120');
+    await userEvent.click(within(modal).getByLabelText('Jun'));
+    await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `PATCH ${BASE}/2027/actividades/act-2`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `PATCH ${BASE}/2027/actividades/act-2`)[0]?.cuerpo).toMatchObject({
+      version: 2,
+      meses: [3, 4, 5, 6],
+      codigoUnidad: 'U1',
+      horas: [{ integranteId: 'a1', horas: 120 }],
+    });
+  });
+
+  it('eliminar pide confirmación y manda el motivo si se escribió', async () => {
+    const { llamadas } = await abrirActividades('jefatura_auditoria', {
+      [`DELETE ${BASE}/2027/actividades/act-2`]: { estado: 204 },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar U1' }));
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Eliminar la actividad U1' });
+    await userEvent.type(within(dialogo).getByLabelText('Motivo (opcional)'), 'Duplicada');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `DELETE ${BASE}/2027/actividades/act-2`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `DELETE ${BASE}/2027/actividades/act-2`)[0]?.cuerpo).toEqual({
+      motivo: 'Duplicada',
+    });
+  });
+});
+
+describe('catálogo normativo', () => {
+  async function abrirCatalogo(rutas: Record<string, RespuestaFalsa> = {}) {
+    const servicio = servidor('jefatura_auditoria', rutas);
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Actividades' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Agregar desde el catálogo normativo' }),
+    );
+    const modal = await screen.findByRole('dialog', { name: 'Catálogo de actividades normativas' });
+    await within(modal).findByText('Conducta de mercado');
+    return { ...servicio, modal };
+  }
+
+  it('muestra los meses que se entienden de cada periodicidad y marca las que ya están en el plan', async () => {
+    const { modal } = await abrirCatalogo();
+    expect(within(modal).getByText('Ya está en el plan (N1)')).toBeInTheDocument();
+    expect(within(modal).getByLabelText('Elegir Revisión de EE. FF. para la SEPS')).toBeDisabled();
+    const semestral = within(modal).getByText('Conducta de mercado').closest('li') as HTMLElement;
+    expect(semestral).toHaveTextContent('Semestral');
+    expect(semestral).toHaveTextContent('Jun y dic');
+    expect(semestral).toHaveTextContent('200 h');
+    const sinMeses = within(modal).getByText('Plan de recuperación').closest('li') as HTMLElement;
+    expect(sinMeses).toHaveTextContent('No se entendió: marque los meses a mano');
+  });
+
+  it('agrega las elegidas y avisa cuántas se agregaron', async () => {
+    const { llamadas, modal } = await abrirCatalogo({
+      [`POST ${BASE}/2027/actividades/desde-catalogo`]: datos({ agregadas: ['N2'], omitidas: [] }),
+    });
+    const agregar = within(modal).getByRole('button', { name: 'Agregar al plan' });
+    expect(agregar).toBeDisabled();
+    await userEvent.click(within(modal).getByLabelText('Elegir Conducta de mercado'));
+    await userEvent.click(within(modal).getByRole('button', { name: 'Agregar 1 al plan' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/desde-catalogo`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/desde-catalogo`)[0]?.cuerpo).toEqual({
+      actividadesNormativasIds: ['cat-2'],
+    });
+    expect(await screen.findByText('Se agregó 1 actividad.')).toBeInTheDocument();
+  });
+});
+
+describe('cronograma', () => {
+  async function abrirCronograma(
+    rol: ClaveRolBase = 'jefatura_auditoria',
+    rutas: Record<string, RespuestaFalsa | ((c: unknown) => RespuestaFalsa)> = {},
+    elPlan = plan(),
+  ) {
+    const servicio = servidor(rol, rutas, elPlan);
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Cronograma' }));
+    await screen.findByRole('table', { name: 'Cronograma de actividades del plan' });
+    return servicio;
+  }
+
+  it('dibuja una fila por actividad con el nivel de riesgo de su unidad', async () => {
+    await abrirCronograma();
+    const tabla = screen.getByRole('table', { name: 'Cronograma de actividades del plan' });
+    expect(within(tabla).getAllByRole('row')).toHaveLength(3);
+    const fila = within(tabla).getByText('Auditoría de crédito').closest('tr') as HTMLElement;
+    expect(fila).toHaveTextContent('Unidad U1 · Crítico');
+    expect(within(fila).getByRole('button', { name: 'Quitar Mar de U1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(fila).getByRole('button', { name: 'Marcar Jun en U1' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    const sinUnidad = within(tabla).getByText('Revisión de EE. FF. para la SEPS').closest('tr');
+    expect(sinUnidad).toHaveTextContent('Sin unidad');
+  });
+
+  it('un clic en el mes lo marca con la versión vigente de la actividad', async () => {
+    const { llamadas } = await abrirCronograma('jefatura_auditoria', {
+      [`POST ${BASE}/2027/actividades/act-2/meses`]: { estado: 204 },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar Jun en U1' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/meses`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/meses`)[0]?.cuerpo).toEqual({
+      mes: 6,
+      activo: true,
+      version: 2,
+    });
+  });
+
+  it('un clic en un mes marcado lo quita', async () => {
+    const { llamadas } = await abrirCronograma('jefatura_auditoria', {
+      [`POST ${BASE}/2027/actividades/act-2/meses`]: { estado: 204 },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Mar de U1' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/meses`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `POST ${BASE}/2027/actividades/act-2/meses`)[0]?.cuerpo).toEqual({
+      mes: 3,
+      activo: false,
+      version: 2,
+    });
+  });
+
+  it('un clic en el nombre abre la actividad para editarla', async () => {
+    await abrirCronograma();
+    await userEvent.click(screen.getByRole('button', { name: /U1 Auditoría de crédito/ }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Editar la actividad U1' }),
+    ).toBeInTheDocument();
+  });
+
+  it('en un plan aprobado el cronograma es de solo lectura, pero se lee con texto', async () => {
+    await abrirCronograma('jefatura_auditoria', {}, plan({ estado: 'aprobado' }));
+    expect(screen.queryByRole('button', { name: /Marcar|Quitar/ })).not.toBeInTheDocument();
+    expect(screen.getByText('U1 programada en Mar')).toBeInTheDocument();
   });
 });

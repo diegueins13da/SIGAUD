@@ -1,5 +1,8 @@
 import type {
+  RespuestaActividad,
+  RespuestaAgregarDesdeCatalogo,
   RespuestaCapacidad,
+  RespuestaCatalogoNormativo,
   RespuestaMapaCalor,
   RespuestaPlan,
   RespuestaPrioridad,
@@ -44,6 +47,24 @@ export function useUnidades(anio: number) {
     queryFn: () => solicitar<RespuestaUnidad[]>('GET', `${RUTA}/${String(anio)}/unidades`),
   });
 }
+
+export function useActividades(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'actividades'),
+    queryFn: () => solicitar<RespuestaActividad[]>('GET', `${RUTA}/${String(anio)}/actividades`),
+  });
+}
+
+export function useCatalogoNormativo(anio: number, habilitado: boolean) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'catalogo'),
+    queryFn: () =>
+      solicitar<RespuestaCatalogoNormativo[]>('GET', `${RUTA}/${String(anio)}/catalogo-normativo`),
+    enabled: habilitado,
+  });
+}
+
+export type ResultadoCatalogo = RespuestaAgregarDesdeCatalogo;
 
 export function useMapaCalor(anio: number) {
   return useQuery({
@@ -91,9 +112,12 @@ export function useCambioPlan() {
     },
   });
 
-  async function ejecutar<T = unknown>(cambio: Cambio, mensaje = t('paar.guardado')): Promise<T> {
+  async function ejecutar<T = unknown>(
+    cambio: Cambio,
+    mensaje: string | ((resultado: T) => string) = t('paar.guardado'),
+  ): Promise<T> {
     const resultado = (await mutacion.mutateAsync(cambio)) as T;
-    avisos.mostrar(mensaje);
+    avisos.mostrar(typeof mensaje === 'function' ? mensaje(resultado) : mensaje);
     return resultado;
   }
 

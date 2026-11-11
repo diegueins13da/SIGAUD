@@ -11,6 +11,7 @@ import { CampoAreaTexto } from './CampoAreaTexto';
 import { CampoSeleccion } from './CampoSeleccion';
 import { CampoTexto } from './CampoTexto';
 import { CasillaVerificacion } from './CasillaVerificacion';
+import { Cronograma, type FilaCronograma } from './Cronograma';
 import { DialogoConfirmacion } from './DialogoConfirmacion';
 import { EstadoVacio } from './EstadoVacio';
 import { MapaCalor } from './MapaCalor';
@@ -402,5 +403,81 @@ describe('CampoTexto con la etiqueta oculta', () => {
     const campo = screen.getByLabelText('Seguimiento (h) de A1');
     expect(campo).toBeInTheDocument();
     expect(screen.getByText('Seguimiento (h) de A1')).toHaveClass('sg-solo-lectores');
+  });
+});
+
+describe('Cronograma', () => {
+  const MESES = [
+    'Ene',
+    'Feb',
+    'Mar',
+    'Abr',
+    'May',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dic',
+  ];
+  const filas: FilaCronograma[] = [
+    { id: 'a', codigo: 'U1', nombre: 'Crédito', meses: [3, 4], tono: 'rojo', detalle: 'Alto' },
+    { id: 'b', codigo: 'N1', nombre: 'Informe SEPS', meses: [] },
+  ];
+  const propiedades = {
+    descripcion: 'Cronograma del plan',
+    nombresMeses: MESES,
+    filas,
+    etiquetaColumnaActividad: 'Actividad',
+    etiquetaMes: (fila: FilaCronograma, mes: number, activo: boolean) =>
+      `${activo ? 'Desmarcar' : 'Marcar'} ${MESES[mes - 1] ?? ''} en ${fila.codigo}`,
+  };
+
+  it('dibuja una fila por actividad y 12 columnas de mes', () => {
+    render(<Cronograma {...propiedades} />);
+    const tabla = screen.getByRole('table', { name: 'Cronograma del plan' });
+    expect(tabla).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(13);
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText('Alto')).toBeInTheDocument();
+  });
+
+  it('en solo lectura no hay botones y los meses marcados se leen en voz alta', () => {
+    render(<Cronograma {...propiedades} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('Desmarcar Mar en U1')).toBeInTheDocument();
+    expect(screen.getByText('Desmarcar Abr en U1')).toBeInTheDocument();
+    expect(screen.queryByText(/en N1/)).not.toBeInTheDocument();
+  });
+
+  it('editable: cada mes es un botón con aria-pressed y un clic avisa qué se quiere cambiar', async () => {
+    const alAlternarMes = vi.fn();
+    render(<Cronograma {...propiedades} alAlternarMes={alAlternarMes} />);
+    expect(screen.getAllByRole('button')).toHaveLength(24);
+    expect(screen.getByRole('button', { name: 'Desmarcar Mar en U1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const junio = screen.getByRole('button', { name: 'Marcar Jun en U1' });
+    expect(junio).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(junio);
+    expect(alAlternarMes).toHaveBeenCalledWith(filas[0], 6, true);
+    await userEvent.click(screen.getByRole('button', { name: 'Desmarcar Mar en U1' }));
+    expect(alAlternarMes).toHaveBeenLastCalledWith(filas[0], 3, false);
+  });
+
+  it('el nombre de la fila abre la edición cuando se da el manejador', async () => {
+    const alAbrirFila = vi.fn();
+    render(<Cronograma {...propiedades} alAbrirFila={alAbrirFila} />);
+    await userEvent.click(screen.getByRole('button', { name: /U1 Crédito/ }));
+    expect(alAbrirFila).toHaveBeenCalledWith(filas[0]);
+  });
+
+  it('sin filas muestra el contenido «vacío» en lugar de la tabla', () => {
+    render(<Cronograma {...propiedades} filas={[]} vacio={<p>No hay actividades</p>} />);
+    expect(screen.getByText('No hay actividades')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

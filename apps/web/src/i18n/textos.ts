@@ -33,3 +33,8 @@ export function t(clave: string, valores?: Valores): string {
 export function mensajeDeError(codigo: string): string {
   return buscar(`errores.${codigo}`) ?? t('errores.ERROR_INTERNO');
 }
+
+/** Nombre legible de un campo de la API (`errores.campos.<campo>`); si no hay uno, el propio nombre. */
+export function etiquetaDeCampo(campo: string): string {
+  return buscar(`errores.campos.${campo}`) ?? campo;
+}

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ActividadesServicio } from './actividades.servicio.js';
 import { HistorialPlanServicio } from './historial-plan.servicio.js';
 import { PlanesAnalisisServicio } from './planes-analisis.servicio.js';
 import { PlanesControlador } from './planes.controlador.js';
@@ -13,9 +14,16 @@ import { UnidadesServicio } from './unidades.servicio.js';
     PlanesRepositorio,
     PlanesServicio,
     UnidadesServicio,
+    ActividadesServicio,
     PlanesAnalisisServicio,
     HistorialPlanServicio,
   ],
-  exports: [PlanesRepositorio, PlanesServicio, UnidadesServicio, PlanesAnalisisServicio],
+  exports: [
+    PlanesRepositorio,
+    PlanesServicio,
+    UnidadesServicio,
+    ActividadesServicio,
+    PlanesAnalisisServicio,
+  ],
 })
 export class PlanesModulo {}

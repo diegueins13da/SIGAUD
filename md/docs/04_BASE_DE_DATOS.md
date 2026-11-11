@@ -189,7 +189,8 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 | dias_trabajo_campo | int NULL | |
 | informe_id | uuid NULL → informes_auditoria | Informe con el que se cerró |
 | solicitud_pendiente_id | uuid NULL → solicitudes_cambio_plan | |
-| eliminado_en | | Solo en borrador |
+| actividad_normativa_id | uuid NULL → actividades_normativas (ON DELETE SET NULL) | De qué ítem del catálogo viene; evita agregarlo dos veces al mismo plan y se copia a un plan nuevo. Índice por esta columna |
+| eliminado_en | | Solo en borrador. El código (`plan_id`, `codigo`) sigue reservado aunque la actividad se elimine |
 
 **`horas_actividad`**: `actividad_id`, `integrante_id → integrantes_equipo_auditoria (RESTRICT)`, `horas int CHECK > 0`. Clave única `(actividad_id, integrante_id)`.
 

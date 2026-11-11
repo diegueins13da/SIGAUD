@@ -1,5 +1,5 @@
 import { ErrorApi } from './cliente';
-import { mensajeDeError, t } from '../i18n/textos';
+import { etiquetaDeCampo, mensajeDeError, t } from '../i18n/textos';
 
 /** Texto de una lista de códigos de problema (`errores.problemas.<CÓDIGO>`), separado por espacios. */
 function textoDeProblemas(problemas: unknown): string {
@@ -29,7 +29,9 @@ export function textoDeFallo(error: unknown): string {
   }
   if (error.codigo === 'ERROR_VALIDACION' && error.campos) {
     const detalle = Object.entries(error.campos)
-      .map(([campo, problema]) => t(`errores.problemas.${problema}`, { campo }))
+      .map(([campo, problema]) =>
+        t(`errores.problemas.${problema}`, { campo: etiquetaDeCampo(campo) }),
+      )
       .join(' ');
     return [base, detalle].filter(Boolean).join(' ');
   }

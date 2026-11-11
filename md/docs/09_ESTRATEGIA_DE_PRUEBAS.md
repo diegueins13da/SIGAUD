@@ -36,6 +36,8 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 - **CA-01.9** Una solicitud de la dirección exige `solicitada_por`; una actividad de otro tipo con `solicitada_por` es rechazada.
 - **CA-01.10** Dados los supuestos del Excel de ejemplo (4 personas, 234 días, 8 h, 80 h de capacitación, 10 % y 10 %), entonces la capacidad bruta es 7 488 h, las horas disponibles son **5 668** (administración y reserva de 750 h cada una) y cada persona tiene 1 417 h; el uso por destino suma 5 668 h y la diferencia es 0.
 - **CA-01.11** Cuando se elimina un borrador, entonces se puede crear otro plan del mismo año; un plan aprobado o enviado no se elimina.
+- **CA-01.12** Dado un borrador, cuando el Auditor o la Jefatura hacen clic en un mes del cronograma, entonces el mes se marca o se desmarca, la actividad sube de versión y el historial dice «meses: Mar–may → Mar–jun»; un segundo clic con la versión vencida responde `CONFLICTO_VERSION`.
+- **CA-01.13** Dado el catálogo normativo de la demostración, cuando la Jefatura agrega «Conducta de mercado» (Semestral), entonces nace una actividad normativa sin unidad en jun y dic con 200 h para su responsable; «Plan de recuperación» (Según calendario SEPS) nace sin meses; volver a agregar una que ya está en el plan no la repite.
 - **CA-01.5** Cuando se cambia la escala a 3×3, entonces el mapa de calor tiene 3×3 celdas y las calificaciones de 4 o 5 se muestran como 3.
 
 ### F-04 · Informe

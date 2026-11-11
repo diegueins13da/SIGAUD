@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { esquemaFecha, esquemaIdentificador } from '../comunes.js';
-import { COLORES_NIVEL_RIESGO, ESTADOS_PLAN } from '../enumeraciones.js';
+import {
+  COLORES_NIVEL_RIESGO,
+  ESTADOS_ACTIVIDAD,
+  ESTADOS_PLAN,
+  TIPOS_ACTIVIDAD,
+} from '../enumeraciones.js';
 import { esquemaAnioPlan } from './consultas.js';
 
 /**
@@ -133,6 +138,87 @@ export const esquemaHorasAdicionales = z
   .max(50);
 export type EntradaHorasAdicionales = z.infer<typeof esquemaHorasAdicionales>;
 
+// ───────────── Actividades y cronograma ─────────────
+
+const esquemaCodigoUnidad = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z][A-Z0-9]{0,9}$/);
+
+const esquemaMeses = z
+  .array(z.number().int().min(1).max(12))
+  .max(12)
+  .transform((meses) => [...new Set(meses)].sort((a, b) => a - b));
+
+/** Horas planificadas de una persona del equipo en la actividad (RF-15); sin horas, no aparece. */
+export const esquemaHorasDeActividad = z.strictObject({
+  integranteId: esquemaIdentificador,
+  horas: z.number().int().min(1).max(10000),
+});
+export type EntradaHorasDeActividad = z.infer<typeof esquemaHorasDeActividad>;
+
+const campoActividad = {
+  nombre: z.string().trim().min(3).max(200),
+  objetivo: z.string().trim().max(1000),
+  tipo: z.enum(TIPOS_ACTIVIDAD),
+  codigoUnidad: esquemaCodigoUnidad.nullable(),
+  meses: esquemaMeses,
+  /** El periodo tal como lo escribe la persona («Según calendario SEPS»); los meses son lo que cuenta. */
+  textoPeriodo: z.string().trim().max(200).nullable(),
+  /** Quién pidió la actividad: solo en las de tipo `solicitud_direccion`. */
+  solicitadaPor: z.string().trim().max(150).nullable(),
+  fechaSolicitud: esquemaFecha.nullable(),
+  horas: z.array(esquemaHorasDeActividad).max(50),
+};
+
+export const esquemaCrearActividad = z.strictObject({
+  nombre: campoActividad.nombre,
+  objetivo: campoActividad.objetivo.default(''),
+  tipo: campoActividad.tipo,
+  codigoUnidad: campoActividad.codigoUnidad.default(null),
+  meses: campoActividad.meses.default([]),
+  textoPeriodo: campoActividad.textoPeriodo.default(null),
+  solicitadaPor: campoActividad.solicitadaPor.default(null),
+  fechaSolicitud: campoActividad.fechaSolicitud.default(null),
+  horas: campoActividad.horas.default([]),
+});
+export type EntradaCrearActividad = z.infer<typeof esquemaCrearActividad>;
+
+export const esquemaActualizarActividad = z
+  .strictObject({ ...campoActividad, version: z.number().int().min(1) })
+  .partial({
+    nombre: true,
+    objetivo: true,
+    tipo: true,
+    codigoUnidad: true,
+    meses: true,
+    textoPeriodo: true,
+    solicitadaPor: true,
+    fechaSolicitud: true,
+    horas: true,
+  })
+  .refine(...exigirAlgunCambio(['version']));
+export type EntradaActualizarActividad = z.infer<typeof esquemaActualizarActividad>;
+
+/** Marca o desmarca un mes en el cronograma con un solo clic. */
+export const esquemaAlternarMes = z.strictObject({
+  mes: z.number().int().min(1).max(12),
+  activo: z.boolean(),
+  version: z.number().int().min(1),
+});
+export type EntradaAlternarMes = z.infer<typeof esquemaAlternarMes>;
+
+export const esquemaAgregarDesdeCatalogo = z.strictObject({
+  actividadesNormativasIds: z.array(esquemaIdentificador).min(1).max(100),
+});
+export type EntradaAgregarDesdeCatalogo = z.infer<typeof esquemaAgregarDesdeCatalogo>;
+
+export const esquemaEliminarActividad = z
+  .strictObject({ motivo: z.string().trim().max(1000).optional() })
+  .optional();
+export type EntradaEliminarActividad = z.infer<typeof esquemaEliminarActividad>;
+
 // ───────────── Respuestas ─────────────
 
 const esquemaNivelAplicado = z.object({
@@ -156,6 +242,55 @@ export const esquemaRespuestaUnidad = z.object({
   justificacionSinTrabajo: z.string(),
 });
 export type RespuestaUnidad = z.infer<typeof esquemaRespuestaUnidad>;
+
+export const esquemaRespuestaActividad = z.object({
+  id: z.string(),
+  codigo: z.string(),
+  nombre: z.string(),
+  objetivo: z.string(),
+  tipo: z.enum(TIPOS_ACTIVIDAD),
+  estado: z.enum(ESTADOS_ACTIVIDAD),
+  codigoUnidad: z.string().nullable(),
+  meses: z.array(z.number()),
+  textoPeriodo: z.string().nullable(),
+  noPlanificada: z.boolean(),
+  solicitadaPor: z.string().nullable(),
+  fechaSolicitud: z.string().nullable(),
+  /** Del catálogo normativo del que viene, si se agregó desde allí. */
+  actividadNormativaId: z.string().nullable(),
+  horas: z.array(
+    z.object({
+      integranteId: z.string(),
+      codigo: z.string(),
+      nombre: z.string(),
+      horas: z.number(),
+    }),
+  ),
+  totalHoras: z.number(),
+  version: z.number(),
+});
+export type RespuestaActividad = z.infer<typeof esquemaRespuestaActividad>;
+
+export const esquemaRespuestaCatalogoNormativo = z.object({
+  id: z.string(),
+  nombre: z.string(),
+  periodicidad: z.string(),
+  horasSugeridas: z.number(),
+  responsable: z.object({ id: z.string(), codigo: z.string(), nombre: z.string() }).nullable(),
+  /** Meses que se entienden de la periodicidad; vacío si no se reconoció (hay que marcarlos a mano). */
+  mesesSugeridos: z.array(z.number()),
+  periodoReconocido: z.boolean(),
+  /** Código de la actividad del plan que ya viene de este ítem; `null` si aún no se agregó. */
+  yaEnPlan: z.string().nullable(),
+});
+export type RespuestaCatalogoNormativo = z.infer<typeof esquemaRespuestaCatalogoNormativo>;
+
+export const esquemaRespuestaAgregarDesdeCatalogo = z.object({
+  agregadas: z.array(z.string()),
+  /** Ítems que ya estaban en el plan y por eso no se repitieron. */
+  omitidas: z.array(z.string()),
+});
+export type RespuestaAgregarDesdeCatalogo = z.infer<typeof esquemaRespuestaAgregarDesdeCatalogo>;
 
 export const esquemaRespuestaPlan = z.object({
   anio: z.number(),

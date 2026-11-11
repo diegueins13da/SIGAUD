@@ -6,13 +6,15 @@ import { ErrorApi } from '../api/cliente';
 import { t } from '../i18n/textos';
 import { AccionesPlan } from './AccionesPlan';
 import { usePlan } from './api';
+import { PestanaActividades } from './PestanaActividades';
+import { PestanaCronograma } from './PestanaCronograma';
 import { PestanaMatriz } from './PestanaMatriz';
 import { PestanaRecursos } from './PestanaRecursos';
 import { PestanaResumen } from './PestanaResumen';
 
 const ETAPA = { borrador: 0, aprobado: 1, enviado: 2 } as const;
 
-/** Detalle de un plan anual: estado, acciones y las pestañas Resumen, Matriz de riesgos y Recursos. */
+/** Detalle de un plan anual: estado, acciones y las pestañas Resumen, Matriz de riesgos, Cronograma, Actividades y Recursos. */
 export default function PaginaPlan() {
   const { anio: textoAnio } = useParams();
   const anio = Number(textoAnio);
@@ -94,6 +96,16 @@ export default function PaginaPlan() {
             valor: 'matriz',
             etiqueta: t('paar.pestana.matriz'),
             contenido: <PestanaMatriz plan={plan} />,
+          },
+          {
+            valor: 'cronograma',
+            etiqueta: t('paar.pestana.cronograma'),
+            contenido: <PestanaCronograma plan={plan} />,
+          },
+          {
+            valor: 'actividades',
+            etiqueta: t('paar.pestana.actividades'),
+            contenido: <PestanaActividades plan={plan} />,
           },
           {
             valor: 'recursos',

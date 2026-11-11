@@ -42,25 +42,25 @@ model Organizacion {
 }
 
 model ConfiguracionAuditoria {
-  id                        Int      @id @default(1)
-  tamanoEscala              Int      @default(5) @map("tamano_escala") @db.SmallInt
-  organoAprobador           String   @map("organo_aprobador")
-  firmaElabora              String?  @map("firma_elabora")
-  firmaAprueba              String?  @map("firma_aprueba")
-  fechaLimiteEnvio          String?  @map("fecha_limite_envio") @db.Char(5)
-  plazoDiasAlto             Int      @default(90) @map("plazo_dias_alto") @db.SmallInt
-  plazoDiasMedio            Int      @default(180) @map("plazo_dias_medio") @db.SmallInt
-  plazoDiasBajo             Int      @default(365) @map("plazo_dias_bajo") @db.SmallInt
-  diasPorVencer             Int      @default(15) @map("dias_por_vencer") @db.SmallInt
-  diasVerificacionPosterior Int      @default(180) @map("dias_verificacion_posterior") @db.SmallInt
+  id                          Int      @id @default(1)
+  tamanoEscala                Int      @default(5) @map("tamano_escala") @db.SmallInt
+  organoAprobador             String   @map("organo_aprobador")
+  firmaElabora                String?  @map("firma_elabora")
+  firmaAprueba                String?  @map("firma_aprueba")
+  fechaLimiteEnvio            String?  @map("fecha_limite_envio") @db.Char(5)
+  plazoDiasAlto               Int      @default(90) @map("plazo_dias_alto") @db.SmallInt
+  plazoDiasMedio              Int      @default(180) @map("plazo_dias_medio") @db.SmallInt
+  plazoDiasBajo               Int      @default(365) @map("plazo_dias_bajo") @db.SmallInt
+  diasPorVencer               Int      @default(15) @map("dias_por_vencer") @db.SmallInt
+  diasVerificacionPosterior   Int      @default(180) @map("dias_verificacion_posterior") @db.SmallInt
   /// Cuántos de los niveles de riesgo más altos obligan a programar sus unidades en el PAAR (o a justificar por qué no).
-  nivelesCoberturaObligatoria Int    @default(2) @map("niveles_cobertura_obligatoria") @db.SmallInt
-  patronCodigoInformeInf    String   @default("INF{aaaa}-{n}") @map("patron_codigo_informe_inf")
-  patronCodigoInformeInt    String   @default("INT{aaaa}-{n}") @map("patron_codigo_informe_int")
-  aniosRetencion            Int      @default(10) @map("anios_retencion") @db.SmallInt
-  actualizadoEn             DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
-  actualizadoPor            String?  @map("actualizado_por") @db.Uuid
-  version                   Int      @default(1)
+  nivelesCoberturaObligatoria Int      @default(2) @map("niveles_cobertura_obligatoria") @db.SmallInt
+  patronCodigoInformeInf      String   @default("INF{aaaa}-{n}") @map("patron_codigo_informe_inf")
+  patronCodigoInformeInt      String   @default("INT{aaaa}-{n}") @map("patron_codigo_informe_int")
+  aniosRetencion              Int      @default(10) @map("anios_retencion") @db.SmallInt
+  actualizadoEn               DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  actualizadoPor              String?  @map("actualizado_por") @db.Uuid
+  version                     Int      @default(1)
 
   @@map("configuracion_auditoria")
 }
@@ -114,6 +114,7 @@ model ActividadNormativa {
   activa                  Boolean                    @default(true)
   version                 Int                        @default(1)
   integranteResponsable   IntegranteEquipoAuditoria? @relation(fields: [integranteResponsableId], references: [id])
+  actividadesPlan         ActividadPlan[]
 
   @@map("actividades_normativas")
 }
@@ -391,22 +392,22 @@ model HorasAdicionalesPlan {
 }
 
 model UnidadAuditable {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  planId          String          @map("plan_id") @db.Uuid
-  codigo          String          @db.VarChar(10)
-  nombre          String
-  duenoProceso    String          @default("") @map("dueno_proceso")
-  normativa       String          @default("")
-  impacto         Int             @db.SmallInt
-  probabilidad    Int             @db.SmallInt
-  ultimaAuditoria String?         @map("ultima_auditoria")
-  esNormativa     Boolean         @default(false) @map("es_normativa")
+  id                      String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  planId                  String          @map("plan_id") @db.Uuid
+  codigo                  String          @db.VarChar(10)
+  nombre                  String
+  duenoProceso            String          @default("") @map("dueno_proceso")
+  normativa               String          @default("")
+  impacto                 Int             @db.SmallInt
+  probabilidad            Int             @db.SmallInt
+  ultimaAuditoria         String?         @map("ultima_auditoria")
+  esNormativa             Boolean         @default(false) @map("es_normativa")
   /// Por qué se calificó así el riesgo.
-  justificacion   String          @default("")
+  justificacion           String          @default("")
   /// Por qué una unidad de los niveles obligatorios queda sin trabajo este año (RF-25). Vacía = sin justificar.
-  justificacionSinTrabajo String  @default("") @map("justificacion_sin_trabajo")
-  plan            PlanAuditoria   @relation(fields: [planId], references: [id], onDelete: Cascade)
-  actividades     ActividadPlan[]
+  justificacionSinTrabajo String          @default("") @map("justificacion_sin_trabajo")
+  plan                    PlanAuditoria   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  actividades             ActividadPlan[]
 
   @@unique([planId, codigo])
   @@map("unidades_auditables")
@@ -431,6 +432,8 @@ model ActividadPlan {
   diasTrabajoCampo     Int?                  @map("dias_trabajo_campo")
   informeId            String?               @map("informe_id") @db.Uuid
   solicitudPendienteId String?               @map("solicitud_pendiente_id") @db.Uuid
+  /// De qué ítem del catálogo normativo viene (para no agregarlo dos veces al mismo plan).
+  actividadNormativaId String?               @map("actividad_normativa_id") @db.Uuid
   creadoEn             DateTime              @default(now()) @map("creado_en") @db.Timestamptz(6)
   actualizadoEn        DateTime              @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   creadoPor            String?               @map("creado_por") @db.Uuid
@@ -441,6 +444,7 @@ model ActividadPlan {
   unidad               UnidadAuditable?      @relation(fields: [planId, codigoUnidad], references: [planId, codigo])
   informeCierre        InformeAuditoria?     @relation("ActividadInformeCierre", fields: [informeId], references: [id])
   solicitudPendiente   SolicitudCambioPlan?  @relation("ActividadSolicitudPendiente", fields: [solicitudPendienteId], references: [id])
+  actividadNormativa   ActividadNormativa?   @relation(fields: [actividadNormativaId], references: [id], onDelete: SetNull)
   horas                HorasActividad[]
   inicio               InicioActividad?
   solicitudes          SolicitudCambioPlan[] @relation("SolicitudActividad")
@@ -448,6 +452,7 @@ model ActividadPlan {
 
   @@unique([planId, codigo])
   @@index([informeId])
+  @@index([actividadNormativaId])
   @@map("actividades_plan")
 }
 

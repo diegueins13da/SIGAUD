@@ -50,10 +50,17 @@ export async function sembrarPlan2027(contexto: ContextoSemilla): Promise<void> 
     data: UNIDADES_2027.map((unidad) => ({ planId: plan.id, ...unidad })),
   });
 
+  // Las normativas del plan vienen del catálogo: así el catálogo sabe cuáles ya están en el plan.
+  const catalogo = new Map(
+    (await prisma.actividadNormativa.findMany()).map((item) => [item.nombre, item.id]),
+  );
   for (const datos of ACTIVIDADES_2027) {
     const actividad = await prisma.actividadPlan.create({
       data: {
         planId: plan.id,
+        ...(datos.tipo === 'normativa' && catalogo.has(datos.nombre)
+          ? { actividadNormativaId: catalogo.get(datos.nombre) ?? null }
+          : {}),
         codigoUnidad: datos.codigoUnidad,
         codigo: datos.codigo,
         nombre: datos.nombre,

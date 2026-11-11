@@ -1,17 +1,24 @@
 import type { Prisma } from '@prisma/client';
 import {
   COLORES_NIVEL_RIESGO,
+  ESTADOS_ACTIVIDAD,
   ESTADOS_PLAN,
+  TIPOS_ACTIVIDAD,
   nivelDePuntaje,
   puntajeDeRiesgo,
   type ActividadDelPlan,
   type ColorNivelRiesgo,
+  type EstadoActividad,
   type EstadoPlan,
+  type TipoActividad,
   type NivelConUmbral,
   type RespuestaUnidad,
   type UnidadDeRiesgo,
 } from '@sigaud/shared';
+import { ErrorNoEncontrado } from '../../comun/errores.js';
+import { puedeEditarse } from '../../dominio/plan.js';
 import type { ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
+import { lanzarRechazoPlan } from './planes.errores.js';
 
 /** Metodología de riesgo vigente: lo que el PAAR lee de la configuración, sin guardar copias (ADR-027). */
 export interface Metodologia {
@@ -48,6 +55,30 @@ export function comoEstadoPlan(estado: string): EstadoPlan {
   const conocido = ESTADOS_PLAN.find((candidato) => candidato === estado);
   if (!conocido) throw new Error(`Estado de plan desconocido: ${estado}`);
   return conocido;
+}
+
+export function comoTipoActividad(tipo: string): TipoActividad {
+  const conocido = TIPOS_ACTIVIDAD.find((candidato) => candidato === tipo);
+  if (!conocido) throw new Error(`Tipo de actividad desconocido: ${tipo}`);
+  return conocido;
+}
+
+export function comoEstadoActividad(estado: string): EstadoActividad {
+  const conocido = ESTADOS_ACTIVIDAD.find((candidato) => candidato === estado);
+  if (!conocido) throw new Error(`Estado de actividad desconocido: ${estado}`);
+  return conocido;
+}
+
+/**
+ * El plan del año, solo si es un borrador (la edición directa solo existe en borrador, AGENTS regla 4).
+ * Lanza 404 si no existe y `PLAN_BLOQUEADO` si ya está aprobado.
+ */
+export async function obtenerPlanEditable(tx: Prisma.TransactionClient, anio: number) {
+  const plan = await tx.planAuditoria.findFirst({ where: { anio, eliminadoEn: null } });
+  if (!plan) throw new ErrorNoEncontrado('El plan no existe');
+  const rechazo = puedeEditarse(comoEstadoPlan(plan.estado));
+  if (!rechazo.permitido) lanzarRechazoPlan(rechazo.rechazo);
+  return plan;
 }
 
 export type UnidadGuardada = Prisma.UnidadAuditableGetPayload<object>;

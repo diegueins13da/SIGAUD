@@ -561,3 +561,58 @@
   align-items: center;
   gap: 8px 12px;
 }
+
+/* ───── PAAR: actividades y cronograma ───── */
+.paar__meses,
+.paar__horas {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.paar__meses legend,
+.paar__horas legend {
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.paar__meses-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px 12px;
+}
+.paar__horas-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.paar__periodo {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.paar__periodo > :first-child {
+  flex: 1 1 260px;
+}
+.paar__periodo > button {
+  margin-top: 26px;
+}
+.paar__catalogo {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paar__catalogo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line-soft);
+}
+.paar__catalogo-item p {
+  margin: 0;
+}

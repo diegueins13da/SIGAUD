@@ -10,6 +10,7 @@ export {
   DialogoConfirmacion,
   type PropiedadesDialogoConfirmacion,
 } from './componentes/DialogoConfirmacion';
+export { Cronograma, type FilaCronograma } from './componentes/Cronograma';
 export { EstadoVacio } from './componentes/EstadoVacio';
 export { MapaCalor, type ColorNivel, type NivelParaMapa } from './componentes/MapaCalor';
 export { Modal, type PropiedadesModal } from './componentes/Modal';

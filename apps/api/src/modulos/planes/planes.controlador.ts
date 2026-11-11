@@ -1,22 +1,33 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import {
+  esquemaActualizarActividad,
   esquemaActualizarPlan,
   esquemaActualizarUnidad,
+  esquemaAgregarDesdeCatalogo,
+  esquemaAlternarMes,
   esquemaAnioPlan,
   esquemaAnularAprobacion,
   esquemaAprobarPlan,
+  esquemaCrearActividad,
   esquemaCrearPlan,
   esquemaCrearUnidad,
+  esquemaEliminarActividad,
   esquemaEliminarPlan,
   esquemaHorasAdicionales,
+  esquemaIdentificador,
   esquemaParContexto,
   esquemaRegistrarEnvio,
+  type EntradaActualizarActividad,
   type EntradaActualizarPlan,
   type EntradaActualizarUnidad,
+  type EntradaAgregarDesdeCatalogo,
+  type EntradaAlternarMes,
   type EntradaAnularAprobacion,
   type EntradaAprobarPlan,
+  type EntradaCrearActividad,
   type EntradaCrearPlan,
   type EntradaCrearUnidad,
+  type EntradaEliminarActividad,
   type EntradaEliminarPlan,
   type EntradaHorasAdicionales,
   type EntradaRegistrarEnvio,
@@ -29,6 +40,7 @@ import { formatearFechaNegocio } from '../../comun/fechas.js';
 import { RequierePermiso } from '../../comun/permisos.js';
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
+import { ActividadesServicio } from './actividades.servicio.js';
 import { comoEstadoPlan } from './planes.datos.js';
 import { PlanesAnalisisServicio } from './planes-analisis.servicio.js';
 import { PlanesRepositorio, type PlanDetalle, type PlanResumen } from './planes.repositorio.js';
@@ -36,6 +48,7 @@ import { PlanesServicio } from './planes.servicio.js';
 import { UnidadesServicio } from './unidades.servicio.js';
 
 const anioDeRuta = () => new TuberiaZod(esquemaAnioPlan);
+const identificadorDeRuta = () => new TuberiaZod(esquemaIdentificador);
 const codigoDeRuta = () =>
   new TuberiaZod(
     z
@@ -63,13 +76,14 @@ function presentarContexto(contexto: unknown): { etiqueta: string; valor: string
   return analizado.success ? analizado.data : [];
 }
 
-/** Rutas de `/api/v1/planes` (05 §4.4). Las actividades y el cronograma llegan con T-404 en adelante. */
+/** Rutas de `/api/v1/planes` (05 §4.4): el plan, su matriz de riesgos, las actividades y el cronograma. */
 @Controller('planes')
 export class PlanesControlador {
   constructor(
     private readonly planes: PlanesRepositorio,
     private readonly servicio: PlanesServicio,
     private readonly unidades: UnidadesServicio,
+    private readonly actividades: ActividadesServicio,
     private readonly analisis: PlanesAnalisisServicio,
     private readonly prisma: PrismaServicio,
   ) {}
@@ -120,6 +134,18 @@ export class PlanesControlador {
   @Get(':anio/unidades')
   async listarUnidades(@ActorActual() actor: Actor, @Param('anio', anioDeRuta()) anio: number) {
     return { datos: await this.analisis.unidades(actor, anio) };
+  }
+
+  @RequierePermiso('plan.ver')
+  @Get(':anio/actividades')
+  async listarActividades(@ActorActual() actor: Actor, @Param('anio', anioDeRuta()) anio: number) {
+    return { datos: await this.actividades.listar(actor, anio) };
+  }
+
+  @RequierePermiso('plan.ver')
+  @Get(':anio/catalogo-normativo')
+  async catalogoNormativo(@ActorActual() actor: Actor, @Param('anio', anioDeRuta()) anio: number) {
+    return { datos: await this.actividades.catalogo(actor, anio) };
   }
 
   @RequierePermiso('plan.ver')
@@ -252,5 +278,70 @@ export class PlanesControlador {
     @ActorActual() actor: Actor,
   ): Promise<void> {
     await this.unidades.eliminar(anio, codigo, actor);
+  }
+
+  // ───── Actividades y cronograma ─────
+
+  @RequierePermiso('plan.editar_borrador')
+  @Post(':anio/actividades')
+  async crearActividad(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Body(new TuberiaZod(esquemaCrearActividad)) entrada: EntradaCrearActividad,
+    @ActorActual() actor: Actor,
+  ) {
+    return { datos: { id: await this.actividades.crear(anio, entrada, actor) } };
+  }
+
+  @RequierePermiso('plan.editar_borrador')
+  @Post(':anio/actividades/desde-catalogo')
+  @HttpCode(200)
+  async agregarDesdeCatalogo(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Body(new TuberiaZod(esquemaAgregarDesdeCatalogo)) entrada: EntradaAgregarDesdeCatalogo,
+    @ActorActual() actor: Actor,
+  ) {
+    return {
+      datos: await this.actividades.agregarDesdeCatalogo(
+        anio,
+        entrada.actividadesNormativasIds,
+        actor,
+      ),
+    };
+  }
+
+  @RequierePermiso('plan.editar_borrador')
+  @Patch(':anio/actividades/:id')
+  @HttpCode(204)
+  async actualizarActividad(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaActualizarActividad)) entrada: EntradaActualizarActividad,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.actividades.actualizar(anio, id, entrada, actor);
+  }
+
+  @RequierePermiso('plan.editar_borrador')
+  @Post(':anio/actividades/:id/meses')
+  @HttpCode(204)
+  async alternarMes(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaAlternarMes)) entrada: EntradaAlternarMes,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.actividades.alternarMes(anio, id, entrada, actor);
+  }
+
+  @RequierePermiso('plan.editar_borrador')
+  @Delete(':anio/actividades/:id')
+  @HttpCode(204)
+  async eliminarActividad(
+    @Param('anio', anioDeRuta()) anio: number,
+    @Param('id', identificadorDeRuta()) id: string,
+    @Body(new TuberiaZod(esquemaEliminarActividad)) entrada: EntradaEliminarActividad,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.actividades.eliminar(anio, id, entrada?.motivo, actor);
   }
 }

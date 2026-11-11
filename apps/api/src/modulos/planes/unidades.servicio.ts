@@ -9,7 +9,6 @@ import {
   ErrorDeValidacion,
   ErrorNoEncontrado,
 } from '../../comun/errores.js';
-import { puedeEditarse } from '../../dominio/plan.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import {
@@ -17,8 +16,7 @@ import {
   textoHistorial,
   type EntradaHistorialPlan,
 } from './historial-plan.servicio.js';
-import { comoEstadoPlan } from './planes.datos.js';
-import { lanzarRechazoPlan } from './planes.errores.js';
+import { obtenerPlanEditable } from './planes.datos.js';
 
 type Transaccion = Prisma.TransactionClient;
 
@@ -49,7 +47,7 @@ export class UnidadesServicio {
 
   async crear(anio: number, entrada: EntradaCrearUnidad, actor: Actor): Promise<string> {
     return this.prisma.$transaction(async (tx) => {
-      const plan = await this.planEditable(tx, anio);
+      const plan = await obtenerPlanEditable(tx, anio);
       await this.exigirDentroDeLaEscala(tx, entrada.impacto, entrada.probabilidad);
       if (
         await tx.unidadAuditable.findUnique({
@@ -90,7 +88,7 @@ export class UnidadesServicio {
     actor: Actor,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const plan = await this.planEditable(tx, anio);
+      const plan = await obtenerPlanEditable(tx, anio);
       const antes = await this.buscar(tx, plan.id, codigo);
       await this.exigirDentroDeLaEscala(
         tx,
@@ -129,7 +127,7 @@ export class UnidadesServicio {
 
   async eliminar(anio: number, codigo: string, actor: Actor): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const plan = await this.planEditable(tx, anio);
+      const plan = await obtenerPlanEditable(tx, anio);
       const unidad = await this.buscar(tx, plan.id, codigo);
       const actividades = await tx.actividadPlan.count({
         where: { planId: plan.id, codigoUnidad: codigo, eliminadoEn: null },
@@ -164,14 +162,6 @@ export class UnidadesServicio {
   }
 
   // ───────────── Apoyo ─────────────
-
-  private async planEditable(tx: Transaccion, anio: number) {
-    const plan = await tx.planAuditoria.findFirst({ where: { anio, eliminadoEn: null } });
-    if (!plan) throw new ErrorNoEncontrado('El plan no existe');
-    const rechazo = puedeEditarse(comoEstadoPlan(plan.estado));
-    if (!rechazo.permitido) lanzarRechazoPlan(rechazo.rechazo);
-    return plan;
-  }
 
   private async buscar(tx: Transaccion, planId: string, codigo: string) {
     const unidad = await tx.unidadAuditable.findUnique({
