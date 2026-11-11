@@ -13,6 +13,8 @@ import { ELEMENTOS_NAVEGACION, rutaInicial } from './shell/navegacion';
 // Cada sección se carga cuando se visita. Mientras se construyen, todas usan la pantalla provisional.
 const PaginaEnConstruccion = lazy(() => import('./paginas/PaginaEnConstruccion'));
 const PaginaConfiguracion = lazy(() => import('./configuracion/PaginaConfiguracion'));
+const PaginaPaar = lazy(() => import('./paar/PaginaPaar'));
+const PaginaPlan = lazy(() => import('./paar/PaginaPlan'));
 
 function RedirigirAlInicio(): ReactNode {
   const { sesion } = useSesion();
@@ -49,6 +51,8 @@ export function Aplicacion() {
                 <RequierePermiso permiso={elemento.requiere}>
                   {elemento.clave === 'configuracion' ? (
                     <PaginaConfiguracion />
+                  ) : elemento.clave === 'paar' ? (
+                    <PaginaPaar />
                   ) : (
                     <PaginaEnConstruccion titulo={t(`navegacion.${elemento.clave}`)} />
                   )}
@@ -56,6 +60,14 @@ export function Aplicacion() {
               }
             />
           ))}
+          <Route
+            path="/paar/:anio"
+            element={
+              <RequierePermiso permiso="plan.ver">
+                <PaginaPlan />
+              </RequierePermiso>
+            }
+          />
           <Route path="/sin-acceso" element={<PaginaSinAcceso />} />
           <Route path="*" element={<PaginaNoEncontrada />} />
         </Route>

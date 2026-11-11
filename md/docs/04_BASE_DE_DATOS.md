@@ -153,7 +153,7 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 | Columna | Tipo | Notas |
 |---|---|---|
-| anio | smallint UNIQUE | |
+| anio | smallint | Único **entre los planes vigentes**: índice parcial `UNIQUE (anio) WHERE eliminado_en IS NULL`; eliminar un borrador libera el año |
 | estado | text CHECK IN (borrador, aprobado, enviado) | |
 | numero_acta_aprobacion | text | Número de acta |
 | aprobado_en, aprobado_por | | |
@@ -168,7 +168,7 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 **`horas_adicionales_plan`**: `plan_id`, `integrante_id`, `horas_seguimiento int`, `horas_informes int`. Clave única `(plan_id, integrante_id)`.
 
-**`unidades_auditables`**: `plan_id`, `codigo varchar(10)`, `nombre`, `dueno_proceso`, `normativa`, `impacto smallint`, `probabilidad smallint`, `ultima_auditoria text`, `es_normativa bool`, `justificacion text`. Clave única `(plan_id, codigo)`. `CHECK impacto BETWEEN 1 AND 5`; el máximo efectivo lo valida el servicio con `tamano_escala`. El puntaje y el nivel **se calculan** y no se guardan.
+**`unidades_auditables`**: `plan_id`, `codigo varchar(10)`, `nombre`, `dueno_proceso`, `normativa`, `impacto smallint`, `probabilidad smallint`, `ultima_auditoria text`, `es_normativa bool`, `justificacion text`. Clave única `(plan_id, codigo)`. `CHECK impacto BETWEEN 1 AND 5`; el máximo efectivo lo valida el servicio con `tamano_escala`. El puntaje y el nivel **se calculan** y no se guardan. `justificacion` explica por qué se calificó así el riesgo; **`justificacion_sin_trabajo text NOT NULL DEFAULT ''`** explica por qué una unidad de los niveles obligatorios queda sin trabajo este año (vacía = sin justificar, RF-25). No se copia a un plan nuevo.
 
 **`actividades_plan`**
 

@@ -12,7 +12,8 @@ export interface UnidadDeRiesgo {
   readonly nombre: string;
   readonly impacto: number;
   readonly probabilidad: number;
-  readonly justificacion: string;
+  /** Por qué la unidad puede quedar sin trabajo este año (RF-25); vacía si no se ha escrito. */
+  readonly justificacionSinTrabajo: string;
 }
 
 export interface ActividadDelPlan {
@@ -46,7 +47,7 @@ export interface UnidadClasificada {
   readonly nombre: string;
   readonly puntaje: number;
   readonly nivel: string | undefined;
-  readonly justificacion: string;
+  readonly justificacionSinTrabajo: string;
 }
 
 export interface ResultadoCobertura {
@@ -84,7 +85,7 @@ export function evaluarCobertura(
         nombre: unidad.nombre,
         puntaje,
         nivel: nivelDePuntaje(niveles, puntaje)?.nombre,
-        justificacion: unidad.justificacion.trim(),
+        justificacionSinTrabajo: unidad.justificacionSinTrabajo.trim(),
       };
     })
     .filter((unidad) => unidad.nivel !== undefined && obligatorios.has(unidad.nivel))
@@ -94,7 +95,7 @@ export function evaluarCobertura(
   return {
     obligatorias,
     sinActividad,
-    sinJustificar: sinActividad.filter((unidad) => unidad.justificacion === ''),
+    sinJustificar: sinActividad.filter((unidad) => unidad.justificacionSinTrabajo === ''),
   };
 }
 
@@ -171,7 +172,7 @@ export function ordenSugerido(
         nombre: unidad.nombre,
         puntaje,
         nivel: nivelDePuntaje(niveles, puntaje)?.nombre,
-        justificacion: unidad.justificacion.trim(),
+        justificacionSinTrabajo: unidad.justificacionSinTrabajo.trim(),
         mesInicio: meses.length > 0 ? Math.min(...meses) : null,
       };
     })

@@ -40,6 +40,8 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'PLAN_VACIO',
   /** Aprobar un plan con unidades de los niveles de riesgo obligatorios sin actividad ni justificación (RF-25). */
   'COBERTURA_RIESGO_INCOMPLETA',
+  /** Quitar una unidad de la matriz que todavía tiene actividades en el plan. */
+  'UNIDAD_CON_ACTIVIDADES',
   'PLAN_BLOQUEADO',
   'PLAN_ANIO_EXISTE',
   'ACTA_REQUERIDA',

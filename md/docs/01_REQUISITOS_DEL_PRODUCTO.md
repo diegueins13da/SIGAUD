@@ -103,7 +103,7 @@ En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es
 | RF-22 | Exportar el PAAR a Excel y generar el resumen ejecutivo en PDF para el órgano aprobador. |
 | RF-23 | Eliminar un plan en borrador con confirmación (Auditor o Auditoría Interna). |
 | RF-24 | **Programación obligatoria por riesgo.** Los `N` niveles de riesgo más altos (parámetro `niveles_cobertura_obligatoria`, por defecto 2: por ejemplo Alto y Crítico) son de programación obligatoria: toda unidad de la matriz que caiga en ellos debe tener al menos una actividad en el plan, de cualquier tipo. |
-| RF-25 | **Advertir y exigir justificación.** Al aprobar, el sistema lista las unidades obligatorias que no tienen actividad. El plan no se puede aprobar mientras alguna no tenga una **justificación escrita** (campo `justificacion` de la unidad); con ella se aprueba, y la justificación queda en el historial. |
+| RF-25 | **Advertir y exigir justificación.** Al aprobar, el sistema lista las unidades obligatorias que no tienen actividad. El plan no se puede aprobar mientras alguna no tenga una **justificación escrita** (campo propio `justificacion_sin_trabajo` de la unidad, distinto de `justificacion`, que sustenta la calificación del riesgo); con ella se aprueba, y la justificación queda en el historial. |
 | RF-26 | **Orden sugerido por puntaje.** El cronograma muestra el ranking de las unidades de mayor a menor puntaje (impacto × probabilidad) con el mes en que empieza su primer trabajo, y advierte cuando un trabajo basado en riesgo de menor puntaje empieza antes que uno de mayor puntaje. Es una advertencia: no impide guardar ni aprobar. |
 
 ### M3 · Informes y papeles de trabajo

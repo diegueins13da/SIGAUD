@@ -346,7 +346,9 @@ describe('filtros, paginación y borrado lógico', () => {
       where: { id: informe.id },
       data: { eliminadoEn: new Date() },
     });
-    const plan = await prisma.planAuditoria.findUniqueOrThrow({ where: { anio: 2027 } });
+    const plan = await prisma.planAuditoria.findFirstOrThrow({
+      where: { anio: 2027, eliminadoEn: null },
+    });
     await prisma.planAuditoria.update({
       where: { id: plan.id },
       data: { eliminadoEn: new Date() },

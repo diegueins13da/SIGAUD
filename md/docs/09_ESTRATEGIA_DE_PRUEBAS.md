@@ -34,6 +34,8 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 - **CA-01.7** Dado un plan donde una unidad de puntaje 6 empieza en enero y una de puntaje 25 en junio, entonces el panel de prioridad muestra la advertencia de orden en la segunda, y el plan se puede guardar y aprobar igual.
 - **CA-01.8** Cuando la Jefatura cambia `niveles_cobertura_obligatoria` de 2 a 1, entonces solo las unidades del nivel más alto son obligatorias.
 - **CA-01.9** Una solicitud de la dirección exige `solicitada_por`; una actividad de otro tipo con `solicitada_por` es rechazada.
+- **CA-01.10** Dados los supuestos del Excel de ejemplo (4 personas, 234 días, 8 h, 80 h de capacitación, 10 % y 10 %), entonces la capacidad bruta es 7 488 h, las horas disponibles son **5 668** (administración y reserva de 750 h cada una) y cada persona tiene 1 417 h; el uso por destino suma 5 668 h y la diferencia es 0.
+- **CA-01.11** Cuando se elimina un borrador, entonces se puede crear otro plan del mismo año; un plan aprobado o enviado no se elimina.
 - **CA-01.5** Cuando se cambia la escala a 3×3, entonces el mapa de calor tiene 3×3 celdas y las calificaciones de 4 o 5 se muestran como 3.
 
 ### F-04 · Informe

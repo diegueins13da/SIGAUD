@@ -99,7 +99,9 @@ describe('semilla de demostración (04 §7)', () => {
 describe('PAAR 2027 en borrador (F-01, CA-01.1)', () => {
   it('tiene 12 unidades y 15 actividades que suman 4 650 horas', async () => {
     const { prisma } = baseDatos;
-    const plan = await prisma.planAuditoria.findUniqueOrThrow({ where: { anio: 2027 } });
+    const plan = await prisma.planAuditoria.findFirstOrThrow({
+      where: { anio: 2027, eliminadoEn: null },
+    });
     expect(plan.estado).toBe('borrador');
     expect(await prisma.unidadAuditable.count({ where: { planId: plan.id } })).toBe(12);
     expect(await prisma.actividadPlan.count({ where: { planId: plan.id } })).toBe(15);
@@ -148,7 +150,9 @@ describe('PAAR 2027 en borrador (F-01, CA-01.1)', () => {
 describe('PAAR 2026 aprobado y en ejecución (F-02, F-03)', () => {
   it('está aprobado con acta y enviado, con actividades en todos los estados', async () => {
     const { prisma } = baseDatos;
-    const plan = await prisma.planAuditoria.findUniqueOrThrow({ where: { anio: 2026 } });
+    const plan = await prisma.planAuditoria.findFirstOrThrow({
+      where: { anio: 2026, eliminadoEn: null },
+    });
     expect(plan).toMatchObject({ estado: 'enviado', numeroActaAprobacion: 'CV-061-2025' });
     const estados = (await prisma.actividadPlan.findMany({ where: { planId: plan.id } })).map(
       (a) => a.estado,

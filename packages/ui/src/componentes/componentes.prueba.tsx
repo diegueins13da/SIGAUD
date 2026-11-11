@@ -7,6 +7,7 @@ import { AvisosProveedor, useAvisos } from './Avisos';
 import { Boton } from './Boton';
 import { BotonIcono } from './BotonIcono';
 import { CabeceraPagina } from './CabeceraPagina';
+import { CampoAreaTexto } from './CampoAreaTexto';
 import { CampoSeleccion } from './CampoSeleccion';
 import { CampoTexto } from './CampoTexto';
 import { CasillaVerificacion } from './CasillaVerificacion';
@@ -365,5 +366,41 @@ describe('MapaCalor', () => {
   it('una celda sin nivel muestra una raya, no un color', () => {
     render(<MapaCalor descripcion="Mapa" tamano={3} nivelDePuntaje={() => undefined} />);
     expect(screen.getAllByText('—')).toHaveLength(9);
+  });
+});
+
+describe('MapaCalor con códigos de unidades', () => {
+  it('escribe los códigos de las unidades dentro de su celda', () => {
+    render(
+      <MapaCalor
+        descripcion="Mapa con unidades"
+        tamano={3}
+        nivelDePuntaje={() => ({ nombre: 'Medio', color: 'amarillo' })}
+        codigosEn={(impacto, probabilidad) =>
+          impacto === 3 && probabilidad === 2 ? ['U1', 'U7'] : []
+        }
+      />,
+    );
+    expect(screen.getByTitle('Impacto 3 × probabilidad 2 = 6')).toHaveTextContent('U1 U7');
+    expect(screen.getByTitle('Impacto 1 × probabilidad 1 = 1')).not.toHaveTextContent('U');
+  });
+});
+
+describe('CampoAreaTexto', () => {
+  it('tiene al menos 3 líneas y enlaza la ayuda y el error', () => {
+    render(<CampoAreaTexto etiqueta="Objetivos" ayuda="Uno por línea" error="Demasiado largo" />);
+    const campo = screen.getByLabelText('Objetivos');
+    expect(campo).toHaveAttribute('rows', '3');
+    expect(campo).toHaveAttribute('aria-invalid', 'true');
+    expect(campo).toHaveAccessibleDescription('Demasiado largo Uno por línea');
+  });
+});
+
+describe('CampoTexto con la etiqueta oculta', () => {
+  it('la etiqueta sigue siendo el nombre accesible aunque no se vea', () => {
+    render(<CampoTexto etiqueta="Seguimiento (h) de A1" etiquetaOculta />);
+    const campo = screen.getByLabelText('Seguimiento (h) de A1');
+    expect(campo).toBeInTheDocument();
+    expect(screen.getByText('Seguimiento (h) de A1')).toHaveClass('sg-solo-lectores');
   });
 });

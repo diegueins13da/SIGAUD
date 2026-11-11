@@ -1,0 +1,111 @@
+import type {
+  RespuestaCapacidad,
+  RespuestaMapaCalor,
+  RespuestaPlan,
+  RespuestaPrioridad,
+  RespuestaUnidad,
+} from '@sigaud/shared';
+import { useAvisos } from '@sigaud/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ErrorApi, solicitar } from '../api/cliente';
+import { textoDeFallo } from '../api/mensajes';
+import { t } from '../i18n/textos';
+
+const RUTA = '/api/v1/planes';
+
+export interface ResumenPlan {
+  anio: number;
+  estado: 'borrador' | 'aprobado' | 'enviado';
+  numeroActaAprobacion: string | null;
+  enviadoEn: string | null;
+  version: number;
+}
+
+/** Todo lo del PAAR cuelga de `['paar']`: una mutación lo invalida entero y se recarga solo lo que está en pantalla. */
+const clavePaar = (...resto: (string | number)[]) => ['paar', ...resto] as const;
+
+export function usePlanes() {
+  return useQuery({
+    queryKey: clavePaar('lista'),
+    queryFn: () => solicitar<ResumenPlan[]>('GET', RUTA),
+  });
+}
+
+export function usePlan(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'plan'),
+    queryFn: () => solicitar<RespuestaPlan>('GET', `${RUTA}/${String(anio)}`),
+  });
+}
+
+export function useUnidades(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'unidades'),
+    queryFn: () => solicitar<RespuestaUnidad[]>('GET', `${RUTA}/${String(anio)}/unidades`),
+  });
+}
+
+export function useMapaCalor(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'mapa'),
+    queryFn: () => solicitar<RespuestaMapaCalor>('GET', `${RUTA}/${String(anio)}/mapa-calor`),
+  });
+}
+
+export function usePrioridad(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'prioridad'),
+    queryFn: () => solicitar<RespuestaPrioridad>('GET', `${RUTA}/${String(anio)}/prioridad`),
+  });
+}
+
+export function useCapacidad(anio: number) {
+  return useQuery({
+    queryKey: clavePaar(anio, 'capacidad'),
+    queryFn: () => solicitar<RespuestaCapacidad>('GET', `${RUTA}/${String(anio)}/capacidad`),
+  });
+}
+
+interface Cambio {
+  metodo: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Ruta relativa a `/api/v1/planes`, por ejemplo `''` o `/2027/aprobar`. */
+  ruta: string;
+  cuerpo?: unknown;
+}
+
+/**
+ * Ejecuta un cambio del PAAR y recarga lo que está en pantalla. Si otra persona se adelantó
+ * (`CONFLICTO_VERSION`) igual se recarga, para mostrar lo vigente. `ejecutar` relanza el error para que
+ * el formulario lo muestre; `ejecutarConAviso` lo muestra como aviso y devuelve si salió bien (botones sin formulario).
+ */
+export function useCambioPlan() {
+  const clienteConsultas = useQueryClient();
+  const avisos = useAvisos();
+  const mutacion = useMutation({
+    mutationFn: ({ metodo, ruta, cuerpo }: Cambio) =>
+      solicitar<unknown>(metodo, `${RUTA}${ruta}`, cuerpo === undefined ? {} : { cuerpo }),
+    onSettled: async (_datos, error) => {
+      if (!error || (error instanceof ErrorApi && error.codigo === 'CONFLICTO_VERSION')) {
+        await clienteConsultas.invalidateQueries({ queryKey: ['paar'] });
+      }
+    },
+  });
+
+  async function ejecutar<T = unknown>(cambio: Cambio, mensaje = t('paar.guardado')): Promise<T> {
+    const resultado = (await mutacion.mutateAsync(cambio)) as T;
+    avisos.mostrar(mensaje);
+    return resultado;
+  }
+
+  async function ejecutarConAviso(cambio: Cambio, mensaje?: string): Promise<{ exito: boolean }> {
+    try {
+      await ejecutar(cambio, mensaje);
+      return { exito: true };
+    } catch (error) {
+      avisos.mostrar(textoDeFallo(error), 'error');
+      return { exito: false };
+    }
+  }
+
+  return { ejecutar, ejecutarConAviso, ejecutando: mutacion.isPending };
+}

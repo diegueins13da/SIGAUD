@@ -59,14 +59,14 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
-| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19, RF-24 a RF-26 | 🟡 (las reglas de cobertura y orden por riesgo ya están en `shared/reglas-plan.ts` con pruebas; falta capacidad, carga y *diff*) | **Regla a fijar:** el Excel de ejemplo redondea a la decena las horas de administración y de reserva (748,8 → 750), lo que da 5 668 horas disponibles; sin redondeo daría 5 670 |
-| T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ⬜ |
-| T-403 | Matriz de riesgos, mapa de calor y panel de prioridad (ranking por puntaje, cobertura y orden sugerido) | P0 | RF-11, RF-24 a RF-26 | ⬜ |
+| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19, RF-24 a RF-26 | 🟡 (hecho: nivel y puntaje, capacidad y carga igual al Excel —con el redondeo a la decena, ADR-029—, cobertura y orden por riesgo, y el ciclo de vida del plan en `dominio/plan.ts`; falta el analizador de periodos y el *diff* del plan, que llegan con T-404, T-405 y T-410) |
+| T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ✅ (en blanco y copia; la importación llega con T-405) |
+| T-403 | Matriz de riesgos, mapa de calor y panel de prioridad (ranking por puntaje, cobertura y orden sugerido) | P0 | RF-11, RF-24 a RF-26 | ✅ |
 | T-404 | Actividades y cronograma (Gantt con clic en el mes) | P0 | RF-12, RF-13 (incluye el tipo solicitud de la dirección) | ⬜ |
 | T-405 | Importación Excel/CSV en dos pasos con vista previa y plantilla | P0 | RF-14, CA-01.1 | ⬜ |
 | T-406 | Agregar desde el catálogo normativo | P1 | RF-15 | ⬜ |
-| T-407 | Recursos y carga por persona | P0 | RF-16 | ⬜ |
-| T-408 | Aprobación con acta (y validación de cobertura de riesgo con justificación), anulación y registro del envío | P0 | RF-17, RF-25, CA-01.2/3/6 | ⬜ |
+| T-407 | Recursos y carga por persona | P0 | RF-16 | ✅ (capacidad, uso por destino y carga por persona, con edición de seguimiento e informes) |
+| T-408 | Aprobación con acta (y validación de cobertura de riesgo con justificación), anulación y registro del envío | P0 | RF-17, RF-25, CA-01.2/3/6 | ✅ |
 | T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ⬜ |
 | T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ⬜ |
 | T-411 | Ejecución: inicio formal con programa e independencia, aprobación del programa, cierre, revertir y reabrir | P0 | RF-20, F-02 | ⬜ |
@@ -127,6 +127,10 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | `.env` de desarrollo | `@prisma/client` carga `apps/api/.env` al importarse y esas variables ganan sobre `sigaud.configuracion.json`. Es cómodo en desarrollo y no afecta a producción (no hay `.env`), pero para probar el modo instalación en desarrollo hay que vaciar `SIGAUD_URL_BASE_DATOS=` en la línea de comandos | Documentado en 03 §9 |
 | Roles en la configuración | `GET /configuracion/auditoria` no devuelve aún los roles ni la pestaña de configuración los muestra; llegan con el renombrado y la creación de roles | T-305 |
 | Logo en barra y reportes | El logo ya se guarda y se sirve (`GET /configuracion/organizacion/logo`), pero la barra lateral aún no lo usa; los reportes lo usarán al generarse | T-605 y T-109 |
+| Aviso «listo para revisión» | `POST /planes/:anio/listo` (F-01, paso 6) no existe todavía: necesita las plantillas de correo y la bandeja | T-601 y T-603 |
+| Lectura del historial del plan | El historial del PAAR ya se escribe (`historial_cambios_plan`) pero aún no hay `GET /planes/:anio/cambios` ni la pestaña «Cambios». Las entradas de una misma operación comparten la hora de la transacción: al leerlas hay que ordenar también por un campo estable | T-410 |
+| Pestañas del PAAR | Hoy: Resumen, Matriz de riesgos y Recursos. Cronograma, Actividades, Indicadores y Cambios llegan con T-404 a T-412 | T-404 a T-412 |
+| Contexto del plan | El contexto (pares etiqueta-valor) se muestra pero solo se edita por API; la pantalla edita objetivos y brechas | T-404 |
 | Buscador y campana | La barra superior (06 §2) todavía no tiene el buscador ni la campana de notificaciones; llegan con sus módulos | T-304 y T-4xx |
 | Contador de "Por aprobar" | La barra lateral no muestra aún el contador de pendientes (06 §2); necesita el endpoint de la bandeja | T-4xx |
 | Paquete de la interfaz | El servicio busca la interfaz en `SIGAUD_DIRECTORIO_INTERFAZ` y, en el repositorio, en `apps/web/dist`; falta fijar su carpeta dentro del instalador y del tar.gz | T-701 |

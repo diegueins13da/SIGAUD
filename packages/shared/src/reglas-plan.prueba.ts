@@ -26,7 +26,7 @@ const unidad = (
   nombre: `Unidad ${codigo}`,
   impacto,
   probabilidad,
-  justificacion,
+  justificacionSinTrabajo: justificacion,
 });
 const trabajo = (
   codigoUnidad: string | null,

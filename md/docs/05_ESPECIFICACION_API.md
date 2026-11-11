@@ -53,6 +53,7 @@ Las rutas, los campos JSON y los códigos de error siguen `13_VOCABULARIO.md`. L
 | Código | Cuándo |
 |---|---|
 | `PLAN_VACIO` | Aprobar un plan sin actividades |
+| `UNIDAD_CON_ACTIVIDADES` | Quitar de la matriz una unidad que todavía tiene actividades (`detalles.actividades`) |
 | `COBERTURA_RIESGO_INCOMPLETA` | Aprobar con unidades de los niveles de riesgo obligatorios sin actividad ni justificación (`detalles.unidades[]`, RF-25) |
 | `PLAN_BLOQUEADO` | Editar directamente un plan aprobado (use solicitudes) |
 | `PLAN_ANIO_EXISTE` | Crear un plan para un año existente |
@@ -141,15 +142,15 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | Método y ruta | Permiso | Notas |
 |---|---|---|
 | `GET /planes` | plan.ver | Lista de años con su estado |
-| `POST /planes` | plan.crear | `{anio, origen: 'en_blanco'\|'copia'\|'importacion', copiarDesdeAnio?, importacionId?}` |
-| `GET /planes/:anio` | plan.ver | Cabecera, contexto, capacidad y estado |
-| `PATCH /planes/:anio` | plan.editar_matriz | Contexto, objetivos, brechas y capacidad (solo en borrador) |
-| `DELETE /planes/:anio` | plan.eliminar_borrador | Solo en borrador |
+| `POST /planes` | plan.crear | `{anio, origen: 'en_blanco'\|'copia', copiarDesdeAnio?}` → `201 {datos:{anio}}`. `en_blanco` conserva la matriz y los supuestos del último plan y toma el contexto de la cooperativa; `copia` trae además objetivos, brechas, horas y trabajos (sin las solicitudes de la dirección ni los cancelados), todos en `planificada`. Ninguno arrastra `justificacion_sin_trabajo`. `422 PLAN_ANIO_EXISTE` si hay un plan vigente de ese año. El origen `importacion` llega con T-405 |
+| `GET /planes/:anio` | plan.ver | Cabecera, `version`, contexto, objetivos, brechas, supuestos de capacidad, cantidades y `fechaLimiteEnvio` (`dd/mm` del año anterior). Quien no ve el plan (Gerencia y el órgano ven solo los aprobados o enviados) recibe `404` |
+| `PATCH /planes/:anio` | plan.editar_matriz | `{version, contexto?, objetivos?, brechas?, capacidad?}` (solo en borrador; `409 CONFLICTO_VERSION` si otra persona se adelantó; `422 PLAN_BLOQUEADO` si está aprobado). Cada campo cambiado deja un renglón en el historial |
+| `DELETE /planes/:anio` | plan.eliminar_borrador | Solo en borrador (`422 PLAN_BLOQUEADO` si no). Cuerpo opcional `{motivo}`. Es un borrado lógico: libera el año |
 | `POST /planes/:anio/aprobar` | plan.aprobar | `{acta}`. Además de `PLAN_VACIO`, responde `422 COBERTURA_RIESGO_INCOMPLETA` con `detalles.unidades[{codigo, nombre, puntaje, nivel}]` si alguna unidad de los niveles obligatorios no tiene actividad ni justificación (RF-25) |
 | `GET /planes/:anio/prioridad` | plan.ver | Panel de prioridad (RF-24 a RF-26): `{nivelesObligatorios[], ranking[{codigo, nombre, puntaje, nivel, mesInicio\|null, obligatoria, justificacion}], sinActividad[], sinJustificar[], advertenciasOrden[{codigoUnidad, puntaje, mesInicio, anteriores[]}]}`. Lo calculan las funciones puras de `packages/shared/src/reglas-plan.ts` |
-| `POST /planes/:anio/anular-aprobacion` | plan.anular_aprobacion | `{motivo}` |
-| `POST /planes/:anio/envio` | plan.registrar_envio | `{enviadoEl}` |
-| `GET /planes/:anio/unidades` · `POST` · `PATCH /planes/:anio/unidades/:codigo` · `DELETE` | plan.editar_matriz | `PATCH` acepta `{impacto, probabilidad, ...}`. En el `GET` el puntaje y el nivel vienen calculados |
+| `POST /planes/:anio/anular-aprobacion` | plan.anular_aprobacion | `{motivo}`. Solo sobre un plan **aprobado** (uno ya enviado no se anula: `409 TRANSICION_INVALIDA`); vuelve a borrador |
+| `POST /planes/:anio/envio` | plan.registrar_envio | `{enviadoEl: AAAA-MM-DD}` → `{fueraDePlazo}`. Solo sobre un plan aprobado y con una fecha que no sea futura (`400 enviadoEl: FECHA_FUTURA`). Si pasó la fecha límite configurada se registra igual y `fueraDePlazo` es `true` |
+| `GET /planes/:anio/unidades` · `POST` · `PATCH /planes/:anio/unidades/:codigo` · `DELETE` | plan.editar_matriz | `PATCH` acepta `{impacto, probabilidad, ...}`. En el `GET` el puntaje y el nivel vienen calculados. Solo en borrador. El impacto y la probabilidad no pueden pasar del tamaño de la escala (`400 FUERA_DE_ESCALA`); `409 DUPLICADO` si el código ya existe en el plan; `DELETE` con actividades: `422 UNIDAD_CON_ACTIVIDADES`. Se escriben también `justificacion` (por qué se calificó así) y `justificacionSinTrabajo` (por qué no se audita este año, RF-25). Las lecturas piden `plan.ver` |
 | `GET /planes/:anio/mapa-calor` | plan.ver | Matriz `escala × escala` con códigos y color |
 | `GET /planes/:anio/actividades` | plan.ver | Incluye `cambioPendiente` y las solicitudes de alta pendientes (`pendiente: true`) |
 | `POST /planes/:anio/actividades` | plan.editar_borrador | En plan aprobado responde `202` y crea una solicitud |
@@ -166,8 +167,8 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `GET /planes/:anio/solicitudes-cambio` | plan.ver | |
 | `POST /planes/:anio/solicitudes-cambio/:id/aprobar` · `/rechazar` | plan.resolver_cambio | `{motivo}` al rechazar |
 | `GET /planes/:anio/cambios` | plan.ver | Historial; `?formato=xlsx` para exportar |
-| `GET /planes/:anio/capacidad` | plan.ver | Capacidad, uso por destino y carga por persona (calculados) |
-| `PUT /planes/:anio/horas-adicionales` | plan.editar_matriz | Horas de seguimiento e informes por integrante |
+| `GET /planes/:anio/capacidad` | plan.ver | `{supuestos, calculada: {bruta, capacitacion, administracion, reserva, disponibles, porPersona}, integrantes[{codigo, nombre, porDestino, total, capacidad, diferencia, horasSeguimiento, horasInformes}], uso[{destino, horas, fraccionDisponible}], totalAsignado, diferenciaConDisponibles}`. Reproduce el Excel (ADR-029): la capacitación es por persona y la administración y la reserva se calculan sobre la capacidad bruta y se **redondean a la decena** |
+| `PUT /planes/:anio/horas-adicionales` | plan.editar_matriz | `[{integranteId, horasSeguimiento, horasInformes}]` (solo en borrador; actualiza los que se listan) |
 | `GET /planes/:anio/indicadores` · `PUT /planes/:anio/indicadores/:clave` | plan.ver / jefatura_auditoria | `PUT` solo para los manuales: `{valor}` |
 | `GET /planes/:anio/exportar?formato=xlsx\|pdf` | plan.ver | El PDF es el resumen para el órgano aprobador |
 

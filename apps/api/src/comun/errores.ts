@@ -68,3 +68,12 @@ export class ErrorDeConflicto extends ErrorAplicacion {
     super(codigo, mensaje, detalles);
   }
 }
+
+/** Otra persona modificó el registro mientras se editaba: la versión recibida ya no es la vigente (409). */
+export function conflictoDeVersion(versionActual: number): ErrorDeConflicto {
+  return new ErrorDeConflicto(
+    'CONFLICTO_VERSION',
+    'Otra persona modificó este registro; recargue para ver los cambios',
+    { versionActual },
+  );
+}

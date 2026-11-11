@@ -1,0 +1,232 @@
+import { esquemaCrearPlan } from '@sigaud/shared';
+import {
+  Boton,
+  CabeceraPagina,
+  CampoSeleccion,
+  CampoTexto,
+  EstadoVacio,
+  Modal,
+  Tabla,
+  type ColumnaTabla,
+} from '@sigaud/ui';
+import { AlertCircle, ClipboardList, FolderOpen, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { textoDeFallo } from '../api/mensajes';
+import { useSesionActiva } from '../autenticacion/sesion';
+import { t } from '../i18n/textos';
+import { usePlanes, useCambioPlan, type ResumenPlan } from './api';
+import { EstadoPlan } from './EstadoPlan';
+
+/** Lista de los planes anuales y «Nuevo plan» (RF-10). */
+export default function PaginaPaar() {
+  const consulta = usePlanes();
+  const sesion = useSesionActiva();
+  const puedeCrear = sesion.permisos.includes('plan.crear');
+  const [creando, setCreando] = useState(false);
+
+  const columnas: ColumnaTabla<ResumenPlan>[] = [
+    {
+      clave: 'anio',
+      titulo: t('paar.lista.anio'),
+      celda: (fila) => (
+        <Link to={`/paar/${String(fila.anio)}`}>
+          <strong>{fila.anio}</strong>
+        </Link>
+      ),
+    },
+    {
+      clave: 'estado',
+      titulo: t('paar.lista.estado'),
+      celda: (fila) => <EstadoPlan estado={fila.estado} />,
+    },
+    {
+      clave: 'acta',
+      titulo: t('paar.lista.acta'),
+      celda: (fila) => fila.numeroActaAprobacion ?? t('paar.resumen.sinDato'),
+    },
+    {
+      clave: 'enviado',
+      titulo: t('paar.lista.enviado'),
+      celda: (fila) => fila.enviadoEn ?? t('paar.resumen.sinDato'),
+    },
+    {
+      clave: 'abrir',
+      titulo: '',
+      alineacion: 'derecha',
+      celda: (fila) => (
+        <Link
+          className="sg-boton sg-boton--secundario sg-boton--tabla asistente__enlace"
+          to={`/paar/${String(fila.anio)}`}
+        >
+          <FolderOpen size={16} aria-hidden="true" /> {t('paar.lista.abrir')}
+        </Link>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <CabeceraPagina
+        titulo={t('paar.lista.titulo')}
+        subtitulo={t('paar.subtitulo')}
+        acciones={
+          puedeCrear ? (
+            <Boton
+              icono={<Plus size={16} />}
+              onClick={() => {
+                setCreando(true);
+              }}
+            >
+              {t('paar.lista.nuevo')}
+            </Boton>
+          ) : undefined
+        }
+      />
+      {consulta.isPending ? (
+        <p role="status" className="pantalla-carga">
+          {t('paar.cargando')}
+        </p>
+      ) : null}
+      {consulta.isError ? (
+        <EstadoVacio
+          icono={<AlertCircle size={32} />}
+          titulo={t('paar.errorCarga')}
+          accion={
+            <Boton
+              onClick={() => {
+                void consulta.refetch();
+              }}
+            >
+              {t('paar.reintentar')}
+            </Boton>
+          }
+        />
+      ) : null}
+      {consulta.data ? (
+        <Tabla
+          descripcion={t('paar.lista.tabla')}
+          columnas={columnas}
+          filas={consulta.data}
+          clave={(fila) => String(fila.anio)}
+          vacio={
+            <EstadoVacio
+              icono={<ClipboardList size={32} />}
+              titulo={t('paar.lista.vacio')}
+              descripcion={
+                puedeCrear ? t('paar.lista.vacioDescripcion') : t('paar.lista.vacioSinPermiso')
+              }
+            />
+          }
+        />
+      ) : null}
+      {puedeCrear ? (
+        <NuevoPlan
+          abierto={creando}
+          anios={(consulta.data ?? []).map((plan) => plan.anio)}
+          alCerrar={() => {
+            setCreando(false);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function NuevoPlan({
+  abierto,
+  anios,
+  alCerrar,
+}: {
+  abierto: boolean;
+  anios: number[];
+  alCerrar: () => void;
+}) {
+  const { ejecutar, ejecutando } = useCambioPlan();
+  const navegar = useNavigate();
+  const [anio, setAnio] = useState(String(new Date().getFullYear() + 1));
+  const [origen, setOrigen] = useState<'en_blanco' | 'copia'>('en_blanco');
+  const [copiarDesde, setCopiarDesde] = useState('');
+  const [error, setError] = useState<string | undefined>(undefined);
+
+  async function crear(): Promise<void> {
+    setError(undefined);
+    const origenDeCopia = copiarDesde === '' ? (anios[0] ?? 0) : Number(copiarDesde);
+    const cuerpo = {
+      anio: Number(anio),
+      origen,
+      ...(origen === 'copia' ? { copiarDesdeAnio: origenDeCopia } : {}),
+    };
+    const analizado = esquemaCrearPlan.safeParse(cuerpo);
+    if (!analizado.success) {
+      setError(t('errores.ERROR_VALIDACION'));
+      return;
+    }
+    try {
+      await ejecutar({ metodo: 'POST', ruta: '', cuerpo: analizado.data });
+      alCerrar();
+      void navegar(`/paar/${anio}`);
+    } catch (fallo) {
+      setError(textoDeFallo(fallo));
+    }
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      alCerrar={alCerrar}
+      titulo={t('paar.nuevo.titulo')}
+      descripcion={t('paar.nuevo.descripcion')}
+      error={error}
+      pie={
+        <>
+          <Boton variante="secundario" onClick={alCerrar}>
+            {t('comun.cancelar')}
+          </Boton>
+          <Boton
+            cargando={ejecutando}
+            onClick={() => {
+              void crear();
+            }}
+          >
+            {t('paar.nuevo.crear')}
+          </Boton>
+        </>
+      }
+    >
+      <div className="configuracion__campos">
+        <CampoTexto
+          etiqueta={t('paar.nuevo.anio')}
+          type="number"
+          min={2000}
+          max={2100}
+          value={anio}
+          onChange={(evento) => {
+            setAnio(evento.target.value);
+          }}
+        />
+        <CampoSeleccion
+          etiqueta={t('paar.nuevo.origen')}
+          value={origen}
+          opciones={[
+            { valor: 'en_blanco', etiqueta: t('paar.nuevo.enBlanco') },
+            ...(anios.length > 0 ? [{ valor: 'copia', etiqueta: t('paar.nuevo.copia') }] : []),
+          ]}
+          onChange={(evento) => {
+            setOrigen(evento.target.value === 'copia' ? 'copia' : 'en_blanco');
+          }}
+        />
+        {origen === 'copia' ? (
+          <CampoSeleccion
+            etiqueta={t('paar.nuevo.copiarDesde')}
+            value={copiarDesde === '' ? String(anios[0] ?? '') : copiarDesde}
+            opciones={anios.map((valor) => ({ valor: String(valor), etiqueta: String(valor) }))}
+            onChange={(evento) => {
+              setCopiarDesde(evento.target.value);
+            }}
+          />
+        ) : null}
+      </div>
+    </Modal>
+  );
+}

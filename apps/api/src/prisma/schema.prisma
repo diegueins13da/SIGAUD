@@ -335,7 +335,8 @@ model Suplencia {
 
 model PlanAuditoria {
   id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  anio                 Int                    @unique @db.SmallInt
+  /// Único entre los planes vigentes (índice parcial `WHERE eliminado_en IS NULL` en la migración): un borrador eliminado libera el año.
+  anio                 Int                    @db.SmallInt
   estado               String                 @default("borrador")
   numeroActaAprobacion String?                @map("numero_acta_aprobacion")
   aprobadoEn           DateTime?              @map("aprobado_en") @db.Timestamptz(6)
@@ -359,6 +360,7 @@ model PlanAuditoria {
   cambios              CambioPlan[]
   valoresIndicador     ValorIndicadorPlan[]
 
+  @@index([anio])
   @@map("planes_auditoria")
 }
 
@@ -399,7 +401,10 @@ model UnidadAuditable {
   probabilidad    Int             @db.SmallInt
   ultimaAuditoria String?         @map("ultima_auditoria")
   esNormativa     Boolean         @default(false) @map("es_normativa")
+  /// Por qué se calificó así el riesgo.
   justificacion   String          @default("")
+  /// Por qué una unidad de los niveles obligatorios queda sin trabajo este año (RF-25). Vacía = sin justificar.
+  justificacionSinTrabajo String  @default("") @map("justificacion_sin_trabajo")
   plan            PlanAuditoria   @relation(fields: [planId], references: [id], onDelete: Cascade)
   actividades     ActividadPlan[]
 

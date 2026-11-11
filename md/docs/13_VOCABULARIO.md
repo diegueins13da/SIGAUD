@@ -240,6 +240,12 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `@Publico`, `@SoloAutenticado`, `@RequierePermiso`, `@RequiereReautenticacion`, `@SinTokenCsrf` | — |
 | `SesionesServicio`, `AutenticacionServicio`, `DobleFactorServicio`, `ContrasenasServicio`, `RecuperacionContrasenaServicio`, `CifradoServicio`, `LimitadorPeticiones` | — |
 | `GuardiaCsrf`, `GuardiaLimitePeticiones` | — |
+| Módulo `capacidad-plan.ts`: `calcularCapacidad`, `calcularCarga`, `redondearADecena`, `DESTINOS_HORAS` y destinos `basada_en_riesgo`, `normativa`, `continua`, `solicitud_direccion`, `seguimiento`, `informes` | — |
+| `PlanesServicio`, `UnidadesServicio`, `PlanesAnalisisServicio`, `HistorialPlanServicio`, `PlanesRepositorio` | `PlansService`, `UnitsService`, `PlansAnalysisService`, `PlanHistoryService` |
+| Dominio `dominio/plan.ts`: `puedeEditarse`, `puedeEliminarse`, `puedeAprobarse`, `puedeAnularse`, `puedeRegistrarseEnvio`, `fechaLimiteDeEnvio`, `envioFueraDePlazo` | — |
+| Acciones de bitácora `plan.creado`, `plan.actualizado`, `plan.eliminado`, `plan.aprobado`, `plan.aprobacion_anulada`, `plan.enviado`, `plan.horas_adicionales_actualizadas`, `unidad.creada`, `unidad.modificada`, `unidad.eliminada` | — |
+| Columna `justificacion_sin_trabajo` (`justificacionSinTrabajo`) | — |
+| Código de error `UNIDAD_CON_ACTIVIDADES` | — |
 | Reglas `evaluarCobertura`, `evaluarOrden`, `ordenSugerido`, `nivelesObligatorios`, `puntajeDeRiesgo` y tipos `ResultadoCobertura`, `AdvertenciaDeOrden`, `UnidadEnElRanking` | — |
 | Parámetro `niveles_cobertura_obligatoria` (`nivelesCoberturaObligatoria`) | — |
 | Tipo de actividad `solicitud_direccion` y columnas `solicitada_por`, `fecha_solicitud` | — |
@@ -262,6 +268,8 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | Clases CSS con prefijo `sg-` y tokens `--brand-*`, `--estado-*`, `--riesgo-*` | — |
 | Carpetas `autenticacion/`, `shell/`, `paginas/`, `i18n/`, `api/`, `soporte-pruebas/` | `auth/`, `shell/`, `pages/`, `i18n/`, `api/`, `test-support/` |
 | Componente `MapaCalor` | `HeatMap` |
+| Componente `CampoAreaTexto` | `TextArea` |
+| `PaginaPaar`, `PaginaPlan`, `AccionesPlan`, `PestanaResumen`, `PestanaMatriz`, `PestanaRecursos`, `PanelPrioridad`, `EstadoPlan`, `useCambioPlan` | `PlansPage`, `PlanPage`, `PlanActions`, `*Tab`, `PriorityPanel` |
 | `PaginaConfiguracion`, `PestanaCooperativa`, `PestanaEquipo`, `PestanaMetodologia`, `PestanaNormativas`, `PestanaAprobacion`, `CampoGuardable`, `useConfiguracion`, `useGuardarConfiguracion`, `textoDeFallo` | `ConfigPage`, `*Tab`, `AutosaveField` |
 | Componentes `CampoSeleccion` y `CasillaVerificacion` | `SelectField`, `Checkbox` |
 | `PaginaInstalacion`, `PasoBienvenida`, `PasoRequisitos`, `PasoBaseDatos`, `PasoInstalacion`, `PasoCooperativa`, `PasoCuenta`, `PasoOpcional`, `PasoListo`, `pasoParaRetomar`, `llamarAsistente`, `escucharProgreso` | `InstallPage`, `Step*`, `resumeStep` |

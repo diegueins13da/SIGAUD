@@ -22,6 +22,7 @@ import type { Actor } from '../../comun/actor.js';
 import {
   ErrorDeConflicto,
   ErrorDeNegocio,
+  conflictoDeVersion,
   ErrorDeValidacion,
   ErrorNoEncontrado,
 } from '../../comun/errores.js';
@@ -675,12 +676,4 @@ function diferencia(
   }
   /* eslint-enable security/detect-object-injection */
   return { antes: registroAntes, despues: registroDespues };
-}
-
-function conflictoDeVersion(versionActual: number): ErrorDeConflicto {
-  return new ErrorDeConflicto(
-    'CONFLICTO_VERSION',
-    'Otra persona modificó este registro; recargue para ver los cambios',
-    { versionActual },
-  );
 }

@@ -19,6 +19,8 @@ interface PropiedadesMapaCalor {
   nivelDePuntaje: (puntaje: number) => NivelParaMapa | undefined;
   etiquetaImpacto?: string;
   etiquetaProbabilidad?: string;
+  /** Códigos de las unidades que caen en una celda; se escriben dentro de ella (06 §4). */
+  codigosEn?: (impacto: number, probabilidad: number) => readonly string[];
 }
 
 /**
@@ -31,6 +33,7 @@ export function MapaCalor({
   nivelDePuntaje,
   etiquetaImpacto = 'Impacto',
   etiquetaProbabilidad = 'Probabilidad',
+  codigosEn,
 }: PropiedadesMapaCalor) {
   const valores = Array.from({ length: tamano }, (_, indice) => indice + 1);
   return (
@@ -57,6 +60,7 @@ export function MapaCalor({
             {valores.map((probabilidad) => {
               const puntaje = impacto * probabilidad;
               const nivel = nivelDePuntaje(puntaje);
+              const codigos = codigosEn?.(impacto, probabilidad) ?? [];
               return (
                 <td
                   key={probabilidad}
@@ -65,6 +69,9 @@ export function MapaCalor({
                 >
                   <span className="sg-mapa-calor__puntaje">{puntaje}</span>
                   <span className="sg-mapa-calor__nivel">{nivel?.nombre ?? '—'}</span>
+                  {codigos.length > 0 ? (
+                    <span className="sg-mapa-calor__codigos">{codigos.join(' ')}</span>
+                  ) : null}
                 </td>
               );
             })}

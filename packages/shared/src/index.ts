@@ -9,3 +9,5 @@ export * from './salud.js';
 export * from './esquemas/configuracion.js';
 export * from './metodologia.js';
 export * from './reglas-plan.js';
+export * from './capacidad-plan.js';
+export * from './esquemas/planes.js';
