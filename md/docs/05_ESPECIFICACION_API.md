@@ -53,6 +53,7 @@ Las rutas, los campos JSON y los códigos de error siguen `13_VOCABULARIO.md`. L
 | Código | Cuándo |
 |---|---|
 | `PLAN_VACIO` | Aprobar un plan sin actividades |
+| `COBERTURA_RIESGO_INCOMPLETA` | Aprobar con unidades de los niveles de riesgo obligatorios sin actividad ni justificación (`detalles.unidades[]`, RF-25) |
 | `PLAN_BLOQUEADO` | Editar directamente un plan aprobado (use solicitudes) |
 | `PLAN_ANIO_EXISTE` | Crear un plan para un año existente |
 | `ACTA_REQUERIDA` | Aprobación o conocimiento sin número de acta |
@@ -144,7 +145,8 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `GET /planes/:anio` | plan.ver | Cabecera, contexto, capacidad y estado |
 | `PATCH /planes/:anio` | plan.editar_matriz | Contexto, objetivos, brechas y capacidad (solo en borrador) |
 | `DELETE /planes/:anio` | plan.eliminar_borrador | Solo en borrador |
-| `POST /planes/:anio/aprobar` | plan.aprobar | `{acta}` |
+| `POST /planes/:anio/aprobar` | plan.aprobar | `{acta}`. Además de `PLAN_VACIO`, responde `422 COBERTURA_RIESGO_INCOMPLETA` con `detalles.unidades[{codigo, nombre, puntaje, nivel}]` si alguna unidad de los niveles obligatorios no tiene actividad ni justificación (RF-25) |
+| `GET /planes/:anio/prioridad` | plan.ver | Panel de prioridad (RF-24 a RF-26): `{nivelesObligatorios[], ranking[{codigo, nombre, puntaje, nivel, mesInicio\|null, obligatoria, justificacion}], sinActividad[], sinJustificar[], advertenciasOrden[{codigoUnidad, puntaje, mesInicio, anteriores[]}]}`. Lo calculan las funciones puras de `packages/shared/src/reglas-plan.ts` |
 | `POST /planes/:anio/anular-aprobacion` | plan.anular_aprobacion | `{motivo}` |
 | `POST /planes/:anio/envio` | plan.registrar_envio | `{enviadoEl}` |
 | `GET /planes/:anio/unidades` · `POST` · `PATCH /planes/:anio/unidades/:codigo` · `DELETE` | plan.editar_matriz | `PATCH` acepta `{impacto, probabilidad, ...}`. En el `GET` el puntaje y el nivel vienen calculados |

@@ -174,6 +174,7 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `INSTALACION_BLOQUEADA`, `INSTALACION_INCOMPLETA`, `INSTALACION_EN_CURSO` | 409 | — |
 | `BASE_DATOS_EN_USO` (solo en el progreso de la instalación) | 422 | — |
 | `PLAN_VACIO` | 422 | `PLAN_EMPTY` |
+| `COBERTURA_RIESGO_INCOMPLETA` | 422 | — |
 | `PLAN_BLOQUEADO` | 422 | `PLAN_LOCKED` |
 | `PLAN_ANIO_EXISTE` | 422 | `PLAN_YEAR_EXISTS` |
 | `ACTA_REQUERIDA` | 422 | `MINUTES_REQUIRED` |
@@ -239,6 +240,10 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `@Publico`, `@SoloAutenticado`, `@RequierePermiso`, `@RequiereReautenticacion`, `@SinTokenCsrf` | — |
 | `SesionesServicio`, `AutenticacionServicio`, `DobleFactorServicio`, `ContrasenasServicio`, `RecuperacionContrasenaServicio`, `CifradoServicio`, `LimitadorPeticiones` | — |
 | `GuardiaCsrf`, `GuardiaLimitePeticiones` | — |
+| Reglas `evaluarCobertura`, `evaluarOrden`, `ordenSugerido`, `nivelesObligatorios`, `puntajeDeRiesgo` y tipos `ResultadoCobertura`, `AdvertenciaDeOrden`, `UnidadEnElRanking` | — |
+| Parámetro `niveles_cobertura_obligatoria` (`nivelesCoberturaObligatoria`) | — |
+| Tipo de actividad `solicitud_direccion` y columnas `solicitada_por`, `fecha_solicitud` | — |
+| Código de error `COBERTURA_RIESGO_INCOMPLETA` (422, pendiente de implementar con T-408) | — |
 | `ConfiguracionModulo`, `ConfiguracionAuditoriaServicio`, `ConfiguracionAuditoriaControlador` | `ConfigModule`, `AuditConfigService`, `AuditConfigController` |
 | Acción de bitácora `configuracion.actualizada` (entidades `organizacion`, `integrantes_equipo_auditoria`, `escala_riesgo`, `niveles_riesgo`, `actividades_normativas`, `definiciones_indicador`, `configuracion_auditoria`) | `config.updated` |
 | Esquemas compartidos `esquemaActualizarOrganizacion`, `esquemaSubirLogo`, `esquemaCrearIntegrante`, `esquemaActualizarEscala`, `esquemaActualizarNiveles`, `esquemaActualizarAprobacion`, `esquemaRespuestaConfiguracionAuditoria` | — |

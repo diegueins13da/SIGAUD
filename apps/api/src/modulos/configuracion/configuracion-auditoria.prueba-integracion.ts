@@ -97,6 +97,8 @@ describe('lectura', () => {
     );
     expect(configuracion.aprobacion.organoAprobador).toBe('Consejo de Vigilancia');
     expect(configuracion.aprobacion.fechaLimiteEnvio).toBe('15/12');
+    // Por defecto los dos niveles de riesgo más altos son de programación obligatoria (ADR-028).
+    expect(configuracion.aprobacion.nivelesCoberturaObligatoria).toBe(2);
   });
 });
 
@@ -589,6 +591,7 @@ describe('aprobación y plazos (RF-95)', () => {
       version: antes.version,
       organoAprobador: 'Comité de Auditoría',
       plazoDiasAlto: 60,
+      nivelesCoberturaObligatoria: 3,
       fechaLimiteEnvio: '29/02',
       patronCodigoInformeInf: 'AI-{aaaa}-{n}',
     });
@@ -597,6 +600,7 @@ describe('aprobación y plazos (RF-95)', () => {
     expect(despues).toMatchObject({
       organoAprobador: 'Comité de Auditoría',
       plazoDiasAlto: 60,
+      nivelesCoberturaObligatoria: 3,
       fechaLimiteEnvio: '29/02',
       patronCodigoInformeInf: 'AI-{aaaa}-{n}',
       version: antes.version + 1,
@@ -607,6 +611,7 @@ describe('aprobación y plazos (RF-95)', () => {
     expect(registro.antes).toEqual({
       organoAprobador: antes.organoAprobador,
       plazoDiasAlto: antes.plazoDiasAlto,
+      nivelesCoberturaObligatoria: antes.nivelesCoberturaObligatoria,
       fechaLimiteEnvio: antes.fechaLimiteEnvio,
       patronCodigoInformeInf: antes.patronCodigoInformeInf,
     });
@@ -632,6 +637,7 @@ describe('aprobación y plazos (RF-95)', () => {
     ).toMatchObject({ patronCodigoInformeInt: 'INVALIDO' });
     expect((await enviar({ patronCodigoInformeInt: 'INT-{mes}-{n}' })).estado).toBe(400);
     expect((await enviar({ plazoDiasAlto: 0 })).estado).toBe(400);
+    expect((await enviar({ nivelesCoberturaObligatoria: 0 })).estado).toBe(400);
     // Dos tipos de informe no pueden compartir el patrón: generarían códigos repetidos.
     const repetido = await enviar({ patronCodigoInformeInt: 'AI-{aaaa}-{n}' });
     expect(repetido.cuerpo.error.campos).toMatchObject({

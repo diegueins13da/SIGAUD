@@ -84,6 +84,7 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 | dias_por_vencer | smallint | Días para "Por vencer" (15) |
 | dias_verificacion_posterior | smallint | Días para la verificación posterior (180) |
 | patron_codigo_informe_inf, patron_codigo_informe_int | text | Patrones con `{n}` y `{aaaa}` |
+| niveles_cobertura_obligatoria | smallint CHECK (1..25) | Cuántos de los niveles de riesgo más altos obligan a programar sus unidades (2). ADR-028 |
 | anios_retencion | smallint | 10 |
 
 **`puntos_escala_riesgo`**: `(eje: impacto|probabilidad, valor smallint, nombre text, criterio text)`. Clave primaria `(eje, valor)`. El valor está entre 1 y `tamano_escala`.
@@ -177,7 +178,9 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 | codigo_unidad | varchar(10) NULL | NULL en actividades normativas sin unidad (código `N<n>`) |
 | codigo | varchar(10) | Único por plan |
 | nombre, objetivo | text | |
-| tipo | text CHECK IN (basada_en_riesgo, normativa, continua) | |
+| tipo | text CHECK IN (basada_en_riesgo, normativa, continua, solicitud_direccion) | |
+| solicitada_por | text NULL | Quién pidió el trabajo. Obligatorio en `solicitud_direccion` y nulo en los demás tipos (CHECK) |
+| fecha_solicitud | date NULL | Cuándo se pidió; solo en `solicitud_direccion` |
 | estado | text CHECK IN (planificada, inicio_por_aprobar, en_ejecucion, reprogramada, ejecutada, cancelada) | |
 | meses | smallint[] | Valores de 1 a 12, ordenados |
 | texto_periodo | text NULL | Ej.: "Según calendario SEPS" |

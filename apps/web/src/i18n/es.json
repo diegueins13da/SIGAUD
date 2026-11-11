@@ -457,7 +457,10 @@
       "patronInf": "Patrón del código, Auditoría Informática",
       "patronInt": "Patrón del código, Auditoría Interna",
       "patronAyuda": "Use {aaaa} para el año y {n} para el número (obligatorio). Ejemplo: INF{aaaa}-{n}.",
-      "aniosRetencion": "Años de retención de la información"
+      "aniosRetencion": "Años de retención de la información",
+      "priorizacionTitulo": "Priorización por riesgo",
+      "nivelesObligatorios": "Niveles de riesgo de programación obligatoria",
+      "nivelesObligatoriosAyuda": "Cuántos de los niveles más altos (por ejemplo, Alto y Crítico si indica 2) deben tener un trabajo en el PAAR. Si una unidad de esos niveles queda sin trabajo, el plan solo se aprueba con una justificación escrita."
     }
   }
 }

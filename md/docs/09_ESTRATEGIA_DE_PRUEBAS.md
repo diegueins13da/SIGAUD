@@ -30,6 +30,10 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 - **CA-01.2** Dado un borrador sin actividades, cuando la Jefatura pulsa "Aprobar plan anual", entonces se muestra "Cargue las actividades…" y el plan sigue en borrador.
 - **CA-01.3** Dado un borrador con actividades, cuando la Jefatura aprueba con el acta "CV-052-2026", entonces el estado es Aprobado, la edición directa responde `PLAN_BLOQUEADO` y el historial registra "Borrador → Aprobado (acta CV-052-2026)".
 - **CA-01.4** Dado un plan aprobado, cuando el Auditor agrega una actividad con motivo, entonces aparece rayada como "Pendiente de aprobación", no suma horas al plan y llega a la bandeja de la Jefatura. Al aprobarla, se suma y el historial dice "solicitado por …".
+- **CA-01.6** Dado un plan con una unidad de nivel Crítico o Alto sin actividad y sin justificación, cuando la Jefatura pulsa "Aprobar plan anual", entonces responde `COBERTURA_RIESGO_INCOMPLETA` con esa unidad y el plan sigue en borrador; con una justificación escrita se aprueba y la justificación queda en el historial.
+- **CA-01.7** Dado un plan donde una unidad de puntaje 6 empieza en enero y una de puntaje 25 en junio, entonces el panel de prioridad muestra la advertencia de orden en la segunda, y el plan se puede guardar y aprobar igual.
+- **CA-01.8** Cuando la Jefatura cambia `niveles_cobertura_obligatoria` de 2 a 1, entonces solo las unidades del nivel más alto son obligatorias.
+- **CA-01.9** Una solicitud de la dirección exige `solicitada_por`; una actividad de otro tipo con `solicitada_por` es rechazada.
 - **CA-01.5** Cuando se cambia la escala a 3×3, entonces el mapa de calor tiene 3×3 celdas y las calificaciones de 4 o 5 se muestran como 3.
 
 ### F-04 · Informe

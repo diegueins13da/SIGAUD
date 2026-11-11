@@ -38,6 +38,8 @@ export const ERRORES_TECNICOS = {
 /** Reglas de negocio incumplidas: siempre responden con el estado HTTP 422. */
 export const CODIGOS_ERROR_NEGOCIO = [
   'PLAN_VACIO',
+  /** Aprobar un plan con unidades de los niveles de riesgo obligatorios sin actividad ni justificación (RF-25). */
+  'COBERTURA_RIESGO_INCOMPLETA',
   'PLAN_BLOQUEADO',
   'PLAN_ANIO_EXISTE',
   'ACTA_REQUERIDA',

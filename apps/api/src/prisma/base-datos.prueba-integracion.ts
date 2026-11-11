@@ -261,6 +261,45 @@ describe('restricciones de datos', () => {
       baseDatos.prisma.actividadPlan.create({ data: { ...datos, meses: [3, 4, 5] } }),
     ).resolves.toBeDefined();
   });
+
+  it('una solicitud de la dirección exige quién la pidió; en los demás tipos no se admite (ADR-028)', async () => {
+    const plan = await baseDatos.prisma.planAuditoria.create({ data: { anio: 2041 } });
+    const base = { planId: plan.id, nombre: 'Revisión pedida por Gerencia', meses: [6] };
+    await expect(
+      baseDatos.prisma.actividadPlan.create({
+        data: { ...base, codigo: 'S1', tipo: 'solicitud_direccion' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      baseDatos.prisma.actividadPlan.create({
+        data: {
+          ...base,
+          codigo: 'S2',
+          tipo: 'solicitud_direccion',
+          solicitadaPor: 'Gerencia General',
+          fechaSolicitud: new Date('2041-01-15'),
+        },
+      }),
+    ).resolves.toBeDefined();
+    await expect(
+      baseDatos.prisma.actividadPlan.create({
+        data: { ...base, codigo: 'S3', tipo: 'normativa', solicitadaPor: 'Gerencia General' },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('los niveles de cobertura obligatoria valen de 1 a n² y por defecto 2 (ADR-028)', async () => {
+    const configuracion = await baseDatos.prisma.configuracionAuditoria.findUnique({
+      where: { id: 1 },
+    });
+    expect(configuracion?.nivelesCoberturaObligatoria ?? 2).toBe(2);
+    await expect(
+      baseDatos.prisma.configuracionAuditoria.update({
+        where: { id: 1 },
+        data: { nivelesCoberturaObligatoria: 0 },
+      }),
+    ).rejects.toThrow();
+  });
 });
 
 describe('borrados prohibidos (04 §4)', () => {

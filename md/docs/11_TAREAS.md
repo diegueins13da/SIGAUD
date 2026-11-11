@@ -59,14 +59,14 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
-| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19 | ⬜ **Regla a fijar:** el Excel de ejemplo redondea a la decena las horas de administración y de reserva (748,8 → 750), lo que da 5 668 horas disponibles; sin redondeo daría 5 670 |
+| T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19, RF-24 a RF-26 | 🟡 (las reglas de cobertura y orden por riesgo ya están en `shared/reglas-plan.ts` con pruebas; falta capacidad, carga y *diff*) | **Regla a fijar:** el Excel de ejemplo redondea a la decena las horas de administración y de reserva (748,8 → 750), lo que da 5 668 horas disponibles; sin redondeo daría 5 670 |
 | T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ⬜ |
-| T-403 | Matriz de riesgos y mapa de calor | P0 | RF-11 | ⬜ |
-| T-404 | Actividades y cronograma (Gantt con clic en el mes) | P0 | RF-12, RF-13 | ⬜ |
+| T-403 | Matriz de riesgos, mapa de calor y panel de prioridad (ranking por puntaje, cobertura y orden sugerido) | P0 | RF-11, RF-24 a RF-26 | ⬜ |
+| T-404 | Actividades y cronograma (Gantt con clic en el mes) | P0 | RF-12, RF-13 (incluye el tipo solicitud de la dirección) | ⬜ |
 | T-405 | Importación Excel/CSV en dos pasos con vista previa y plantilla | P0 | RF-14, CA-01.1 | ⬜ |
 | T-406 | Agregar desde el catálogo normativo | P1 | RF-15 | ⬜ |
 | T-407 | Recursos y carga por persona | P0 | RF-16 | ⬜ |
-| T-408 | Aprobación con acta, anulación y registro del envío | P0 | RF-17, CA-01.2/3 | ⬜ |
+| T-408 | Aprobación con acta (y validación de cobertura de riesgo con justificación), anulación y registro del envío | P0 | RF-17, RF-25, CA-01.2/3/6 | ⬜ |
 | T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ⬜ |
 | T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ⬜ |
 | T-411 | Ejecución: inicio formal con programa e independencia, aprobación del programa, cierre, revertir y reabrir | P0 | RF-20, F-02 | ⬜ |

@@ -8,3 +8,4 @@ export * from './permisos.js';
 export * from './salud.js';
 export * from './esquemas/configuracion.js';
 export * from './metodologia.js';
+export * from './reglas-plan.js';

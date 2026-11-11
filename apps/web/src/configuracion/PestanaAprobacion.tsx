@@ -19,6 +19,7 @@ type CampoNumeroAprobacion =
   | 'plazoDiasBajo'
   | 'diasPorVencer'
   | 'diasVerificacionPosterior'
+  | 'nivelesCoberturaObligatoria'
   | 'aniosRetencion';
 
 /** Pestaña «Aprobación y plazos» (RF-95). Cada campo se guarda al salir, con la versión vigente de la fila. */
@@ -45,7 +46,7 @@ export function PestanaAprobacion({ aprobacion }: { aprobacion: Aprobacion }) {
       />
     );
   };
-  const numero = (clave: CampoNumeroAprobacion, etiqueta: string) => {
+  const numero = (clave: CampoNumeroAprobacion, etiqueta: string, ayuda?: string) => {
     const valor = String(aprobacion[clave]);
     return (
       <CampoGuardable
@@ -54,6 +55,7 @@ export function PestanaAprobacion({ aprobacion }: { aprobacion: Aprobacion }) {
         valor={valor}
         type="number"
         min={1}
+        {...(ayuda ? { ayuda } : {})}
         alGuardar={(nuevo) => guardarCampo(clave, Number(nuevo))}
       />
     );
@@ -85,6 +87,16 @@ export function PestanaAprobacion({ aprobacion }: { aprobacion: Aprobacion }) {
           {numero('plazoDiasBajo', t('configuracion.aprobacion.plazoBajo'))}
           {numero('diasPorVencer', t('configuracion.aprobacion.diasPorVencer'))}
           {numero('diasVerificacionPosterior', t('configuracion.aprobacion.diasVerificacion'))}
+        </div>
+      </Tarjeta>
+
+      <Tarjeta titulo={t('configuracion.aprobacion.priorizacionTitulo')}>
+        <div className="configuracion__campos">
+          {numero(
+            'nivelesCoberturaObligatoria',
+            t('configuracion.aprobacion.nivelesObligatorios'),
+            t('configuracion.aprobacion.nivelesObligatoriosAyuda'),
+          )}
         </div>
       </Tarjeta>
 

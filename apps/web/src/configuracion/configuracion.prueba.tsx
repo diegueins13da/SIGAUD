@@ -118,6 +118,7 @@ function configuracionBase(): RespuestaConfiguracionAuditoria {
       plazoDiasBajo: 365,
       diasPorVencer: 15,
       diasVerificacionPosterior: 180,
+      nivelesCoberturaObligatoria: 2,
       patronCodigoInformeInf: 'INF{aaaa}-{n}',
       patronCodigoInformeInt: 'INT{aaaa}-{n}',
       aniosRetencion: 10,
@@ -483,6 +484,24 @@ describe('aprobación y plazos', () => {
     await userEvent.tab();
     expect(await screen.findByText(/Otra persona modificó este dato/)).toBeInTheDocument();
     expect(organo).toHaveValue('Consejo de Vigilancia');
+  });
+
+  it('permite cambiar cuántos niveles de riesgo son de programación obligatoria (ADR-028)', async () => {
+    const { llamadas } = servidor({ [`PATCH ${BASE}/aprobacion`]: { estado: 204 } });
+    await abrir('Aprobación y plazos');
+    const campo = screen.getByLabelText('Niveles de riesgo de programación obligatoria');
+    expect(campo).toHaveValue(2);
+    expect(campo).toHaveAccessibleDescription(/Si una unidad de esos niveles queda sin trabajo/);
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '3');
+    await userEvent.tab();
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `PATCH ${BASE}/aprobacion`)).toHaveLength(1);
+    });
+    expect(llamadasA(llamadas, `PATCH ${BASE}/aprobacion`)[0]?.cuerpo).toEqual({
+      version: 4,
+      nivelesCoberturaObligatoria: 3,
+    });
   });
 
   it('muestra el patrón de código y su ayuda', async () => {

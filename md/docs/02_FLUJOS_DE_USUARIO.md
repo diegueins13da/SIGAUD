@@ -167,12 +167,12 @@ Una reprogramación pendiente es un subestado. Se guarda en `reprogramaciones` y
 ### F-01 · Crear y aprobar el PAAR
 
 1. El Auditor o la Jefatura pulsa **"Nuevo plan"** y elige el año y el origen (en blanco, Excel o copia). Se crea en **Borrador**.
-2. **Matriz de riesgos:** la Jefatura califica impacto y probabilidad, y el sistema calcula el nivel con la metodología configurada.
-3. **Actividades:** se cargan manualmente, desde Excel o CSV (con vista previa) o desde el catálogo normativo.
-4. **Cronograma:** se ajusta con clic en los meses.
+2. **Matriz de riesgos:** la Jefatura califica impacto y probabilidad, y el sistema calcula el nivel con la metodología configurada. Con ella queda definido qué unidades son de programación obligatoria (los niveles más altos, RF-24).
+3. **Actividades:** se cargan manualmente, desde Excel o CSV (con vista previa) o desde el catálogo normativo. Además de los trabajos basados en riesgo se registran los normativos, los continuos y las **solicitudes de la dirección** (con quién las pidió).
+4. **Cronograma:** se ajusta con clic en los meses. El panel de prioridad muestra las unidades de mayor a menor riesgo, cuándo empieza cada una y avisa si algo de menor riesgo está antes que algo de mayor riesgo (RF-26).
 5. **Recursos:** se revisa la carga por persona frente a la capacidad.
 6. El Auditor pulsa "Avisar que está listo" y la Jefatura recibe la notificación.
-7. La Jefatura revisa y pulsa **"Aprobar plan anual"**, ingresando el número de acta del órgano aprobador. Validación: el plan debe tener al menos una actividad.
+7. La Jefatura revisa y pulsa **"Aprobar plan anual"**, ingresando el número de acta del órgano aprobador. Validaciones: el plan debe tener al menos una actividad (`PLAN_VACIO`) y toda unidad de los niveles obligatorios debe tener una actividad o una justificación escrita (`COBERTURA_RIESGO_INCOMPLETA`, con la lista de las que faltan, RF-25).
 8. La Jefatura registra el envío al ente de control antes de la fecha límite configurada.
 
 Todo queda en el historial del PAAR (`historial_cambios_plan`).

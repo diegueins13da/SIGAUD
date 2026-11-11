@@ -53,6 +53,8 @@ model ConfiguracionAuditoria {
   plazoDiasBajo             Int      @default(365) @map("plazo_dias_bajo") @db.SmallInt
   diasPorVencer             Int      @default(15) @map("dias_por_vencer") @db.SmallInt
   diasVerificacionPosterior Int      @default(180) @map("dias_verificacion_posterior") @db.SmallInt
+  /// Cuántos de los niveles de riesgo más altos obligan a programar sus unidades en el PAAR (o a justificar por qué no).
+  nivelesCoberturaObligatoria Int    @default(2) @map("niveles_cobertura_obligatoria") @db.SmallInt
   patronCodigoInformeInf    String   @default("INF{aaaa}-{n}") @map("patron_codigo_informe_inf")
   patronCodigoInformeInt    String   @default("INT{aaaa}-{n}") @map("patron_codigo_informe_int")
   aniosRetencion            Int      @default(10) @map("anios_retencion") @db.SmallInt
@@ -417,6 +419,9 @@ model ActividadPlan {
   meses                Int[]                 @default([]) @db.SmallInt
   textoPeriodo         String?               @map("texto_periodo")
   noPlanificada        Boolean               @default(false) @map("no_planificada")
+  /// Solo en las actividades de tipo `solicitud_direccion`: quién la pidió y cuándo.
+  solicitadaPor        String?               @map("solicitada_por")
+  fechaSolicitud       DateTime?             @map("fecha_solicitud") @db.Date
   horasReales          Int?                  @map("horas_reales")
   diasTrabajoCampo     Int?                  @map("dias_trabajo_campo")
   informeId            String?               @map("informe_id") @db.Uuid

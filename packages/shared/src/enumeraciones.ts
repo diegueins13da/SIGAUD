@@ -66,7 +66,12 @@ export type DecisionRevisionAcceso = (typeof DECISIONES_REVISION_ACCESO)[number]
 export const ESTADOS_PLAN = ['borrador', 'aprobado', 'enviado'] as const;
 export type EstadoPlan = (typeof ESTADOS_PLAN)[number];
 
-export const TIPOS_ACTIVIDAD = ['basada_en_riesgo', 'normativa', 'continua'] as const;
+export const TIPOS_ACTIVIDAD = [
+  'basada_en_riesgo',
+  'normativa',
+  'continua',
+  'solicitud_direccion',
+] as const;
 export type TipoActividad = (typeof TIPOS_ACTIVIDAD)[number];
 
 export const ESTADOS_ACTIVIDAD = [

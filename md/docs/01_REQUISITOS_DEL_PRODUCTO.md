@@ -79,11 +79,18 @@ Los códigos RF-xx se usan en tareas, *commits* y pruebas.
 
 ### M2 · PAAR
 
+**Enfoque híbrido PAA + PAAR (ADR-028).** El plan anual combina dos lógicas que la cooperativa necesita a la vez:
+
+- el **PAA** (Plan de Auditoría Anual tradicional): el cronograma institucional con todos los trabajos del año, sus horas por persona y su alcance, incluidos los que responden a la **norma** (periodicidad del ente de control), a la **operación continua** y a **solicitudes específicas de la alta dirección**;
+- el **PAAR** (Plan Anual de Auditoría Basado en Riesgos): la priorización estratégica a partir de la matriz de riesgos. Las unidades con mayor impacto y probabilidad **deben programarse primero**.
+
+En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es obligatorio y en qué orden**, y los demás tipos de trabajo (normativo, continuo, solicitud de la dirección) completan el cronograma y la carga de horas. Las reglas que lo hacen cumplir son RF-24 a RF-26.
+
 | Código | Requisito |
 |---|---|
 | RF-10 | Crear un plan anual con el botón **"Nuevo plan"** de tres formas: en blanco (conserva la matriz de riesgos del último plan), importando un Excel o copiando un plan anterior. Nace en **Borrador**. |
 | RF-11 | Matriz de riesgos: unidades auditables con código, nombre, dueño, normativa, impacto, probabilidad, última auditoría y justificación. Se calcula I × P, el nivel según los umbrales configurados y el mapa de calor. |
-| RF-12 | Actividades: código de unidad (o actividad normativa sin unidad), nombre, objetivo, tipo (basada en riesgo, normativa o continua), meses de ejecución y horas por cada integrante del equipo de auditoría. |
+| RF-12 | Actividades: código de unidad (o actividad sin unidad), nombre, objetivo, tipo (**basada en riesgo**, **normativa**, **continua** o **solicitud de la dirección**), meses de ejecución y horas por cada integrante del equipo de auditoría. La solicitud de la dirección registra además quién la pidió (obligatorio) y la fecha de la solicitud, y no necesita estar en la matriz de riesgos. |
 | RF-13 | En borrador, las actividades se crean, editan, mueven en el cronograma (clic en el mes) y eliminan libremente. |
 | RF-14 | Importar actividades y matriz desde Excel (.xlsx) o CSV. Se detectan las tablas por encabezado ("Código", "Unidad auditable", "Trabajo", "Actividad", "Periodo", una columna de horas por integrante, y meses Ene–Dic del cronograma). Antes de guardar se muestra una vista previa con advertencias, y se puede elegir entre agregar las actividades u omitir las repetidas. Se ofrece una plantilla descargable. |
 | RF-15 | Agregar actividades desde el **catálogo de actividades normativas** configurado. Las que ya están en el plan se marcan. |
@@ -95,6 +102,9 @@ Los códigos RF-xx se usan en tareas, *commits* y pruebas.
 | RF-21 | Indicadores del PAAR: los automáticos (cumplimiento, cobertura del nivel de riesgo más alto, actividades normativas a tiempo, informes en ≤ 30 días, recomendaciones en plazo y desviación de horas) y los manuales que defina la cooperativa, con su meta y su estado. |
 | RF-22 | Exportar el PAAR a Excel y generar el resumen ejecutivo en PDF para el órgano aprobador. |
 | RF-23 | Eliminar un plan en borrador con confirmación (Auditor o Auditoría Interna). |
+| RF-24 | **Programación obligatoria por riesgo.** Los `N` niveles de riesgo más altos (parámetro `niveles_cobertura_obligatoria`, por defecto 2: por ejemplo Alto y Crítico) son de programación obligatoria: toda unidad de la matriz que caiga en ellos debe tener al menos una actividad en el plan, de cualquier tipo. |
+| RF-25 | **Advertir y exigir justificación.** Al aprobar, el sistema lista las unidades obligatorias que no tienen actividad. El plan no se puede aprobar mientras alguna no tenga una **justificación escrita** (campo `justificacion` de la unidad); con ella se aprueba, y la justificación queda en el historial. |
+| RF-26 | **Orden sugerido por puntaje.** El cronograma muestra el ranking de las unidades de mayor a menor puntaje (impacto × probabilidad) con el mes en que empieza su primer trabajo, y advierte cuando un trabajo basado en riesgo de menor puntaje empieza antes que uno de mayor puntaje. Es una advertencia: no impide guardar ni aprobar. |
 
 ### M3 · Informes y papeles de trabajo
 

@@ -165,6 +165,7 @@ export class ConfiguracionAuditoriaServicio {
         plazoDiasBajo: configuracion.plazoDiasBajo,
         diasPorVencer: configuracion.diasPorVencer,
         diasVerificacionPosterior: configuracion.diasVerificacionPosterior,
+        nivelesCoberturaObligatoria: configuracion.nivelesCoberturaObligatoria,
         patronCodigoInformeInf: configuracion.patronCodigoInformeInf,
         patronCodigoInformeInt: configuracion.patronCodigoInformeInt,
         aniosRetencion: configuracion.aniosRetencion,
