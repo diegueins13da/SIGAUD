@@ -51,6 +51,43 @@ export interface Conexion {
 
 export const nuevaConexion = (): Conexion => ({ cookie: undefined, tokenCsrf: undefined });
 
+/** Respuesta sin interpretar (descargas de archivos). */
+export interface RespuestaCruda {
+  estado: number;
+  cabeceras: Record<string, string | string[] | number | undefined>;
+  cuerpo: Buffer;
+}
+
+export interface ParteMultipart {
+  readonly campo: string;
+  readonly nombreArchivo: string;
+  readonly contenido: Buffer | string;
+}
+
+/** Arma un cuerpo `multipart/form-data` con archivos, para probar las subidas sin depender de otra librería. */
+export function cuerpoMultipart(partes: readonly ParteMultipart[]): {
+  payload: Buffer;
+  tipoContenido: string;
+} {
+  const frontera = `----sigaud${Math.random().toString(16).slice(2)}`;
+  const trozos: Buffer[] = [];
+  for (const parte of partes) {
+    const cabecera = [
+      `--${frontera}`,
+      `Content-Disposition: form-data; name="${parte.campo}"; filename="${parte.nombreArchivo}"`,
+      'Content-Type: application/octet-stream',
+      '',
+      '',
+    ].join('\r\n');
+    trozos.push(Buffer.from(cabecera), Buffer.from(parte.contenido), Buffer.from('\r\n'));
+  }
+  trozos.push(Buffer.from(`--${frontera}--\r\n`));
+  return {
+    payload: Buffer.concat(trozos),
+    tipoContenido: `multipart/form-data; boundary=${frontera}`,
+  };
+}
+
 export interface EntornoHttp {
   readonly baseDatos: BaseDatosPrueba;
   readonly aplicacion: NestFastifyApplication;
@@ -61,6 +98,13 @@ export interface EntornoHttp {
     conexion: Conexion,
     cuerpo?: object,
   ): Promise<{ estado: number; cuerpo: CuerpoRespuesta }>;
+  /** Igual que `peticion`, pero entrega el cuerpo sin interpretar y permite enviar bytes (subidas y descargas). */
+  peticionCruda(
+    metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    url: string,
+    conexion: Conexion,
+    envio?: { payload: Buffer; tipoContenido: string },
+  ): Promise<RespuestaCruda>;
   /** Inicia sesión con la contraseña de demostración y devuelve la conexión ya autenticada. */
   ingresar(nombreUsuario: string): Promise<Conexion>;
   cerrar(): Promise<void>;
@@ -105,11 +149,31 @@ export async function iniciarEntornoHttp(reloj: RelojPrueba): Promise<EntornoHtt
     return { estado: respuesta.statusCode, cuerpo: json };
   };
 
+  const peticionCruda: EntornoHttp['peticionCruda'] = async (metodo, url, conexion, envio) => {
+    const respuesta = await aplicacion.inject({
+      method: metodo,
+      url,
+      headers: {
+        origin: ORIGEN_PERMITIDO,
+        ...(conexion.cookie ? { cookie: `${NOMBRE_COOKIE_SESION}=${conexion.cookie}` } : {}),
+        ...(conexion.tokenCsrf ? { 'x-csrf-token': conexion.tokenCsrf } : {}),
+        ...(envio ? { 'content-type': envio.tipoContenido } : {}),
+      },
+      ...(envio ? { payload: envio.payload } : {}),
+    });
+    return {
+      estado: respuesta.statusCode,
+      cabeceras: respuesta.headers,
+      cuerpo: respuesta.rawPayload,
+    };
+  };
+
   return {
     baseDatos,
     aplicacion,
     reloj,
     peticion,
+    peticionCruda,
     async ingresar(nombreUsuario) {
       // El ingreso admite 10 intentos por minuto: el reloj avanza lo justo para no toparse con ese límite.
       reloj.avanzarSegundos(10);

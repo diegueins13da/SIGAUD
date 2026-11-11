@@ -77,11 +77,11 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
-| T-501 | `AlmacenamientoServicio` (NAS): carpetas del informe, subida en *streaming*, SHA-256, versiones y descarga con registro | P0 | RF-30, RF-46, 08 §5 | ⬜ |
-| T-502 | Informes: CRUD, estados, retirar, devolver y revertir emisión | P0 | RF-31, RF-36 | ⬜ |
-| T-503 | Papeles de trabajo con visto bueno | P0 | RF-32 | ⬜ |
-| T-504 | Reunión de cierre, verificación de requisitos y emisión controlada | P0 | RF-33, RF-34, CA-04.1/2 | ⬜ |
-| T-505 | Distribución con acuse y encuesta | P1 | RF-35 | ⬜ |
+| T-501 | `AlmacenamientoServicio` (NAS): carpetas del informe, subida en *streaming*, SHA-256, versiones y descarga con registro | P0 | RF-30, RF-46, 08 §5 | ✅ (papeles de trabajo; las versiones de evidencias y `accesos_evidencia` llegan con T-509; falta la verificación periódica de integridad `archivos.integridad`) |
+| T-502 | Informes: CRUD, estados, retirar, devolver y revertir emisión | P0 | RF-31, RF-36 | ✅ (ADR-032) |
+| T-503 | Papeles de trabajo con visto bueno | P0 | RF-32 | ✅ |
+| T-504 | Reunión de cierre, verificación de requisitos y emisión controlada | P0 | RF-33, RF-34, CA-04.1/2 | ✅ (al emitir se crean distribuciones y encuestas; los correos a los responsables llegan con T-601) |
+| T-505 | Distribución con acuse y encuesta | P1 | RF-35 | 🟦 (se crean al emitir; faltan el acuse de Gerencia y del órgano aprobador y responder la encuesta) |
 | T-506 | Hallazgos: CRUD con las reglas de edición y eliminación, filtros y exportación | P0 | RF-40, RF-51, RF-53 | ⬜ |
 | T-507 | Dominio y casos de uso: respuesta, plan de acción, plazo máximo, 2.º nivel y discrepancia | P0 | RF-41–43, F-05, CA-05.* | ⬜ |
 | T-508 | Riesgo asumido: Gerencia y conocimiento del órgano aprobador | P0 | RF-44, CA-05.3 | ⬜ |
@@ -149,7 +149,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Q-04 | Licencia y modelo de distribución del producto (ADR-015) | Publicación |
 | Q-05 | ¿Las encuestas deben ser completamente anónimas también para la Jefatura? | T-505 |
 | Q-06 | **Resuelta (10/11/2026):** el rol `it_auditor` se generaliza como `auditor`, el rol de todos los integrantes del equipo bajo la Jefatura (Auditor 1, Auditor 2, Auditor informático). La Jefatura (`jefatura_auditoria`) queda por encima. Consecuencias abiertas en Q-09. Pregunta original: | El Excel de ejemplo tiene un equipo de 4 personas: Jefe (JA), Auditor 1 (A1), Auditor 2 (A2) y Auditor informático (AI). Hoy solo hay dos roles que levantan hallazgos (`auditor` para INF y `jefatura_auditoria` para INT). ¿A1 y A2 necesitan un rol base nuevo (por ejemplo `internal_auditor`) que levante hallazgos INT y no los cierre (SoD-5)? | 02 §1–2, SoD-5, T-104 |
-| Q-07 | El estado `devuelto` del informe (RF-31, 04) no coincide con el diagrama de 02 §4.3, que devuelve el informe a Borrador. ¿Cuál vale? | T-502 |
+| Q-07 | **Resuelta (11/11/2026):** `devuelto` es un estado propio, con la observación visible; el diagrama de 02 §4.3 se ajustó. Pregunta original: el estado `devuelto` del informe (RF-31, 04) no coincidía con el diagrama de 02 §4.3, que devuelve el informe a Borrador | T-502 |
 | Q-08 | En un hallazgo INT, el "auditor dueño" es la Jefatura, así que aprobaría la 1.ª y la 2.ª reprogramación. ¿Es aceptable, o la 2.ª pasa a la Gerencia? | T-511 |
 | Q-09 | **Resuelta (10/11/2026):** el origen INF/INT es la clasificación del informe (Auditoría Informática o Auditoría Interna). Cualquier auditor puede crear informes de los dos. Consecuencias aplicadas (a confirmar en Q-10) | 02, RF-30, RF-47 |
 | Q-10 | **Confirmada por el responsable del producto (10/11/2026).** Cuatro reglas derivadas de Q-09: (1) los auditores ven todo el contenido de auditoría y editan solo lo propio; (2) el flujo del informe depende del dueño: el de un Auditor pasa por revisión y lo emite la Jefatura, el de la Jefatura va directo a emisión; (3) el cierre de dos niveles aplica a todo hallazgo de riesgo alto, de cualquier origen, y los de riesgo medio o bajo los cierra el auditor dueño (antes, la Jefatura cerraba todos los INT); (4) si la Jefatura es dueña, el órgano aprobador toma conocimiento en el trimestral (SoD-5) | 02, T-104, T-502, T-510 |

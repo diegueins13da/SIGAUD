@@ -616,3 +616,56 @@
 .paar__catalogo-item p {
   margin: 0;
 }
+
+/* ───── Informes ───── */
+.informes__filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 260px));
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+.informes__migas {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.informes__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.informes__acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.informes__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.informes__resumen-control {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.informes__requisitos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.informes__requisitos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.informes__paginas {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}

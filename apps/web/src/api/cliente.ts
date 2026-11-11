@@ -43,6 +43,8 @@ interface CuerpoError {
 
 interface OpcionesSolicitud {
   cuerpo?: unknown;
+  /** Archivos a subir (*multipart*); el navegador arma la cabecera con su frontera. */
+  formulario?: FormData;
   /** Rutas de ingreso: un 401 no significa que la sesión haya expirado. */
   sinAvisoDeExpiracion?: boolean;
   /** Cabeceras adicionales, por ejemplo el token de instalación. */
@@ -71,6 +73,7 @@ export async function solicitar<T>(
       headers: cabeceras,
       credentials: 'same-origin',
       ...(opciones.cuerpo !== undefined ? { body: JSON.stringify(opciones.cuerpo) } : {}),
+      ...(opciones.formulario ? { body: opciones.formulario } : {}),
     });
   } catch {
     throw new ErrorApi('SIN_CONEXION', 'No se pudo conectar con el servidor', 0);

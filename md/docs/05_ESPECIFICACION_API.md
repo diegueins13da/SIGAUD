@@ -188,17 +188,19 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | Método y ruta | Permiso | Notas |
 |---|---|---|
 | `GET /informes` | según rol | Filtro por estado y origen |
-| `POST /informes` | informe.crear | `{codigo?, asunto, origen, actividadId?}`. Sin `codigo`, se genera con el patrón del origen. Crea la carpeta en el NAS. Quien lo crea es el dueño |
-| `GET /informes/:id` · `PATCH` · `DELETE` | informe.* | `PATCH` y `DELETE` solo en borrador o devuelto. `DELETE` borra en cascada lógica sus hallazgos |
-| `POST /informes/:id/enviar-revision` · `/retirar` | informe.enviar_revision | Solo si el dueño es un Auditor; los informes de la Jefatura no pasan por revisión |
-| `POST /informes/:id/devolver` | informe.devolver | `{nota}` |
+| `POST /informes` | informe.crear | `{codigo?, asunto, origen, actividadId?}` → `201 {id, codigo}`. Sin `codigo`, se genera con el patrón del origen; un código repetido responde `400 codigo: DUPLICADO`. Crea la carpeta en el NAS (si no hay NAS configurado queda sin carpeta). Quien lo crea es el dueño |
+| `GET /informes/:id` | informe.ver | Detalle con `dueno`, `papelesTrabajo` (solo para el equipo de auditoría), `reunionCierre`, `distribuciones`, `preparacion` y `acciones` (qué puede hacer quien consulta) |
+| `PATCH /informes/:id` | informe.editar_borrador | `{asunto?, actividadId?, version}` → `204`. Solo el dueño y solo en borrador o devuelto (`409 CONFLICTO_VERSION` si la versión cambió) |
+| `DELETE /informes/:id` | informe.eliminar_borrador | `{motivo}` → `204`. Solo el dueño, en borrador o devuelto. Borra en cascada lógica sus hallazgos y deja el motivo en la bitácora |
+| `POST /informes/:id/enviar-revision` · `/retirar` | informe.enviar_revision · informe.retirar | Solo el dueño y solo si es un Auditor; los informes de la Jefatura no pasan por revisión. Retirar devuelve el informe a borrador |
+| `POST /informes/:id/devolver` | informe.devolver | `{nota}` → el informe queda `devuelto` con la observación |
 | `GET /informes/:id/preparacion` | informe.ver | `{papelesRevisados, papelesTotal, reunionCierre, listo, faltantes[]}` |
-| `POST /informes/:id/emitir` | informe.emitir | `422 INFORME_NO_LISTO` si falta algo |
-| `POST /informes/:id/revertir-emision` | informe.revertir_emision | `{motivo}` |
+| `POST /informes/:id/emitir` | informe.emitir | `204`. `422 INFORME_NO_LISTO` con `detalles.faltantes` (`papeles`, `reunion_cierre`) si falta algo. Crea las distribuciones y las encuestas |
+| `POST /informes/:id/revertir-emision` | informe.revertir_emision | `{motivo}` → `204`; el informe vuelve a borrador. `422 INFORME_CON_ACTIVIDAD` si algún responsable ya actuó |
 | `PUT /informes/:id/reunion-cierre` | informe.registrar_reunion_cierre | `{realizadaEl, numeroActa, asistentes, respuestaEscrita}` |
 | `POST /informes/:id/acuse` | informe.dar_acuse | Acuse de Gerencia o del órgano aprobador (según el rol) |
-| `GET /informes/:id/papeles-trabajo` · `POST` (multipart o `{url}`) | papel_trabajo.subir | |
-| `POST /papeles-trabajo/:id/revisar` | papel_trabajo.revisar | Visto bueno |
+| `GET /informes/:id/papeles-trabajo` · `POST` (multipart `archivo`, uno o varios, o JSON `{nombre, url}`) | informe.ver · papel_trabajo.subir | `POST` → `201 {ids}`. Solo el dueño o la Jefatura, y mientras el informe no esté emitido. Errores: `422 TIPO_ARCHIVO_NO_PERMITIDO`, `ARCHIVO_MUY_GRANDE`, `DOMINIO_URL_NO_PERMITIDO`, `ALMACENAMIENTO_NO_DISPONIBLE`. Un nombre repetido se guarda como `nombre (2).ext` |
+| `POST /papeles-trabajo/:id/revisar` | papel_trabajo.revisar | Visto bueno → `204` (repetirlo no cambia nada). `403 VIOLACION_SEGREGACION` si el revisor subió el papel, salvo en un informe de la Jefatura |
 | `DELETE /papeles-trabajo/:id` | papel_trabajo.quitar | `422 PAPEL_YA_REVISADO` si tiene visto bueno |
 | `GET /informes/:id/encuesta` · `POST /encuestas/:id/responder` | encuesta.responder | `{claridad, utilidad, conducta, comentario?}` |
 
@@ -218,7 +220,7 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `PATCH /hallazgos/:id/avance` | avance.actualizar | `{porcentajeAvance}` |
 | `POST /hallazgos/:id/evidencias` (multipart, varios `archivo`) o `{url, nombre}` | evidencia.subir | Devuelve `sha256` y `version` por archivo |
 | `DELETE /evidencias/:id` | evidencia.subir | `422 EVIDENCIA_BLOQUEADA` si el entregable está aprobado |
-| `GET /archivos/:id` | según alcance | Descarga; registra el acceso en `accesos_evidencia` |
+| `GET /archivos/:id` | autenticado (alcance en el servicio) | Descarga con `Content-Disposition: attachment`. Hoy entrega papeles de trabajo, solo al equipo de auditoría; registra `papel_trabajo.descargado` en la bitácora. Lo demás responde `404`. Las evidencias (con `accesos_evidencia`) llegan con T-509 |
 | `POST /hallazgos/:id/evidencias/enviar` · `/retirar` | evidencia.enviar | |
 | `POST /hallazgos/:id/evidencias/validar` · `/devolver` | evidencia.validar | `{nota}` al devolver |
 | `POST /hallazgos/:id/cierre/aprobar` · `/devolver` | evidencia.aprobar_cierre | 2.º nivel |

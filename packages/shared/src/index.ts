@@ -12,3 +12,4 @@ export * from './reglas-plan.js';
 export * from './capacidad-plan.js';
 export * from './periodos.js';
 export * from './esquemas/planes.js';
+export * from './esquemas/informes.js';

@@ -15,6 +15,8 @@ const PaginaEnConstruccion = lazy(() => import('./paginas/PaginaEnConstruccion')
 const PaginaConfiguracion = lazy(() => import('./configuracion/PaginaConfiguracion'));
 const PaginaPaar = lazy(() => import('./paar/PaginaPaar'));
 const PaginaPlan = lazy(() => import('./paar/PaginaPlan'));
+const PaginaInformes = lazy(() => import('./informes/PaginaInformes'));
+const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 
 function RedirigirAlInicio(): ReactNode {
   const { sesion } = useSesion();
@@ -53,6 +55,8 @@ export function Aplicacion() {
                     <PaginaConfiguracion />
                   ) : elemento.clave === 'paar' ? (
                     <PaginaPaar />
+                  ) : elemento.clave === 'informes' ? (
+                    <PaginaInformes />
                   ) : (
                     <PaginaEnConstruccion titulo={t(`navegacion.${elemento.clave}`)} />
                   )}
@@ -65,6 +69,14 @@ export function Aplicacion() {
             element={
               <RequierePermiso permiso="plan.ver">
                 <PaginaPlan />
+              </RequierePermiso>
+            }
+          />
+          <Route
+            path="/informes/:id"
+            element={
+              <RequierePermiso permiso="informe.ver">
+                <PaginaInforme />
               </RequierePermiso>
             }
           />

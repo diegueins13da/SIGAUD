@@ -9,6 +9,7 @@ import type { ConfiguracionAplicacion } from './configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from './configuracion/token-configuracion.js';
 import { BaseDatosModulo } from './modulos/base-datos/base-datos.modulo.js';
 import { AlcanceModulo } from './modulos/alcance/alcance.modulo.js';
+import { ArchivosModulo } from './modulos/archivos/archivos.modulo.js';
 import { AutenticacionModulo } from './modulos/autenticacion/autenticacion.modulo.js';
 import { ConfiguracionModulo } from './modulos/configuracion/configuracion.modulo.js';
 import { BitacoraModulo } from './modulos/bitacora/bitacora.modulo.js';
@@ -45,6 +46,7 @@ export class AplicacionModulo {
           NotificacionesModulo,
           AutenticacionModulo,
           AlcanceModulo,
+          ArchivosModulo,
           HallazgosModulo,
           InformesModulo,
           PlanesModulo,

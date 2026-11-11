@@ -65,6 +65,8 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'UN_ROL_POR_PERSONA',
   'TIPO_ARCHIVO_NO_PERMITIDO',
   'ARCHIVO_MUY_GRANDE',
+  /** El Administrador aún no configuró la carpeta de archivos (NAS) o el servicio no puede escribir en ella. */
+  'ALMACENAMIENTO_NO_DISPONIBLE',
   'DOMINIO_URL_NO_PERMITIDO',
   'CONTRASENA_DEBIL',
   'TOKEN_RECUPERACION_INVALIDO',

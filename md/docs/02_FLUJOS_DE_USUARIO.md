@@ -134,6 +134,8 @@ Borrador ──(enviar a revisión)──▶ En revisión ──(emitir*)──�
 Informe de la Jefatura (INF o INT): Borrador ──(emitir*)──▶ Emitido
 * Emitir requiere todos los papeles con visto bueno y la reunión de cierre registrada.
 El flujo depende de **quién es el dueño**, no del origen (INF o INT).
+"Devuelto" es un estado propio: el informe vuelve al auditor con la observación visible y, al corregirlo, se envía de nuevo (Q-07).
+Revertir la emisión devuelve el informe a Borrador y deshace la distribución y las encuestas.
 ```
 
 ### 4.4 Hallazgo

@@ -27,6 +27,12 @@ export function textoDeFallo(error: unknown): string {
   if (error.codigo === 'NIVELES_RIESGO_INVALIDOS') {
     return [base, textoDeProblemas(error.detalles?.problemas)].filter(Boolean).join(' ');
   }
+  if (error.codigo === 'INFORME_NO_LISTO' && Array.isArray(error.detalles?.faltantes)) {
+    const faltantes = error.detalles.faltantes
+      .filter((requisito): requisito is string => typeof requisito === 'string')
+      .map((requisito) => t(`errores.requisitos.${requisito}`));
+    return faltantes.length > 0 ? `${base} Falta: ${faltantes.join(', ')}.` : base;
+  }
   if (error.codigo === 'ERROR_VALIDACION' && error.campos) {
     const detalle = Object.entries(error.campos)
       .map(([campo, problema]) =>

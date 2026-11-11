@@ -11,3 +11,4 @@ sigaud.config.json
 install.lock
 .claude/settings.local.json
 .pgdev/
+.nas-dev/

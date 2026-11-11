@@ -54,6 +54,9 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
   - se crea la encuesta;
   - los hallazgos quedan en `esperando_respuesta`.
 - **CA-04.3** Dado un informe emitido donde un responsable ya envió su plan, cuando se intenta revertir la emisión, entonces responde `INFORME_CON_ACTIVIDAD`.
+- **CA-04.4** Dado un archivo que se sube como papel de trabajo, entonces se guarda en el NAS con su huella SHA-256, otro con el mismo nombre no lo pisa, un tipo no permitido o un archivo demasiado grande se rechaza sin dejar nada en el disco, y el nombre no puede sacarlo de su carpeta.
+- **CA-04.5** Dado un informe, solo su dueño lo edita, lo elimina, lo envía a revisión y registra la reunión de cierre; quien lo preparó no lo devuelve ni lo emite (salvo la Jefatura sobre sus propios informes, que no tienen revisor superior) y nadie da el visto bueno al papel que subió.
+- **CA-04.6** Dado un papel de trabajo, solo lo descarga el equipo de auditoría y cada descarga queda en la bitácora; Gerencia, el órgano aprobador, los auditados y el Administrador no lo obtienen.
 
 ### F-05 · Respuesta
 

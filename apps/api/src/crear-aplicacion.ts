@@ -1,3 +1,4 @@
+import fastifyMultipart from '@fastify/multipart';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +11,9 @@ import type { Reloj } from './comun/reloj.js';
 import type { ConfiguracionAplicacion } from './configuracion/configuracion.js';
 import { localizarDirectorioInterfaz, servirInterfaz } from './interfaz/servir-interfaz.js';
 import { instalarAutenticacion } from './modulos/autenticacion/instalar-autenticacion.js';
+
+/** Techo de seguridad de una subida (1 GiB); el máximo configurable por la cooperativa es menor. */
+const LIMITE_ABSOLUTO_ARCHIVO = 1024 * 1024 * 1024;
 
 /** Un identificador de petición recibido solo se respeta si tiene una forma segura. */
 const PATRON_IDENTIFICADOR_PETICION = /^[\w-]{8,64}$/;
@@ -36,7 +40,15 @@ export async function crearAplicacion(
     { logger: new RegistroNest(registro), abortOnError: false },
   );
   aplicacion.setGlobalPrefix('api/v1', { exclude: ['salud', 'instalacion', 'instalacion/*ruta'] });
-  if (configuracion.urlBaseDatos) await instalarAutenticacion(aplicacion, registro);
+  if (configuracion.urlBaseDatos) {
+    await instalarAutenticacion(aplicacion, registro);
+    // Subida de archivos en streaming. El tamaño permitido lo decide la configuración de almacenamiento
+    // (03 §7); aquí solo hay un techo para que una petición no pueda agotar el disco.
+    await aplicacion.register(fastifyMultipart, {
+      throwFileSizeLimit: false,
+      limits: { fileSize: LIMITE_ABSOLUTO_ARCHIVO, files: 20, fields: 20, parts: 60 },
+    });
+  }
   const servidor = aplicacion.getHttpAdapter().getInstance();
   servidor.addHook('onSend', (peticion, respuesta, _contenido, terminar) => {
     void respuesta.header('x-request-id', peticion.id);
