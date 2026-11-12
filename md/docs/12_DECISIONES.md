@@ -317,3 +317,16 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Acuse y encuesta (T-505):** el acuse lo dan Gerencia y el órgano aprobador, cada uno en su fila de la distribución. La encuesta la responde el titular o suplente vigente del área; se guarda quién respondió solo para evitar duplicados y la bitácora registra únicamente que se respondió. El resultado es agregado y anónimo para todo el equipo de auditoría (Q-05, decisión provisional). El auditado llega a la encuesta por `/informes/:id/encuesta` (el enlace irá en el correo, T-601).
 - **Pendiente:** los correos de la emisión a los responsables (plantillas, T-601) y la bandeja «Por aprobar» con los acuses (T-603).
 
+### ADR-033 · Hallazgos, entrega 1: cargar, editar, eliminar, alertas y exportación (T-506)
+
+- **Estado:** aceptada (12/11/2026).
+- **Decisiones:**
+  - **Quién y cuándo:** el hallazgo lo carga el dueño del informe mientras este es borrador o está devuelto (F-04, paso 2). Solo quien lo levantó lo edita o elimina (Q-10). Con el informe en revisión no se toca (primero se retira el envío); con el informe emitido solo si el hallazgo sigue en `esperando_respuesta` (el responsable no registró nada) y entonces se avisa por correo a los titulares y suplentes vigentes del área; si ya actuó, `HALLAZGO_CON_ACTIVIDAD` (RF-51).
+  - **Código:** `<código del informe>-<n>`, con `n` el mayor usado más uno (los eliminados cuentan, el código es único). Los de reincidencia (`-R`) los crea T-512.
+  - **Entregable esperado:** se crea con el hallazgo (uno por hallazgo, RF-45) y se edita con él.
+  - **Historial:** el alta, la edición (con los campos que cambiaron) y la baja (con el motivo) se registran en `eventos_hallazgo` y en la bitácora (antes y después). Editar sin cambios reales no toca la versión, el historial ni avisa a nadie.
+  - **Alertas (RF-50):** `sin_plan` = esperando respuesta o plan devuelto; `cerrado` = completado, riesgo asumido o desestimado; con plazo corriendo (en curso y evidencias por revisar) es `vencido` si la fecha compromiso ya pasó, `por_vencer` si faltan 0 a N días (N = `dias_por_vencer`, hoy incluido) y `en_plazo` si faltan más. Los estados que esperan una decisión no tienen alerta. La regla vive en `shared/reglas-hallazgo.ts` y el filtro de la lista la repite en términos de la base de datos; una prueba comprueba que coinciden.
+  - **Exportación:** CSV con BOM (Excel lo abre con tildes) y protección contra inyección de fórmulas, con los mismos filtros y el mismo alcance que la lista (`comun/csv.ts`, también usado por el historial del PAAR). El `.xlsx` llega con T-413.
+  - **Aviso al responsable:** sale por la bandeja de salida en la misma transacción, con un texto simple; la plantilla definitiva llega con T-601.
+  - **Interfaz:** la lista de hallazgos con filtros (estado, riesgo, tipo de auditoría, alerta) y exportación, y una tarjeta «Hallazgos del informe» en el detalle del informe para agregar, editar y eliminar. El panel de detalle completo es T-513.
+- **Pendiente:** respuesta del área y plan de acción (T-507), riesgo asumido (T-508), evidencias (T-509), cierre (T-510), reprogramación (T-511), verificación posterior (T-512).

@@ -28,6 +28,7 @@ import { t } from '../i18n/textos';
 import { direccionDeArchivo, useCambioInforme, useInforme } from './api';
 import { DialogoEditarInforme, DialogoEnlace, DialogoReunion, DialogoTexto } from './Dialogos';
 import { EstadoInforme } from './EstadoInforme';
+import { TarjetaHallazgos } from './TarjetaHallazgos';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 const formatoFechaHora = new Intl.DateTimeFormat('es-EC', {
@@ -407,6 +408,8 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
           </ul>
         </Tarjeta>
       </div>
+
+      <TarjetaHallazgos informe={informe} />
 
       {informe.papelesTrabajo.length > 0 || acciones.subirPapeles ? (
         <Tarjeta

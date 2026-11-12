@@ -53,6 +53,8 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'INDEPENDENCIA_NO_DECLARADA',
   'INFORME_NO_LISTO',
   'INFORME_CON_ACTIVIDAD',
+  /** El responsable ya registró plan o avance: el hallazgo de un informe emitido no se edita ni se elimina (RF-51). */
+  'HALLAZGO_CON_ACTIVIDAD',
   'PAPEL_YA_REVISADO',
   'PLAZO_EXCEDIDO',
   'FECHA_NO_FUTURA',

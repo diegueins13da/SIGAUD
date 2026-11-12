@@ -11,6 +11,7 @@ import {
 } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
 import { formatearFechaNegocio } from '../../comun/fechas.js';
+import { puedeCargarseHallazgo } from '../../dominio/hallazgo.js';
 import {
   puedeDevolverse,
   puedeEmitirse,
@@ -69,6 +70,8 @@ export function accionesDelInforme(
     revertirEmision: permisos.has('informe.revertir_emision') && estado === 'emitido',
     darAcuse: permisos.has('informe.dar_acuse') && estado === 'emitido' && acusePendiente,
     registrarReunion: permisos.has('informe.registrar_reunion_cierre') && esDueno && abierto,
+    cargarHallazgos:
+      permisos.has('hallazgo.crear') && esDueno && puedeCargarseHallazgo(estado).permitido,
     subirPapeles:
       permisos.has('papel_trabajo.subir') &&
       (esDueno || actor.rolBase === 'jefatura_auditoria') &&

@@ -1,30 +1,78 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
+import {
+  esquemaActualizarHallazgo,
   esquemaConsultaHallazgos,
+  esquemaCrearHallazgo,
+  esquemaEliminarHallazgo,
   esquemaIdentificador,
   type ConsultaHallazgos,
+  type EntradaActualizarHallazgo,
+  type EntradaCrearHallazgo,
+  type EntradaEliminarHallazgo,
 } from '@sigaud/shared';
+import type { FastifyReply } from 'fastify';
 import type { Actor } from '../../comun/actor.js';
 import { ActorActual } from '../../comun/actor-actual.js';
+import { tablaACsv } from '../../comun/csv.js';
 import { RequierePermiso } from '../../comun/permisos.js';
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
+import {
+  ENCABEZADO_EXPORTACION,
+  filaDeExportacion,
+  presentarDetalleHallazgo,
+  presentarResumenHallazgo,
+} from './hallazgos.presentacion.js';
 import { HallazgosRepositorio } from './hallazgos.repositorio.js';
-import { presentarDetalleHallazgo, presentarResumenHallazgo } from './hallazgos.presentacion.js';
+import { HallazgosServicio } from './hallazgos.servicio.js';
 
-/** Consulta de hallazgos (05 §4.6). Las acciones sobre hallazgos llegan con T-506 a T-513. */
+const identificador = () => new TuberiaZod(esquemaIdentificador);
+
+/** Rutas de `/api/v1/hallazgos` (05 §4.6). La respuesta, el plan, las evidencias y el cierre llegan con T-507 a T-512. */
 @Controller('hallazgos')
 export class HallazgosControlador {
-  constructor(private readonly hallazgos: HallazgosRepositorio) {}
+  constructor(
+    private readonly hallazgos: HallazgosRepositorio,
+    private readonly servicio: HallazgosServicio,
+  ) {}
 
+  /** Lista paginada; con `?formato=csv` descarga todo lo filtrado, listo para Excel. */
   @RequierePermiso('hallazgo.ver')
   @Get()
   async listar(
     @ActorActual() actor: Actor,
     @Query(new TuberiaZod(esquemaConsultaHallazgos)) consulta: ConsultaHallazgos,
+    @Res({ passthrough: true }) respuesta: FastifyReply,
   ) {
-    const { filas, total } = await this.hallazgos.listar(actor, consulta);
+    const contexto = await this.hallazgos.contextoAlertas();
+    if (consulta.formato === 'csv') {
+      const filas = await this.hallazgos.listarTodos(actor, consulta, contexto);
+      void respuesta.header('Content-Disposition', 'attachment; filename="hallazgos.csv"');
+      return new StreamableFile(
+        Buffer.from(
+          tablaACsv(
+            ENCABEZADO_EXPORTACION,
+            filas.map((fila) => filaDeExportacion(fila, contexto)),
+          ),
+          'utf-8',
+        ),
+        { type: 'text/csv; charset=utf-8' },
+      );
+    }
+    const { filas, total } = await this.hallazgos.listar(actor, consulta, contexto);
     return {
-      datos: filas.map(presentarResumenHallazgo),
+      datos: filas.map((fila) => presentarResumenHallazgo(fila, actor, contexto)),
       pagina: consulta.pagina,
       tamanoPagina: consulta.tamanoPagina,
       total,
@@ -33,10 +81,41 @@ export class HallazgosControlador {
 
   @RequierePermiso('hallazgo.ver')
   @Get(':id')
-  async obtener(
+  async obtener(@ActorActual() actor: Actor, @Param('id', identificador()) id: string) {
+    const contexto = await this.hallazgos.contextoAlertas();
+    return {
+      datos: presentarDetalleHallazgo(await this.hallazgos.obtener(actor, id), actor, contexto),
+    };
+  }
+
+  @RequierePermiso('hallazgo.crear')
+  @Post()
+  async crear(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Body(new TuberiaZod(esquemaCrearHallazgo)) entrada: EntradaCrearHallazgo,
   ) {
-    return { datos: presentarDetalleHallazgo(await this.hallazgos.obtener(actor, id)) };
+    return { datos: await this.servicio.crear(entrada, actor) };
+  }
+
+  @RequierePermiso('hallazgo.editar')
+  @HttpCode(204)
+  @Patch(':id')
+  async actualizar(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaActualizarHallazgo)) entrada: EntradaActualizarHallazgo,
+  ): Promise<void> {
+    await this.servicio.actualizar(id, entrada, actor);
+  }
+
+  @RequierePermiso('hallazgo.eliminar')
+  @HttpCode(204)
+  @Delete(':id')
+  async eliminar(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaEliminarHallazgo)) entrada: EntradaEliminarHallazgo,
+  ): Promise<void> {
+    await this.servicio.eliminar(id, entrada.motivo, actor);
   }
 }

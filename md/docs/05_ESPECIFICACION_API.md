@@ -63,6 +63,7 @@ Las rutas, los campos JSON y los códigos de error siguen `13_VOCABULARIO.md`. L
 | `BASE_DATOS_EN_USO` | Solo en el progreso de la instalación (§4.1): la base ya tiene actividad de una instalación en uso |
 | `INFORME_NO_LISTO` | Emitir con papeles sin visto bueno o sin reunión de cierre (`detalles.faltantes[]`) |
 | `INFORME_CON_ACTIVIDAD` | Revertir la emisión cuando un responsable ya actuó |
+| `HALLAZGO_CON_ACTIVIDAD` | Editar o eliminar un hallazgo de un informe emitido cuando el responsable ya registró plan o avance |
 | `PAPEL_YA_REVISADO` | Quitar un papel con visto bueno |
 | `PLAZO_EXCEDIDO` | Información: requiere 2.º nivel (no bloquea; la respuesta trae `requiereJefatura: true`) |
 | `FECHA_NO_FUTURA` | Fecha propuesta igual o anterior a hoy |
@@ -208,10 +209,10 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 
 | Método y ruta | Permiso | Notas |
 |---|---|---|
-| `GET /hallazgos` | según alcance | Filtros: `estado`, `alerta` (`sin_plan`, `en_plazo`, `por_vencer`, `vencido`, `cerrado`), `origen`, `informeId`, `cargoId` y `riesgo`; `?formato=xlsx` |
-| `POST /hallazgos` | hallazgo.crear | Esquema `EntradaHallazgo` |
+| `GET /hallazgos` | según alcance | Filtros: `estado`, `alerta` (`sin_plan`, `en_plazo`, `por_vencer`, `vencido`, `cerrado`), `origen`, `informeId`, `cargoId` y `riesgo`. Cada fila trae su `alerta` y las `acciones` (`editar`, `eliminar`) de quien consulta. `?formato=csv` descarga todo lo filtrado (UTF-8 con BOM, abre en Excel); el `.xlsx` llega con T-413 |
+| `POST /hallazgos` | hallazgo.crear | `{informeId, titulo, condicion, criterio?, causaRaiz?, recomendacion?, riesgo, cargoId, entregable}` → `201 {id, codigo}`. Solo el dueño del informe y solo en borrador o devuelto (`409 TRANSICION_INVALIDA` si no). El código es `<código del informe>-<n>` |
 | `GET /hallazgos/:id` | según alcance | Detalle con plan, riesgo asumido, reprogramaciones, entregable, evidencias, verificación y eventos |
-| `PATCH /hallazgos/:id` · `DELETE` | hallazgo.editar / eliminar | Reglas de RF-51 |
+| `PATCH /hallazgos/:id` · `DELETE` | hallazgo.editar / eliminar | `PATCH {…campos, version}` → `204` (sin cambios reales no se toca nada); `DELETE {motivo}` → `204`, borrado lógico. Solo quien levantó el hallazgo. Informe en borrador o devuelto: libre. Informe emitido: solo si el hallazgo sigue en `esperando_respuesta` y se avisa por correo a los titulares y suplentes del área; si no, `422 HALLAZGO_CON_ACTIVIDAD`. Con el informe en revisión, `409 TRANSICION_INVALIDA` |
 | `POST /hallazgos/:id/respuesta` | hallazgo.responder | `{postura: 'acepta', accion, ejecutor, fechaPropuesta}`, `{postura: 'discrepa', argumento}` o `{postura: 'asume_riesgo', justificacion}`. La respuesta incluye `requiereJefatura` |
 | `POST /hallazgos/:id/plan-accion/aprobar` · `/devolver` | plan_accion.aprobar(_fuera_de_plazo) | `{nota}` al devolver. El servicio decide el nivel |
 | `POST /hallazgos/:id/discrepancia/mantener` · `/aceptar` | plan_accion.aprobar | `{nota}` en `mantener` |

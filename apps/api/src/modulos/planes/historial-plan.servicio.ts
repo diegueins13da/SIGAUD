@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { ConsultaCambiosPlan, RespuestaCambioPlan } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
+import { tablaACsv } from '../../comun/csv.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { PlanesRepositorio } from './planes.repositorio.js';
 
@@ -33,33 +34,11 @@ export function textoHistorial(valor: unknown): string {
   return '—';
 }
 
-/**
- * Celda de un CSV. Las comillas se duplican y, si el texto empieza como una fórmula (`=`, `+`, `-`, `@`),
- * se le antepone un apóstrofo para que Excel no lo ejecute (inyección de fórmulas).
- */
-function celdaCsv(valor: string | null): string {
-  const texto = valor ?? '';
-  const seguro = /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
-  return `"${seguro.replaceAll('"', '""')}"`;
-}
-
-const MARCA_UTF8 = String.fromCodePoint(0xfeff);
-
 /** El historial como CSV con BOM, para que Excel lo abra con tildes (RF-19: exportable). */
 export function historialACsv(filas: readonly RespuestaCambioPlan[]): string {
-  const encabezado = [
-    'Fecha',
-    'Persona',
-    'Rol',
-    'Acción',
-    'Objeto',
-    'Antes',
-    'Después',
-    'Motivo',
-    'Fase',
-  ];
-  const lineas = filas.map((fila) =>
-    [
+  return tablaACsv(
+    ['Fecha', 'Persona', 'Rol', 'Acción', 'Objeto', 'Antes', 'Después', 'Motivo', 'Fase'],
+    filas.map((fila) => [
       fila.ocurridoEn,
       fila.nombreActor,
       fila.rolActor,
@@ -69,11 +48,8 @@ export function historialACsv(filas: readonly RespuestaCambioPlan[]): string {
       fila.despues,
       fila.motivo,
       fila.faseBorrador ? 'Borrador' : 'Formal',
-    ]
-      .map(celdaCsv)
-      .join(','),
+    ]),
   );
-  return `${MARCA_UTF8}${[encabezado.map(celdaCsv).join(','), ...lineas].join('\r\n')}\r\n`;
 }
 
 /**

@@ -71,6 +71,7 @@
     "ARCHIVO_MUY_GRANDE": "El archivo pesa más de lo permitido (400 KB para el logo).",
     "TIPO_ARCHIVO_NO_PERMITIDO": "El archivo no es una imagen PNG, JPG o SVG válida.",
     "TRANSICION_INVALIDA": "Esa acción no está permitida en este momento.",
+    "HALLAZGO_CON_ACTIVIDAD": "El responsable ya registró su plan o avance: el hallazgo ya no se puede modificar.",
     "INFORME_NO_LISTO": "Todavía no se puede emitir el informe.",
     "INFORME_CON_ACTIVIDAD": "Algún responsable ya registró su plan o avance: la emisión no se puede revertir.",
     "PAPEL_YA_REVISADO": "Un papel con visto bueno no se puede quitar.",
@@ -719,6 +720,96 @@
       "organo_aprobador": "Órgano aprobador",
       "pendiente": "Pendiente",
       "sin": "El informe se distribuye al emitirse."
+    }
+  },
+  "hallazgos": {
+    "titulo": "Hallazgos",
+    "subtitulo": "Seguimiento de los hallazgos de todos los informes.",
+    "cargando": "Cargando hallazgos…",
+    "errorCarga": "No se pudieron cargar los hallazgos.",
+    "reintentar": "Reintentar",
+    "exportar": "Exportar a Excel",
+    "riesgo": {
+      "alto": "Alto",
+      "medio": "Medio",
+      "bajo": "Bajo"
+    },
+    "estado": {
+      "esperando_respuesta": "Sin plan · responder",
+      "plan_por_aprobar_auditor": "Plan por aprobar",
+      "plan_por_aprobar_jefatura": "Plan · aprueba la Jefatura",
+      "plan_devuelto": "Plan devuelto",
+      "discrepancia": "Discrepa",
+      "riesgo_por_aprobar_gerencia": "Riesgo por aprobar",
+      "en_curso": "En curso",
+      "evidencia_por_validar_auditor": "Por validar",
+      "evidencia_por_aprobar_jefatura": "Aprobación de la Jefatura",
+      "completado": "Completado",
+      "riesgo_asumido": "Riesgo asumido",
+      "desestimado": "Desestimado"
+    },
+    "alerta": {
+      "sin_plan": "Sin plan",
+      "en_plazo": "En plazo",
+      "por_vencer": "Por vencer",
+      "vencido": "Vencido",
+      "cerrado": "Cerrado"
+    },
+    "lista": {
+      "tabla": "Hallazgos",
+      "codigo": "Código",
+      "titulo": "Hallazgo",
+      "riesgo": "Riesgo",
+      "area": "Área responsable",
+      "estado": "Estado",
+      "alerta": "Alerta",
+      "fecha": "Fecha compromiso",
+      "avance": "Avance",
+      "informe": "Informe",
+      "todos": "Todos",
+      "filtroEstado": "Estado",
+      "filtroRiesgo": "Riesgo",
+      "filtroOrigen": "Tipo de auditoría",
+      "filtroAlerta": "Alerta",
+      "vacio": "No hay hallazgos que mostrar",
+      "vacioFiltro": "Ningún hallazgo coincide con el filtro.",
+      "anterior": "Anterior",
+      "siguiente": "Siguiente",
+      "pagina": "Página {pagina} de {paginas}"
+    },
+    "tarjeta": {
+      "titulo": "Hallazgos del informe",
+      "tabla": "Hallazgos del informe",
+      "agregar": "Agregar hallazgo",
+      "vacio": "Todavía no hay hallazgos en este informe.",
+      "editar": "Editar",
+      "eliminar": "Eliminar"
+    },
+    "formulario": {
+      "tituloNuevo": "Nuevo hallazgo",
+      "tituloEditar": "Editar el hallazgo {codigo}",
+      "titulo": "Título",
+      "condicion": "Condición (qué se encontró)",
+      "criterio": "Criterio (qué se esperaba)",
+      "causaRaiz": "Causa raíz",
+      "recomendacion": "Recomendación",
+      "riesgo": "Nivel de riesgo",
+      "area": "Área responsable",
+      "elegirArea": "Elija el área",
+      "entregable": "Entregable esperado",
+      "entregableAyuda": "Lo que el área debe presentar como evidencia de que corrigió el hallazgo.",
+      "avisoEmitido": "El informe ya fue emitido: se avisará por correo al responsable del área.",
+      "crear": "Agregar hallazgo",
+      "guardar": "Guardar cambios",
+      "creado": "Hallazgo {codigo} agregado.",
+      "guardado": "Hallazgo actualizado."
+    },
+    "eliminar": {
+      "titulo": "Eliminar el hallazgo",
+      "descripcion": "El hallazgo deja de verse. Queda el motivo en su historial y en la bitácora.",
+      "motivo": "Motivo",
+      "confirmar": "Eliminar",
+      "hecho": "Hallazgo eliminado."
     }
   },
   "paar": {

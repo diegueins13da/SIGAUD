@@ -151,6 +151,8 @@ export const esquemaAccionesInforme = z.object({
   /** Gerencia o el órgano aprobador pueden confirmar la recepción del informe emitido. */
   darAcuse: z.boolean(),
   registrarReunion: z.boolean(),
+  /** El dueño puede cargar hallazgos mientras el informe se prepara. */
+  cargarHallazgos: z.boolean(),
   subirPapeles: z.boolean(),
   revisarPapeles: z.boolean(),
 });

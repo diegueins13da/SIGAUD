@@ -38,6 +38,7 @@ const SIN_ACCIONES: AccionesInforme = {
   revertirEmision: false,
   darAcuse: false,
   registrarReunion: false,
+  cargarHallazgos: false,
   subirPapeles: false,
   revisarPapeles: false,
 };
@@ -124,6 +125,9 @@ function servidor(
       },
     },
     [`GET ${BASE}/${ID}`]: datos(elInforme),
+    [`GET /api/v1/hallazgos?informeId=${ID}&tamanoPagina=100`]: {
+      cuerpo: { datos: [], pagina: 1, tamanoPagina: 100, total: 0 },
+    },
     [`GET /api/v1/planes/${String(new Date().getFullYear())}/actividades`]: datos([]),
     ...rutas,
   });

@@ -1,33 +1,62 @@
+import {
+  alertaDeHallazgo,
+  type EstadoHallazgo,
+  type EstadoInforme,
+  type OrigenInforme,
+  type RiesgoHallazgo,
+  type RespuestaResumenHallazgo,
+} from '@sigaud/shared';
+import type { Actor } from '../../comun/actor.js';
 import { formatearFechaNegocio } from '../../comun/fechas.js';
-import type { HallazgoDetalle, HallazgoResumen } from './hallazgos.repositorio.js';
+import { puedeModificarseHallazgo } from '../../dominio/hallazgo.js';
+import { esDueno } from '../../dominio/propiedad.js';
+import type { ContextoAlertas, HallazgoDetalle, HallazgoResumen } from './hallazgos.repositorio.js';
 
 const fechaONulo = (fecha: Date | null): string | null =>
   fecha ? formatearFechaNegocio(fecha) : null;
 
 /** Fila de la lista de hallazgos. Los identificadores y fechas salen como los define la API (05 §1). */
-export function presentarResumenHallazgo(hallazgo: HallazgoResumen) {
+export function presentarResumenHallazgo(
+  hallazgo: HallazgoResumen,
+  actor: Actor,
+  contexto: ContextoAlertas,
+): RespuestaResumenHallazgo {
+  const estado = hallazgo.estado as EstadoHallazgo;
+  const fechaCompromiso = fechaONulo(hallazgo.fechaCompromiso);
+  const puedeModificar =
+    esDueno(actor, { duenoId: hallazgo.levantadoPor }) &&
+    puedeModificarseHallazgo({
+      estadoInforme: hallazgo.informe.estado as EstadoInforme,
+      estadoHallazgo: estado,
+    }).permitido;
   return {
     id: hallazgo.id,
     codigo: hallazgo.codigo,
     titulo: hallazgo.titulo,
-    riesgo: hallazgo.riesgo,
-    estado: hallazgo.estado,
-    origen: hallazgo.origen,
-    informe: hallazgo.informe,
+    riesgo: hallazgo.riesgo as RiesgoHallazgo,
+    estado,
+    origen: hallazgo.origen as OrigenInforme,
+    informe: { id: hallazgo.informe.id, codigo: hallazgo.informe.codigo },
     cargo: hallazgo.cargo,
-    fechaCompromiso: fechaONulo(hallazgo.fechaCompromiso),
+    fechaCompromiso,
     porcentajeAvance: hallazgo.porcentajeAvance,
     cantidadReprogramaciones: hallazgo.cantidadReprogramaciones,
     version: hallazgo.version,
+    alerta: alertaDeHallazgo(estado, fechaCompromiso, contexto.hoy, contexto.diasPorVencer),
+    acciones: { editar: puedeModificar, eliminar: puedeModificar },
   };
 }
 
 /** Detalle completo: plan, riesgo asumido, reprogramaciones, entregable, evidencias, verificación y eventos. */
-export function presentarDetalleHallazgo(hallazgo: HallazgoDetalle) {
+export function presentarDetalleHallazgo(
+  hallazgo: HallazgoDetalle,
+  actor: Actor,
+  contexto: ContextoAlertas,
+) {
   const planAccion = hallazgo.planesAccion[0];
   const riesgoAsumido = hallazgo.riesgosAsumidos[0];
   return {
-    ...presentarResumenHallazgo(hallazgo),
+    ...presentarResumenHallazgo(hallazgo, actor, contexto),
     condicion: hallazgo.condicion,
     criterio: hallazgo.criterio,
     causaRaiz: hallazgo.causaRaiz,
@@ -92,3 +121,40 @@ export function presentarDetalleHallazgo(hallazgo: HallazgoDetalle) {
     })),
   };
 }
+
+/** Texto de cada columna de la exportación. */
+export function filaDeExportacion(hallazgo: HallazgoResumen, contexto: ContextoAlertas): string[] {
+  const alerta = alertaDeHallazgo(
+    hallazgo.estado as EstadoHallazgo,
+    fechaONulo(hallazgo.fechaCompromiso),
+    contexto.hoy,
+    contexto.diasPorVencer,
+  );
+  return [
+    hallazgo.codigo,
+    hallazgo.informe.codigo,
+    hallazgo.origen,
+    hallazgo.titulo,
+    hallazgo.riesgo,
+    hallazgo.cargo.area,
+    hallazgo.estado,
+    alerta ?? '',
+    fechaONulo(hallazgo.fechaCompromiso) ?? '',
+    String(hallazgo.porcentajeAvance),
+    String(hallazgo.cantidadReprogramaciones),
+  ];
+}
+
+export const ENCABEZADO_EXPORTACION = [
+  'Código',
+  'Informe',
+  'Origen',
+  'Título',
+  'Riesgo',
+  'Área responsable',
+  'Estado',
+  'Alerta',
+  'Fecha compromiso',
+  'Avance (%)',
+  'Reprogramaciones',
+];

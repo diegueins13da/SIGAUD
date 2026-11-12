@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ALERTAS_HALLAZGO } from '../reglas-hallazgo.js';
 import { esquemaConsultaPaginacion, esquemaIdentificador } from '../comunes.js';
 import {
   ESTADOS_HALLAZGO,
@@ -33,6 +34,9 @@ export const esquemaConsultaHallazgos = esquemaConsultaPaginacion.extend({
   informeId: esquemaIdentificador.optional(),
   cargoId: esquemaIdentificador.optional(),
   riesgo: z.enum(RIESGOS_HALLAZGO).optional(),
+  alerta: z.enum(ALERTAS_HALLAZGO).optional(),
+  /** `csv` descarga todo lo filtrado (el `.xlsx` llega con T-413). */
+  formato: z.enum(['json', 'csv']).default('json'),
 });
 export type ConsultaHallazgos = z.infer<typeof esquemaConsultaHallazgos>;
 
