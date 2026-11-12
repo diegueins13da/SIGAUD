@@ -81,7 +81,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-502 | Informes: CRUD, estados, retirar, devolver y revertir emisión | P0 | RF-31, RF-36 | ✅ (ADR-032) |
 | T-503 | Papeles de trabajo con visto bueno | P0 | RF-32 | ✅ |
 | T-504 | Reunión de cierre, verificación de requisitos y emisión controlada | P0 | RF-33, RF-34, CA-04.1/2 | ✅ (al emitir se crean distribuciones y encuestas; los correos a los responsables llegan con T-601) |
-| T-505 | Distribución con acuse y encuesta | P1 | RF-35 | 🟦 (se crean al emitir; faltan el acuse de Gerencia y del órgano aprobador y responder la encuesta) |
+| T-505 | Distribución con acuse y encuesta | P1 | RF-35 | ✅ (la bandeja «Por aprobar» con los acuses pendientes llega con T-603 y el enlace de la encuesta en el correo con T-601) |
 | T-506 | Hallazgos: CRUD con las reglas de edición y eliminación, filtros y exportación | P0 | RF-40, RF-51, RF-53 | ⬜ |
 | T-507 | Dominio y casos de uso: respuesta, plan de acción, plazo máximo, 2.º nivel y discrepancia | P0 | RF-41–43, F-05, CA-05.* | ⬜ |
 | T-508 | Riesgo asumido: Gerencia y conocimiento del órgano aprobador | P0 | RF-44, CA-05.3 | ⬜ |
@@ -147,7 +147,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Q-02 | ¿El informe trimestral debe incluir también los hallazgos de otras auditorías (externa o del ente de control)? | T-606 |
 | Q-03 | ¿Se importarán los hallazgos históricos desde la matriz Excel actual? Si es así, hay que definir el mapeo de columnas | Nuevo T-514 |
 | Q-04 | Licencia y modelo de distribución del producto (ADR-015) | Publicación |
-| Q-05 | ¿Las encuestas deben ser completamente anónimas también para la Jefatura? | T-505 |
+| Q-05 | **Decisión provisional (11/11/2026):** el resultado es agregado y anónimo para todo el equipo de auditoría, Jefatura incluida (sin área ni persona; la bitácora no guarda calificaciones ni quién respondió). A confirmar con el usuario. Pregunta original: ¿las encuestas deben ser completamente anónimas también para la Jefatura? | T-505 |
 | Q-06 | **Resuelta (10/11/2026):** el rol `it_auditor` se generaliza como `auditor`, el rol de todos los integrantes del equipo bajo la Jefatura (Auditor 1, Auditor 2, Auditor informático). La Jefatura (`jefatura_auditoria`) queda por encima. Consecuencias abiertas en Q-09. Pregunta original: | El Excel de ejemplo tiene un equipo de 4 personas: Jefe (JA), Auditor 1 (A1), Auditor 2 (A2) y Auditor informático (AI). Hoy solo hay dos roles que levantan hallazgos (`auditor` para INF y `jefatura_auditoria` para INT). ¿A1 y A2 necesitan un rol base nuevo (por ejemplo `internal_auditor`) que levante hallazgos INT y no los cierre (SoD-5)? | 02 §1–2, SoD-5, T-104 |
 | Q-07 | **Resuelta (11/11/2026):** `devuelto` es un estado propio, con la observación visible; el diagrama de 02 §4.3 se ajustó. Pregunta original: el estado `devuelto` del informe (RF-31, 04) no coincidía con el diagrama de 02 §4.3, que devuelve el informe a Borrador | T-502 |
 | Q-08 | En un hallazgo INT, el "auditor dueño" es la Jefatura, así que aprobaría la 1.ª y la 2.ª reprogramación. ¿Es aceptable, o la 2.ª pasa a la Gerencia? | T-511 |

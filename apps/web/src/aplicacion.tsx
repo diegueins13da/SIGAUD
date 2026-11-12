@@ -17,6 +17,7 @@ const PaginaPaar = lazy(() => import('./paar/PaginaPaar'));
 const PaginaPlan = lazy(() => import('./paar/PaginaPlan'));
 const PaginaInformes = lazy(() => import('./informes/PaginaInformes'));
 const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
+const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
 
 function RedirigirAlInicio(): ReactNode {
   const { sesion } = useSesion();
@@ -69,6 +70,14 @@ export function Aplicacion() {
             element={
               <RequierePermiso permiso="plan.ver">
                 <PaginaPlan />
+              </RequierePermiso>
+            }
+          />
+          <Route
+            path="/informes/:id/encuesta"
+            element={
+              <RequierePermiso permiso="encuesta.responder">
+                <PaginaEncuesta />
               </RequierePermiso>
             }
           />

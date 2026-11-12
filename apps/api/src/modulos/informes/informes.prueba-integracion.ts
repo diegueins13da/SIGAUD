@@ -634,3 +634,134 @@ describe('alcance y descarga de archivos (SoD-2, 03 §7)', () => {
     ).toBe(401);
   });
 });
+
+describe('acuse de recibo y encuesta de satisfacción (RF-35)', () => {
+  /** Informe emitido con un hallazgo en el área de la que `crios` es titular. */
+  async function informeEmitidoParaElArea(): Promise<{ id: string; cargoId: string }> {
+    const usuario = await prisma().usuario.findUniqueOrThrow({ where: { nombreUsuario: 'crios' } });
+    const titular = await prisma().titularCargo.findFirstOrThrow({
+      where: { usuarioId: usuario.id, hasta: null },
+    });
+    const id = await crearId(auditor);
+    await subir(id, auditor, 'papel.pdf', 'x');
+    await accion(id, 'enviar-revision', auditor);
+    const [papel] = await papelesDe(id);
+    await entorno.peticion('POST', `/api/v1/papeles-trabajo/${papel?.id ?? ''}/revisar`, jefatura);
+    await reunion(id, auditor);
+    await prisma().hallazgo.create({
+      data: {
+        codigo: `H-ENC-${id.slice(0, 6)}`,
+        informeId: id,
+        origen: 'INF',
+        titulo: 'Hallazgo del área',
+        riesgo: 'medio',
+        cargoId: titular.cargoId,
+        nombreLevantadoPor: 'Andrés Molina',
+      },
+    });
+    expect((await accion(id, 'emitir', jefatura)).estado).toBe(204);
+    return { id, cargoId: titular.cargoId };
+  }
+
+  const responder = (encuestaId: string, conexion: Conexion, cuerpo: object) =>
+    entorno.peticion('POST', `/api/v1/encuestas/${encuestaId}/responder`, conexion, cuerpo);
+  const respuestasValidas = { claridad: 5, utilidad: 4, conducta: 5, comentario: 'Muy clara' };
+
+  it('Gerencia y el órgano aprobador confirman la recepción, cada uno en lo suyo', async () => {
+    const { id } = await informeEmitidoParaElArea();
+    const antes = await detalle(id, gerencia);
+    expect(antes.acciones.darAcuse).toBe(true);
+
+    expect((await accion(id, 'acuse', gerencia)).estado).toBe(204);
+    expect((await accion(id, 'acuse', gerencia)).estado).toBe(204); // repetirlo no cambia nada
+    const despues = await detalle(id, gerencia);
+    expect(despues.acciones.darAcuse).toBe(false);
+    const porDestinatario = Object.fromEntries(
+      despues.distribuciones.map((d) => [d.destinatario, d.acuseEn]),
+    );
+    expect(porDestinatario.gerencia).not.toBeNull();
+    expect(porDestinatario.organo_aprobador).toBeNull();
+    expect(
+      await prisma().bitacora.count({ where: { accion: 'informe.acuse_dado', entidadId: id } }),
+    ).toBe(1);
+
+    const consejo = await entorno.ingresar('consejo');
+    expect((await accion(id, 'acuse', consejo)).estado).toBe(204);
+    expect((await detalle(id, consejo)).distribuciones.every((d) => d.acuseEn !== null)).toBe(true);
+  });
+
+  it('el acuse no lo dan el equipo de auditoría ni el auditado, ni sobre un informe sin emitir', async () => {
+    const { id } = await informeEmitidoParaElArea();
+    for (const conexion of [auditor, jefatura, auditado, admin]) {
+      expect((await accion(id, 'acuse', conexion)).estado).toBe(403);
+    }
+    const borrador = await crearId(auditor);
+    expect((await accion(borrador, 'acuse', gerencia)).estado).toBe(404);
+  });
+
+  it('el auditado ve y responde la encuesta de su área, una sola vez', async () => {
+    const { id } = await informeEmitidoParaElArea();
+    const lista = await entorno.peticion('GET', `${BASE}/${id}/encuesta`, auditado);
+    expect(lista.estado).toBe(200);
+    const [encuesta] = lista.cuerpo.datos as { id: string; area: string; respondida: boolean }[];
+    expect(encuesta).toMatchObject({ respondida: false, area: expect.any(String) as string });
+
+    expect((await responder(encuesta?.id ?? '', auditado, { claridad: 7 })).estado).toBe(400);
+    expect((await responder(encuesta?.id ?? '', auditado, respuestasValidas)).estado).toBe(204);
+    const segunda = await responder(encuesta?.id ?? '', auditado, respuestasValidas);
+    expect([segunda.estado, codigo(segunda.cuerpo)]).toEqual([409, 'TRANSICION_INVALIDA']);
+    expect(
+      (
+        (await entorno.peticion('GET', `${BASE}/${id}/encuesta`, auditado)).cuerpo.datos as {
+          respondida: boolean;
+        }[]
+      )[0]?.respondida,
+    ).toBe(true);
+  });
+
+  it('nadie más responde la encuesta de otra área, y el equipo de auditoría no la responde', async () => {
+    const { id } = await informeEmitidoParaElArea();
+    const [encuesta] = (await entorno.peticion('GET', `${BASE}/${id}/encuesta`, auditado)).cuerpo
+      .datos as { id: string }[];
+    for (const conexion of [auditor, jefatura, gerencia, admin]) {
+      expect((await responder(encuesta?.id ?? '', conexion, respuestasValidas)).estado).toBe(403);
+    }
+    // Otro auditado, de otra área, la ve como si no existiera.
+    const otro = await prisma().usuario.findFirst({
+      where: { rolUsuario: { rol: { clave: 'auditado' } }, nombreUsuario: { not: 'crios' } },
+    });
+    if (otro) {
+      const conexion = await entorno.ingresar(otro.nombreUsuario);
+      expect((await responder(encuesta?.id ?? '', conexion, respuestasValidas)).estado).toBe(404);
+    }
+  });
+
+  it('el equipo de auditoría ve el resultado agregado y anónimo', async () => {
+    const { id } = await informeEmitidoParaElArea();
+    const sinResponder = await detalle(id, jefatura);
+    expect(sinResponder.encuesta).toEqual({
+      total: 1,
+      respondidas: 0,
+      promedios: null,
+      comentarios: [],
+    });
+
+    const [encuesta] = (await entorno.peticion('GET', `${BASE}/${id}/encuesta`, auditado)).cuerpo
+      .datos as { id: string }[];
+    await responder(encuesta?.id ?? '', auditado, respuestasValidas);
+    const respondida = await detalle(id, auditor);
+    expect(respondida.encuesta).toEqual({
+      total: 1,
+      respondidas: 1,
+      promedios: { claridad: 5, utilidad: 4, conducta: 5 },
+      comentarios: ['Muy clara'],
+    });
+    // Ni Gerencia ni el auditado ven los resultados; la bitácora no guarda calificaciones ni quién respondió.
+    expect((await detalle(id, gerencia)).encuesta).toBeNull();
+    const rastro = await prisma().bitacora.findFirst({
+      where: { accion: 'encuesta.respondida', entidadId: encuesta?.id ?? '' },
+    });
+    expect(JSON.stringify(rastro?.despues)).not.toContain('Muy clara');
+    expect(rastro?.actorId).toBeNull();
+  });
+});

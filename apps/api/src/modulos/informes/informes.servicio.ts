@@ -407,6 +407,28 @@ export class InformesServicio {
     });
   }
 
+  // ───── Acuse de recibo (RF-35) ─────
+
+  /** Gerencia o el órgano aprobador confirman la recepción del informe emitido; repetirlo no cambia nada. */
+  async darAcuse(id: string, actor: Actor): Promise<void> {
+    const destinatario = actor.rolBase === 'gerencia' ? 'gerencia' : 'organo_aprobador';
+    await this.prisma.$transaction(async (tx) => {
+      const informe = await tx.informeAuditoria.findFirst({
+        where: { id, eliminadoEn: null, estado: 'emitido' },
+      });
+      if (!informe) throw new ErrorNoEncontrado('El informe no existe');
+      const { count } = await tx.distribucionInforme.updateMany({
+        where: { informeId: id, destinatario, acuseEn: null },
+        data: { acuseDadoPor: actor.usuarioId, acuseEn: this.reloj.ahora() },
+      });
+      if (count === 0) return;
+      await this.auditar(tx, actor, 'informe.acuse_dado', id, undefined, {
+        codigo: informe.codigo,
+        destinatario,
+      });
+    });
+  }
+
   // ───── Reunión de cierre (RF-33) ─────
 
   async registrarReunionCierre(

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { ConsultaInformes } from '@sigaud/shared';
+import type { ConsultaInformes, RespuestaResultadoEncuesta } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
 import { ErrorNoEncontrado } from '../../comun/errores.js';
 import { faltantesParaEmitir } from '../../dominio/informe.js';
@@ -108,6 +108,36 @@ export class InformesRepositorio {
       select: { rol: { select: { claveRolBase: true, clave: true } } },
     });
     return (asignacion?.rol.claveRolBase ?? asignacion?.rol.clave) === 'jefatura_auditoria';
+  }
+
+  /** Resultado agregado y anónimo de la encuesta de satisfacción del informe. */
+  async resultadoEncuesta(informeId: string): Promise<RespuestaResultadoEncuesta> {
+    const encuestas = await this.prisma.encuesta.findMany({
+      where: { informeId },
+      select: { claridad: true, utilidad: true, conducta: true, comentario: true },
+    });
+    const respondidas = encuestas.filter(
+      (e) => e.claridad !== null && e.utilidad !== null && e.conducta !== null,
+    );
+    const promedio = (valores: (number | null)[]): number => {
+      const presentes = valores.filter((v): v is number => v !== null);
+      return Math.round((presentes.reduce((a, b) => a + b, 0) / presentes.length) * 10) / 10;
+    };
+    return {
+      total: encuestas.length,
+      respondidas: respondidas.length,
+      promedios:
+        respondidas.length === 0
+          ? null
+          : {
+              claridad: promedio(respondidas.map((e) => e.claridad)),
+              utilidad: promedio(respondidas.map((e) => e.utilidad)),
+              conducta: promedio(respondidas.map((e) => e.conducta)),
+            },
+      comentarios: respondidas
+        .map((e) => e.comentario?.trim() ?? '')
+        .filter((comentario) => comentario !== ''),
+    };
   }
 
   /** Papeles con visto bueno y reunión de cierre: lo que falta para emitir (RF-34). */

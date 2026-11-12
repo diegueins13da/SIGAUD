@@ -6,6 +6,7 @@ import {
   type RespuestaDetalleInforme,
   type RespuestaPapelTrabajo,
   type RespuestaPreparacion,
+  type RespuestaResultadoEncuesta,
   type RespuestaResumenInforme,
 } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
@@ -39,6 +40,7 @@ export function accionesDelInforme(
   informe: InformeResumen & { creadoPor: string | null },
   actor: Actor,
   duenoEsJefatura: boolean,
+  acusePendiente: boolean,
 ): AccionesInforme {
   const permisos = PERMISOS_POR_ROL[actor.rolBase];
   const estado = informe.estado as EstadoInforme;
@@ -65,6 +67,7 @@ export function accionesDelInforme(
         preparacion: { papelesTotal: 0, papelesRevisados: 0, reunionRegistrada: true },
       }).permitido,
     revertirEmision: permisos.has('informe.revertir_emision') && estado === 'emitido',
+    darAcuse: permisos.has('informe.dar_acuse') && estado === 'emitido' && acusePendiente,
     registrarReunion: permisos.has('informe.registrar_reunion_cierre') && esDueno && abierto,
     subirPapeles:
       permisos.has('papel_trabajo.subir') &&
@@ -80,6 +83,20 @@ export function accionesDelInforme(
  */
 export function veLosPapeles(actor: Actor): boolean {
   return actor.rolBase === 'auditor' || actor.rolBase === 'jefatura_auditoria';
+}
+
+/** Destinatario de la distribución que corresponde al rol (Gerencia o el órgano aprobador). */
+const DESTINATARIO_POR_ROL: Partial<Record<string, string>> = {
+  gerencia: 'gerencia',
+  organo_aprobador: 'organo_aprobador',
+};
+
+function tieneAcusePendiente(
+  { distribuciones }: InformeConContexto['informe'],
+  actor: Actor,
+): boolean {
+  const destinatario = DESTINATARIO_POR_ROL[actor.rolBase];
+  return distribuciones.some((d) => d.destinatario === destinatario && d.acuseEn === null);
 }
 
 /** Papeles de trabajo del informe con los nombres de quien los subió y de quien les dio el visto bueno. */
@@ -108,6 +125,7 @@ export function presentarPapeles({
 export function presentarDetalleInforme(
   contexto: InformeConContexto,
   preparacion: RespuestaPreparacion,
+  encuesta: RespuestaResultadoEncuesta,
   actor: Actor,
 ): RespuestaDetalleInforme {
   const { informe, nombres, duenoEsJefatura } = contexto;
@@ -134,6 +152,12 @@ export function presentarDetalleInforme(
       acuseEn: distribucion.acuseEn?.toISOString() ?? null,
     })),
     preparacion,
-    acciones: accionesDelInforme(informe, actor, duenoEsJefatura),
+    encuesta: veLosPapeles(actor) && informe.estado === 'emitido' ? encuesta : null,
+    acciones: accionesDelInforme(
+      informe,
+      actor,
+      duenoEsJefatura,
+      tieneAcusePendiente(informe, actor),
+    ),
   };
 }

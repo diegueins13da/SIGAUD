@@ -65,6 +65,37 @@ export const esquemaAgregarEnlacePapel = z.strictObject({
 });
 export type EntradaAgregarEnlacePapel = z.infer<typeof esquemaAgregarEnlacePapel>;
 
+// ───────────── Encuesta de satisfacción (RF-35) ─────────────
+
+const calificacion = z.number().int().min(1).max(5);
+
+export const esquemaResponderEncuesta = z.strictObject({
+  claridad: calificacion,
+  utilidad: calificacion,
+  conducta: calificacion,
+  comentario: z.string().trim().max(1000).optional(),
+});
+export type EntradaResponderEncuesta = z.infer<typeof esquemaResponderEncuesta>;
+
+/** Una encuesta pendiente (o ya respondida) de un área del auditado. */
+export const esquemaRespuestaEncuestaDelArea = z.object({
+  id: z.string(),
+  area: z.string(),
+  respondida: z.boolean(),
+});
+export type RespuestaEncuestaDelArea = z.infer<typeof esquemaRespuestaEncuestaDelArea>;
+
+/** Resultado agregado para el equipo de auditoría: anónimo, sin área ni persona (04 §encuestas). */
+export const esquemaRespuestaResultadoEncuesta = z.object({
+  total: z.number(),
+  respondidas: z.number(),
+  promedios: z
+    .object({ claridad: z.number(), utilidad: z.number(), conducta: z.number() })
+    .nullable(),
+  comentarios: z.array(z.string()),
+});
+export type RespuestaResultadoEncuesta = z.infer<typeof esquemaRespuestaResultadoEncuesta>;
+
 // ───────────── Respuestas ─────────────
 
 export const REQUISITOS_DE_EMISION = ['papeles', 'reunion_cierre'] as const;
@@ -117,6 +148,8 @@ export const esquemaAccionesInforme = z.object({
   devolver: z.boolean(),
   emitir: z.boolean(),
   revertirEmision: z.boolean(),
+  /** Gerencia o el órgano aprobador pueden confirmar la recepción del informe emitido. */
+  darAcuse: z.boolean(),
   registrarReunion: z.boolean(),
   subirPapeles: z.boolean(),
   revisarPapeles: z.boolean(),
@@ -140,6 +173,8 @@ export const esquemaRespuestaDetalleInforme = esquemaRespuestaResumenInforme.ext
     .nullable(),
   distribuciones: z.array(z.object({ destinatario: z.string(), acuseEn: z.string().nullable() })),
   preparacion: esquemaRespuestaPreparacion,
+  /** Solo para el equipo de auditoría y con el informe emitido. */
+  encuesta: esquemaRespuestaResultadoEncuesta.nullable(),
   acciones: esquemaAccionesInforme,
 });
 export type RespuestaDetalleInforme = z.infer<typeof esquemaRespuestaDetalleInforme>;

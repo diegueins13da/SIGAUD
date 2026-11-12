@@ -570,7 +570,8 @@
       "retirar": "Retirar envío",
       "devolver": "Devolver",
       "emitir": "Emitir informe",
-      "revertirEmision": "Revertir emisión"
+      "revertirEmision": "Revertir emisión",
+      "darAcuse": "Confirmar recepción"
     },
     "editar": {
       "titulo": "Editar el informe",
@@ -670,6 +671,44 @@
       "si": "Sí",
       "no": "No",
       "guardada": "Reunión de cierre registrada."
+    },
+    "acuse": {
+      "titulo": "Confirmar recepción",
+      "descripcion": "Queda registrado que recibió este informe. No significa aprobar su contenido.",
+      "confirmar": "Confirmar",
+      "hecho": "Recepción confirmada."
+    },
+    "encuesta": {
+      "titulo": "Encuesta de satisfacción",
+      "resultado": "Resultado de la encuesta (anónimo)",
+      "respondidas": "Respondidas: {respondidas} de {total}",
+      "sinRespuestas": "Todavía no hay respuestas.",
+      "claridad": "Claridad del informe",
+      "utilidad": "Utilidad de las recomendaciones",
+      "conducta": "Trato y conducta del equipo auditor",
+      "promedio": "{valor} de 5",
+      "comentarios": "Comentarios",
+      "pagina": {
+        "titulo": "Encuesta de satisfacción",
+        "subtitulo": "Su opinión ayuda a mejorar el trabajo de Auditoría. Las respuestas son anónimas para el equipo auditor.",
+        "cargando": "Cargando la encuesta…",
+        "errorCarga": "No se pudo cargar la encuesta.",
+        "vacio": "No hay encuestas pendientes para este informe.",
+        "area": "Área: {area}",
+        "elegir": "Elija una calificación",
+        "comentario": "Comentario (opcional)",
+        "enviar": "Enviar respuestas",
+        "enviada": "Gracias, sus respuestas quedaron registradas.",
+        "yaRespondida": "Esta encuesta ya fue respondida.",
+        "volver": "Volver"
+      },
+      "escala": {
+        "1": "1 · Muy mala",
+        "2": "2 · Mala",
+        "3": "3 · Regular",
+        "4": "4 · Buena",
+        "5": "5 · Muy buena"
+      }
     },
     "distribucion": {
       "titulo": "Distribución",

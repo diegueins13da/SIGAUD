@@ -36,6 +36,7 @@ const SIN_ACCIONES: AccionesInforme = {
   devolver: false,
   emitir: false,
   revertirEmision: false,
+  darAcuse: false,
   registrarReunion: false,
   subirPapeles: false,
   revisarPapeles: false,
@@ -80,6 +81,7 @@ function informe(cambios: Partial<RespuestaDetalleInforme> = {}): RespuestaDetal
       listo: false,
       faltantes: ['papeles', 'reunion_cierre'],
     },
+    encuesta: null,
     acciones: SIN_ACCIONES,
     ...cambios,
   };
@@ -480,5 +482,104 @@ describe('detalle del informe', () => {
       screen.queryByRole('table', { name: 'Papeles de trabajo del informe' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Emitir informe' })).not.toBeInTheDocument();
+  });
+});
+
+describe('acuse de recibo y encuesta', () => {
+  it('Gerencia confirma la recepción de un informe emitido', async () => {
+    const { llamadas } = servidor(
+      'gerencia',
+      { [`POST ${BASE}/${ID}/acuse`]: { estado: 204 } },
+      informe({
+        estado: 'emitido',
+        papelesTrabajo: [],
+        distribuciones: [{ destinatario: 'gerencia', acuseEn: null }],
+        acciones: { ...SIN_ACCIONES, darAcuse: true },
+      }),
+    );
+    renderizarAplicacion(`/informes/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar recepción' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${BASE}/${ID}/acuse`)).toHaveLength(1);
+    });
+    expect(await screen.findByText('Recepción confirmada.')).toBeInTheDocument();
+  });
+
+  it('el equipo de auditoría ve el resultado anónimo de la encuesta', async () => {
+    servidor(
+      'jefatura_auditoria',
+      {},
+      informe({
+        estado: 'emitido',
+        encuesta: {
+          total: 2,
+          respondidas: 1,
+          promedios: { claridad: 5, utilidad: 4, conducta: 4.5 },
+          comentarios: ['Muy clara'],
+        },
+      }),
+    );
+    renderizarAplicacion(`/informes/${ID}`);
+    expect(await screen.findByText('Respondidas: 1 de 2')).toBeInTheDocument();
+    expect(screen.getByText('4.5 de 5')).toBeInTheDocument();
+    expect(screen.getByText('Muy clara')).toBeInTheDocument();
+  });
+
+  it('sin respuestas todavía lo dice', async () => {
+    servidor(
+      'auditor',
+      {},
+      informe({
+        estado: 'emitido',
+        encuesta: { total: 1, respondidas: 0, promedios: null, comentarios: [] },
+      }),
+    );
+    renderizarAplicacion(`/informes/${ID}`);
+    expect(await screen.findByText('Todavía no hay respuestas.')).toBeInTheDocument();
+  });
+
+  it('el auditado responde la encuesta de su área', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${BASE}/${ID}/encuesta`]: datos([
+        { id: 'enc-1', area: 'Gerencia de Negocios', respondida: false },
+      ]),
+      ['POST /api/v1/encuestas/enc-1/responder']: { estado: 204 },
+    });
+    renderizarAplicacion(`/informes/${ID}/encuesta`);
+    expect(await screen.findByText('Área: Gerencia de Negocios')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }));
+    expect(await screen.findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(llamadasA(llamadas, 'POST /api/v1/encuestas/enc-1/responder')).toHaveLength(0);
+
+    await userEvent.selectOptions(screen.getByLabelText('Claridad del informe'), '5');
+    await userEvent.selectOptions(screen.getByLabelText('Utilidad de las recomendaciones'), '4');
+    await userEvent.selectOptions(
+      screen.getByLabelText('Trato y conducta del equipo auditor'),
+      '5',
+    );
+    await userEvent.type(screen.getByLabelText('Comentario (opcional)'), 'Muy clara');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, 'POST /api/v1/encuestas/enc-1/responder')[0]?.cuerpo).toEqual({
+        claridad: 5,
+        utilidad: 4,
+        conducta: 5,
+        comentario: 'Muy clara',
+      });
+    });
+  });
+
+  it('una encuesta ya respondida no se vuelve a mostrar como formulario', async () => {
+    servidor('auditado', {
+      [`GET ${BASE}/${ID}/encuesta`]: datos([
+        { id: 'enc-1', area: 'Gerencia de Negocios', respondida: true },
+      ]),
+    });
+    renderizarAplicacion(`/informes/${ID}/encuesta`);
+    expect(await screen.findByText('Esta encuesta ya fue respondida.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar respuestas' })).not.toBeInTheDocument();
   });
 });

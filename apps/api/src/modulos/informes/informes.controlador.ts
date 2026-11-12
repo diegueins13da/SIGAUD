@@ -43,6 +43,7 @@ import {
   presentarResumenInforme,
   veLosPapeles,
 } from './informes.presentacion.js';
+import { EncuestasServicio } from './encuestas.servicio.js';
 import { InformesServicio } from './informes.servicio.js';
 import { PapelesTrabajoServicio } from './papeles-trabajo.servicio.js';
 
@@ -55,6 +56,7 @@ export class InformesControlador {
     private readonly informes: InformesRepositorio,
     private readonly servicio: InformesServicio,
     private readonly papeles: PapelesTrabajoServicio,
+    private readonly encuestas: EncuestasServicio,
   ) {}
 
   // ───── Consulta ─────
@@ -79,7 +81,14 @@ export class InformesControlador {
   async obtener(@ActorActual() actor: Actor, @Param('id', identificador()) id: string) {
     const contexto = await this.informes.obtenerConContexto(actor, id);
     const preparacion = await this.informes.preparacion(id);
-    return { datos: presentarDetalleInforme(contexto, preparacion, actor) };
+    return {
+      datos: presentarDetalleInforme(
+        contexto,
+        preparacion,
+        await this.informes.resultadoEncuesta(id),
+        actor,
+      ),
+    };
   }
 
   @RequierePermiso('informe.ver')
@@ -87,6 +96,13 @@ export class InformesControlador {
   async preparacion(@ActorActual() actor: Actor, @Param('id', identificador()) id: string) {
     await this.informes.obtener(actor, id);
     return { datos: await this.informes.preparacion(id) };
+  }
+
+  /** Las encuestas de las áreas de la persona (el auditado) en este informe. */
+  @RequierePermiso('encuesta.responder')
+  @Get(':id/encuesta')
+  async encuesta(@ActorActual() actor: Actor, @Param('id', identificador()) id: string) {
+    return { datos: await this.encuestas.delInforme(id, actor) };
   }
 
   // ───── Registro y edición ─────
@@ -165,6 +181,13 @@ export class InformesControlador {
     @Body(new TuberiaZod(esquemaRevertirEmision)) entrada: EntradaRevertirEmision,
   ) {
     await this.servicio.revertirEmision(id, entrada.motivo, actor);
+  }
+
+  @RequierePermiso('informe.dar_acuse')
+  @HttpCode(204)
+  @Post(':id/acuse')
+  async darAcuse(@ActorActual() actor: Actor, @Param('id', identificador()) id: string) {
+    await this.servicio.darAcuse(id, actor);
   }
 
   @RequierePermiso('informe.registrar_reunion_cierre')

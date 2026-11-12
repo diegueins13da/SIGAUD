@@ -1,3 +1,4 @@
+/* eslint-disable security/detect-object-injection -- las claves son uniones de texto tipadas del propio código, nunca datos externos */
 import type { RespuestaDetalleInforme, RespuestaPapelTrabajo } from '@sigaud/shared';
 import {
   Boton,
@@ -43,6 +44,7 @@ type Dialogo =
   | 'emitir'
   | 'revertir'
   | 'reunion'
+  | 'acuse'
   | 'enlace'
   | undefined;
 
@@ -308,6 +310,15 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
                 {t('informes.acciones.revertirEmision')}
               </Boton>
             ) : null}
+            {acciones.darAcuse ? (
+              <Boton
+                onClick={() => {
+                  setDialogo('acuse');
+                }}
+              >
+                {t('informes.acciones.darAcuse')}
+              </Boton>
+            ) : null}
             {acciones.eliminar ? (
               <Boton
                 variante="secundario"
@@ -491,6 +502,45 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
         )}
       </Tarjeta>
 
+      {informe.encuesta ? (
+        <Tarjeta titulo={t('informes.encuesta.resultado')}>
+          <p>
+            {t('informes.encuesta.respondidas', {
+              respondidas: informe.encuesta.respondidas,
+              total: informe.encuesta.total,
+            })}
+          </p>
+          {informe.encuesta.promedios ? (
+            <>
+              <dl className="paar__datos">
+                {(['claridad', 'utilidad', 'conducta'] as const).map((criterio) => (
+                  <div key={criterio}>
+                    <dt>{t(`informes.encuesta.${criterio}`)}</dt>
+                    <dd>
+                      {t('informes.encuesta.promedio', {
+                        valor: informe.encuesta?.promedios?.[criterio] ?? 0,
+                      })}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {informe.encuesta.comentarios.length > 0 ? (
+                <>
+                  <h3>{t('informes.encuesta.comentarios')}</h3>
+                  <ul className="paar__lista">
+                    {informe.encuesta.comentarios.map((comentario, indice) => (
+                      <li key={indice}>{comentario}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <p>{t('informes.encuesta.sinRespuestas')}</p>
+          )}
+        </Tarjeta>
+      ) : null}
+
       <Tarjeta titulo={t('informes.distribucion.titulo')}>
         {informe.distribuciones.length === 0 ? (
           <p>{t('informes.distribucion.sin')}</p>
@@ -570,6 +620,17 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
         />
       ) : null}
 
+      <DialogoConfirmacion
+        abierto={dialogo === 'acuse'}
+        alCerrar={cerrar}
+        titulo={t('informes.acuse.titulo')}
+        descripcion={t('informes.acuse.descripcion')}
+        textoConfirmar={t('informes.acuse.confirmar')}
+        cargando={ejecutando}
+        alConfirmar={() => {
+          void confirmar('acuse', t('informes.acuse.hecho'));
+        }}
+      />
       <DialogoConfirmacion
         abierto={dialogo === 'enviar'}
         alCerrar={cerrar}

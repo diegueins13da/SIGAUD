@@ -198,11 +198,11 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `POST /informes/:id/emitir` | informe.emitir | `204`. `422 INFORME_NO_LISTO` con `detalles.faltantes` (`papeles`, `reunion_cierre`) si falta algo. Crea las distribuciones y las encuestas |
 | `POST /informes/:id/revertir-emision` | informe.revertir_emision | `{motivo}` → `204`; el informe vuelve a borrador. `422 INFORME_CON_ACTIVIDAD` si algún responsable ya actuó |
 | `PUT /informes/:id/reunion-cierre` | informe.registrar_reunion_cierre | `{realizadaEl, numeroActa, asistentes, respuestaEscrita}` |
-| `POST /informes/:id/acuse` | informe.dar_acuse | Acuse de Gerencia o del órgano aprobador (según el rol) |
+| `POST /informes/:id/acuse` | informe.dar_acuse | `204`. Acuse de Gerencia o del órgano aprobador (según el rol), solo con el informe emitido; repetirlo no cambia nada. Queda en la bitácora |
 | `GET /informes/:id/papeles-trabajo` · `POST` (multipart `archivo`, uno o varios, o JSON `{nombre, url}`) | informe.ver · papel_trabajo.subir | `POST` → `201 {ids}`. Solo el dueño o la Jefatura, y mientras el informe no esté emitido. Errores: `422 TIPO_ARCHIVO_NO_PERMITIDO`, `ARCHIVO_MUY_GRANDE`, `DOMINIO_URL_NO_PERMITIDO`, `ALMACENAMIENTO_NO_DISPONIBLE`. Un nombre repetido se guarda como `nombre (2).ext` |
 | `POST /papeles-trabajo/:id/revisar` | papel_trabajo.revisar | Visto bueno → `204` (repetirlo no cambia nada). `403 VIOLACION_SEGREGACION` si el revisor subió el papel, salvo en un informe de la Jefatura |
 | `DELETE /papeles-trabajo/:id` | papel_trabajo.quitar | `422 PAPEL_YA_REVISADO` si tiene visto bueno |
-| `GET /informes/:id/encuesta` · `POST /encuestas/:id/responder` | encuesta.responder | `{claridad, utilidad, conducta, comentario?}` |
+| `GET /informes/:id/encuesta` · `POST /encuestas/:id/responder` | encuesta.responder | `GET` → `[{id, area, respondida}]` de las áreas de las que la persona es titular o suplente. `POST` `{claridad, utilidad, conducta (1 a 5), comentario?}` → `204`; una encuesta ajena responde `404` y una ya respondida, `409 TRANSICION_INVALIDA`. El resultado agregado y anónimo llega en `encuesta` del detalle del informe, solo para el equipo de auditoría |
 
 ### 4.6 Hallazgos
 
