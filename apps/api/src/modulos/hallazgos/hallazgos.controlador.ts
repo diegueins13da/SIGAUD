@@ -24,6 +24,7 @@ import {
   esquemaMotivoRiesgo,
   esquemaNotaHallazgo,
   esquemaReabrirHallazgo,
+  esquemaSolicitarReprogramacion,
   esquemaResponderHallazgo,
   type ConsultaHallazgos,
   type EntradaActaRiesgo,
@@ -31,6 +32,7 @@ import {
   type EntradaMotivoRiesgo,
   type EntradaNotaHallazgo,
   type EntradaReabrirHallazgo,
+  type EntradaSolicitarReprogramacion,
   type EntradaResponderHallazgo,
   type EntradaActualizarHallazgo,
   type EntradaCrearHallazgo,
@@ -50,6 +52,7 @@ import {
 } from './hallazgos.presentacion.js';
 import { HallazgosRepositorio } from './hallazgos.repositorio.js';
 import { HallazgosServicio } from './hallazgos.servicio.js';
+import { ReprogramacionServicio } from './reprogramacion.servicio.js';
 import { CierreHallazgoServicio } from './cierre-hallazgo.servicio.js';
 import { ErrorDeValidacion } from '../../comun/errores.js';
 import { EvidenciasServicio, type EvidenciaSubida } from './evidencias.servicio.js';
@@ -68,6 +71,7 @@ export class HallazgosControlador {
     private readonly riesgos: RiesgoAsumidoServicio,
     private readonly evidencias: EvidenciasServicio,
     private readonly cierre: CierreHallazgoServicio,
+    private readonly reprogramaciones: ReprogramacionServicio,
   ) {}
 
   /** Lista paginada; con `?formato=csv` descarga todo lo filtrado, listo para Excel. */
@@ -373,5 +377,19 @@ export class HallazgosControlador {
     @Body(new TuberiaZod(esquemaReabrirHallazgo)) entrada: EntradaReabrirHallazgo,
   ): Promise<void> {
     await this.cierre.reabrir(id, entrada.motivo, actor);
+  }
+
+  // ───── Reprogramación (F-07, RF-48) ─────
+
+  /** El área pide una fecha compromiso nueva; la respuesta dice quién la aprobará (`nivel`). */
+  @RequierePermiso('reprogramacion.solicitar')
+  @HttpCode(200)
+  @Post(':id/reprogramaciones')
+  async solicitarReprogramacion(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaSolicitarReprogramacion)) entrada: EntradaSolicitarReprogramacion,
+  ) {
+    return { datos: await this.reprogramaciones.solicitar(id, entrada, actor) };
   }
 }

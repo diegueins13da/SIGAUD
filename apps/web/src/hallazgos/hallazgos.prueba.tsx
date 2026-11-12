@@ -36,6 +36,8 @@ const SIN_ACCIONES = {
   decidirRiesgo: false,
   tomarConocimiento: false,
   gestionarEvidencias: false,
+  solicitarReprogramacion: false,
+  decidirReprogramacion: false,
   validarEvidencias: false,
   aprobarCierre: false,
   reabrir: false,
@@ -327,6 +329,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
       cerradoEl: null,
       reincidenciaDe: null,
       plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+      proximaReprogramacion: 'auditor',
       planAccion: null,
       riesgoAsumido: null,
       entregable: {
@@ -963,6 +966,7 @@ describe('revisión de evidencias y cierre', () => {
     cerradoEl: null,
     reincidenciaDe: null,
     plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+    proximaReprogramacion: 'auditor',
     planAccion: {
       postura: 'acepta',
       estado: 'aprobado',
@@ -1105,5 +1109,177 @@ describe('revisión de evidencias y cierre', () => {
     ]) {
       expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument();
     }
+  });
+});
+
+describe('reprogramación escalonada', () => {
+  const ID = '66666666-6666-4666-8666-666666666666';
+  const RUTA = `/api/v1/hallazgos/${ID}`;
+  const ID_SOLICITUD = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+  const reprogramacion = (cambios: object = {}) => ({
+    id: ID_SOLICITUD,
+    fechaOrigen: '2027-05-01',
+    fechaNueva: '2027-06-01',
+    motivo: 'Cambió el proveedor',
+    nivel: 'auditor',
+    estado: 'pendiente',
+    notaDecision: null,
+    ...cambios,
+  });
+
+  const detalleDe = (cambios: object = {}) => ({
+    ...hallazgo({ estado: 'en_curso', porcentajeAvance: 40 }),
+    condicion: 'x',
+    criterio: '',
+    causaRaiz: '',
+    recomendacion: '',
+    levantadoPor: 'Andrés Molina',
+    fechaCompromisoOriginal: '2027-05-01',
+    cerradoEl: null,
+    reincidenciaDe: null,
+    plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+    proximaReprogramacion: 'auditor',
+    planAccion: {
+      postura: 'acepta',
+      estado: 'aprobado',
+      accion: 'Revisar',
+      ejecutor: 'Contador',
+      fechaPropuesta: '2027-05-01',
+      excedePlazo: false,
+      argumento: null,
+      notaRevision: null,
+    },
+    riesgoAsumido: null,
+    entregable: null,
+    verificacionPosterior: null,
+    reprogramaciones: [],
+    eventos: [],
+    ...cambios,
+  });
+
+  it('muestra el historial con la fecha anterior, la justificación y quién aprueba', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          cantidadReprogramaciones: 1,
+          proximaReprogramacion: 'jefatura',
+          reprogramaciones: [reprogramacion({ estado: 'aprobada', notaDecision: 'De acuerdo' })],
+        }),
+      ),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const tabla = await screen.findByRole('table', { name: 'Reprogramaciones del hallazgo' });
+    expect(within(tabla).getByText('Cambió el proveedor')).toBeInTheDocument();
+    expect(within(tabla).getByText('El auditor dueño')).toBeInTheDocument();
+    expect(within(tabla).getByText('Aprobada')).toBeInTheDocument();
+    expect(within(tabla).getByText(/Nota de la decisión: De acuerdo/)).toBeInTheDocument();
+    expect(screen.getByText(/La fecha compromiso original se conserva/)).toBeInTheDocument();
+    expect(
+      screen.getByText('La próxima reprogramación la aprobará: La Jefatura.'),
+    ).toBeInTheDocument();
+  });
+
+  it('el área solicita una fecha nueva y se le dice quién la aprobará', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({ acciones: { ...SIN_ACCIONES, solicitarReprogramacion: true } }),
+      ),
+      [`POST ${RUTA}/reprogramaciones`]: { cuerpo: { datos: { nivel: 'auditor' } } },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Solicitar reprogramación' }));
+    const modal = await screen.findByRole('dialog', { name: 'Solicitar una reprogramación' });
+    expect(within(modal).getByText(/La aprobará: El auditor dueño/)).toBeInTheDocument();
+
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
+    expect(await within(modal).findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(llamadasA(llamadas, `POST ${RUTA}/reprogramaciones`)).toHaveLength(0);
+
+    await userEvent.type(within(modal).getByLabelText('Fecha compromiso nueva'), '2027-06-01');
+    await userEvent.type(within(modal).getByLabelText('Justificación'), 'Cambió el proveedor');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/reprogramaciones`)[0]?.cuerpo).toEqual({
+        fechaNueva: '2027-06-01',
+        motivo: 'Cambió el proveedor',
+      });
+    });
+    expect(
+      await screen.findByText('Solicitud enviada; la aprobará El auditor dueño.'),
+    ).toBeInTheDocument();
+  });
+
+  it('con una solicitud pendiente el área no puede pedir otra', async () => {
+    servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe({ reprogramaciones: [reprogramacion()] })),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Pendiente')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Solicitar reprogramación' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('quien corresponde al nivel aprueba tras confirmar', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          reprogramaciones: [reprogramacion()],
+          acciones: { ...SIN_ACCIONES, decidirReprogramacion: true },
+        }),
+      ),
+      [`POST /api/v1/reprogramaciones/${ID_SOLICITUD}/aprobar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    expect(within(dialogo).getByText(/La fecha compromiso pasa a ser/)).toBeInTheDocument();
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => {
+      expect(
+        llamadasA(llamadas, `POST /api/v1/reprogramaciones/${ID_SOLICITUD}/aprobar`),
+      ).toHaveLength(1);
+    });
+    expect(await screen.findByText('Reprogramación aprobada.')).toBeInTheDocument();
+  });
+
+  it('rechazar exige el motivo', async () => {
+    const { llamadas } = servidor('jefatura_auditoria', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          cantidadReprogramaciones: 1,
+          reprogramaciones: [reprogramacion({ nivel: 'jefatura' })],
+          acciones: { ...SIN_ACCIONES, decidirReprogramacion: true },
+        }),
+      ),
+      [`POST /api/v1/reprogramaciones/${ID_SOLICITUD}/rechazar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }));
+    const modal = await screen.findByRole('dialog', { name: 'Rechazar la reprogramación' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Rechazar' }));
+    expect(
+      llamadasA(llamadas, `POST /api/v1/reprogramaciones/${ID_SOLICITUD}/rechazar`),
+    ).toHaveLength(0);
+    await userEvent.type(within(modal).getByLabelText('Motivo'), 'Es demasiado tiempo');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Rechazar' }));
+    await waitFor(() => {
+      expect(
+        llamadasA(llamadas, `POST /api/v1/reprogramaciones/${ID_SOLICITUD}/rechazar`)[0]?.cuerpo,
+      ).toEqual({ nota: 'Es demasiado tiempo' });
+    });
+  });
+
+  it('quien no corresponde al nivel ve la solicitud pero no puede decidirla', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({ reprogramaciones: [reprogramacion({ nivel: 'gerencia' })] }),
+      ),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('La Gerencia General')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument();
   });
 });

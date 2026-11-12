@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { esquemaFecha, esquemaIdentificador } from '../comunes.js';
-import { ESTADOS_HALLAZGO, ORIGENES_INFORME, RIESGOS_HALLAZGO } from '../enumeraciones.js';
+import {
+  ESTADOS_HALLAZGO,
+  NIVELES_REPROGRAMACION,
+  ORIGENES_INFORME,
+  RIESGOS_HALLAZGO,
+} from '../enumeraciones.js';
 import { ALERTAS_HALLAZGO } from '../reglas-hallazgo.js';
 
 /** Esquemas de los hallazgos (05 §4.6, RF-40, RF-51). Los usan la API y la interfaz. */
@@ -78,6 +83,10 @@ export const esquemaRespuestaResumenHallazgo = z.object({
     decidirRiesgo: z.boolean(),
     /** El área registra su avance, sube o quita evidencias (plan aprobado y entregable abierto). */
     gestionarEvidencias: z.boolean(),
+    /** El área puede pedir una fecha compromiso nueva (hallazgo en curso y sin otra solicitud pendiente). */
+    solicitarReprogramacion: z.boolean(),
+    /** Quien corresponde al nivel de la solicitud pendiente puede aprobarla o rechazarla. */
+    decidirReprogramacion: z.boolean(),
     /** El auditor dueño valida o devuelve las evidencias enviadas (1.er nivel). */
     validarEvidencias: z.boolean(),
     /** La Jefatura aprueba o devuelve el cierre de un hallazgo de riesgo alto (2.º nivel). */
@@ -121,6 +130,26 @@ export type EntradaActaRiesgo = z.infer<typeof esquemaActaRiesgo>;
 /** Reabrir un hallazgo cerrado exige el motivo, que el área verá. */
 export const esquemaReabrirHallazgo = z.strictObject({ motivo: texto(1000).min(1) });
 export type EntradaReabrirHallazgo = z.infer<typeof esquemaReabrirHallazgo>;
+
+// ───────────── Reprogramación (F-07, RF-48) ─────────────
+
+export const esquemaSolicitarReprogramacion = z.strictObject({
+  fechaNueva: esquemaFecha,
+  motivo: texto(1000).min(1),
+});
+export type EntradaSolicitarReprogramacion = z.infer<typeof esquemaSolicitarReprogramacion>;
+
+/** Quién aprobará la solicitud, según cuántas reprogramaciones lleva el hallazgo. */
+export const esquemaRespuestaSolicitudReprogramacion = z.object({
+  nivel: z.enum(NIVELES_REPROGRAMACION),
+});
+export type RespuestaSolicitudReprogramacion = z.infer<
+  typeof esquemaRespuestaSolicitudReprogramacion
+>;
+
+/** Aprobar admite una nota; rechazar exige el motivo (se valida en el caso de uso: `MOTIVO_REQUERIDO`). */
+export const esquemaDecisionReprogramacion = z.strictObject({ nota: texto(1000).optional() });
+export type EntradaDecisionReprogramacion = z.infer<typeof esquemaDecisionReprogramacion>;
 
 export const esquemaActualizarAvance = z.strictObject({
   porcentajeAvance: z.number().int().min(0).max(100),
@@ -206,10 +235,13 @@ export const esquemaRespuestaDetalleHallazgo = esquemaRespuestaResumenHallazgo.e
       fechaOrigen: z.string(),
       fechaNueva: z.string(),
       motivo: z.string(),
-      nivel: z.string(),
+      nivel: z.enum(NIVELES_REPROGRAMACION),
       estado: z.string(),
+      notaDecision: z.string().nullable(),
     }),
   ),
+  /** Quién aprobaría la próxima reprogramación, según cuántas lleva (RF-48). */
+  proximaReprogramacion: z.enum(NIVELES_REPROGRAMACION),
   eventos: z.array(
     z.object({ id: z.string(), tipo: z.string(), nombreActor: z.string(), ocurridoEn: z.string() }),
   ),

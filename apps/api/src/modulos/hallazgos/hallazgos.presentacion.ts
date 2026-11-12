@@ -2,6 +2,7 @@ import {
   alertaDeHallazgo,
   type EstadoHallazgo,
   type EstadoEntregable,
+  type NivelReprogramacion,
   type EstadoRiesgoAsumido,
   type EstadoInforme,
   type OrigenInforme,
@@ -11,6 +12,11 @@ import {
 import type { Actor } from '../../comun/actor.js';
 import { formatearFechaNegocio } from '../../comun/fechas.js';
 import { puedeModificarseHallazgo } from '../../dominio/hallazgo.js';
+import {
+  nivelDeReprogramacion,
+  puedeDecidirseReprogramacion,
+  puedeSolicitarseReprogramacion,
+} from '../../dominio/reprogramacion.js';
 import { puedeReabrirse, puedeRevisarEvidencias } from '../../dominio/cierre-hallazgo.js';
 import { puedeCargarseEvidencia, puedeRetirarseEnvio } from '../../dominio/evidencia.js';
 import { puedeDecidirseRiesgo, puedeTomarseConocimiento } from '../../dominio/riesgo-asumido.js';
@@ -38,6 +44,9 @@ export function presentarResumenHallazgo(
   const dueno = esDueno(actor, { duenoId: hallazgo.levantadoPor });
   const actorEsJefatura = actor.rolBase === 'jefatura_auditoria';
   const riesgoVigente = hallazgo.riesgosAsumidos[0];
+  const reprogramacionPendiente = hallazgo.reprogramaciones.find(
+    (reprogramacion) => reprogramacion.estado === 'pendiente',
+  );
   const estadoEntregable = hallazgo.entregable?.estado as EstadoEntregable | undefined;
   const areaDelHallazgo =
     hallazgo.informe.estado === 'emitido' && contexto.cargosDelActor.has(hallazgo.cargo.id);
@@ -79,6 +88,20 @@ export function presentarResumenHallazgo(
       }).permitido,
       decidirDiscrepancia: puedeDecidirDiscrepancia({ estadoHallazgo: estado, actorEsDueno: dueno })
         .permitido,
+      solicitarReprogramacion:
+        areaDelHallazgo &&
+        puedeSolicitarseReprogramacion({
+          estadoHallazgo: estado,
+          hayPendiente: reprogramacionPendiente !== undefined,
+        }).permitido,
+      decidirReprogramacion:
+        reprogramacionPendiente !== undefined &&
+        estado === 'en_curso' &&
+        puedeDecidirseReprogramacion({
+          nivel: reprogramacionPendiente.nivel as NivelReprogramacion,
+          actorEsDueno: dueno,
+          rolActor: actor.rolBase,
+        }).permitido,
       validarEvidencias: puedeRevisarEvidencias({
         nivel: 'auditor',
         estadoHallazgo: estado,
@@ -136,6 +159,7 @@ export function presentarDetalleHallazgo(
     causaRaiz: hallazgo.causaRaiz,
     recomendacion: hallazgo.recomendacion,
     levantadoPor: hallazgo.nombreLevantadoPor,
+    proximaReprogramacion: nivelDeReprogramacion(hallazgo.cantidadReprogramaciones),
     plazoMaximo: {
       dias: plazoMaximoEnDias(hallazgo.riesgo as RiesgoHallazgo, contexto.plazos),
       fechaLimite: fechaLimiteDelPlazo(
@@ -173,8 +197,9 @@ export function presentarDetalleHallazgo(
       fechaOrigen: formatearFechaNegocio(reprogramacion.fechaOrigen),
       fechaNueva: formatearFechaNegocio(reprogramacion.fechaNueva),
       motivo: reprogramacion.motivo,
-      nivel: reprogramacion.nivel,
+      nivel: reprogramacion.nivel as NivelReprogramacion,
       estado: reprogramacion.estado,
+      notaDecision: reprogramacion.notaDecision,
     })),
     entregable: hallazgo.entregable
       ? {

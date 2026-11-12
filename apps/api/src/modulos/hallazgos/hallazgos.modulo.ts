@@ -5,11 +5,13 @@ import { EvidenciasServicio } from './evidencias.servicio.js';
 import { HallazgosControlador } from './hallazgos.controlador.js';
 import { HallazgosRepositorio } from './hallazgos.repositorio.js';
 import { HallazgosServicio } from './hallazgos.servicio.js';
+import { ReprogramacionesControlador } from './reprogramaciones.controlador.js';
+import { ReprogramacionServicio } from './reprogramacion.servicio.js';
 import { RespuestaHallazgoServicio } from './respuesta-hallazgo.servicio.js';
 import { RiesgoAsumidoServicio } from './riesgo-asumido.servicio.js';
 
 @Module({
-  controllers: [HallazgosControlador, EvidenciasControlador],
+  controllers: [HallazgosControlador, EvidenciasControlador, ReprogramacionesControlador],
   providers: [
     HallazgosRepositorio,
     HallazgosServicio,
@@ -17,6 +19,7 @@ import { RiesgoAsumidoServicio } from './riesgo-asumido.servicio.js';
     RiesgoAsumidoServicio,
     EvidenciasServicio,
     CierreHallazgoServicio,
+    ReprogramacionServicio,
   ],
   exports: [HallazgosRepositorio],
 })

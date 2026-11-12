@@ -371,3 +371,15 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Reabrir (RF-51):** lo hace el dueño con un motivo, solo si el hallazgo está `completado` y su verificación posterior todavía no tiene resultado. Vuelve a `en_curso`, el entregable queda `devuelto` con el motivo para que el área complete lo que falte y se descarta la verificación programada, que se vuelve a programar al cerrar de nuevo.
   - **Rastro:** `evidencias_validadas`, `evidencias_devueltas`, `hallazgo_cerrado` y `reabierto` en el historial del hallazgo, y su renglón en la bitácora.
 - **Pendiente:** los avisos por correo (T-601), la bandeja «Por aprobar» de la Jefatura (T-603) y la verificación posterior (T-512).
+
+### ADR-037 · Hallazgos, entrega 5: reprogramación escalonada (T-511)
+
+- **Estado:** aceptada (12/11/2026).
+- **Decisiones:**
+  - **Quién aprueba (RF-48, CA-07.1):** según cuántas reprogramaciones *aprobadas* lleva el hallazgo cuando se solicita: ninguna, el auditor dueño; una, la Jefatura; dos o más, la Gerencia General. El nivel se guarda en la solicitud y la persona que decide debe corresponder a él; cualquier otro rol recibe `403`. Una solicitud rechazada no cuenta.
+  - **Q-08 resuelta por el usuario:** si el dueño del hallazgo es la propia Jefatura, ella aprueba la 1.ª y la 2.ª (SoD-5); desde la 3.ª decide la Gerencia.
+  - **Solicitud:** la hace el titular o suplente del área, con el plan aprobado (hallazgo `en_curso`), una justificación y una fecha nueva posterior a hoy y a la fecha compromiso vigente. Solo puede haber una pendiente por hallazgo (índice único parcial; `REPROGRAMACION_PENDIENTE`). No hay un tope de plazo: el escalonamiento es el control. La respuesta dice quién la aprobará.
+  - **Decisión:** aprobar mueve la fecha compromiso, suma una reprogramación y **conserva siempre la fecha original** (`fecha_compromiso_original`); la solicitud guarda la fecha anterior. Rechazar exige el motivo y no cambia nada. Resolver dos veces responde `409`.
+  - **Interfaz:** la tarjeta «Reprogramaciones» del hallazgo muestra el historial (fecha nueva, anterior, justificación, nivel, estado y nota), quién aprobará la próxima, y los botones que corresponden a cada rol.
+  - **Rastro:** eventos `reprogramacion_solicitada`, `reprogramacion_aprobada` y `reprogramacion_rechazada`, y su renglón en la bitácora.
+- **Pendiente:** el aviso por correo a quien debe decidir (T-601), la bandeja «Por aprobar» (T-603) y la mención de la 3.ª reprogramación en el trimestral (T-701).

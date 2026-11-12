@@ -29,6 +29,12 @@ const RELACIONES_RESUMEN = {
   },
   entregable: { select: { estado: true } },
   verificacionPosterior: { select: { resultado: true } },
+  // La solicitud de reprogramación sin resolver: de su nivel depende quién puede decidirla.
+  reprogramaciones: {
+    where: { estado: 'pendiente' },
+    select: { nivel: true, estado: true },
+    take: 1,
+  },
 } satisfies Prisma.HallazgoInclude;
 
 const RELACIONES_DETALLE = {

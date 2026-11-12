@@ -15,6 +15,7 @@ import { t } from '../i18n/textos';
 import { useCambioHallazgo, useHallazgo } from './api';
 import { DialogoResponder } from './DialogoResponder';
 import { TarjetaEvidencias } from './TarjetaEvidencias';
+import { TarjetaReprogramaciones } from './TarjetaReprogramaciones';
 import { AlertaDeHallazgo, RiesgoDeHallazgo, textoDeEstado } from './Etiquetas';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
@@ -409,6 +410,10 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
 
       {entregable && hallazgo.planAccion?.estado === 'aprobado' ? (
         <TarjetaEvidencias hallazgo={hallazgo} entregable={entregable} />
+      ) : null}
+
+      {hallazgo.planAccion?.estado === 'aprobado' || hallazgo.reprogramaciones.length > 0 ? (
+        <TarjetaReprogramaciones hallazgo={hallazgo} />
       ) : null}
 
       <Tarjeta titulo={t('hallazgos.historial.titulo')}>

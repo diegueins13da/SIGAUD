@@ -106,7 +106,8 @@
       "FECHA_FUTURA": "La fecha de envío no puede ser posterior a hoy.",
       "NO_APLICA": "«{campo}» solo aplica a las solicitudes de la dirección.",
       "SIN_CAMBIOS": "No hay nada que cambiar: los datos son los mismos que ya tiene la actividad.",
-      "SIN_MESES": "La actividad no tiene meses programados; márquelos antes de reprogramarla."
+      "SIN_MESES": "La actividad no tiene meses programados; márquelos antes de reprogramarla.",
+      "FECHA_NO_POSTERIOR": "La fecha debe ser posterior a la fecha compromiso actual."
     },
     "PLAN_ANIO_EXISTE": "Ya existe un plan para ese año.",
     "PLAN_BLOQUEADO": "El plan está aprobado y no se puede editar directamente. Los cambios se piden con una solicitud.",
@@ -124,10 +125,15 @@
       "nombre": "Nombre",
       "meses": "Meses",
       "mesDestino": "Nuevo mes de inicio",
-      "datos": "Cambios"
+      "datos": "Cambios",
+      "fechaNueva": "Fecha compromiso nueva"
     },
     "CAMBIO_PENDIENTE": "Esa actividad ya tiene un cambio por aprobar. Espere a que la Jefatura lo resuelva.",
-    "ACTIVIDAD_CERRADA": "La actividad ya se ejecutó o se canceló y no admite más cambios."
+    "ACTIVIDAD_CERRADA": "La actividad ya se ejecutó o se canceló y no admite más cambios.",
+    "REPROGRAMACION_PENDIENTE": "Ya hay una solicitud de reprogramación sin resolver para este hallazgo.",
+    "FECHA_NO_FUTURA": "La fecha debe ser posterior a hoy.",
+    "EVIDENCIA_REQUERIDA": "Suba al menos una evidencia antes de enviar.",
+    "EVIDENCIA_BLOQUEADA": "El entregable ya está aprobado: sus evidencias no se pueden modificar."
   },
   "shell": {
     "barraLateral": "Navegación principal",
@@ -928,7 +934,10 @@
       "evidencias_validadas": "El auditor validó las evidencias; pasa a la Jefatura",
       "evidencias_devueltas": "Las evidencias fueron devueltas al área",
       "hallazgo_cerrado": "Hallazgo completado",
-      "reabierto": "Hallazgo reabierto"
+      "reabierto": "Hallazgo reabierto",
+      "reprogramacion_solicitada": "El área solicitó una reprogramación",
+      "reprogramacion_aprobada": "Reprogramación aprobada",
+      "reprogramacion_rechazada": "Reprogramación rechazada"
     },
     "acciones": {
       "responder": "Responder al hallazgo",
@@ -943,7 +952,10 @@
       "devolverEvidencias": "Devolver las evidencias",
       "aprobarCierre": "Aprobar el cierre",
       "devolverCierre": "Devolver el cierre",
-      "reabrir": "Reabrir el hallazgo"
+      "reabrir": "Reabrir el hallazgo",
+      "solicitarReprogramacion": "Solicitar reprogramación",
+      "aprobarReprogramacion": "Aprobar",
+      "rechazarReprogramacion": "Rechazar"
     },
     "riesgoAsumido": {
       "estados": {
@@ -1042,6 +1054,44 @@
       "verificacion": "Verificación posterior",
       "verificacionVence": "Vence el {fecha}",
       "verificacionResultado": "{resultado} · {fecha}"
+    },
+    "reprogramacion": {
+      "titulo": "Reprogramaciones",
+      "tabla": "Reprogramaciones del hallazgo",
+      "vacio": "Este hallazgo no se ha reprogramado.",
+      "origen": "Fecha anterior",
+      "nueva": "Fecha nueva",
+      "motivo": "Justificación",
+      "nivel": "Aprueba",
+      "estado": "Estado",
+      "nota": "Nota de la decisión",
+      "niveles": {
+        "auditor": "El auditor dueño",
+        "jefatura": "La Jefatura",
+        "gerencia": "La Gerencia General"
+      },
+      "estados": {
+        "pendiente": "Pendiente",
+        "aprobada": "Aprobada",
+        "rechazada": "Rechazada"
+      },
+      "original": "La fecha compromiso original se conserva: {fecha}.",
+      "proxima": "La próxima reprogramación la aprobará: {nivel}.",
+      "solicitarTitulo": "Solicitar una reprogramación",
+      "solicitarDescripcion": "Pida una fecha compromiso nueva con su justificación. La aprobará: {nivel}.",
+      "fechaNueva": "Fecha compromiso nueva",
+      "justificacion": "Justificación",
+      "solicitar": "Enviar solicitud",
+      "solicitada": "Solicitud enviada; la aprobará {nivel}.",
+      "aprobarTitulo": "Aprobar la reprogramación",
+      "aprobarDescripcion": "La fecha compromiso pasa a ser {fecha}. La fecha original se conserva.",
+      "aprobar": "Aprobar",
+      "aprobada": "Reprogramación aprobada.",
+      "rechazarTitulo": "Rechazar la reprogramación",
+      "rechazarDescripcion": "La fecha compromiso no cambia. Indique el motivo; el área lo verá al abrir el hallazgo.",
+      "motivoRechazo": "Motivo",
+      "rechazar": "Rechazar",
+      "rechazada": "Reprogramación rechazada."
     }
   },
   "paar": {

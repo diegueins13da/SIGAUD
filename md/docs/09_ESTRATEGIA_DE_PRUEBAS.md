@@ -87,6 +87,7 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 
 - **CA-07.1** Con 0 reprogramaciones previas aprueba el auditor; con 1, la Jefatura; con 2 o más, la Gerencia. Otro rol recibe 403.
 - **CA-07.2** La fecha original se conserva después de N reprogramaciones.
+- **CA-07.3** Una solicitud exige una fecha posterior a hoy y a la compromiso vigente y una justificación; solo puede haber una pendiente; una rechazada exige el motivo, no cuenta como reprogramación y deja la fecha como estaba. Si la dueña es la Jefatura, aprueba la 1.ª y la 2.ª y la Gerencia, desde la 3.ª.
 
 ### F-08 · Verificación
 
