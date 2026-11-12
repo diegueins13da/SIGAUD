@@ -8,6 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  errorApi,
   instalarServidorFalso,
   reiniciarEntorno,
   renderizarAplicacion,
@@ -34,6 +35,9 @@ const SIN_ACCIONES = {
   decidirDiscrepancia: false,
   decidirRiesgo: false,
   tomarConocimiento: false,
+  gestionarEvidencias: false,
+  enviarEvidencias: false,
+  retirarEnvio: false,
 };
 
 function hallazgo(cambios: Partial<RespuestaResumenHallazgo> = {}): RespuestaResumenHallazgo {
@@ -705,5 +709,237 @@ describe('riesgo asumido: Gerencia y órgano aprobador', () => {
     expect(
       screen.queryByRole('button', { name: 'Registrar acta de conocimiento' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('avance y evidencias del área', () => {
+  const ID = '66666666-6666-4666-8666-666666666666';
+  const RUTA = `/api/v1/hallazgos/${ID}`;
+  const ID_EVIDENCIA = '88888888-8888-4888-8888-888888888888';
+
+  const evidencia = (cambios: object = {}) => ({
+    id: ID_EVIDENCIA,
+    nombre: 'politica.pdf',
+    tipo: 'nas',
+    version: 2,
+    sha256: 'ab'.repeat(32),
+    tamanoBytes: 20480,
+    url: null,
+    archivoId: '99999999-9999-4999-8999-999999999999',
+    subidoEn: '2027-03-12T15:00:00.000Z',
+    ...cambios,
+  });
+
+  function detalleDe(cambios: object = {}, evidencias: object[] = [evidencia()]) {
+    return {
+      ...hallazgo({ estado: 'en_curso', porcentajeAvance: 40 }),
+      condicion: 'x',
+      criterio: '',
+      causaRaiz: '',
+      recomendacion: '',
+      levantadoPor: 'Andrés Molina',
+      fechaCompromisoOriginal: '2027-05-01',
+      cerradoEl: null,
+      reincidenciaDe: null,
+      plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+      planAccion: {
+        postura: 'acepta',
+        estado: 'aprobado',
+        accion: 'Revisar',
+        ejecutor: 'Contador',
+        fechaPropuesta: '2027-05-01',
+        excedePlazo: false,
+        argumento: null,
+        notaRevision: null,
+      },
+      riesgoAsumido: null,
+      entregable: {
+        descripcion: 'Conciliaciones firmadas',
+        estado: 'en_preparacion',
+        notaDevolucion: null,
+        evidencias,
+      },
+      reprogramaciones: [],
+      eventos: [],
+      acciones: {
+        ...SIN_ACCIONES,
+        gestionarEvidencias: true,
+        enviarEvidencias: true,
+      },
+      ...cambios,
+    };
+  }
+
+  it('muestra las evidencias con su versión y su huella, y el enlace para abrirlas', async () => {
+    servidor('auditado', { [`GET ${RUTA}`]: datos(detalleDe()) });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const tabla = await screen.findByRole('table', { name: 'Evidencias del hallazgo' });
+    expect(within(tabla).getByText('politica.pdf')).toBeInTheDocument();
+    expect(within(tabla).getByText('v2')).toBeInTheDocument();
+    expect(within(tabla).getByText('20 KB')).toBeInTheDocument();
+    expect(within(tabla).getByText(/^abababababab…/)).toBeInTheDocument();
+    expect(within(tabla).getByRole('link', { name: /Abrir: politica.pdf v2/ })).toHaveAttribute(
+      'href',
+      `/api/v1/evidencias/${ID_EVIDENCIA}/abrir`,
+    );
+    expect(screen.getByText('En preparación')).toBeInTheDocument();
+  });
+
+  it('sube archivos como evidencias', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`POST ${RUTA}/evidencias`]: { estado: 201, cuerpo: { datos: { evidencias: [] } } },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const entrada = await screen.findByLabelText('Subir archivos');
+    await userEvent.upload(
+      entrada,
+      new File(['contenido'], 'acta.pdf', { type: 'application/pdf' }),
+    );
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/evidencias`)).toHaveLength(1);
+    });
+    expect(await screen.findByText('Evidencias cargadas.')).toBeInTheDocument();
+  });
+
+  it('avisa con el texto propio de las evidencias si el tipo no se permite', async () => {
+    servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`POST ${RUTA}/evidencias`]: errorApi(422, 'TIPO_ARCHIVO_NO_PERMITIDO'),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const entrada = await screen.findByLabelText('Subir archivos');
+    await userEvent.upload(entrada, new File(['MZ'], 'virus.exe'), { applyAccept: false });
+    expect(
+      await screen.findByText('Ese tipo de archivo no está permitido como evidencia.'),
+    ).toBeInTheDocument();
+  });
+
+  it('agrega un enlace de SharePoint', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`POST ${RUTA}/evidencias`]: { estado: 201, cuerpo: { datos: { evidencias: [] } } },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar enlace' }));
+    const modal = await screen.findByRole('dialog', { name: 'Agregar un enlace' });
+    await userEvent.type(within(modal).getByLabelText('Nombre de la evidencia'), 'Matriz');
+    await userEvent.type(
+      within(modal).getByLabelText('Dirección del enlace'),
+      'https://horizonte.sharepoint.com/matriz.xlsx',
+    );
+    await userEvent.click(within(modal).getByRole('button', { name: 'Agregar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/evidencias`)[0]?.cuerpo).toEqual({
+        nombre: 'Matriz',
+        url: 'https://horizonte.sharepoint.com/matriz.xlsx',
+      });
+    });
+  });
+
+  it('guarda el avance validando el porcentaje', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`PATCH ${RUTA}/avance`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const campo = await screen.findByLabelText('Avance (%)');
+    expect(campo).toHaveValue(40);
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '150');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar avance' }));
+    expect(llamadasA(llamadas, `PATCH ${RUTA}/avance`)).toHaveLength(0);
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '75');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar avance' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `PATCH ${RUTA}/avance`)[0]?.cuerpo).toEqual({
+        porcentajeAvance: 75,
+      });
+    });
+  });
+
+  it('quita una evidencia tras confirmar', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`DELETE /api/v1/evidencias/${ID_EVIDENCIA}`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: /Quitar: politica.pdf v2/ }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `DELETE /api/v1/evidencias/${ID_EVIDENCIA}`)).toHaveLength(1);
+    });
+  });
+
+  it('envía las evidencias a revisión tras confirmar, y no sin evidencias', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`POST ${RUTA}/evidencias/enviar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Enviar a revisión' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enviar a revisión' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/evidencias/enviar`)).toHaveLength(1);
+    });
+  });
+
+  it('sin evidencias el botón de enviar está deshabilitado', async () => {
+    servidor('auditado', { [`GET ${RUTA}`]: datos(detalleDe({}, [])) });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Todavía no hay evidencias.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar a revisión' })).toBeDisabled();
+  });
+
+  it('enviado a revisión, solo se puede retirar el envío', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'evidencia_por_validar_auditor',
+          entregable: {
+            descripcion: 'Conciliaciones firmadas',
+            estado: 'enviado',
+            notaDevolucion: null,
+            evidencias: [evidencia()],
+          },
+          acciones: { ...SIN_ACCIONES, retirarEnvio: true },
+        }),
+      ),
+      [`POST ${RUTA}/evidencias/retirar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Enviado a revisión')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Subir archivos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Quitar:/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retirar el envío' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Retirar el envío' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/evidencias/retirar`)).toHaveLength(1);
+    });
+  });
+
+  it('el auditor ve las evidencias y la observación de una devolución, sin acciones del área', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          entregable: {
+            descripcion: 'Conciliaciones firmadas',
+            estado: 'devuelto',
+            notaDevolucion: 'Falta la firma del contador',
+            evidencias: [evidencia()],
+          },
+          acciones: SIN_ACCIONES,
+        }),
+      ),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Falta la firma del contador')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Subir archivos' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Avance (%)')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Abrir: politica.pdf/ })).toBeInTheDocument();
   });
 });

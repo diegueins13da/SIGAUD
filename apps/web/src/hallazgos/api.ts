@@ -80,7 +80,11 @@ interface Cambio {
   metodo: 'POST' | 'PATCH' | 'DELETE';
   /** Ruta relativa a `/api/v1/hallazgos`, por ejemplo `''` o `/{id}`. */
   ruta: string;
+  /** Ruta completa de la API, para lo que no cuelga de `/hallazgos` (por ejemplo, `/api/v1/evidencias/{id}`). */
+  rutaCompleta?: string;
   cuerpo?: unknown;
+  /** Archivos a subir (*multipart*). */
+  formulario?: FormData;
 }
 
 /** Ejecuta un cambio y recarga los hallazgos y los informes (el detalle de un informe cuenta sus hallazgos). */
@@ -88,8 +92,11 @@ export function useCambioHallazgo() {
   const clienteConsultas = useQueryClient();
   const avisos = useAvisos();
   const mutacion = useMutation({
-    mutationFn: ({ metodo, ruta, cuerpo }: Cambio) =>
-      solicitar<unknown>(metodo, `${RUTA}${ruta}`, cuerpo === undefined ? {} : { cuerpo }),
+    mutationFn: ({ metodo, ruta, rutaCompleta, cuerpo, formulario }: Cambio) =>
+      solicitar<unknown>(metodo, rutaCompleta ?? `${RUTA}${ruta}`, {
+        ...(cuerpo === undefined ? {} : { cuerpo }),
+        ...(formulario ? { formulario } : {}),
+      }),
     onSettled: async (_datos, error) => {
       if (!error || (error instanceof ErrorApi && error.codigo === 'CONFLICTO_VERSION')) {
         await Promise.all([

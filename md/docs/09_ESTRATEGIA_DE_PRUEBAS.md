@@ -76,6 +76,8 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 
 - **CA-06.1** Dado un hallazgo de riesgo alto (de cualquier origen) con evidencias enviadas, cuando el Auditor valida, entonces el estado es `evidencia_por_aprobar_jefatura` y el auditor no puede aprobar el segundo nivel.
 - **CA-06.2** Cuando se sube dos veces `politica.pdf`, entonces existen las versiones 1 y 2, ambas con SHA-256, y la descarga de cualquiera registra el acceso.
+- **CA-06.4** Dado un hallazgo con el plan aprobado, solo el titular o suplente del área registra su avance (0 a 100), sube evidencias (archivos o enlaces de SharePoint), las envía a revisión (al menos una) y retira el envío mientras el auditor no revise; en revisión no se sube ni se quita.
+- **CA-06.5** Dada una evidencia, abrirla (descarga o enlace) deja un registro en `accesos_evidencia` con quién y cuándo; solo la abren quienes ven el hallazgo.
 - **CA-06.3** No se puede quitar una evidencia de un entregable aprobado (`EVIDENCIA_BLOQUEADA`).
 
 ### F-07 · Reprogramación

@@ -8,11 +8,14 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   Res,
   StreamableFile,
 } from '@nestjs/common';
 import {
   esquemaActaRiesgo,
+  esquemaActualizarAvance,
+  esquemaAgregarEnlacePapel,
   esquemaActualizarHallazgo,
   esquemaConsultaHallazgos,
   esquemaCrearHallazgo,
@@ -23,6 +26,7 @@ import {
   esquemaResponderHallazgo,
   type ConsultaHallazgos,
   type EntradaActaRiesgo,
+  type EntradaActualizarAvance,
   type EntradaMotivoRiesgo,
   type EntradaNotaHallazgo,
   type EntradaResponderHallazgo,
@@ -30,7 +34,7 @@ import {
   type EntradaCrearHallazgo,
   type EntradaEliminarHallazgo,
 } from '@sigaud/shared';
-import type { FastifyReply } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Actor } from '../../comun/actor.js';
 import { ActorActual } from '../../comun/actor-actual.js';
 import { tablaACsv } from '../../comun/csv.js';
@@ -44,6 +48,8 @@ import {
 } from './hallazgos.presentacion.js';
 import { HallazgosRepositorio } from './hallazgos.repositorio.js';
 import { HallazgosServicio } from './hallazgos.servicio.js';
+import { ErrorDeValidacion } from '../../comun/errores.js';
+import { EvidenciasServicio, type EvidenciaSubida } from './evidencias.servicio.js';
 import { RespuestaHallazgoServicio } from './respuesta-hallazgo.servicio.js';
 import { RiesgoAsumidoServicio } from './riesgo-asumido.servicio.js';
 
@@ -57,6 +63,7 @@ export class HallazgosControlador {
     private readonly servicio: HallazgosServicio,
     private readonly respuestas: RespuestaHallazgoServicio,
     private readonly riesgos: RiesgoAsumidoServicio,
+    private readonly evidencias: EvidenciasServicio,
   ) {}
 
   /** Lista paginada; con `?formato=csv` descarga todo lo filtrado, listo para Excel. */
@@ -220,5 +227,90 @@ export class HallazgosControlador {
     @Body(new TuberiaZod(esquemaActaRiesgo)) entrada: EntradaActaRiesgo,
   ): Promise<void> {
     await this.riesgos.tomarConocimiento(id, entrada.acta, actor);
+  }
+
+  // ───── Avance y evidencias del área (F-06) ─────
+
+  @RequierePermiso('avance.actualizar')
+  @HttpCode(204)
+  @Patch(':id/avance')
+  async actualizarAvance(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaActualizarAvance)) entrada: EntradaActualizarAvance,
+  ): Promise<void> {
+    await this.evidencias.registrarAvance(id, entrada.porcentajeAvance, actor);
+  }
+
+  /**
+   * Sube una o varias evidencias (*multipart*, campo `archivo`) o registra un enlace de SharePoint
+   * (`{nombre, url}` en JSON). Un nombre ya usado se guarda como una versión nueva.
+   */
+  @RequierePermiso('evidencia.subir')
+  @Post(':id/evidencias')
+  async subirEvidencias(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Req() peticion: FastifyRequest,
+    @Body() cuerpo: unknown,
+  ) {
+    const subidas: EvidenciaSubida[] = [];
+    if (!peticion.isMultipart()) {
+      const analizado = esquemaAgregarEnlacePapel.safeParse(cuerpo);
+      if (!analizado.success) {
+        throw new ErrorDeValidacion(
+          Object.fromEntries(
+            analizado.error.issues.map((problema) => [
+              String(problema.path[0] ?? 'cuerpo'),
+              'INVALIDO',
+            ]),
+          ),
+        );
+      }
+      subidas.push(await this.evidencias.agregarEnlace(id, analizado.data, actor));
+      return { datos: { evidencias: subidas } };
+    }
+    for await (const parte of peticion.parts()) {
+      if (parte.type !== 'file') continue;
+      try {
+        subidas.push(
+          await this.evidencias.subirArchivo(
+            id,
+            {
+              flujo: parte.file,
+              nombreOriginal: parte.filename,
+              fueTruncado: () => parte.file.truncated,
+            },
+            actor,
+          ),
+        );
+      } catch (error) {
+        // Se vacía lo que falta del archivo para no dejar la subida colgada.
+        parte.file.resume();
+        throw error;
+      }
+    }
+    if (subidas.length === 0) throw new ErrorDeValidacion({ archivo: 'REQUERIDO' });
+    return { datos: { evidencias: subidas } };
+  }
+
+  @RequierePermiso('evidencia.enviar')
+  @HttpCode(204)
+  @Post(':id/evidencias/enviar')
+  async enviarEvidencias(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+  ): Promise<void> {
+    await this.evidencias.enviar(id, actor);
+  }
+
+  @RequierePermiso('evidencia.enviar')
+  @HttpCode(204)
+  @Post(':id/evidencias/retirar')
+  async retirarEnvio(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+  ): Promise<void> {
+    await this.evidencias.retirar(id, actor);
   }
 }

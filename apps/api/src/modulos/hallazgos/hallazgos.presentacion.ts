@@ -1,6 +1,7 @@
 import {
   alertaDeHallazgo,
   type EstadoHallazgo,
+  type EstadoEntregable,
   type EstadoRiesgoAsumido,
   type EstadoInforme,
   type OrigenInforme,
@@ -10,6 +11,7 @@ import {
 import type { Actor } from '../../comun/actor.js';
 import { formatearFechaNegocio } from '../../comun/fechas.js';
 import { puedeModificarseHallazgo } from '../../dominio/hallazgo.js';
+import { puedeCargarseEvidencia, puedeRetirarseEnvio } from '../../dominio/evidencia.js';
 import { puedeDecidirseRiesgo, puedeTomarseConocimiento } from '../../dominio/riesgo-asumido.js';
 import {
   fechaLimiteDelPlazo,
@@ -35,6 +37,13 @@ export function presentarResumenHallazgo(
   const dueno = esDueno(actor, { duenoId: hallazgo.levantadoPor });
   const actorEsJefatura = actor.rolBase === 'jefatura_auditoria';
   const riesgoVigente = hallazgo.riesgosAsumidos[0];
+  const estadoEntregable = hallazgo.entregable?.estado as EstadoEntregable | undefined;
+  const areaDelHallazgo =
+    hallazgo.informe.estado === 'emitido' && contexto.cargosDelActor.has(hallazgo.cargo.id);
+  const puedeGestionar =
+    areaDelHallazgo &&
+    estadoEntregable !== undefined &&
+    puedeCargarseEvidencia({ estadoHallazgo: estado, estadoEntregable }).permitido;
   const puedeModificar =
     dueno &&
     puedeModificarseHallazgo({
@@ -69,6 +78,12 @@ export function presentarResumenHallazgo(
       }).permitido,
       decidirDiscrepancia: puedeDecidirDiscrepancia({ estadoHallazgo: estado, actorEsDueno: dueno })
         .permitido,
+      gestionarEvidencias: puedeGestionar,
+      enviarEvidencias: puedeGestionar,
+      retirarEnvio:
+        areaDelHallazgo &&
+        estadoEntregable !== undefined &&
+        puedeRetirarseEnvio({ estadoHallazgo: estado, estadoEntregable }).permitido,
       decidirRiesgo:
         actor.rolBase === 'gerencia' &&
         riesgoVigente !== undefined &&
@@ -147,12 +162,16 @@ export function presentarDetalleHallazgo(
       ? {
           descripcion: hallazgo.entregable.descripcion,
           estado: hallazgo.entregable.estado,
+          notaDevolucion: hallazgo.entregable.notaDevolucion,
           evidencias: hallazgo.entregable.evidencias.map((evidencia) => ({
             id: evidencia.id,
             nombre: evidencia.nombreMostrado,
             tipo: evidencia.tipo,
             version: evidencia.version,
             sha256: evidencia.sha256,
+            tamanoBytes: Number(evidencia.tamanoBytes),
+            url: evidencia.url,
+            archivoId: evidencia.archivoId,
             subidoEn: evidencia.subidoEn.toISOString(),
           })),
         }

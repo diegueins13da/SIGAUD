@@ -919,7 +919,12 @@
       "riesgo_asumido_propuesto": "El área propone asumir el riesgo",
       "riesgo_asumido_aprobado": "La Gerencia aprobó el riesgo asumido",
       "riesgo_asumido_rechazado": "La Gerencia rechazó el riesgo asumido",
-      "riesgo_asumido_conocido": "El órgano aprobador tomó conocimiento"
+      "riesgo_asumido_conocido": "El órgano aprobador tomó conocimiento",
+      "avance_actualizado": "El área actualizó su avance",
+      "evidencia_subida": "El área subió una evidencia",
+      "evidencia_quitada": "El área quitó una evidencia",
+      "evidencias_enviadas": "El área envió las evidencias a revisión",
+      "envio_retirado": "El área retiró el envío de evidencias"
     },
     "acciones": {
       "responder": "Responder al hallazgo",
@@ -954,6 +959,56 @@
       "numeroActa": "Número de acta",
       "registrar": "Registrar",
       "conocimientoHecho": "Acta de conocimiento registrada."
+    },
+    "evidencias": {
+      "titulo": "Avance y evidencias",
+      "estadoEntregable": "Estado del entregable",
+      "estados": {
+        "en_preparacion": "En preparación",
+        "enviado": "Enviado a revisión",
+        "devuelto": "Devuelto",
+        "pendiente_jefatura": "Por aprobar por la Jefatura",
+        "aprobado": "Aprobado"
+      },
+      "notaDevolucion": "Observación del auditor",
+      "avance": "Avance (%)",
+      "guardarAvance": "Guardar avance",
+      "avanceGuardado": "Avance actualizado.",
+      "tabla": "Evidencias del hallazgo",
+      "nombre": "Evidencia",
+      "version": "Versión",
+      "huella": "Huella SHA-256",
+      "sinHuella": "Enlace",
+      "tamano": "{tamano} KB",
+      "subidoEn": "Subida",
+      "abrir": "Abrir",
+      "vacio": "Todavía no hay evidencias.",
+      "subir": "Subir archivos",
+      "agregarEnlace": "Agregar enlace",
+      "subiendo": "Subiendo…",
+      "subido": "Evidencias cargadas.",
+      "quitar": "Quitar",
+      "quitarTitulo": "Quitar la evidencia",
+      "quitarDescripcion": "La evidencia deja de verse en el entregable. El archivo se conserva en el almacenamiento.",
+      "quitado": "Evidencia quitada.",
+      "enviar": "Enviar a revisión",
+      "enviarTitulo": "Enviar las evidencias a revisión",
+      "enviarDescripcion": "El auditor revisará las evidencias. Mientras estén en revisión no podrá agregar ni quitar archivos, pero puede retirar el envío mientras nadie las revise.",
+      "enviado": "Evidencias enviadas a revisión.",
+      "retirar": "Retirar el envío",
+      "retirarTitulo": "Retirar el envío",
+      "retirarDescripcion": "Las evidencias vuelven a preparación y podrá seguir agregando o quitando archivos.",
+      "retirado": "Envío retirado.",
+      "tipoNoPermitido": "Ese tipo de archivo no está permitido como evidencia.",
+      "muyGrande": "El archivo pesa más de lo permitido.",
+      "enlace": {
+        "titulo": "Agregar un enlace",
+        "descripcion": "Solo se guarda la dirección; el contenido no se descarga. Debe ser un enlace seguro (https) de un dominio permitido.",
+        "nombre": "Nombre de la evidencia",
+        "url": "Dirección del enlace",
+        "agregar": "Agregar",
+        "agregado": "Enlace agregado."
+      }
     }
   },
   "paar": {

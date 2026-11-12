@@ -1,14 +1,15 @@
 import { Global, Module } from '@nestjs/common';
+import { HallazgosModulo } from '../hallazgos/hallazgos.modulo.js';
 import { InformesModulo } from '../informes/informes.modulo.js';
 import { AlmacenamientoServicio } from './almacenamiento.servicio.js';
-import { ArchivosControlador } from './archivos.controlador.js';
+import { AperturaEvidenciasControlador, ArchivosControlador } from './archivos.controlador.js';
 import { ArchivosServicio } from './archivos.servicio.js';
 
 /** Archivos de la cooperativa en el NAS: almacenamiento en *streaming* y descarga con control de alcance. */
 @Global()
 @Module({
-  imports: [InformesModulo],
-  controllers: [ArchivosControlador],
+  imports: [InformesModulo, HallazgosModulo],
+  controllers: [ArchivosControlador, AperturaEvidenciasControlador],
   providers: [AlmacenamientoServicio, ArchivosServicio],
   exports: [AlmacenamientoServicio],
 })

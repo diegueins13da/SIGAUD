@@ -27,6 +27,7 @@ const RELACIONES_RESUMEN = {
     take: 1,
     select: { estado: true },
   },
+  entregable: { select: { estado: true } },
 } satisfies Prisma.HallazgoInclude;
 
 const RELACIONES_DETALLE = {

@@ -76,6 +76,10 @@ export const esquemaRespuestaResumenHallazgo = z.object({
     decidirDiscrepancia: z.boolean(),
     /** La Gerencia puede aprobar o rechazar el riesgo que el área propone asumir (SoD-7). */
     decidirRiesgo: z.boolean(),
+    /** El área registra su avance, sube o quita evidencias (plan aprobado y entregable abierto). */
+    gestionarEvidencias: z.boolean(),
+    enviarEvidencias: z.boolean(),
+    retirarEnvio: z.boolean(),
     /** El órgano aprobador puede registrar el acta de conocimiento del riesgo asumido. */
     tomarConocimiento: z.boolean(),
   }),
@@ -105,6 +109,13 @@ export const esquemaMotivoRiesgo = z.strictObject({ motivo: texto(1000) });
 export type EntradaMotivoRiesgo = z.infer<typeof esquemaMotivoRiesgo>;
 export const esquemaActaRiesgo = z.strictObject({ acta: texto(200) });
 export type EntradaActaRiesgo = z.infer<typeof esquemaActaRiesgo>;
+
+// ───────────── Avance y evidencias (F-06) ─────────────
+
+export const esquemaActualizarAvance = z.strictObject({
+  porcentajeAvance: z.number().int().min(0).max(100),
+});
+export type EntradaActualizarAvance = z.infer<typeof esquemaActualizarAvance>;
 
 /** Devolver el plan o mantener un hallazgo discrepado exige la observación. */
 export const esquemaNotaHallazgo = z.strictObject({ nota: texto(1000).min(1) });
@@ -156,6 +167,7 @@ export const esquemaRespuestaDetalleHallazgo = esquemaRespuestaResumenHallazgo.e
     .object({
       descripcion: z.string(),
       estado: z.string(),
+      notaDevolucion: z.string().nullable(),
       evidencias: z.array(
         z.object({
           id: z.string(),
@@ -163,6 +175,9 @@ export const esquemaRespuestaDetalleHallazgo = esquemaRespuestaResumenHallazgo.e
           tipo: z.string(),
           version: z.number(),
           sha256: z.string().nullable(),
+          tamanoBytes: z.number(),
+          url: z.string().nullable(),
+          archivoId: z.string().nullable(),
           subidoEn: z.string(),
         }),
       ),
