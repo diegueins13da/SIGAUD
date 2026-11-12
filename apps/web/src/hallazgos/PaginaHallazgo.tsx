@@ -24,7 +24,16 @@ const formatoFechaHora = new Intl.DateTimeFormat('es-EC', {
 const enFecha = (fecha: string | null): string =>
   fecha ? formatoFecha.format(new Date(`${fecha}T00:00:00`)) : t('hallazgos.detalle.sinDato');
 
-type Dialogo = 'responder' | 'aprobar' | 'devolver' | 'mantener' | 'descargo' | undefined;
+type Dialogo =
+  | 'responder'
+  | 'aprobar'
+  | 'devolver'
+  | 'mantener'
+  | 'descargo'
+  | 'aprobarRiesgo'
+  | 'rechazarRiesgo'
+  | 'conocimiento'
+  | undefined;
 
 /** Texto del tipo de movimiento; si es uno que esta pantalla no conoce, el propio código. */
 function textoDeEvento(tipo: string): string {
@@ -117,6 +126,34 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
                   {t('hallazgos.acciones.devolverPlan')}
                 </Boton>
               </>
+            ) : null}
+            {acciones.decidirRiesgo ? (
+              <>
+                <Boton
+                  onClick={() => {
+                    setDialogo('aprobarRiesgo');
+                  }}
+                >
+                  {t('hallazgos.acciones.aprobarRiesgo')}
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  onClick={() => {
+                    setDialogo('rechazarRiesgo');
+                  }}
+                >
+                  {t('hallazgos.acciones.rechazarRiesgo')}
+                </Boton>
+              </>
+            ) : null}
+            {acciones.tomarConocimiento ? (
+              <Boton
+                onClick={() => {
+                  setDialogo('conocimiento');
+                }}
+              >
+                {t('hallazgos.acciones.tomarConocimiento')}
+              </Boton>
             ) : null}
             {acciones.decidirDiscrepancia ? (
               <>
@@ -284,6 +321,22 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
           <>
             <h3>{t('hallazgos.plan.riesgoAsumido')}</h3>
             <p>{riesgoAsumido.justificacion}</p>
+            <p>
+              <Pildora tono="neutro">
+                {t(`hallazgos.riesgoAsumido.estados.${riesgoAsumido.estado}`)}
+              </Pildora>
+            </p>
+            {riesgoAsumido.motivoRechazo ? (
+              <p>
+                <strong>{t('hallazgos.riesgoAsumido.motivoRechazo')}:</strong>{' '}
+                {riesgoAsumido.motivoRechazo}
+              </p>
+            ) : null}
+            {riesgoAsumido.actaOrgano ? (
+              <p>
+                <strong>{t('hallazgos.riesgoAsumido.acta')}:</strong> {riesgoAsumido.actaOrgano}
+              </p>
+            ) : null}
           </>
         ) : null}
         {!planAccion && !riesgoAsumido ? <p>{t('hallazgos.plan.sinRespuesta')}</p> : null}
@@ -335,6 +388,47 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
           }}
         />
       ) : null}
+      {dialogo === 'rechazarRiesgo' ? (
+        <DialogoTexto
+          titulo={t('hallazgos.riesgoAsumido.rechazarTitulo')}
+          descripcion={t('hallazgos.riesgoAsumido.rechazarDescripcion')}
+          etiqueta={t('hallazgos.riesgoAsumido.motivo')}
+          textoAccion={t('hallazgos.riesgoAsumido.rechazar')}
+          alCerrar={cerrar}
+          alEnviar={async (motivo) => {
+            await ejecutar(
+              { metodo: 'POST', ruta: ruta('riesgo-asumido/rechazar'), cuerpo: { motivo } },
+              t('hallazgos.riesgoAsumido.rechazado'),
+            );
+          }}
+        />
+      ) : null}
+      {dialogo === 'conocimiento' ? (
+        <DialogoTexto
+          titulo={t('hallazgos.riesgoAsumido.conocimientoTitulo')}
+          descripcion={t('hallazgos.riesgoAsumido.conocimientoDescripcion')}
+          etiqueta={t('hallazgos.riesgoAsumido.numeroActa')}
+          textoAccion={t('hallazgos.riesgoAsumido.registrar')}
+          alCerrar={cerrar}
+          alEnviar={async (acta) => {
+            await ejecutar(
+              { metodo: 'POST', ruta: ruta('riesgo-asumido/tomar-conocimiento'), cuerpo: { acta } },
+              t('hallazgos.riesgoAsumido.conocimientoHecho'),
+            );
+          }}
+        />
+      ) : null}
+      <DialogoConfirmacion
+        abierto={dialogo === 'aprobarRiesgo'}
+        alCerrar={cerrar}
+        titulo={t('hallazgos.riesgoAsumido.aprobarTitulo')}
+        descripcion={t('hallazgos.riesgoAsumido.aprobarDescripcion')}
+        textoConfirmar={t('hallazgos.riesgoAsumido.aprobar')}
+        cargando={ejecutando}
+        alConfirmar={() => {
+          void confirmar('riesgo-asumido/aprobar', t('hallazgos.riesgoAsumido.aprobado'));
+        }}
+      />
       <DialogoConfirmacion
         abierto={dialogo === 'aprobar'}
         alCerrar={cerrar}

@@ -1,6 +1,7 @@
 import {
   alertaDeHallazgo,
   type EstadoHallazgo,
+  type EstadoRiesgoAsumido,
   type EstadoInforme,
   type OrigenInforme,
   type RiesgoHallazgo,
@@ -9,6 +10,7 @@ import {
 import type { Actor } from '../../comun/actor.js';
 import { formatearFechaNegocio } from '../../comun/fechas.js';
 import { puedeModificarseHallazgo } from '../../dominio/hallazgo.js';
+import { puedeDecidirseRiesgo, puedeTomarseConocimiento } from '../../dominio/riesgo-asumido.js';
 import {
   fechaLimiteDelPlazo,
   plazoMaximoEnDias,
@@ -32,6 +34,7 @@ export function presentarResumenHallazgo(
   const fechaCompromiso = fechaONulo(hallazgo.fechaCompromiso);
   const dueno = esDueno(actor, { duenoId: hallazgo.levantadoPor });
   const actorEsJefatura = actor.rolBase === 'jefatura_auditoria';
+  const riesgoVigente = hallazgo.riesgosAsumidos[0];
   const puedeModificar =
     dueno &&
     puedeModificarseHallazgo({
@@ -66,6 +69,21 @@ export function presentarResumenHallazgo(
       }).permitido,
       decidirDiscrepancia: puedeDecidirDiscrepancia({ estadoHallazgo: estado, actorEsDueno: dueno })
         .permitido,
+      decidirRiesgo:
+        actor.rolBase === 'gerencia' &&
+        riesgoVigente !== undefined &&
+        puedeDecidirseRiesgo({
+          estadoHallazgo: estado,
+          estadoRiesgo: riesgoVigente.estado as EstadoRiesgoAsumido,
+        }).permitido,
+      tomarConocimiento:
+        actor.rolBase === 'organo_aprobador' &&
+        riesgoVigente !== undefined &&
+        puedeTomarseConocimiento({
+          estadoHallazgo: estado,
+          estadoRiesgo: riesgoVigente.estado as EstadoRiesgoAsumido,
+          acta: 'x',
+        }).permitido,
     },
   };
 }
@@ -111,7 +129,10 @@ export function presentarDetalleHallazgo(
       ? {
           estado: riesgoAsumido.estado,
           justificacion: riesgoAsumido.justificacion,
+          motivoRechazo: riesgoAsumido.motivoRechazo,
           actaOrgano: riesgoAsumido.actaOrgano,
+          decididoEn: riesgoAsumido.decididoEn?.toISOString() ?? null,
+          conocidoEn: riesgoAsumido.conocidoEn?.toISOString() ?? null,
         }
       : null,
     reprogramaciones: hallazgo.reprogramaciones.map((reprogramacion) => ({

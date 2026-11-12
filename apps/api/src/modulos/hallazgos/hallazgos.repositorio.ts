@@ -19,12 +19,21 @@ import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 const RELACIONES_RESUMEN = {
   informe: { select: { id: true, codigo: true, estado: true } },
   cargo: { select: { id: true, area: true } },
+  // La propuesta de riesgo asumido vigente: de ella depende qué puede decidir la Gerencia y el órgano. Se ordena
+  // por estado (alfabético deja `rechazado` al final) y luego por fecha, así la vigente va primero aunque dos
+  // propuestas compartan la hora.
+  riesgosAsumidos: {
+    orderBy: [{ estado: 'asc' }, { solicitadoEn: 'desc' }],
+    take: 1,
+    select: { estado: true },
+  },
 } satisfies Prisma.HallazgoInclude;
 
 const RELACIONES_DETALLE = {
   ...RELACIONES_RESUMEN,
   reincidenciaDe: { select: { id: true, codigo: true } },
-  planesAccion: { orderBy: { enviadoEn: 'desc' } },
+  // El plan vigente primero: `reemplazado` queda al final por orden alfabético, aunque compartan la hora.
+  planesAccion: { orderBy: [{ estado: 'asc' }, { enviadoEn: 'desc' }] },
   entregable: {
     include: {
       evidencias: {
@@ -34,7 +43,7 @@ const RELACIONES_DETALLE = {
     },
   },
   reprogramaciones: { orderBy: { fechaOrigen: 'asc' } },
-  riesgosAsumidos: { orderBy: { solicitadoEn: 'desc' } },
+  riesgosAsumidos: { orderBy: [{ estado: 'asc' }, { solicitadoEn: 'desc' }] },
   verificacionPosterior: true,
   eventos: { orderBy: { ocurridoEn: 'asc' } },
 } satisfies Prisma.HallazgoInclude;

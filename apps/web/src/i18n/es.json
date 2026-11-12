@@ -916,14 +916,44 @@
       "discrepancia_enviada": "El área discrepa",
       "discrepancia_mantenida": "El auditor mantuvo el hallazgo",
       "descargo_aceptado": "El auditor aceptó el descargo",
-      "riesgo_asumido_propuesto": "El área propone asumir el riesgo"
+      "riesgo_asumido_propuesto": "El área propone asumir el riesgo",
+      "riesgo_asumido_aprobado": "La Gerencia aprobó el riesgo asumido",
+      "riesgo_asumido_rechazado": "La Gerencia rechazó el riesgo asumido",
+      "riesgo_asumido_conocido": "El órgano aprobador tomó conocimiento"
     },
     "acciones": {
       "responder": "Responder al hallazgo",
       "aprobarPlan": "Aprobar el plan",
       "devolverPlan": "Devolver el plan",
       "mantener": "Mantener el hallazgo",
-      "aceptarDescargo": "Aceptar el descargo"
+      "aceptarDescargo": "Aceptar el descargo",
+      "aprobarRiesgo": "Aprobar el riesgo asumido",
+      "rechazarRiesgo": "Rechazar",
+      "tomarConocimiento": "Registrar acta de conocimiento"
+    },
+    "riesgoAsumido": {
+      "estados": {
+        "pendiente_gerencia": "Por aprobar por la Gerencia",
+        "aprobado": "Aprobado por la Gerencia",
+        "rechazado": "Rechazado",
+        "conocido": "Conocido por el órgano aprobador"
+      },
+      "motivoRechazo": "Motivo del rechazo",
+      "acta": "Acta del órgano aprobador",
+      "aprobarTitulo": "Aprobar el riesgo asumido",
+      "aprobarDescripcion": "El hallazgo se cierra como «riesgo asumido», distinto de «completado». El órgano aprobador tomará conocimiento con su número de acta.",
+      "aprobar": "Aprobar",
+      "aprobado": "Riesgo asumido aprobado.",
+      "rechazarTitulo": "Rechazar el riesgo asumido",
+      "rechazarDescripcion": "El hallazgo vuelve al área para que presente un plan de acción. Indique el motivo; lo verá al abrir el hallazgo.",
+      "motivo": "Motivo",
+      "rechazar": "Rechazar",
+      "rechazado": "Riesgo asumido rechazado; el área debe presentar un plan.",
+      "conocimientoTitulo": "Registrar el conocimiento del riesgo asumido",
+      "conocimientoDescripcion": "Deje constancia de que el órgano aprobador conoció este riesgo asumido, con el número de acta.",
+      "numeroActa": "Número de acta",
+      "registrar": "Registrar",
+      "conocimientoHecho": "Acta de conocimiento registrada."
     }
   },
   "paar": {

@@ -32,6 +32,8 @@ const SIN_ACCIONES = {
   responder: false,
   revisarPlan: false,
   decidirDiscrepancia: false,
+  decidirRiesgo: false,
+  tomarConocimiento: false,
 };
 
 function hallazgo(cambios: Partial<RespuestaResumenHallazgo> = {}): RespuestaResumenHallazgo {
@@ -577,5 +579,131 @@ describe('detalle del hallazgo y respuesta del área', () => {
     renderizarAplicacion(`/hallazgos/${ID}`);
     expect(await screen.findByText('Precise el responsable')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Responder al hallazgo' })).toBeInTheDocument();
+  });
+});
+
+describe('riesgo asumido: Gerencia y órgano aprobador', () => {
+  const ID = '66666666-6666-4666-8666-666666666666';
+  const RUTA = `/api/v1/hallazgos/${ID}`;
+  const riesgo = (cambios: object = {}) => ({
+    estado: 'pendiente_gerencia',
+    justificacion: 'El costo de corregirlo supera el riesgo',
+    motivoRechazo: null,
+    actaOrgano: null,
+    decididoEn: null,
+    conocidoEn: null,
+    ...cambios,
+  });
+  const detalleDe = (cambios: object) => ({
+    ...hallazgo({ estado: 'riesgo_por_aprobar_gerencia', alerta: null, fechaCompromiso: null }),
+    condicion: 'x',
+    criterio: '',
+    causaRaiz: '',
+    recomendacion: '',
+    levantadoPor: 'Andrés Molina',
+    fechaCompromisoOriginal: null,
+    cerradoEl: null,
+    reincidenciaDe: null,
+    plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+    planAccion: null,
+    riesgoAsumido: riesgo(),
+    entregable: null,
+    reprogramaciones: [],
+    eventos: [],
+    ...cambios,
+  });
+
+  it('la Gerencia ve la justificación y aprueba el riesgo tras confirmar', async () => {
+    const { llamadas } = servidor('gerencia', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, decidirRiesgo: true } })),
+      [`POST ${RUTA}/riesgo-asumido/aprobar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('El costo de corregirlo supera el riesgo')).toBeInTheDocument();
+    expect(screen.getByText('Por aprobar por la Gerencia')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar el riesgo asumido' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/riesgo-asumido/aprobar`)).toHaveLength(1);
+    });
+    expect(await screen.findByText('Riesgo asumido aprobado.')).toBeInTheDocument();
+  });
+
+  it('rechazar exige el motivo', async () => {
+    const { llamadas } = servidor('gerencia', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, decidirRiesgo: true } })),
+      [`POST ${RUTA}/riesgo-asumido/rechazar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }));
+    const modal = await screen.findByRole('dialog', { name: 'Rechazar el riesgo asumido' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Rechazar' }));
+    expect(llamadasA(llamadas, `POST ${RUTA}/riesgo-asumido/rechazar`)).toHaveLength(0);
+    await userEvent.type(within(modal).getByLabelText('Motivo'), 'Es un riesgo alto');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Rechazar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/riesgo-asumido/rechazar`)[0]?.cuerpo).toEqual({
+        motivo: 'Es un riesgo alto',
+      });
+    });
+  });
+
+  it('el órgano aprobador registra el acta de conocimiento', async () => {
+    const { llamadas } = servidor('organo_aprobador', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'riesgo_asumido',
+          riesgoAsumido: riesgo({ estado: 'aprobado' }),
+          acciones: { ...SIN_ACCIONES, tomarConocimiento: true },
+        }),
+      ),
+      [`POST ${RUTA}/riesgo-asumido/tomar-conocimiento`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Registrar acta de conocimiento' }),
+    );
+    const modal = await screen.findByRole('dialog', {
+      name: 'Registrar el conocimiento del riesgo asumido',
+    });
+    await userEvent.type(within(modal).getByLabelText('Número de acta'), 'CV-014-2027');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => {
+      expect(
+        llamadasA(llamadas, `POST ${RUTA}/riesgo-asumido/tomar-conocimiento`)[0]?.cuerpo,
+      ).toEqual({ acta: 'CV-014-2027' });
+    });
+  });
+
+  it('un riesgo rechazado muestra el motivo y uno conocido, el acta', async () => {
+    servidor('auditado', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'plan_devuelto',
+          riesgoAsumido: riesgo({ estado: 'rechazado', motivoRechazo: 'Es un riesgo alto' }),
+        }),
+      ),
+    });
+    const { unmount } = renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Es un riesgo alto')).toBeInTheDocument();
+    expect(screen.getByText('Rechazado')).toBeInTheDocument();
+    unmount();
+    reiniciarEntorno();
+
+    servidor('organo_aprobador', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'riesgo_asumido',
+          riesgoAsumido: riesgo({ estado: 'conocido', actaOrgano: 'CV-014-2027' }),
+        }),
+      ),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('CV-014-2027')).toBeInTheDocument();
+    expect(screen.getByText('Conocido por el órgano aprobador')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Registrar acta de conocimiento' }),
+    ).not.toBeInTheDocument();
   });
 });

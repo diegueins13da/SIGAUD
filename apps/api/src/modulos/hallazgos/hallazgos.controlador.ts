@@ -12,14 +12,18 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import {
+  esquemaActaRiesgo,
   esquemaActualizarHallazgo,
   esquemaConsultaHallazgos,
   esquemaCrearHallazgo,
   esquemaEliminarHallazgo,
   esquemaIdentificador,
+  esquemaMotivoRiesgo,
   esquemaNotaHallazgo,
   esquemaResponderHallazgo,
   type ConsultaHallazgos,
+  type EntradaActaRiesgo,
+  type EntradaMotivoRiesgo,
   type EntradaNotaHallazgo,
   type EntradaResponderHallazgo,
   type EntradaActualizarHallazgo,
@@ -41,6 +45,7 @@ import {
 import { HallazgosRepositorio } from './hallazgos.repositorio.js';
 import { HallazgosServicio } from './hallazgos.servicio.js';
 import { RespuestaHallazgoServicio } from './respuesta-hallazgo.servicio.js';
+import { RiesgoAsumidoServicio } from './riesgo-asumido.servicio.js';
 
 const identificador = () => new TuberiaZod(esquemaIdentificador);
 
@@ -51,6 +56,7 @@ export class HallazgosControlador {
     private readonly hallazgos: HallazgosRepositorio,
     private readonly servicio: HallazgosServicio,
     private readonly respuestas: RespuestaHallazgoServicio,
+    private readonly riesgos: RiesgoAsumidoServicio,
   ) {}
 
   /** Lista paginada; con `?formato=csv` descarga todo lo filtrado, listo para Excel. */
@@ -180,5 +186,39 @@ export class HallazgosControlador {
     @Param('id', identificador()) id: string,
   ): Promise<void> {
     await this.respuestas.aceptarDescargo(id, actor);
+  }
+
+  // ───── Riesgo asumido (RF-44, SoD-7) ─────
+
+  @RequierePermiso('riesgo_asumido.aprobar')
+  @HttpCode(204)
+  @Post(':id/riesgo-asumido/aprobar')
+  async aprobarRiesgo(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+  ): Promise<void> {
+    await this.riesgos.aprobar(id, actor);
+  }
+
+  @RequierePermiso('riesgo_asumido.aprobar')
+  @HttpCode(204)
+  @Post(':id/riesgo-asumido/rechazar')
+  async rechazarRiesgo(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaMotivoRiesgo)) entrada: EntradaMotivoRiesgo,
+  ): Promise<void> {
+    await this.riesgos.rechazar(id, entrada.motivo, actor);
+  }
+
+  @RequierePermiso('riesgo_asumido.tomar_conocimiento')
+  @HttpCode(204)
+  @Post(':id/riesgo-asumido/tomar-conocimiento')
+  async tomarConocimiento(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaActaRiesgo)) entrada: EntradaActaRiesgo,
+  ): Promise<void> {
+    await this.riesgos.tomarConocimiento(id, entrada.acta, actor);
   }
 }
