@@ -28,6 +28,7 @@ const RELACIONES_RESUMEN = {
     select: { estado: true },
   },
   entregable: { select: { estado: true } },
+  verificacionPosterior: { select: { resultado: true } },
 } satisfies Prisma.HallazgoInclude;
 
 const RELACIONES_DETALLE = {

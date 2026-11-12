@@ -36,6 +36,9 @@ const SIN_ACCIONES = {
   decidirRiesgo: false,
   tomarConocimiento: false,
   gestionarEvidencias: false,
+  validarEvidencias: false,
+  aprobarCierre: false,
+  reabrir: false,
   enviarEvidencias: false,
   retirarEnvio: false,
 };
@@ -331,6 +334,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
         estado: 'en_preparacion',
         evidencias: [],
       },
+      verificacionPosterior: null,
       reprogramaciones: [],
       eventos: [
         {
@@ -941,5 +945,165 @@ describe('avance y evidencias del área', () => {
     expect(screen.queryByRole('button', { name: 'Subir archivos' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Avance (%)')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Abrir: politica.pdf/ })).toBeInTheDocument();
+  });
+});
+
+describe('revisión de evidencias y cierre', () => {
+  const ID = '66666666-6666-4666-8666-666666666666';
+  const RUTA = `/api/v1/hallazgos/${ID}`;
+
+  const detalleDe = (cambios: object = {}) => ({
+    ...hallazgo({ estado: 'evidencia_por_validar_auditor', porcentajeAvance: 80 }),
+    condicion: 'x',
+    criterio: '',
+    causaRaiz: '',
+    recomendacion: '',
+    levantadoPor: 'Andrés Molina',
+    fechaCompromisoOriginal: '2027-05-01',
+    cerradoEl: null,
+    reincidenciaDe: null,
+    plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+    planAccion: {
+      postura: 'acepta',
+      estado: 'aprobado',
+      accion: 'Revisar',
+      ejecutor: 'Contador',
+      fechaPropuesta: '2027-05-01',
+      excedePlazo: false,
+      argumento: null,
+      notaRevision: null,
+    },
+    riesgoAsumido: null,
+    entregable: {
+      descripcion: 'Conciliaciones firmadas',
+      estado: 'enviado',
+      notaDevolucion: null,
+      evidencias: [],
+    },
+    verificacionPosterior: null,
+    reprogramaciones: [],
+    eventos: [],
+    ...cambios,
+  });
+
+  it('el auditor dueño valida las evidencias tras confirmar', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, validarEvidencias: true } })),
+      [`POST ${RUTA}/evidencias/validar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Validar las evidencias' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Validar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/evidencias/validar`)).toHaveLength(1);
+    });
+    expect(await screen.findByText('Evidencias validadas.')).toBeInTheDocument();
+  });
+
+  it('devolver las evidencias exige la observación', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, validarEvidencias: true } })),
+      [`POST ${RUTA}/evidencias/devolver`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Devolver las evidencias' }));
+    const modal = await screen.findByRole('dialog', { name: 'Devolver las evidencias' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
+    expect(llamadasA(llamadas, `POST ${RUTA}/evidencias/devolver`)).toHaveLength(0);
+    await userEvent.type(within(modal).getByLabelText('Observación'), 'Falta la firma');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/evidencias/devolver`)[0]?.cuerpo).toEqual({
+        nota: 'Falta la firma',
+      });
+    });
+  });
+
+  it('la Jefatura aprueba el cierre de un hallazgo de riesgo alto', async () => {
+    const { llamadas } = servidor('jefatura_auditoria', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'evidencia_por_aprobar_jefatura',
+          acciones: { ...SIN_ACCIONES, aprobarCierre: true },
+        }),
+      ),
+      [`POST ${RUTA}/cierre/aprobar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(
+      screen.queryByRole('button', { name: 'Validar las evidencias' }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar el cierre' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar el cierre' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/cierre/aprobar`)).toHaveLength(1);
+    });
+  });
+
+  it('la Jefatura puede devolver el cierre con una observación', async () => {
+    const { llamadas } = servidor('jefatura_auditoria', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'evidencia_por_aprobar_jefatura',
+          acciones: { ...SIN_ACCIONES, aprobarCierre: true },
+        }),
+      ),
+      [`POST ${RUTA}/cierre/devolver`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Devolver el cierre' }));
+    const modal = await screen.findByRole('dialog', { name: 'Devolver el cierre' });
+    await userEvent.type(within(modal).getByLabelText('Observación'), 'Falta el acta');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/cierre/devolver`)[0]?.cuerpo).toEqual({
+        nota: 'Falta el acta',
+      });
+    });
+  });
+
+  it('un hallazgo cerrado muestra su verificación posterior y el dueño puede reabrirlo', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'completado',
+          alerta: 'cerrado',
+          cerradoEl: '2027-03-10',
+          porcentajeAvance: 100,
+          verificacionPosterior: { venceEl: '2027-09-06', resultado: null, nota: null },
+          acciones: { ...SIN_ACCIONES, reabrir: true },
+        }),
+      ),
+      [`POST ${RUTA}/reabrir`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText(/Vence el .*2027/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reabrir el hallazgo' }));
+    const modal = await screen.findByRole('dialog', { name: 'Reabrir el hallazgo' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Reabrir' }));
+    expect(llamadasA(llamadas, `POST ${RUTA}/reabrir`)).toHaveLength(0);
+    await userEvent.type(within(modal).getByLabelText('Motivo'), 'Se cerró por error');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Reabrir' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/reabrir`)[0]?.cuerpo).toEqual({
+        motivo: 'Se cerró por error',
+      });
+    });
+  });
+
+  it('quien no revisa no ve las acciones del cierre', async () => {
+    servidor('gerencia', { [`GET ${RUTA}`]: datos(detalleDe()) });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await screen.findByRole('heading', { level: 1, name: 'INF2027-1-1' });
+    for (const nombre of [
+      'Validar las evidencias',
+      'Aprobar el cierre',
+      'Reabrir el hallazgo',
+      'Devolver las evidencias',
+    ]) {
+      expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument();
+    }
   });
 });

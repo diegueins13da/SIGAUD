@@ -23,12 +23,14 @@ import {
   esquemaIdentificador,
   esquemaMotivoRiesgo,
   esquemaNotaHallazgo,
+  esquemaReabrirHallazgo,
   esquemaResponderHallazgo,
   type ConsultaHallazgos,
   type EntradaActaRiesgo,
   type EntradaActualizarAvance,
   type EntradaMotivoRiesgo,
   type EntradaNotaHallazgo,
+  type EntradaReabrirHallazgo,
   type EntradaResponderHallazgo,
   type EntradaActualizarHallazgo,
   type EntradaCrearHallazgo,
@@ -48,6 +50,7 @@ import {
 } from './hallazgos.presentacion.js';
 import { HallazgosRepositorio } from './hallazgos.repositorio.js';
 import { HallazgosServicio } from './hallazgos.servicio.js';
+import { CierreHallazgoServicio } from './cierre-hallazgo.servicio.js';
 import { ErrorDeValidacion } from '../../comun/errores.js';
 import { EvidenciasServicio, type EvidenciaSubida } from './evidencias.servicio.js';
 import { RespuestaHallazgoServicio } from './respuesta-hallazgo.servicio.js';
@@ -64,6 +67,7 @@ export class HallazgosControlador {
     private readonly respuestas: RespuestaHallazgoServicio,
     private readonly riesgos: RiesgoAsumidoServicio,
     private readonly evidencias: EvidenciasServicio,
+    private readonly cierre: CierreHallazgoServicio,
   ) {}
 
   /** Lista paginada; con `?formato=csv` descarga todo lo filtrado, listo para Excel. */
@@ -312,5 +316,62 @@ export class HallazgosControlador {
     @Param('id', identificador()) id: string,
   ): Promise<void> {
     await this.evidencias.retirar(id, actor);
+  }
+
+  // ───── Revisión de evidencias y cierre en dos niveles (RF-47) ─────
+
+  /** 1.er nivel: el auditor dueño valida. Un hallazgo de riesgo alto pasa a la Jefatura; los demás se cierran. */
+  @RequierePermiso('evidencia.validar')
+  @HttpCode(204)
+  @Post(':id/evidencias/validar')
+  async validarEvidencias(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+  ): Promise<void> {
+    await this.cierre.validar(id, actor);
+  }
+
+  @RequierePermiso('evidencia.validar')
+  @HttpCode(204)
+  @Post(':id/evidencias/devolver')
+  async devolverEvidencias(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaNotaHallazgo)) entrada: EntradaNotaHallazgo,
+  ): Promise<void> {
+    await this.cierre.devolverEvidencias(id, entrada.nota, actor);
+  }
+
+  /** 2.º nivel: la Jefatura aprueba el cierre de un hallazgo de riesgo alto. */
+  @RequierePermiso('evidencia.aprobar_cierre')
+  @HttpCode(204)
+  @Post(':id/cierre/aprobar')
+  async aprobarCierre(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+  ): Promise<void> {
+    await this.cierre.aprobarCierre(id, actor);
+  }
+
+  @RequierePermiso('evidencia.aprobar_cierre')
+  @HttpCode(204)
+  @Post(':id/cierre/devolver')
+  async devolverCierre(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaNotaHallazgo)) entrada: EntradaNotaHallazgo,
+  ): Promise<void> {
+    await this.cierre.devolverCierre(id, entrada.nota, actor);
+  }
+
+  @RequierePermiso('hallazgo.reabrir')
+  @HttpCode(204)
+  @Post(':id/reabrir')
+  async reabrir(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaReabrirHallazgo)) entrada: EntradaReabrirHallazgo,
+  ): Promise<void> {
+    await this.cierre.reabrir(id, entrada.motivo, actor);
   }
 }

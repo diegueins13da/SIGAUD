@@ -11,6 +11,7 @@ import {
 import type { Actor } from '../../comun/actor.js';
 import { formatearFechaNegocio } from '../../comun/fechas.js';
 import { puedeModificarseHallazgo } from '../../dominio/hallazgo.js';
+import { puedeReabrirse, puedeRevisarEvidencias } from '../../dominio/cierre-hallazgo.js';
 import { puedeCargarseEvidencia, puedeRetirarseEnvio } from '../../dominio/evidencia.js';
 import { puedeDecidirseRiesgo, puedeTomarseConocimiento } from '../../dominio/riesgo-asumido.js';
 import {
@@ -78,6 +79,23 @@ export function presentarResumenHallazgo(
       }).permitido,
       decidirDiscrepancia: puedeDecidirDiscrepancia({ estadoHallazgo: estado, actorEsDueno: dueno })
         .permitido,
+      validarEvidencias: puedeRevisarEvidencias({
+        nivel: 'auditor',
+        estadoHallazgo: estado,
+        actorEsDueno: dueno,
+        actorEsJefatura,
+      }).permitido,
+      aprobarCierre: puedeRevisarEvidencias({
+        nivel: 'jefatura',
+        estadoHallazgo: estado,
+        actorEsDueno: dueno,
+        actorEsJefatura,
+      }).permitido,
+      reabrir: puedeReabrirse({
+        estadoHallazgo: estado,
+        actorEsDueno: dueno,
+        verificacionRegistrada: hallazgo.verificacionPosterior?.resultado != null,
+      }).permitido,
       gestionarEvidencias: puedeGestionar,
       enviarEvidencias: puedeGestionar,
       retirarEnvio:

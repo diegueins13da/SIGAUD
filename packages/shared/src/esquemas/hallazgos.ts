@@ -78,6 +78,12 @@ export const esquemaRespuestaResumenHallazgo = z.object({
     decidirRiesgo: z.boolean(),
     /** El área registra su avance, sube o quita evidencias (plan aprobado y entregable abierto). */
     gestionarEvidencias: z.boolean(),
+    /** El auditor dueño valida o devuelve las evidencias enviadas (1.er nivel). */
+    validarEvidencias: z.boolean(),
+    /** La Jefatura aprueba o devuelve el cierre de un hallazgo de riesgo alto (2.º nivel). */
+    aprobarCierre: z.boolean(),
+    /** El auditor dueño puede reabrir un hallazgo cerrado por error. */
+    reabrir: z.boolean(),
     enviarEvidencias: z.boolean(),
     retirarEnvio: z.boolean(),
     /** El órgano aprobador puede registrar el acta de conocimiento del riesgo asumido. */
@@ -111,6 +117,10 @@ export const esquemaActaRiesgo = z.strictObject({ acta: texto(200) });
 export type EntradaActaRiesgo = z.infer<typeof esquemaActaRiesgo>;
 
 // ───────────── Avance y evidencias (F-06) ─────────────
+
+/** Reabrir un hallazgo cerrado exige el motivo, que el área verá. */
+export const esquemaReabrirHallazgo = z.strictObject({ motivo: texto(1000).min(1) });
+export type EntradaReabrirHallazgo = z.infer<typeof esquemaReabrirHallazgo>;
 
 export const esquemaActualizarAvance = z.strictObject({
   porcentajeAvance: z.number().int().min(0).max(100),
@@ -181,6 +191,13 @@ export const esquemaRespuestaDetalleHallazgo = esquemaRespuestaResumenHallazgo.e
           subidoEn: z.string(),
         }),
       ),
+    })
+    .nullable(),
+  verificacionPosterior: z
+    .object({
+      venceEl: z.string(),
+      resultado: z.string().nullable(),
+      nota: z.string().nullable(),
     })
     .nullable(),
   reprogramaciones: z.array(

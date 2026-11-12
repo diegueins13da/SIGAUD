@@ -924,7 +924,11 @@
       "evidencia_subida": "El área subió una evidencia",
       "evidencia_quitada": "El área quitó una evidencia",
       "evidencias_enviadas": "El área envió las evidencias a revisión",
-      "envio_retirado": "El área retiró el envío de evidencias"
+      "envio_retirado": "El área retiró el envío de evidencias",
+      "evidencias_validadas": "El auditor validó las evidencias; pasa a la Jefatura",
+      "evidencias_devueltas": "Las evidencias fueron devueltas al área",
+      "hallazgo_cerrado": "Hallazgo completado",
+      "reabierto": "Hallazgo reabierto"
     },
     "acciones": {
       "responder": "Responder al hallazgo",
@@ -934,7 +938,12 @@
       "aceptarDescargo": "Aceptar el descargo",
       "aprobarRiesgo": "Aprobar el riesgo asumido",
       "rechazarRiesgo": "Rechazar",
-      "tomarConocimiento": "Registrar acta de conocimiento"
+      "tomarConocimiento": "Registrar acta de conocimiento",
+      "validarEvidencias": "Validar las evidencias",
+      "devolverEvidencias": "Devolver las evidencias",
+      "aprobarCierre": "Aprobar el cierre",
+      "devolverCierre": "Devolver el cierre",
+      "reabrir": "Reabrir el hallazgo"
     },
     "riesgoAsumido": {
       "estados": {
@@ -1009,6 +1018,30 @@
         "agregar": "Agregar",
         "agregado": "Enlace agregado."
       }
+    },
+    "cierre": {
+      "validarTitulo": "Validar las evidencias",
+      "validarDescripcion": "Si el hallazgo es de riesgo medio o bajo, queda completado. Si es de riesgo alto, pasa a la Jefatura para que apruebe el cierre.",
+      "validar": "Validar",
+      "validado": "Evidencias validadas.",
+      "devolverEvidenciasTitulo": "Devolver las evidencias",
+      "devolverCierreTitulo": "Devolver el cierre",
+      "devolverDescripcion": "Indique qué debe corregir el área; verá su observación al abrir el hallazgo y podrá volver a preparar sus evidencias.",
+      "nota": "Observación",
+      "devolver": "Devolver",
+      "devuelto": "Evidencias devueltas al área.",
+      "aprobarTitulo": "Aprobar el cierre del hallazgo",
+      "aprobarDescripcion": "El hallazgo queda completado y se programa su verificación posterior.",
+      "aprobar": "Aprobar el cierre",
+      "aprobado": "Cierre aprobado; el hallazgo quedó completado.",
+      "reabrirTitulo": "Reabrir el hallazgo",
+      "reabrirDescripcion": "El hallazgo vuelve al área para que complete sus evidencias. Se descarta la verificación posterior programada.",
+      "motivo": "Motivo",
+      "reabrirConfirmar": "Reabrir",
+      "reabierto": "Hallazgo reabierto.",
+      "verificacion": "Verificación posterior",
+      "verificacionVence": "Vence el {fecha}",
+      "verificacionResultado": "{resultado} · {fecha}"
     }
   },
   "paar": {

@@ -224,12 +224,12 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `GET /evidencias/:id/abrir` | autenticado (alcance en el servicio) | Abre una evidencia: descarga el archivo del NAS o redirige (`302`) al enlace de SharePoint, y **registra cada apertura** en `accesos_evidencia` (usuario, momento e IP). Quien no ve el hallazgo recibe `404` |
 | `GET /archivos/:id` | autenticado (alcance en el servicio) | Descarga con `Content-Disposition: attachment`. Entrega los papeles de trabajo, solo al equipo de auditoría (registra `papel_trabajo.descargado` en la bitácora), y los archivos de evidencias a quien ve el hallazgo (registra `accesos_evidencia`). Lo demás responde `404` |
 | `POST /hallazgos/:id/evidencias/enviar` · `/retirar` | evidencia.enviar | `204`. `enviar` exige al menos una evidencia (`422 EVIDENCIA_REQUERIDA`) y pasa el hallazgo a `evidencia_por_validar_auditor` y el entregable a `enviado`; `retirar` los devuelve a `en_curso` y `en_preparacion` mientras el auditor no revise |
-| `POST /hallazgos/:id/evidencias/validar` · `/devolver` | evidencia.validar | `{nota}` al devolver |
-| `POST /hallazgos/:id/cierre/aprobar` · `/devolver` | evidencia.aprobar_cierre | 2.º nivel |
+| `POST /hallazgos/:id/evidencias/validar` · `/devolver` | evidencia.validar | `204`; `{nota}` al devolver. 1.er nivel: solo el auditor dueño y solo con el hallazgo en `evidencia_por_validar_auditor` (otro auditor o la Jefatura ajena, `403 PROHIBIDO`; otro estado, `409 TRANSICION_INVALIDA`). `validar` cierra el hallazgo como `completado` si es de riesgo medio o bajo, o si el dueño es la Jefatura (SoD-5); si es de riesgo alto lo pasa a `evidencia_por_aprobar_jefatura`. `devolver` deja el entregable `devuelto` con la observación y el hallazgo `en_curso` |
+| `POST /hallazgos/:id/cierre/aprobar` · `/devolver` | evidencia.aprobar_cierre | `204`; `{nota}` al devolver. 2.º nivel (riesgo alto): solo la Jefatura y solo con el hallazgo en `evidencia_por_aprobar_jefatura`; el auditor dueño no puede (SoD-4). `aprobar` deja el hallazgo `completado` (avance 100 %, `cerrado_el` de hoy) y programa la verificación posterior a `dias_verificacion_posterior` días |
 | `POST /hallazgos/:id/reprogramaciones` | reprogramacion.solicitar | `{fechaNueva, motivo}`. La respuesta trae `nivel` |
 | `POST /reprogramaciones/:id/aprobar` · `/rechazar` | reprogramacion.aprobar | Valida que el aprobador corresponda al nivel |
 | `POST /hallazgos/:id/verificacion` | verificacion.registrar | `{resultado: 'confirmada'\|'reincidente', nota}`. Con `reincidente` devuelve `hallazgoNuevoId` |
-| `POST /hallazgos/:id/reabrir` | hallazgo.reabrir | `{motivo}` |
+| `POST /hallazgos/:id/reabrir` | hallazgo.reabrir | `{motivo}` → `204`. Solo el auditor dueño, con el hallazgo `completado` y sin verificación posterior ya registrada (`409 TRANSICION_INVALIDA`). Vuelve a `en_curso`, el entregable queda `devuelto` con el motivo y se descarta la verificación programada |
 
 ### 4.7 Cargos
 

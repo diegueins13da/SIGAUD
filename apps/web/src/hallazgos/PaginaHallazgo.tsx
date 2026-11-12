@@ -34,6 +34,11 @@ type Dialogo =
   | 'aprobarRiesgo'
   | 'rechazarRiesgo'
   | 'conocimiento'
+  | 'validar'
+  | 'devolverEvidencias'
+  | 'aprobarCierre'
+  | 'devolverCierre'
+  | 'reabrir'
   | undefined;
 
 /** Texto del tipo de movimiento; si es uno que esta pantalla no conoce, el propio código. */
@@ -127,6 +132,54 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
                   {t('hallazgos.acciones.devolverPlan')}
                 </Boton>
               </>
+            ) : null}
+            {acciones.validarEvidencias ? (
+              <>
+                <Boton
+                  onClick={() => {
+                    setDialogo('validar');
+                  }}
+                >
+                  {t('hallazgos.acciones.validarEvidencias')}
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  onClick={() => {
+                    setDialogo('devolverEvidencias');
+                  }}
+                >
+                  {t('hallazgos.acciones.devolverEvidencias')}
+                </Boton>
+              </>
+            ) : null}
+            {acciones.aprobarCierre ? (
+              <>
+                <Boton
+                  onClick={() => {
+                    setDialogo('aprobarCierre');
+                  }}
+                >
+                  {t('hallazgos.acciones.aprobarCierre')}
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  onClick={() => {
+                    setDialogo('devolverCierre');
+                  }}
+                >
+                  {t('hallazgos.acciones.devolverCierre')}
+                </Boton>
+              </>
+            ) : null}
+            {acciones.reabrir ? (
+              <Boton
+                variante="secundario"
+                onClick={() => {
+                  setDialogo('reabrir');
+                }}
+              >
+                {t('hallazgos.acciones.reabrir')}
+              </Boton>
             ) : null}
             {acciones.decidirRiesgo ? (
               <>
@@ -228,6 +281,17 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
                 })}
               </dd>
             </div>
+            {hallazgo.verificacionPosterior ? (
+              <div>
+                <dt>{t('hallazgos.cierre.verificacion')}</dt>
+                <dd>
+                  {hallazgo.verificacionPosterior.resultado ??
+                    t('hallazgos.cierre.verificacionVence', {
+                      fecha: enFecha(hallazgo.verificacionPosterior.venceEl),
+                    })}
+                </dd>
+              </div>
+            ) : null}
             {hallazgo.cerradoEl ? (
               <div>
                 <dt>{t('hallazgos.detalle.cerradoEl')}</dt>
@@ -393,6 +457,68 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
           }}
         />
       ) : null}
+      {dialogo === 'devolverEvidencias' || dialogo === 'devolverCierre' ? (
+        <DialogoTexto
+          titulo={
+            dialogo === 'devolverCierre'
+              ? t('hallazgos.cierre.devolverCierreTitulo')
+              : t('hallazgos.cierre.devolverEvidenciasTitulo')
+          }
+          descripcion={t('hallazgos.cierre.devolverDescripcion')}
+          etiqueta={t('hallazgos.cierre.nota')}
+          textoAccion={t('hallazgos.cierre.devolver')}
+          alCerrar={cerrar}
+          alEnviar={async (nota) => {
+            await ejecutar(
+              {
+                metodo: 'POST',
+                ruta: ruta(
+                  dialogo === 'devolverCierre' ? 'cierre/devolver' : 'evidencias/devolver',
+                ),
+                cuerpo: { nota },
+              },
+              t('hallazgos.cierre.devuelto'),
+            );
+          }}
+        />
+      ) : null}
+      {dialogo === 'reabrir' ? (
+        <DialogoTexto
+          titulo={t('hallazgos.cierre.reabrirTitulo')}
+          descripcion={t('hallazgos.cierre.reabrirDescripcion')}
+          etiqueta={t('hallazgos.cierre.motivo')}
+          textoAccion={t('hallazgos.cierre.reabrirConfirmar')}
+          alCerrar={cerrar}
+          alEnviar={async (motivo) => {
+            await ejecutar(
+              { metodo: 'POST', ruta: ruta('reabrir'), cuerpo: { motivo } },
+              t('hallazgos.cierre.reabierto'),
+            );
+          }}
+        />
+      ) : null}
+      <DialogoConfirmacion
+        abierto={dialogo === 'validar'}
+        alCerrar={cerrar}
+        titulo={t('hallazgos.cierre.validarTitulo')}
+        descripcion={t('hallazgos.cierre.validarDescripcion')}
+        textoConfirmar={t('hallazgos.cierre.validar')}
+        cargando={ejecutando}
+        alConfirmar={() => {
+          void confirmar('evidencias/validar', t('hallazgos.cierre.validado'));
+        }}
+      />
+      <DialogoConfirmacion
+        abierto={dialogo === 'aprobarCierre'}
+        alCerrar={cerrar}
+        titulo={t('hallazgos.cierre.aprobarTitulo')}
+        descripcion={t('hallazgos.cierre.aprobarDescripcion')}
+        textoConfirmar={t('hallazgos.cierre.aprobar')}
+        cargando={ejecutando}
+        alConfirmar={() => {
+          void confirmar('cierre/aprobar', t('hallazgos.cierre.aprobado'));
+        }}
+      />
       {dialogo === 'rechazarRiesgo' ? (
         <DialogoTexto
           titulo={t('hallazgos.riesgoAsumido.rechazarTitulo')}

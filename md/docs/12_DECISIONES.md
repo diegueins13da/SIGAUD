@@ -357,3 +357,17 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Apertura con rastro (RF-46):** `GET /evidencias/:id/abrir` comprueba que la persona vea el hallazgo, guarda el acceso en `accesos_evidencia` (solo inserción) y entrega el archivo o redirige al enlace; `GET /archivos/:id` hace lo mismo con los archivos de evidencias. El Administrador no accede (SoD-2).
   - **Detalle del hallazgo:** trae por evidencia el nombre, la versión, la huella, el tamaño y el enlace, y el entregable trae la observación de devolución. Las acciones del área (`gestionarEvidencias`, `enviarEvidencias`, `retirarEnvio`) las calcula el servidor.
 - **Pendiente:** la revisión del auditor y el cierre (T-510), el drawer completo con la bitácora de accesos a evidencias (T-513) y el aviso por correo al auditor (T-601).
+
+### ADR-036 · Hallazgos, entrega 4: revisión de evidencias y cierre en dos niveles (T-510)
+
+- **Estado:** aceptada (12/11/2026).
+- **Decisiones:**
+  - **1.er nivel (RF-47):** el auditor dueño del hallazgo valida o devuelve las evidencias enviadas. Otro auditor, la Jefatura que no es dueña y los demás roles no (SoD-3, nota 4 de los permisos).
+  - **Riesgo alto, 2.º nivel (SoD-4, CA-06.1):** tras validar el auditor, el hallazgo pasa a `evidencia_por_aprobar_jefatura` y la Jefatura aprueba el cierre o lo devuelve. El auditor dueño no puede aprobar este nivel, así que cerrar un hallazgo de riesgo alto siempre involucra a dos personas distintas. Si el dueño es la propia Jefatura no hay un revisor superior: ella valida y cierra en un solo paso (SoD-5; el órgano aprobador lo conoce en el trimestral, T-701).
+  - **Cada ruta actúa en su nivel:** `evidencias/validar|devolver` solo cuando el hallazgo espera al auditor, y `cierre/aprobar|devolver` solo cuando espera a la Jefatura; fuera de eso responde `409 TRANSICION_INVALIDA`.
+  - **Devolver** (cualquier nivel) deja el entregable `devuelto` con la observación, limpia la validación del 1.er nivel y regresa el hallazgo a `en_curso`: el área corrige, sube y vuelve a enviar.
+  - **Cerrar:** el hallazgo queda `completado`, con `cerrado_el` de hoy, el entregable `aprobado` (quien validó y, en riesgo alto, quien aprobó quedan registrados) y el avance en 100 %. Esto último es una decisión mía: un hallazgo completado no puede quedar a medias.
+  - **Verificación posterior (RF-49):** al cerrar un hallazgo de riesgo alto como `completado` se programa su verificación a los `dias_verificacion_posterior` días (180 por defecto). Los riesgos asumidos y los desestimados no se verifican. Registrar el resultado es T-512.
+  - **Reabrir (RF-51):** lo hace el dueño con un motivo, solo si el hallazgo está `completado` y su verificación posterior todavía no tiene resultado. Vuelve a `en_curso`, el entregable queda `devuelto` con el motivo para que el área complete lo que falte y se descarta la verificación programada, que se vuelve a programar al cerrar de nuevo.
+  - **Rastro:** `evidencias_validadas`, `evidencias_devueltas`, `hallazgo_cerrado` y `reabierto` en el historial del hallazgo, y su renglón en la bitácora.
+- **Pendiente:** los avisos por correo (T-601), la bandeja «Por aprobar» de la Jefatura (T-603) y la verificación posterior (T-512).
