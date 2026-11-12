@@ -56,7 +56,11 @@ export default function PaginaHallazgos() {
     {
       clave: 'codigo',
       titulo: t('hallazgos.lista.codigo'),
-      celda: (fila) => <strong>{fila.codigo}</strong>,
+      celda: (fila) => (
+        <Link to={`/hallazgos/${fila.id}`}>
+          <strong>{fila.codigo}</strong>
+        </Link>
+      ),
     },
     {
       clave: 'titulo',

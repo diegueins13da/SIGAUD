@@ -775,7 +775,8 @@
       "vacioFiltro": "Ningún hallazgo coincide con el filtro.",
       "anterior": "Anterior",
       "siguiente": "Siguiente",
-      "pagina": "Página {pagina} de {paginas}"
+      "pagina": "Página {pagina} de {paginas}",
+      "abrir": "Abrir"
     },
     "tarjeta": {
       "titulo": "Hallazgos del informe",
@@ -810,6 +811,119 @@
       "motivo": "Motivo",
       "confirmar": "Eliminar",
       "hecho": "Hallazgo eliminado."
+    },
+    "detalle": {
+      "cargando": "Cargando el hallazgo…",
+      "errorCarga": "No se pudo cargar el hallazgo.",
+      "volver": "Volver a los hallazgos",
+      "datos": "Datos del hallazgo",
+      "informe": "Informe",
+      "area": "Área responsable",
+      "levantadoPor": "Levantado por",
+      "fechaCompromiso": "Fecha compromiso",
+      "fechaOriginal": "Fecha compromiso original",
+      "cerradoEl": "Cerrado el",
+      "avance": "Avance",
+      "plazoMaximo": "Plazo máximo para responder",
+      "plazoMaximoValor": "{dias} días · hasta el {fecha}",
+      "sinDato": "—",
+      "descripcion": "Descripción",
+      "condicion": "Condición",
+      "criterio": "Criterio",
+      "causaRaiz": "Causa raíz",
+      "recomendacion": "Recomendación",
+      "entregable": "Entregable esperado",
+      "reincidencia": "Reincide del hallazgo"
+    },
+    "plan": {
+      "titulo": "Respuesta de la administración",
+      "sinRespuesta": "El área todavía no respondió.",
+      "postura": "Postura",
+      "posturas": {
+        "acepta": "Acepta con un plan de acción",
+        "discrepa": "Discrepa",
+        "asume_riesgo": "Propone asumir el riesgo"
+      },
+      "estado": "Estado del plan",
+      "estados": {
+        "pendiente_auditor": "Por aprobar por el auditor",
+        "pendiente_jefatura": "Por aprobar por la Jefatura",
+        "aprobado": "Aprobado",
+        "devuelto": "Devuelto",
+        "discrepancia_abierta": "Discrepancia abierta",
+        "discrepancia_aceptada": "Descargo aceptado",
+        "reemplazado": "Reemplazado"
+      },
+      "accion": "Acción",
+      "ejecutor": "Quién la ejecuta",
+      "fechaPropuesta": "Fecha propuesta",
+      "excedePlazo": "La fecha excede el plazo máximo: además del auditor, aprueba la Jefatura.",
+      "argumento": "Argumento",
+      "nota": "Observación del revisor",
+      "riesgoAsumido": "Riesgo que el área propone asumir",
+      "justificacion": "Justificación",
+      "estadoRiesgo": "Estado"
+    },
+    "responder": {
+      "titulo": "Responder al hallazgo {codigo}",
+      "descripcion": "Elija cómo responde el área. Su respuesta la revisa el auditor que levantó el hallazgo.",
+      "postura": "¿Cómo responde el área?",
+      "elegir": "Elija una opción",
+      "accion": "Acción que se tomará",
+      "ejecutor": "Quién la ejecuta",
+      "fecha": "Fecha propuesta de cumplimiento",
+      "plazo": "Plazo máximo para este riesgo: {dias} días, hasta el {fecha}. Una fecha posterior requiere además la aprobación de la Jefatura.",
+      "excede": "La fecha propuesta supera el plazo máximo: la aprobará también la Jefatura.",
+      "argumento": "Argumento de la discrepancia",
+      "argumentoAyuda": "Se incluye en el informe.",
+      "justificacion": "Justificación para asumir el riesgo",
+      "justificacionAyuda": "La Gerencia General decide y el órgano aprobador toma conocimiento.",
+      "enviar": "Enviar respuesta",
+      "enviada": "Respuesta enviada.",
+      "enviadaJefatura": "Respuesta enviada. Como la fecha excede el plazo máximo, también la aprobará la Jefatura."
+    },
+    "revision": {
+      "aprobarTitulo": "Aprobar el plan de acción",
+      "aprobarDescripcion": "Con el plan aprobado, la fecha propuesta pasa a ser la fecha compromiso del hallazgo.",
+      "aprobar": "Aprobar",
+      "aprobado": "Plan aprobado.",
+      "devolverTitulo": "Devolver el plan",
+      "devolverDescripcion": "Indique qué debe corregir el área; verá su observación al abrir el hallazgo.",
+      "nota": "Observación",
+      "devolver": "Devolver",
+      "devuelto": "Plan devuelto al área.",
+      "mantenerTitulo": "Mantener el hallazgo",
+      "mantenerDescripcion": "El hallazgo sigue vigente y el área debe presentar un plan de acción.",
+      "mantener": "Mantener",
+      "mantenido": "Hallazgo mantenido; el área debe presentar un plan.",
+      "descargoTitulo": "Aceptar el descargo",
+      "descargoDescripcion": "El hallazgo se cierra como desestimado y se informará en el informe trimestral.",
+      "descargo": "Aceptar el descargo",
+      "descargoHecho": "Descargo aceptado; el hallazgo quedó desestimado."
+    },
+    "historial": {
+      "titulo": "Historial del hallazgo",
+      "vacio": "Todavía no hay movimientos."
+    },
+    "evento": {
+      "creado": "Hallazgo creado",
+      "editado": "Hallazgo editado",
+      "eliminado": "Hallazgo eliminado",
+      "plan_enviado": "El área envió su plan de acción",
+      "plan_aprobado_auditor": "El auditor aprobó el plan; pasa a la Jefatura",
+      "plan_aprobado": "Plan de acción aprobado",
+      "plan_devuelto": "Plan de acción devuelto",
+      "discrepancia_enviada": "El área discrepa",
+      "discrepancia_mantenida": "El auditor mantuvo el hallazgo",
+      "descargo_aceptado": "El auditor aceptó el descargo",
+      "riesgo_asumido_propuesto": "El área propone asumir el riesgo"
+    },
+    "acciones": {
+      "responder": "Responder al hallazgo",
+      "aprobarPlan": "Aprobar el plan",
+      "devolverPlan": "Devolver el plan",
+      "mantener": "Mantener el hallazgo",
+      "aceptarDescargo": "Aceptar el descargo"
     }
   },
   "paar": {

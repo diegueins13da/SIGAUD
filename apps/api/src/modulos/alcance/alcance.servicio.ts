@@ -5,7 +5,7 @@ import { fechaDeNegocio } from '../../comun/fechas.js';
 import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
-import { PrismaServicio } from '../base-datos/prisma.servicio.js';
+import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
 
 /**
  * Filtro que no coincide con ninguna fila. Es lo que recibe quien no tiene alcance sobre un tipo de
@@ -59,6 +59,19 @@ export class AlcanceDatosServicio {
       }),
     ]);
     return [...new Set([...titulares, ...suplencias].map((fila) => fila.cargoId))];
+  }
+
+  /** `true` si el usuario tiene el rol base de Jefatura de Auditoría (SoD-5). */
+  async esJefatura(
+    usuarioId: string | null,
+    cliente: ClienteBaseDatos = this.prisma,
+  ): Promise<boolean> {
+    if (usuarioId === null) return false;
+    const asignacion = await cliente.rolUsuario.findUnique({
+      where: { usuarioId },
+      select: { rol: { select: { claveRolBase: true, clave: true } } },
+    });
+    return (asignacion?.rol.claveRolBase ?? asignacion?.rol.clave) === 'jefatura_auditoria';
   }
 
   async filtroHallazgos(actor: Actor): Promise<Prisma.HallazgoWhereInput> {

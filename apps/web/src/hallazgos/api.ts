@@ -1,4 +1,4 @@
-import type { RespuestaResumenHallazgo } from '@sigaud/shared';
+import type { RespuestaDetalleHallazgo, RespuestaResumenHallazgo } from '@sigaud/shared';
 import { useAvisos } from '@sigaud/ui';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorApi, solicitar } from '../api/cliente';
@@ -22,15 +22,6 @@ export interface PaginaHallazgos {
   pagina: number;
   tamanoPagina: number;
   total: number;
-}
-
-/** Detalle de un hallazgo (lo necesario para editarlo; el panel completo llega con T-513). */
-export interface DetalleHallazgo extends RespuestaResumenHallazgo {
-  condicion: string;
-  criterio: string;
-  causaRaiz: string;
-  recomendacion: string;
-  entregable: { descripcion: string } | null;
 }
 
 /** Los hallazgos de la lista y el detalle se recargan juntos con los informes: un cambio toca a ambos. */
@@ -80,7 +71,7 @@ export function useHallazgosDelInforme(informeId: string) {
 export function useHallazgo(id: string, habilitado: boolean) {
   return useQuery({
     queryKey: claveHallazgos('detalle', id),
-    queryFn: () => solicitar<DetalleHallazgo>('GET', `${RUTA}/${id}`),
+    queryFn: () => solicitar<RespuestaDetalleHallazgo>('GET', `${RUTA}/${id}`),
     enabled: habilitado,
   });
 }

@@ -26,6 +26,14 @@ const pagina = (filas: unknown[]): RespuestaFalsa => ({
   cuerpo: { datos: filas, pagina: 1, tamanoPagina: 20, total: filas.length },
 });
 
+const SIN_ACCIONES = {
+  editar: false,
+  eliminar: false,
+  responder: false,
+  revisarPlan: false,
+  decidirDiscrepancia: false,
+};
+
 function hallazgo(cambios: Partial<RespuestaResumenHallazgo> = {}): RespuestaResumenHallazgo {
   return {
     id: '66666666-6666-4666-8666-666666666666',
@@ -41,7 +49,7 @@ function hallazgo(cambios: Partial<RespuestaResumenHallazgo> = {}): RespuestaRes
     cantidadReprogramaciones: 0,
     version: 3,
     alerta: 'vencido',
-    acciones: { editar: false, eliminar: false },
+    acciones: SIN_ACCIONES,
     ...cambios,
   };
 }
@@ -240,7 +248,7 @@ describe('hallazgos de un informe', () => {
     const propio = hallazgo({
       estado: 'esperando_respuesta',
       alerta: 'sin_plan',
-      acciones: { editar: true, eliminar: true },
+      acciones: { ...SIN_ACCIONES, editar: true, eliminar: true },
     });
     const { llamadas } = servidor('auditor', {
       [DEL_INFORME]: pagina([propio]),
@@ -272,7 +280,7 @@ describe('hallazgos de un informe', () => {
   });
 
   it('elimina un hallazgo pidiendo el motivo', async () => {
-    const propio = hallazgo({ acciones: { editar: true, eliminar: true } });
+    const propio = hallazgo({ acciones: { ...SIN_ACCIONES, editar: true, eliminar: true } });
     const { llamadas } = servidor('auditor', {
       [DEL_INFORME]: pagina([propio]),
       [`DELETE /api/v1/hallazgos/${propio.id}`]: { estado: 204 },
@@ -291,5 +299,283 @@ describe('hallazgos de un informe', () => {
         motivo: 'Se cargó por error',
       });
     });
+  });
+});
+
+describe('detalle del hallazgo y respuesta del área', () => {
+  const ID = '66666666-6666-4666-8666-666666666666';
+  const RUTA = `/api/v1/hallazgos/${ID}`;
+
+  function detalleDe(cambios: object = {}) {
+    return {
+      ...hallazgo({ estado: 'esperando_respuesta', alerta: 'sin_plan', fechaCompromiso: null }),
+      condicion: 'Tres meses sin revisión',
+      criterio: 'Política de tesorería',
+      causaRaiz: '',
+      recomendacion: 'Asignar un revisor',
+      levantadoPor: 'Andrés Molina',
+      fechaCompromisoOriginal: null,
+      cerradoEl: null,
+      reincidenciaDe: null,
+      plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+      planAccion: null,
+      riesgoAsumido: null,
+      entregable: {
+        descripcion: 'Conciliaciones firmadas',
+        estado: 'en_preparacion',
+        evidencias: [],
+      },
+      reprogramaciones: [],
+      eventos: [
+        {
+          id: '1',
+          tipo: 'creado',
+          nombreActor: 'Andrés Molina',
+          ocurridoEn: '2027-03-01T15:00:00.000Z',
+        },
+      ],
+      ...cambios,
+    };
+  }
+
+  const planDe = (cambios: object) => ({
+    postura: 'acepta',
+    estado: 'pendiente_auditor',
+    accion: 'Revisar cada mes',
+    ejecutor: 'Contador General',
+    fechaPropuesta: '2027-08-01',
+    excedePlazo: false,
+    argumento: null,
+    notaRevision: null,
+    ...cambios,
+  });
+
+  it('muestra los datos, el plazo máximo y el historial', async () => {
+    servidor('auditor', { [`GET ${RUTA}`]: datos(detalleDe()) });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'INF2027-1-1' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Tres meses sin revisión')).toBeInTheDocument();
+    expect(screen.getByText('Conciliaciones firmadas')).toBeInTheDocument();
+    expect(screen.getByText(/90 días · hasta el/)).toBeInTheDocument();
+    expect(screen.getByText('El área todavía no respondió.')).toBeInTheDocument();
+    expect(screen.getByText('Hallazgo creado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Responder al hallazgo' })).not.toBeInTheDocument();
+  });
+
+  it('el área acepta con un plan: ve el plazo máximo y se arma la respuesta', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, responder: true } })),
+      [`POST ${RUTA}/respuesta`]: {
+        cuerpo: { datos: { requiereJefatura: false, fechaLimite: '2027-06-08' } },
+      },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
+    const modal = await screen.findByRole('dialog', { name: 'Responder al hallazgo INF2027-1-1' });
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('¿Cómo responde el área?'),
+      'acepta',
+    );
+    expect(within(modal).getByText(/Plazo máximo para este riesgo: 90 días/)).toBeInTheDocument();
+
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar respuesta' }));
+    expect(await within(modal).findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(llamadasA(llamadas, `POST ${RUTA}/respuesta`)).toHaveLength(0);
+
+    await userEvent.type(within(modal).getByLabelText('Acción que se tomará'), 'Revisar cada mes');
+    await userEvent.type(within(modal).getByLabelText('Quién la ejecuta'), 'Contador General');
+    await userEvent.type(
+      within(modal).getByLabelText('Fecha propuesta de cumplimiento'),
+      '2027-05-01',
+    );
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar respuesta' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/respuesta`)[0]?.cuerpo).toEqual({
+        postura: 'acepta',
+        accion: 'Revisar cada mes',
+        ejecutor: 'Contador General',
+        fechaPropuesta: '2027-05-01',
+      });
+    });
+    expect(await screen.findByText('Respuesta enviada.')).toBeInTheDocument();
+  });
+
+  it('avisa que la Jefatura también aprueba cuando la fecha excede el plazo', async () => {
+    servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, responder: true } })),
+      [`POST ${RUTA}/respuesta`]: {
+        cuerpo: { datos: { requiereJefatura: true, fechaLimite: '2027-06-08' } },
+      },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
+    const modal = await screen.findByRole('dialog', { name: /Responder al hallazgo/ });
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('¿Cómo responde el área?'),
+      'acepta',
+    );
+    await userEvent.type(within(modal).getByLabelText('Acción que se tomará'), 'Revisar');
+    await userEvent.type(within(modal).getByLabelText('Quién la ejecuta'), 'Contador');
+    await userEvent.type(
+      within(modal).getByLabelText('Fecha propuesta de cumplimiento'),
+      '2027-08-01',
+    );
+    expect(
+      within(modal).getByText(
+        'La fecha propuesta supera el plazo máximo: la aprobará también la Jefatura.',
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar respuesta' }));
+    expect(
+      await screen.findByText(
+        /Como la fecha excede el plazo máximo, también la aprobará la Jefatura/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('el área puede discrepar', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, responder: true } })),
+      [`POST ${RUTA}/respuesta`]: {
+        cuerpo: { datos: { requiereJefatura: false, fechaLimite: null } },
+      },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
+    const modal = await screen.findByRole('dialog', { name: /Responder al hallazgo/ });
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('¿Cómo responde el área?'),
+      'discrepa',
+    );
+    await userEvent.type(
+      within(modal).getByLabelText('Argumento de la discrepancia'),
+      'Sí se revisan',
+    );
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar respuesta' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/respuesta`)[0]?.cuerpo).toEqual({
+        postura: 'discrepa',
+        argumento: 'Sí se revisan',
+      });
+    });
+  });
+
+  it('el área puede proponer asumir el riesgo', async () => {
+    const { llamadas } = servidor('auditado', {
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, responder: true } })),
+      [`POST ${RUTA}/respuesta`]: {
+        cuerpo: { datos: { requiereJefatura: false, fechaLimite: null } },
+      },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
+    const modal = await screen.findByRole('dialog', { name: /Responder al hallazgo/ });
+    await userEvent.selectOptions(
+      within(modal).getByLabelText('¿Cómo responde el área?'),
+      'asume_riesgo',
+    );
+    await userEvent.type(
+      within(modal).getByLabelText('Justificación para asumir el riesgo'),
+      'Cuesta más corregirlo',
+    );
+    await userEvent.click(within(modal).getByRole('button', { name: 'Enviar respuesta' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/respuesta`)[0]?.cuerpo).toEqual({
+        postura: 'asume_riesgo',
+        justificacion: 'Cuesta más corregirlo',
+      });
+    });
+  });
+
+  it('el auditor dueño aprueba el plan tras confirmar', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'plan_por_aprobar_auditor',
+          acciones: { ...SIN_ACCIONES, revisarPlan: true },
+          planAccion: planDe({ excedePlazo: true }),
+        }),
+      ),
+      [`POST ${RUTA}/plan-accion/aprobar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Revisar cada mes')).toBeInTheDocument();
+    expect(screen.getByText(/además del auditor, aprueba la Jefatura/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar el plan' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/plan-accion/aprobar`)).toHaveLength(1);
+    });
+  });
+
+  it('devolver el plan exige la observación', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'plan_por_aprobar_auditor',
+          acciones: { ...SIN_ACCIONES, revisarPlan: true },
+        }),
+      ),
+      [`POST ${RUTA}/plan-accion/devolver`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Devolver el plan' }));
+    const modal = await screen.findByRole('dialog', { name: 'Devolver el plan' });
+    await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
+    expect(llamadasA(llamadas, `POST ${RUTA}/plan-accion/devolver`)).toHaveLength(0);
+    await userEvent.type(within(modal).getByLabelText('Observación'), 'Falta el responsable');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/plan-accion/devolver`)[0]?.cuerpo).toEqual({
+        nota: 'Falta el responsable',
+      });
+    });
+  });
+
+  it('ante una discrepancia el auditor mantiene el hallazgo o acepta el descargo', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'discrepancia',
+          acciones: { ...SIN_ACCIONES, decidirDiscrepancia: true },
+          planAccion: planDe({
+            postura: 'discrepa',
+            estado: 'discrepancia_abierta',
+            accion: null,
+            ejecutor: null,
+            fechaPropuesta: null,
+            argumento: 'Sí se revisan',
+          }),
+        }),
+      ),
+      [`POST ${RUTA}/discrepancia/aceptar`]: { estado: 204 },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Sí se revisan')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mantener el hallazgo' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar el descargo' }));
+    const dialogo = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aceptar el descargo' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/discrepancia/aceptar`)).toHaveLength(1);
+    });
+  });
+
+  it('un plan devuelto muestra la observación al área', async () => {
+    servidor('auditado', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          estado: 'plan_devuelto',
+          acciones: { ...SIN_ACCIONES, responder: true },
+          planAccion: planDe({ estado: 'devuelto', notaRevision: 'Precise el responsable' }),
+        }),
+      ),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByText('Precise el responsable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Responder al hallazgo' })).toBeInTheDocument();
   });
 });

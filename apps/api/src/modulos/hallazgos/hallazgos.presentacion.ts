@@ -9,6 +9,13 @@ import {
 import type { Actor } from '../../comun/actor.js';
 import { formatearFechaNegocio } from '../../comun/fechas.js';
 import { puedeModificarseHallazgo } from '../../dominio/hallazgo.js';
+import {
+  fechaLimiteDelPlazo,
+  plazoMaximoEnDias,
+  puedeDecidirDiscrepancia,
+  puedeResponderse,
+  puedeRevisarPlan,
+} from '../../dominio/respuesta-hallazgo.js';
 import { esDueno } from '../../dominio/propiedad.js';
 import type { ContextoAlertas, HallazgoDetalle, HallazgoResumen } from './hallazgos.repositorio.js';
 
@@ -23,8 +30,10 @@ export function presentarResumenHallazgo(
 ): RespuestaResumenHallazgo {
   const estado = hallazgo.estado as EstadoHallazgo;
   const fechaCompromiso = fechaONulo(hallazgo.fechaCompromiso);
+  const dueno = esDueno(actor, { duenoId: hallazgo.levantadoPor });
+  const actorEsJefatura = actor.rolBase === 'jefatura_auditoria';
   const puedeModificar =
-    esDueno(actor, { duenoId: hallazgo.levantadoPor }) &&
+    dueno &&
     puedeModificarseHallazgo({
       estadoInforme: hallazgo.informe.estado as EstadoInforme,
       estadoHallazgo: estado,
@@ -43,7 +52,21 @@ export function presentarResumenHallazgo(
     cantidadReprogramaciones: hallazgo.cantidadReprogramaciones,
     version: hallazgo.version,
     alerta: alertaDeHallazgo(estado, fechaCompromiso, contexto.hoy, contexto.diasPorVencer),
-    acciones: { editar: puedeModificar, eliminar: puedeModificar },
+    acciones: {
+      editar: puedeModificar,
+      eliminar: puedeModificar,
+      responder:
+        hallazgo.informe.estado === 'emitido' &&
+        contexto.cargosDelActor.has(hallazgo.cargo.id) &&
+        puedeResponderse(estado).permitido,
+      revisarPlan: puedeRevisarPlan({
+        estadoHallazgo: estado,
+        actorEsDueno: dueno,
+        actorEsJefatura,
+      }).permitido,
+      decidirDiscrepancia: puedeDecidirDiscrepancia({ estadoHallazgo: estado, actorEsDueno: dueno })
+        .permitido,
+    },
   };
 }
 
@@ -62,6 +85,13 @@ export function presentarDetalleHallazgo(
     causaRaiz: hallazgo.causaRaiz,
     recomendacion: hallazgo.recomendacion,
     levantadoPor: hallazgo.nombreLevantadoPor,
+    plazoMaximo: {
+      dias: plazoMaximoEnDias(hallazgo.riesgo as RiesgoHallazgo, contexto.plazos),
+      fechaLimite: fechaLimiteDelPlazo(
+        contexto.hoy,
+        plazoMaximoEnDias(hallazgo.riesgo as RiesgoHallazgo, contexto.plazos),
+      ),
+    },
     fechaCompromisoOriginal: fechaONulo(hallazgo.fechaCompromisoOriginal),
     cerradoEl: fechaONulo(hallazgo.cerradoEl),
     reincidenciaDe: hallazgo.reincidenciaDe,

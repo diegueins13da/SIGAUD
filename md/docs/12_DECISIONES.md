@@ -330,3 +330,18 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Aviso al responsable:** sale por la bandeja de salida en la misma transacción, con un texto simple; la plantilla definitiva llega con T-601.
   - **Interfaz:** la lista de hallazgos con filtros (estado, riesgo, tipo de auditoría, alerta) y exportación, y una tarjeta «Hallazgos del informe» en el detalle del informe para agregar, editar y eliminar. El panel de detalle completo es T-513.
 - **Pendiente:** respuesta del área y plan de acción (T-507), riesgo asumido (T-508), evidencias (T-509), cierre (T-510), reprogramación (T-511), verificación posterior (T-512).
+
+### ADR-034 · Hallazgos, entrega 2: respuesta del área, plan de acción y discrepancia (T-507)
+
+- **Estado:** aceptada (12/11/2026).
+- **Decisiones:**
+  - **El plazo máximo se cuenta desde el día de la respuesta** (decisión del usuario): la fecha límite es la fecha de la respuesta más 90, 180 o 365 días según el riesgo (configurable). La fecha propuesta puede ser hasta ese último día; una posterior marca `excede_plazo` y pide, además del auditor, la aprobación de la Jefatura (RF-42). La fecha propuesta debe ser posterior a hoy.
+  - **Quién responde:** solo el titular o suplente vigente del área del hallazgo, con el informe emitido; el resto responde `404` o `403`. Se responde desde `esperando_respuesta` o `plan_devuelto`; una respuesta nueva marca como `reemplazado` el plan que quedó devuelto o abierto.
+  - **Tres posturas:** acepta (crea el plan en `pendiente_auditor` y el hallazgo pasa a `plan_por_aprobar_auditor`), discrepa (plan `discrepancia_abierta`, hallazgo en `discrepancia`) o asume el riesgo (crea el registro en `riesgos_asumidos` pendiente de la Gerencia y el hallazgo pasa a `riesgo_por_aprobar_gerencia`; la decisión es T-508).
+  - **Revisión del plan (SoD-3):** el 1.er nivel es solo del auditor dueño del hallazgo; si el plan excede el plazo, pasa a `plan_por_aprobar_jefatura` y lo aprueba la Jefatura. Si el dueño es la propia Jefatura, no hay un revisor superior y aprueba una sola vez (SoD-5). Al aprobar, la fecha propuesta pasa a ser la fecha compromiso y se conserva como original; el hallazgo queda `en_curso`. Al devolver, el área ve la observación.
+  - **Discrepancia:** el auditor dueño la **mantiene** (el hallazgo pasa a `plan_devuelto` y el área debe presentar un plan) o **acepta el descargo** (`desestimado`, con `cerrado_el` de hoy; se informa en el trimestral, T-701).
+  - **Concurrencia:** cada transición cambia el estado con `updateMany … where estado = …`; si otra persona decidió antes, responde `409 TRANSICION_INVALIDA`.
+  - **Rastro:** cada paso deja su evento en `eventos_hallazgo` (`plan_enviado`, `plan_aprobado_auditor`, `plan_aprobado`, `plan_devuelto`, `discrepancia_enviada`, `discrepancia_mantenida`, `descargo_aceptado`, `riesgo_asumido_propuesto`) y su renglón en la bitácora.
+  - **La API entrega `acciones` y `plazoMaximo`:** cada hallazgo trae qué puede hacer quien consulta (`responder`, `revisarPlan`, `decidirDiscrepancia`) y, en el detalle, el plazo máximo y la última fecha permitida si se respondiera hoy.
+  - **Interfaz:** pantalla de detalle `/hallazgos/:id` con los datos, la respuesta del área, el plan y el historial, y las acciones de cada rol; el auditado llega por «Mis hallazgos». El panel completo (evidencias, bitácora completa) es T-513.
+- **Pendiente:** los correos de aviso al auditor y al área (T-601) y la bandeja «Por aprobar» (T-603).

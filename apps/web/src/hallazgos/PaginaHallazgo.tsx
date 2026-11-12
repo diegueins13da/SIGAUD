@@ -1,0 +1,362 @@
+import type { RespuestaDetalleHallazgo } from '@sigaud/shared';
+import {
+  Boton,
+  CabeceraPagina,
+  DialogoConfirmacion,
+  EstadoVacio,
+  Pildora,
+  Tarjeta,
+} from '@sigaud/ui';
+import { AlertCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { DialogoTexto } from '../informes/Dialogos';
+import { t } from '../i18n/textos';
+import { useCambioHallazgo, useHallazgo } from './api';
+import { DialogoResponder } from './DialogoResponder';
+import { AlertaDeHallazgo, RiesgoDeHallazgo, textoDeEstado } from './Etiquetas';
+
+const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
+const formatoFechaHora = new Intl.DateTimeFormat('es-EC', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+const enFecha = (fecha: string | null): string =>
+  fecha ? formatoFecha.format(new Date(`${fecha}T00:00:00`)) : t('hallazgos.detalle.sinDato');
+
+type Dialogo = 'responder' | 'aprobar' | 'devolver' | 'mantener' | 'descargo' | undefined;
+
+/** Texto del tipo de movimiento; si es uno que esta pantalla no conoce, el propio código. */
+function textoDeEvento(tipo: string): string {
+  const texto = t(`hallazgos.evento.${tipo}`);
+  return texto.startsWith('hallazgos.evento.') ? tipo : texto;
+}
+
+/** Hallazgo: sus datos, la respuesta del área, el plan de acción y su historial (F-05). El panel completo es T-513. */
+export default function PaginaHallazgo() {
+  const { id = '' } = useParams();
+  const consulta = useHallazgo(id, true);
+
+  if (consulta.isPending) {
+    return (
+      <p role="status" className="pantalla-carga">
+        {t('hallazgos.detalle.cargando')}
+      </p>
+    );
+  }
+  if (consulta.isError) {
+    return (
+      <EstadoVacio
+        icono={<AlertCircle size={32} />}
+        titulo={t('hallazgos.detalle.errorCarga')}
+        accion={
+          <Boton
+            onClick={() => {
+              void consulta.refetch();
+            }}
+          >
+            {t('hallazgos.reintentar')}
+          </Boton>
+        }
+      />
+    );
+  }
+  return <DetalleHallazgo hallazgo={consulta.data} />;
+}
+
+function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
+  const { ejecutar, ejecutarConAviso, ejecutando } = useCambioHallazgo();
+  const [dialogo, setDialogo] = useState<Dialogo>(undefined);
+  const { acciones, planAccion, riesgoAsumido, entregable } = hallazgo;
+  const cerrar = () => {
+    setDialogo(undefined);
+  };
+  const ruta = (accion: string) => `/${hallazgo.id}/${accion}`;
+
+  async function confirmar(accion: string, mensaje: string): Promise<void> {
+    const { exito } = await ejecutarConAviso({ metodo: 'POST', ruta: ruta(accion) }, mensaje);
+    if (exito) cerrar();
+  }
+
+  return (
+    <>
+      <p className="informes__migas">
+        <Link to="/hallazgos">{t('hallazgos.detalle.volver')}</Link>
+      </p>
+      <CabeceraPagina
+        titulo={hallazgo.codigo}
+        subtitulo={hallazgo.titulo}
+        acciones={
+          <div className="informes__acciones">
+            <RiesgoDeHallazgo riesgo={hallazgo.riesgo} />
+            <AlertaDeHallazgo alerta={hallazgo.alerta} />
+            {acciones.responder ? (
+              <Boton
+                onClick={() => {
+                  setDialogo('responder');
+                }}
+              >
+                {t('hallazgos.acciones.responder')}
+              </Boton>
+            ) : null}
+            {acciones.revisarPlan ? (
+              <>
+                <Boton
+                  onClick={() => {
+                    setDialogo('aprobar');
+                  }}
+                >
+                  {t('hallazgos.acciones.aprobarPlan')}
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  onClick={() => {
+                    setDialogo('devolver');
+                  }}
+                >
+                  {t('hallazgos.acciones.devolverPlan')}
+                </Boton>
+              </>
+            ) : null}
+            {acciones.decidirDiscrepancia ? (
+              <>
+                <Boton
+                  onClick={() => {
+                    setDialogo('mantener');
+                  }}
+                >
+                  {t('hallazgos.acciones.mantener')}
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  onClick={() => {
+                    setDialogo('descargo');
+                  }}
+                >
+                  {t('hallazgos.acciones.aceptarDescargo')}
+                </Boton>
+              </>
+            ) : null}
+          </div>
+        }
+      />
+
+      {planAccion?.notaRevision && hallazgo.estado === 'plan_devuelto' ? (
+        <div className="paar__alerta paar__alerta--orden" role="status">
+          <h3>{t('hallazgos.plan.nota')}</h3>
+          <p>{planAccion.notaRevision}</p>
+        </div>
+      ) : null}
+
+      <div className="informes__rejilla">
+        <Tarjeta titulo={t('hallazgos.detalle.datos')}>
+          <dl className="paar__datos">
+            <div>
+              <dt>{t('hallazgos.lista.estado')}</dt>
+              <dd>{textoDeEstado(hallazgo.estado)}</dd>
+            </div>
+            <div>
+              <dt>{t('hallazgos.detalle.informe')}</dt>
+              <dd>
+                <Link to={`/informes/${hallazgo.informe.id}`}>{hallazgo.informe.codigo}</Link>
+              </dd>
+            </div>
+            <div>
+              <dt>{t('hallazgos.detalle.area')}</dt>
+              <dd>{hallazgo.cargo.area}</dd>
+            </div>
+            <div>
+              <dt>{t('hallazgos.detalle.levantadoPor')}</dt>
+              <dd>{hallazgo.levantadoPor}</dd>
+            </div>
+            <div>
+              <dt>{t('hallazgos.detalle.fechaCompromiso')}</dt>
+              <dd>{enFecha(hallazgo.fechaCompromiso)}</dd>
+            </div>
+            <div>
+              <dt>{t('hallazgos.detalle.fechaOriginal')}</dt>
+              <dd>{enFecha(hallazgo.fechaCompromisoOriginal)}</dd>
+            </div>
+            <div>
+              <dt>{t('hallazgos.detalle.avance')}</dt>
+              <dd>{`${String(hallazgo.porcentajeAvance)} %`}</dd>
+            </div>
+            <div>
+              <dt>{t('hallazgos.detalle.plazoMaximo')}</dt>
+              <dd>
+                {t('hallazgos.detalle.plazoMaximoValor', {
+                  dias: hallazgo.plazoMaximo.dias,
+                  fecha: enFecha(hallazgo.plazoMaximo.fechaLimite),
+                })}
+              </dd>
+            </div>
+            {hallazgo.cerradoEl ? (
+              <div>
+                <dt>{t('hallazgos.detalle.cerradoEl')}</dt>
+                <dd>{enFecha(hallazgo.cerradoEl)}</dd>
+              </div>
+            ) : null}
+            {hallazgo.reincidenciaDe ? (
+              <div>
+                <dt>{t('hallazgos.detalle.reincidencia')}</dt>
+                <dd>
+                  <Link to={`/hallazgos/${hallazgo.reincidenciaDe.id}`}>
+                    {hallazgo.reincidenciaDe.codigo}
+                  </Link>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </Tarjeta>
+
+        <Tarjeta titulo={t('hallazgos.detalle.descripcion')}>
+          <dl className="paar__datos">
+            <div>
+              <dt>{t('hallazgos.detalle.condicion')}</dt>
+              <dd>{hallazgo.condicion}</dd>
+            </div>
+            {hallazgo.criterio ? (
+              <div>
+                <dt>{t('hallazgos.detalle.criterio')}</dt>
+                <dd>{hallazgo.criterio}</dd>
+              </div>
+            ) : null}
+            {hallazgo.causaRaiz ? (
+              <div>
+                <dt>{t('hallazgos.detalle.causaRaiz')}</dt>
+                <dd>{hallazgo.causaRaiz}</dd>
+              </div>
+            ) : null}
+            {hallazgo.recomendacion ? (
+              <div>
+                <dt>{t('hallazgos.detalle.recomendacion')}</dt>
+                <dd>{hallazgo.recomendacion}</dd>
+              </div>
+            ) : null}
+            {entregable ? (
+              <div>
+                <dt>{t('hallazgos.detalle.entregable')}</dt>
+                <dd>{entregable.descripcion}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </Tarjeta>
+      </div>
+
+      <Tarjeta titulo={t('hallazgos.plan.titulo')}>
+        {planAccion ? (
+          <dl className="paar__datos">
+            <div>
+              <dt>{t('hallazgos.plan.postura')}</dt>
+              <dd>
+                {t(`hallazgos.plan.posturas.${planAccion.postura}`)}{' '}
+                <Pildora tono="neutro">{t(`hallazgos.plan.estados.${planAccion.estado}`)}</Pildora>
+              </dd>
+            </div>
+            {planAccion.accion ? (
+              <div>
+                <dt>{t('hallazgos.plan.accion')}</dt>
+                <dd>{planAccion.accion}</dd>
+              </div>
+            ) : null}
+            {planAccion.ejecutor ? (
+              <div>
+                <dt>{t('hallazgos.plan.ejecutor')}</dt>
+                <dd>{planAccion.ejecutor}</dd>
+              </div>
+            ) : null}
+            {planAccion.fechaPropuesta ? (
+              <div>
+                <dt>{t('hallazgos.plan.fechaPropuesta')}</dt>
+                <dd>{enFecha(planAccion.fechaPropuesta)}</dd>
+              </div>
+            ) : null}
+            {planAccion.argumento ? (
+              <div>
+                <dt>{t('hallazgos.plan.argumento')}</dt>
+                <dd>{planAccion.argumento}</dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+        {planAccion?.excedePlazo ? <p>{t('hallazgos.plan.excedePlazo')}</p> : null}
+        {riesgoAsumido ? (
+          <>
+            <h3>{t('hallazgos.plan.riesgoAsumido')}</h3>
+            <p>{riesgoAsumido.justificacion}</p>
+          </>
+        ) : null}
+        {!planAccion && !riesgoAsumido ? <p>{t('hallazgos.plan.sinRespuesta')}</p> : null}
+      </Tarjeta>
+
+      <Tarjeta titulo={t('hallazgos.historial.titulo')}>
+        {hallazgo.eventos.length === 0 ? (
+          <p>{t('hallazgos.historial.vacio')}</p>
+        ) : (
+          <ol className="paar__lista">
+            {hallazgo.eventos.map((evento) => (
+              <li key={evento.id}>
+                <strong>{textoDeEvento(evento.tipo)}</strong> · {evento.nombreActor} ·{' '}
+                {formatoFechaHora.format(new Date(evento.ocurridoEn))}
+              </li>
+            ))}
+          </ol>
+        )}
+      </Tarjeta>
+
+      {dialogo === 'responder' ? <DialogoResponder hallazgo={hallazgo} alCerrar={cerrar} /> : null}
+      {dialogo === 'devolver' ? (
+        <DialogoTexto
+          titulo={t('hallazgos.revision.devolverTitulo')}
+          descripcion={t('hallazgos.revision.devolverDescripcion')}
+          etiqueta={t('hallazgos.revision.nota')}
+          textoAccion={t('hallazgos.revision.devolver')}
+          alCerrar={cerrar}
+          alEnviar={async (nota) => {
+            await ejecutar(
+              { metodo: 'POST', ruta: ruta('plan-accion/devolver'), cuerpo: { nota } },
+              t('hallazgos.revision.devuelto'),
+            );
+          }}
+        />
+      ) : null}
+      {dialogo === 'mantener' ? (
+        <DialogoTexto
+          titulo={t('hallazgos.revision.mantenerTitulo')}
+          descripcion={t('hallazgos.revision.mantenerDescripcion')}
+          etiqueta={t('hallazgos.revision.nota')}
+          textoAccion={t('hallazgos.revision.mantener')}
+          alCerrar={cerrar}
+          alEnviar={async (nota) => {
+            await ejecutar(
+              { metodo: 'POST', ruta: ruta('discrepancia/mantener'), cuerpo: { nota } },
+              t('hallazgos.revision.mantenido'),
+            );
+          }}
+        />
+      ) : null}
+      <DialogoConfirmacion
+        abierto={dialogo === 'aprobar'}
+        alCerrar={cerrar}
+        titulo={t('hallazgos.revision.aprobarTitulo')}
+        descripcion={t('hallazgos.revision.aprobarDescripcion')}
+        textoConfirmar={t('hallazgos.revision.aprobar')}
+        cargando={ejecutando}
+        alConfirmar={() => {
+          void confirmar('plan-accion/aprobar', t('hallazgos.revision.aprobado'));
+        }}
+      />
+      <DialogoConfirmacion
+        abierto={dialogo === 'descargo'}
+        alCerrar={cerrar}
+        titulo={t('hallazgos.revision.descargoTitulo')}
+        descripcion={t('hallazgos.revision.descargoDescripcion')}
+        textoConfirmar={t('hallazgos.revision.descargo')}
+        cargando={ejecutando}
+        alConfirmar={() => {
+          void confirmar('discrepancia/aceptar', t('hallazgos.revision.descargoHecho'));
+        }}
+      />
+    </>
+  );
+}

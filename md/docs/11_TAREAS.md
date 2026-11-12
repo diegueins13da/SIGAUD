@@ -83,7 +83,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-504 | Reunión de cierre, verificación de requisitos y emisión controlada | P0 | RF-33, RF-34, CA-04.1/2 | ✅ (al emitir se crean distribuciones y encuestas; los correos a los responsables llegan con T-601) |
 | T-505 | Distribución con acuse y encuesta | P1 | RF-35 | ✅ (la bandeja «Por aprobar» con los acuses pendientes llega con T-603 y el enlace de la encuesta en el correo con T-601) |
 | T-506 | Hallazgos: CRUD con las reglas de edición y eliminación, filtros y exportación | P0 | RF-40, RF-51, RF-53 | ✅ (ADR-033; la exportación es CSV para Excel, el `.xlsx` llega con T-413; «reabrir» llega con T-510) |
-| T-507 | Dominio y casos de uso: respuesta, plan de acción, plazo máximo, 2.º nivel y discrepancia | P0 | RF-41–43, F-05, CA-05.* | ⬜ |
+| T-507 | Dominio y casos de uso: respuesta, plan de acción, plazo máximo, 2.º nivel y discrepancia | P0 | RF-41–43, F-05, CA-05.* | ✅ (ADR-034; la postura «asume el riesgo» queda pendiente de la Gerencia hasta T-508; los correos de aviso llegan con T-601) |
 | T-508 | Riesgo asumido: Gerencia y conocimiento del órgano aprobador | P0 | RF-44, CA-05.3 | ⬜ |
 | T-509 | Avance, evidencias, envío y retiro | P0 | RF-45 | ⬜ |
 | T-510 | Cierre en dos niveles | P0 | RF-47, CA-06.1 | ⬜ |

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { esquemaIdentificador } from '../comunes.js';
+import { esquemaFecha, esquemaIdentificador } from '../comunes.js';
 import { ESTADOS_HALLAZGO, ORIGENES_INFORME, RIESGOS_HALLAZGO } from '../enumeraciones.js';
 import { ALERTAS_HALLAZGO } from '../reglas-hallazgo.js';
 
@@ -65,6 +65,105 @@ export const esquemaRespuestaResumenHallazgo = z.object({
   version: z.number(),
   alerta: z.enum(ALERTAS_HALLAZGO).nullable(),
   /** Qué puede hacer con este hallazgo quien consulta (dueño y estado del informe). */
-  acciones: z.object({ editar: z.boolean(), eliminar: z.boolean() }),
+  acciones: z.object({
+    editar: z.boolean(),
+    eliminar: z.boolean(),
+    /** El área (titular o suplente) puede responder: acepta, discrepa o asume el riesgo. */
+    responder: z.boolean(),
+    /** Quien corresponde al nivel en curso puede aprobar o devolver el plan. */
+    revisarPlan: z.boolean(),
+    /** El auditor dueño puede mantener el hallazgo o aceptar el descargo. */
+    decidirDiscrepancia: z.boolean(),
+  }),
 });
 export type RespuestaResumenHallazgo = z.infer<typeof esquemaRespuestaResumenHallazgo>;
+
+// ───────────── Respuesta de la administración (F-05) ─────────────
+
+/** Las tres posturas del área auditada ante un hallazgo (RF-41). */
+export const esquemaResponderHallazgo = z.discriminatedUnion('postura', [
+  z.strictObject({
+    postura: z.literal('acepta'),
+    accion: texto(2000).min(1),
+    ejecutor: texto(200).min(1),
+    fechaPropuesta: esquemaFecha,
+  }),
+  z.strictObject({ postura: z.literal('discrepa'), argumento: texto(5000).min(1) }),
+  z.strictObject({ postura: z.literal('asume_riesgo'), justificacion: texto(5000).min(1) }),
+]);
+export type EntradaResponderHallazgo = z.infer<typeof esquemaResponderHallazgo>;
+
+/** Devolver el plan o mantener un hallazgo discrepado exige la observación. */
+export const esquemaNotaHallazgo = z.strictObject({ nota: texto(1000).min(1) });
+export type EntradaNotaHallazgo = z.infer<typeof esquemaNotaHallazgo>;
+
+export const esquemaRespuestaAlResponder = z.object({
+  /** La fecha propuesta supera el plazo máximo: además del auditor, aprueba la Jefatura (RF-42). */
+  requiereJefatura: z.boolean(),
+  /** Última fecha permitida sin la aprobación de la Jefatura (solo si acepta con plan). */
+  fechaLimite: z.string().nullable(),
+});
+export type RespuestaAlResponder = z.infer<typeof esquemaRespuestaAlResponder>;
+
+/** Detalle del hallazgo: su resumen más el plan, el riesgo asumido, el entregable y el historial. */
+export const esquemaRespuestaDetalleHallazgo = esquemaRespuestaResumenHallazgo.extend({
+  condicion: z.string(),
+  criterio: z.string(),
+  causaRaiz: z.string(),
+  recomendacion: z.string(),
+  levantadoPor: z.string(),
+  fechaCompromisoOriginal: z.string().nullable(),
+  cerradoEl: z.string().nullable(),
+  reincidenciaDe: z.object({ id: z.string(), codigo: z.string() }).nullable(),
+  /** Plazo máximo según el riesgo y última fecha permitida si se respondiera hoy (RF-42). */
+  plazoMaximo: z.object({ dias: z.number(), fechaLimite: z.string() }),
+  planAccion: z
+    .object({
+      postura: z.string(),
+      estado: z.string(),
+      accion: z.string().nullable(),
+      ejecutor: z.string().nullable(),
+      fechaPropuesta: z.string().nullable(),
+      excedePlazo: z.boolean(),
+      argumento: z.string().nullable(),
+      notaRevision: z.string().nullable(),
+    })
+    .nullable(),
+  riesgoAsumido: z
+    .object({
+      estado: z.string(),
+      justificacion: z.string(),
+      actaOrgano: z.string().nullable(),
+    })
+    .nullable(),
+  entregable: z
+    .object({
+      descripcion: z.string(),
+      estado: z.string(),
+      evidencias: z.array(
+        z.object({
+          id: z.string(),
+          nombre: z.string(),
+          tipo: z.string(),
+          version: z.number(),
+          sha256: z.string().nullable(),
+          subidoEn: z.string(),
+        }),
+      ),
+    })
+    .nullable(),
+  reprogramaciones: z.array(
+    z.object({
+      id: z.string(),
+      fechaOrigen: z.string(),
+      fechaNueva: z.string(),
+      motivo: z.string(),
+      nivel: z.string(),
+      estado: z.string(),
+    }),
+  ),
+  eventos: z.array(
+    z.object({ id: z.string(), tipo: z.string(), nombreActor: z.string(), ocurridoEn: z.string() }),
+  ),
+});
+export type RespuestaDetalleHallazgo = z.infer<typeof esquemaRespuestaDetalleHallazgo>;

@@ -16,6 +16,7 @@ const PaginaConfiguracion = lazy(() => import('./configuracion/PaginaConfiguraci
 const PaginaPaar = lazy(() => import('./paar/PaginaPaar'));
 const PaginaPlan = lazy(() => import('./paar/PaginaPlan'));
 const PaginaHallazgos = lazy(() => import('./hallazgos/PaginaHallazgos'));
+const PaginaHallazgo = lazy(() => import('./hallazgos/PaginaHallazgo'));
 const PaginaInformes = lazy(() => import('./informes/PaginaInformes'));
 const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
@@ -59,7 +60,7 @@ export function Aplicacion() {
                     <PaginaPaar />
                   ) : elemento.clave === 'informes' ? (
                     <PaginaInformes />
-                  ) : elemento.clave === 'hallazgos' ? (
+                  ) : elemento.clave === 'hallazgos' || elemento.clave === 'misHallazgos' ? (
                     <PaginaHallazgos />
                   ) : (
                     <PaginaEnConstruccion titulo={t(`navegacion.${elemento.clave}`)} />
@@ -73,6 +74,14 @@ export function Aplicacion() {
             element={
               <RequierePermiso permiso="plan.ver">
                 <PaginaPlan />
+              </RequierePermiso>
+            }
+          />
+          <Route
+            path="/hallazgos/:id"
+            element={
+              <RequierePermiso permiso="hallazgo.ver">
+                <PaginaHallazgo />
               </RequierePermiso>
             }
           />

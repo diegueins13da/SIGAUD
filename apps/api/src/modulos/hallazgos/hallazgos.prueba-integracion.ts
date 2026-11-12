@@ -246,7 +246,10 @@ describe('editar y eliminar (RF-51)', () => {
       ).toBe(403);
     }
     // Otro auditor ve el hallazgo pero no tiene las acciones.
-    expect((await detalle(id, otroAuditor)).acciones).toEqual({ editar: false, eliminar: false });
+    expect((await detalle(id, otroAuditor)).acciones).toMatchObject({
+      editar: false,
+      eliminar: false,
+    });
   });
 
   it('eliminar exige el motivo, es lógico y el código no se reutiliza', async () => {

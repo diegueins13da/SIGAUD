@@ -42,10 +42,15 @@ const RELACIONES_DETALLE = {
 export type HallazgoResumen = Prisma.HallazgoGetPayload<{ include: typeof RELACIONES_RESUMEN }>;
 export type HallazgoDetalle = Prisma.HallazgoGetPayload<{ include: typeof RELACIONES_DETALLE }>;
 
-/** Lo que hace falta para calcular la alerta de un hallazgo: «hoy» de la cooperativa y los días de aviso. */
+/**
+ * Lo que hace falta para presentar un hallazgo: «hoy» de la cooperativa, los días de aviso y los plazos
+ * máximos (alertas y plazo de la respuesta), y las áreas de las que la persona es titular o suplente.
+ */
 export interface ContextoAlertas {
   readonly hoy: string;
   readonly diasPorVencer: number;
+  readonly plazos: { readonly alto: number; readonly medio: number; readonly bajo: number };
+  readonly cargosDelActor: ReadonlySet<string>;
 }
 
 /**
@@ -61,13 +66,31 @@ export class HallazgosRepositorio {
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
 
-  async contextoAlertas(): Promise<ContextoAlertas> {
-    const { diasPorVencer } = await this.prisma.configuracionAuditoria.findUniqueOrThrow({
+  async contextoAlertas(actor: Actor): Promise<ContextoAlertas> {
+    const configuracion = await this.prisma.configuracionAuditoria.findUniqueOrThrow({
       where: { id: 1 },
-      select: { diasPorVencer: true },
+      select: {
+        diasPorVencer: true,
+        plazoDiasAlto: true,
+        plazoDiasMedio: true,
+        plazoDiasBajo: true,
+      },
     });
     const hoy = fechaDeNegocio(this.reloj.ahora(), this.configuracion.zonaHoraria);
-    return { hoy: formatearFechaNegocio(hoy), diasPorVencer };
+    return {
+      hoy: formatearFechaNegocio(hoy),
+      diasPorVencer: configuracion.diasPorVencer,
+      plazos: {
+        alto: configuracion.plazoDiasAlto,
+        medio: configuracion.plazoDiasMedio,
+        bajo: configuracion.plazoDiasBajo,
+      },
+      // Solo el auditado responde por un área; al resto no le hace falta saberlo.
+      cargosDelActor:
+        actor.rolBase === 'auditado'
+          ? new Set(await this.alcance.cargosDelActor(actor))
+          : new Set<string>(),
+    };
   }
 
   async listar(
