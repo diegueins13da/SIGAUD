@@ -6,6 +6,7 @@ import type {
 import { useAvisos } from '@sigaud/ui';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorApi, solicitar } from '../api/cliente';
+import { CLAVE_BANDEJA } from '../bandeja/api';
 import { textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 
@@ -114,6 +115,9 @@ export function useCambioHallazgo() {
         await Promise.all([
           clienteConsultas.invalidateQueries({ queryKey: ['hallazgos'] }),
           clienteConsultas.invalidateQueries({ queryKey: ['informes'] }),
+          // Un cambio mueve pendientes de una persona a otra: la bandeja y la campana se recargan.
+          clienteConsultas.invalidateQueries({ queryKey: CLAVE_BANDEJA }),
+          clienteConsultas.invalidateQueries({ queryKey: ['notificaciones'] }),
         ]);
       }
     },

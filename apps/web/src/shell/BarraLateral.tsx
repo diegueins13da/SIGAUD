@@ -1,6 +1,7 @@
 import { Sugerencia } from '@sigaud/ui';
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { NavLink } from 'react-router';
+import { useBandeja } from '../bandeja/api';
 import { t } from '../i18n/textos';
 import type { ElementoNavegacion } from './navegacion';
 
@@ -19,6 +20,7 @@ export function BarraLateral({
   plegada,
   alAlternarPlegado,
 }: PropiedadesBarraLateral) {
+  const pendientes = useBandeja().data?.total ?? 0;
   return (
     <aside className="barra-lateral">
       <div className="barra-lateral__marca">
@@ -33,14 +35,26 @@ export function BarraLateral({
           {elementos.map((elemento) => {
             const Icono = elemento.icono;
             const texto = t(`navegacion.${elemento.clave}`);
+            // La bandeja lleva el contador de pendientes (06 §2); con la barra plegada también va en el nombre.
+            const conContador =
+              (elemento.clave === 'porAprobar' || elemento.clave === 'misPendientes') &&
+              pendientes > 0;
+            const nombre = conContador
+              ? `${texto}, ${t('bandeja.contador', { cantidad: pendientes })}`
+              : texto;
             const enlace = (
               <NavLink
                 to={elemento.ruta}
                 className="barra-lateral__enlace"
-                aria-label={plegada ? texto : undefined}
+                aria-label={plegada || conContador ? nombre : undefined}
               >
                 <Icono size={18} aria-hidden="true" />
                 <span className="barra-lateral__texto">{texto}</span>
+                {conContador ? (
+                  <span className="barra-lateral__contador" aria-hidden="true">
+                    {pendientes > 99 ? '99+' : pendientes}
+                  </span>
+                ) : null}
               </NavLink>
             );
             return (

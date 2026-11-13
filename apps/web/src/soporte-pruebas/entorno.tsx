@@ -41,6 +41,14 @@ export function instalarServidorFalso(rutas: Record<string, Manejador>) {
     // eslint-disable-next-line security/detect-object-injection
     const manejador = rutas[clave];
     // La campana vive en la barra superior de toda pantalla: sin ruta declarada, responde sin notificaciones.
+    if (!manejador && clave === 'GET /api/v1/bandeja') {
+      return Promise.resolve(
+        new Response(JSON.stringify({ datos: [], total: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
     if (!manejador && clave === 'GET /api/v1/notificaciones') {
       return Promise.resolve(
         new Response(JSON.stringify({ datos: [], noLeidas: 0 }), {

@@ -16,6 +16,7 @@ import { useAvisos } from '@sigaud/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorApi, solicitar } from '../api/cliente';
 import { textoDeFallo } from '../api/mensajes';
+import { CLAVE_BANDEJA } from '../bandeja/api';
 import { t } from '../i18n/textos';
 
 const RUTA = '/api/v1/planes';
@@ -154,7 +155,11 @@ export function useCambioPlan() {
       solicitar<unknown>(metodo, `${RUTA}${ruta}`, cuerpo === undefined ? {} : { cuerpo }),
     onSettled: async (_datos, error) => {
       if (!error || (error instanceof ErrorApi && error.codigo === 'CONFLICTO_VERSION')) {
-        await clienteConsultas.invalidateQueries({ queryKey: ['paar'] });
+        await Promise.all([
+          clienteConsultas.invalidateQueries({ queryKey: ['paar'] }),
+          clienteConsultas.invalidateQueries({ queryKey: CLAVE_BANDEJA }),
+          clienteConsultas.invalidateQueries({ queryKey: ['notificaciones'] }),
+        ]);
       }
     },
   });

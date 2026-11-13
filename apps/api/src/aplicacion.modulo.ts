@@ -10,6 +10,7 @@ import { TOKEN_CONFIGURACION } from './configuracion/token-configuracion.js';
 import { BaseDatosModulo } from './modulos/base-datos/base-datos.modulo.js';
 import { AlcanceModulo } from './modulos/alcance/alcance.modulo.js';
 import { ArchivosModulo } from './modulos/archivos/archivos.modulo.js';
+import { BandejaModulo } from './modulos/bandeja/bandeja.modulo.js';
 import { AutenticacionModulo } from './modulos/autenticacion/autenticacion.modulo.js';
 import { ConfiguracionModulo } from './modulos/configuracion/configuracion.modulo.js';
 import { BitacoraModulo } from './modulos/bitacora/bitacora.modulo.js';
@@ -43,6 +44,7 @@ export class AplicacionModulo {
           BaseDatosModulo.registrar(),
           BitacoraModulo,
           TrabajosModulo,
+          BandejaModulo,
           NotificacionesModulo,
           AutenticacionModulo,
           AlcanceModulo,

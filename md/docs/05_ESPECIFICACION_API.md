@@ -135,7 +135,7 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 
 | Método y ruta | Descripción |
 |---|---|
-| `GET /bandeja` | Pendientes del usuario: `[{tipo, titulo, subtitulo, tono, enlace, acciones[]}]` |
+| `GET /bandeja` | «Por aprobar» (RF-72, 02 §6). Solo requiere sesión: la piden todos los roles, también el área auditada («Mis pendientes»). `200 {datos: [{id, tipo, referencia, descripcion, fecha, tono, enlace}], total}`. `tipo` es un código (la interfaz lo traduce a la acción y al botón), `referencia` es el código del hallazgo, informe o actividad, `fecha` (`AAAA-MM-DD` o `null`) fija la urgencia y `tono` es `vencido`, `por_vencer`, `en_plazo` o `neutro` (sin fecha). Va de lo más urgente a lo menos: por tono, luego por fecha y luego por código. Máximo 200 por tipo de consulta |
 | `GET /notificaciones?noLeidas=true&limite=30` | Campana (RF-72). Solo requiere sesión: cada persona ve las suyas. `200 {datos: [{id, tipo, titulo, cuerpo, enlace, leida, creadaEn}], noLeidas}`, de la más reciente a la más antigua (`limite` de 1 a 100, 30 por defecto); `noLeidas` cuenta todas las pendientes, no solo las de la lista. `enlace` es una ruta de la aplicación (`/hallazgos/<id>`) o `null` |
 | `POST /notificaciones/:id/leer` · `POST /notificaciones/leer-todas` | → `204`. Marcan solo las propias; `leer` sobre una ajena o inexistente responde `404`. Si ya estaba leída no cambia la hora de lectura |
 

@@ -67,7 +67,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-406 | Agregar desde el catálogo normativo | P1 | RF-15 | ✅ |
 | T-407 | Recursos y carga por persona | P0 | RF-16 | ✅ (capacidad, uso por destino y carga por persona, con edición de seguimiento e informes) |
 | T-408 | Aprobación con acta (y validación de cobertura de riesgo con justificación), anulación y registro del envío | P0 | RF-17, RF-25, CA-01.2/3/6 | ✅ |
-| T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ✅ (API, panel de solicitudes con aprobar y rechazar, y la barra rayada; el aviso por correo a la Jefatura y al solicitante ya sale (T-601); la bandeja "Por aprobar" llega con T-603) |
+| T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ✅ (API, panel de solicitudes con aprobar y rechazar, y la barra rayada; el aviso por correo a la Jefatura y al solicitante ya sale (T-601); la bandeja "Por aprobar" la muestra desde T-603) |
 | T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ✅ (lectura paginada con filtro de fase y descarga en CSV; el `.xlsx` llega con T-413) |
 | T-411 | Ejecución: inicio formal con programa e independencia, aprobación del programa, cierre, revertir y reabrir | P0 | RF-20, F-02 | ✅ (sin el memorando de inicio por correo, T-601, ni el informe vinculado, que llega con el Hito 5: hoy `informeId` es opcional) |
 | T-412 | Indicadores automáticos y manuales | P1 | RF-21 | ✅ (cumplimiento, cobertura y desviación de horas se calculan; `normativas_a_tiempo`, `informes_30_dias` y `recomendaciones_en_plazo` salen «sin dato» con su motivo hasta tener fechas de entrega, informes y hallazgos) |
@@ -81,23 +81,23 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-502 | Informes: CRUD, estados, retirar, devolver y revertir emisión | P0 | RF-31, RF-36 | ✅ (ADR-032) |
 | T-503 | Papeles de trabajo con visto bueno | P0 | RF-32 | ✅ |
 | T-504 | Reunión de cierre, verificación de requisitos y emisión controlada | P0 | RF-33, RF-34, CA-04.1/2 | ✅ (al emitir se crean distribuciones y encuestas; los correos salen con T-601) |
-| T-505 | Distribución con acuse y encuesta | P1 | RF-35 | ✅ (la bandeja «Por aprobar» con los acuses pendientes llega con T-603 y el enlace de la encuesta en el correo con T-601) |
+| T-505 | Distribución con acuse y encuesta | P1 | RF-35 | ✅ (los acuses pendientes aparecen en la bandeja «Por aprobar» (T-603) y el enlace de la encuesta en el correo con T-601) |
 | T-506 | Hallazgos: CRUD con las reglas de edición y eliminación, filtros y exportación | P0 | RF-40, RF-51, RF-53 | ✅ (ADR-033; la exportación es CSV para Excel, el `.xlsx` llega con T-413; «reabrir» llega con T-510) |
 | T-507 | Dominio y casos de uso: respuesta, plan de acción, plazo máximo, 2.º nivel y discrepancia | P0 | RF-41–43, F-05, CA-05.* | ✅ (ADR-034; la postura «asume el riesgo» queda pendiente de la Gerencia hasta T-508; los avisos salen con T-601) |
-| T-508 | Riesgo asumido: Gerencia y conocimiento del órgano aprobador | P0 | RF-44, CA-05.3 | ✅ (ADR-034; la bandeja «Por aprobar» del órgano llega con T-603 y el aviso en el trimestral con T-701) |
+| T-508 | Riesgo asumido: Gerencia y conocimiento del órgano aprobador | P0 | RF-44, CA-05.3 | ✅ (ADR-034; la bandeja «Por aprobar» del órgano la muestra desde T-603 y el aviso en el trimestral con T-701) |
 | T-509 | Avance, evidencias, envío y retiro | P0 | RF-45 | ✅ (ADR-035; incluye la apertura de evidencias con registro de acceso de RF-46; la verificación periódica de huellas `archivos.integridad` llega con T-703) |
 | T-510 | Cierre en dos niveles | P0 | RF-47, CA-06.1 | ✅ (ADR-036; incluye «reabrir» de RF-51; el aviso en el trimestral de los cierres de la Jefatura llega con T-701) |
 | T-511 | Reprogramación escalonada | P0 | RF-48, CA-07.* | ✅ (ADR-037; el aviso al órgano aprobador desde la 3.ª va en el trimestral, T-701) |
-| T-512 | Verificación posterior y reincidencia | P1 | RF-49, CA-08.1 | ✅ (ADR-038; la bandeja del auditor con las verificaciones vencidas llega con T-603 y el plazo de la alerta `verificacion_vencida` con T-602) |
+| T-512 | Verificación posterior y reincidencia | P1 | RF-49, CA-08.1 | ✅ (ADR-038; la bandeja del auditor muestra las verificaciones vencidas desde T-603 y el plazo de la alerta `verificacion_vencida` con T-602) |
 | T-513 | Panel de detalle (drawer) con bitácora, accesos a evidencias y enlace a los papeles | P0 | RF-52 | ✅ (ADR-039; cierra el Hito 5) |
 
 ## Hito 6 · Notificaciones, bandeja y reportes
 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
-| T-601 | Plantillas de correo (HTML accesible) y reglas de alerta: diario, escalamiento y resumen semanal | P0 | RF-70 | ✅ (ADR-040; el cambio de titular llega con T-307, el recordatorio de acuses y de verificaciones vencidas con T-603, y el correo real sale con T-306) |
+| T-601 | Plantillas de correo (HTML accesible) y reglas de alerta: diario, escalamiento y resumen semanal | P0 | RF-70 | ✅ (ADR-040; el cambio de titular llega con T-307, el correo real sale con T-306; los acuses y las verificaciones vencidas ya aparecen en la bandeja (T-603), pero no hay recordatorio por correo) |
 | T-602 | Notificaciones en la aplicación (campana) | P1 | RF-72 | ✅ (ADR-041; la bandeja «Por aprobar» de RF-72 es T-603; el plazo de `verificacion_vencida` queda para cuando exista esa alerta) |
-| T-603 | Bandeja "Por aprobar" por rol (`GET /inbox`) | P0 | RF-72, 02 §6 | ⬜ |
+| T-603 | Bandeja "Por aprobar" por rol (`GET /bandeja`) | P0 | RF-72, 02 §6 | ✅ (ADR-042; faltan los papeles sin visto bueno, el informe trimestral y la revisión de accesos, que llegan con T-606 y T-607) |
 | T-604 | Dashboard gerencial | P0 | RF-80 | ⬜ |
 | T-605 | Reporte por informe (Excel/PDF) | P1 | RF-81 | ⬜ |
 | T-606 | Informe trimestral: generación, envío y acta | P1 | RF-82, F-11 | ⬜ |
@@ -127,7 +127,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | `.env` de desarrollo | `@prisma/client` carga `apps/api/.env` al importarse y esas variables ganan sobre `sigaud.configuracion.json`. Es cómodo en desarrollo y no afecta a producción (no hay `.env`), pero para probar el modo instalación en desarrollo hay que vaciar `SIGAUD_URL_BASE_DATOS=` en la línea de comandos | Documentado en 03 §9 |
 | Roles en la configuración | `GET /configuracion/auditoria` no devuelve aún los roles ni la pestaña de configuración los muestra; llegan con el renombrado y la creación de roles | T-305 |
 | Logo en barra y reportes | El logo ya se guarda y se sirve (`GET /configuracion/organizacion/logo`), pero la barra lateral aún no lo usa; los reportes lo usarán al generarse | T-605 y T-109 |
-| Aviso «listo para revisión» | `POST /planes/:anio/listo` (F-01, paso 6) no existe todavía: la plantilla y la bandeja ya están (T-601), falta la ruta y la bandeja «Por aprobar» | T-603 |
+| Aviso «listo para revisión» | `POST /planes/:anio/listo` (F-01, paso 6) no existe todavía: la plantilla y la bandeja ya están (T-601, T-603), falta la ruta | T-603 |
 | Pestañas del PAAR | Resumen, Matriz de riesgos, Cronograma, Actividades, Recursos, Indicadores y Cambios: completas | — |
 | Avisos de inicio | Pedir un cambio al PAAR avisa a la Jefatura y su resultado, al solicitante (T-601); falta el memorando de inicio de un trabajo para el área notificada | Sin tarea |
 | Fechas de entrega de lo normativo | `normativas_a_tiempo` necesita la fecha en que se entregó cada actividad normativa al ente de control; hoy el cierre solo guarda horas reales | A decidir con el responsable del producto |

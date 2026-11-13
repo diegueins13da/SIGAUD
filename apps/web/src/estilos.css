@@ -181,6 +181,93 @@
   font-size: 12px;
 }
 
+/* ───── Bandeja «Por aprobar» (RF-72) ───── */
+.barra-lateral__contador {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+.shell--plegada .barra-lateral__contador {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  font-size: 11px;
+  line-height: 18px;
+}
+.shell--plegada .barra-lateral__enlace {
+  position: relative;
+}
+.bandeja {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bandeja__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.bandeja__tipo {
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+.bandeja__descripcion {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bandeja__plazo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.bandeja__abrir {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radio-campo);
+  background: var(--brand-600);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.bandeja__abrir:hover {
+  background: var(--brand-700);
+}
+@media (width < 768px) {
+  .bandeja__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bandeja__plazo {
+    align-items: flex-start;
+  }
+  .bandeja__descripcion {
+    white-space: normal;
+  }
+}
+
 /* ───── Campana de notificaciones (RF-72) ───── */
 .campana {
   position: relative;

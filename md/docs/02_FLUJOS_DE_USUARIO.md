@@ -300,11 +300,13 @@ Ver `10_DESPLIEGUE.md` §3.
 
 | Rol | Qué aparece |
 |---|---|
-| auditor | Planes de acción, discrepancias, evidencias por validar, reprogramaciones de 1.er nivel, verificaciones posteriores próximas y reuniones de cierre pendientes |
-| jefatura_auditoria | Planes fuera de plazo, cierres de riesgo alto, reprogramaciones de 2.º nivel, informes por emitir, papeles sin visto bueno, programas de auditoría, solicitudes de cambio al PAAR, informe trimestral y revisión de accesos |
-| auditee | Hallazgos por responder o devueltos, y encuestas |
-| management | Riesgos por aprobar, reprogramaciones de 3.er nivel y acuses de recibo |
-| board | Riesgos asumidos por conocer, informes trimestrales por conocer y acuses de recibo |
+| auditor | Planes de acción, discrepancias, evidencias por validar, reprogramaciones de 1.er nivel, verificaciones posteriores próximas o vencidas, informes devueltos y reuniones de cierre pendientes. Son los casos de los que es **dueño** (los hallazgos que levantó y los informes que creó) |
+| jefatura_auditoria | Lo mismo de sus propios casos, más por su rol: planes fuera de plazo, cierres de riesgo alto, reprogramaciones de 2.º nivel, informes en revisión por emitir (no los propios), solicitudes de cambio al PAAR (no las propias) y programas de auditoría por aprobar. Quedan para T-606 y T-607: el informe trimestral y la revisión de accesos |
+| auditado | Hallazgos por responder, planes de acción devueltos, evidencias devueltas y encuestas por contestar, de los cargos que ocupa hoy como titular o suplente. Se llama «Mis pendientes» |
+| gerencia | Riesgos asumidos por aprobar, reprogramaciones de 3.er nivel y acuses de recibo de informes |
+| organo_aprobador | Riesgos asumidos por conocer (con acta) y acuses de recibo de informes. Los informes trimestrales por conocer llegan con T-606 |
+
+La bandeja no guarda nada: cada consulta arma la lista con el estado actual de los casos, así que un pendiente desaparece en cuanto se resuelve. Se ordena de lo más urgente a lo menos y la barra lateral muestra cuántos hay.
 
 ## 7. Corrección de errores (en lugar de "deshacer")
 

@@ -427,3 +427,15 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Interfaz:** la campana de la barra superior muestra un globo con las no leídas («99+» como tope), refresca cada minuto y al volver a la ventana, y abre un panel no modal (se cierra con Escape, con clic fuera o al elegir una notificación, que además la marca como leída y lleva a su pantalla). El estado «nueva» se indica con texto, no solo con color. No se agregó ninguna librería: el panel es propio.
   - **Pruebas:** el servidor falso de la web responde una lista vacía a `GET /notificaciones` cuando la prueba no la declara, porque la campana está en la barra de toda pantalla.
 - **Pendiente:** el aviso de campana a quien no tiene cuenta no existe (es solo correo); no hay purga de notificaciones antiguas (se decidirá con la retención de datos, T-701).
+
+### ADR-042 · Bandeja «Por aprobar» (T-603)
+
+- **Estado:** aceptada (13/11/2026).
+- **Decisiones:**
+  - **Se calcula, no se guarda:** cada consulta arma la lista con el estado actual de los casos (hallazgos, informes, reprogramaciones, solicitudes, distribuciones, encuestas…). No hay una tabla de pendientes que pueda quedar desactualizada: un pendiente desaparece en cuanto el caso cambia de estado.
+  - **Tres formas de pertenecer a un pendiente:** por **dueño** (el auditor, y la Jefatura cuando lo es, ve los hallazgos que levantó y los informes que creó), por **rol** (la Jefatura, la Gerencia y el órgano aprobador ven las colas de su rol) y por **cargo** (el área auditada ve lo de los cargos que ocupa hoy como titular o suplente). La segregación de funciones se respeta también aquí: la Jefatura no ve para aprobar los informes ni las solicitudes del PAAR que ella misma creó.
+  - **Contrato:** `GET /bandeja` (la ruta de 05, no `/inbox`) devuelve códigos, no frases: `tipo`, `referencia`, `descripcion`, `fecha`, `tono` y `enlace`. La interfaz traduce el tipo a la acción esperada. Se sustituye el `acciones[]` del borrador de 05 por un único `enlace` a la pantalla donde se resuelve, porque cada pantalla ya tiene sus propias acciones según el rol y el estado (ADR-033 a 039).
+  - **Orden:** primero lo vencido, luego lo que vence pronto (dentro de los días de la regla `por_vencer`), luego lo que tiene plazo y al final lo que no lo tiene; dentro de cada grupo, la fecha más cercana y el código. La regla vive en `dominio/bandeja.ts`, con pruebas.
+  - **Solo requiere sesión** (`@SoloAutenticado`): el área auditada no tiene `tablero.ver` y también la usa («Mis pendientes»). Para quien no tiene tareas, la lista viene vacía.
+  - **Interfaz:** una sola pantalla para todos los roles (`/por-aprobar` y `/mis-pendientes`), con el contador en la barra lateral (visible y para lectores de pantalla, «99+» como tope). Se recarga cada minuto, al volver a la ventana y tras cualquier cambio en hallazgos, informes o PAAR.
+- **Pendiente:** los papeles sin visto bueno, el informe trimestral por conocer o enviar y la revisión trimestral de accesos (T-606, T-607); el recordatorio por correo de acuses y verificaciones vencidas.

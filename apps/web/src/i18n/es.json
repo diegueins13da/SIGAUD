@@ -1657,5 +1657,48 @@
     "vacio": "No tiene notificaciones.",
     "nueva": "Nueva",
     "error": "No pudimos cargar las notificaciones. Se reintentará en un minuto."
+  },
+  "bandeja": {
+    "resumen": "{cantidad} pendientes, los más urgentes primero",
+    "abrir": "Abrir",
+    "error": "No pudimos cargar sus pendientes. Intente de nuevo en un momento.",
+    "contador": "{cantidad} pendientes",
+    "vacio": {
+      "titulo": "No tiene nada pendiente",
+      "descripcion": "Cuando algo espere su decisión o su acción, aparecerá aquí y recibirá un aviso."
+    },
+    "tono": {
+      "vencido": "Vencido",
+      "por_vencer": "Por vencer",
+      "en_plazo": "En plazo",
+      "neutro": ""
+    },
+    "plazo": {
+      "vencido": "Venció el {fecha}",
+      "por_vencer": "Vence el {fecha}",
+      "en_plazo": "Vence el {fecha}",
+      "neutro": ""
+    },
+    "tipo": {
+      "plan_por_aprobar": "Revisar el plan de acción",
+      "discrepancia_por_decidir": "Decidir ante la discrepancia del área",
+      "evidencias_por_validar": "Validar las evidencias",
+      "reprogramacion_por_decidir": "Decidir la reprogramación",
+      "verificacion_posterior": "Registrar la verificación posterior",
+      "informe_devuelto": "Corregir el informe devuelto",
+      "reunion_cierre_pendiente": "Registrar la reunión de cierre",
+      "plan_fuera_de_plazo": "Aprobar el plan que excede el plazo máximo",
+      "cierre_por_aprobar": "Aprobar el cierre del hallazgo",
+      "informe_por_emitir": "Revisar y emitir el informe",
+      "solicitud_cambio_plan": "Resolver la solicitud de cambio al PAAR",
+      "programa_por_aprobar": "Aprobar el programa de la auditoría",
+      "riesgo_por_aprobar": "Decidir si se asume el riesgo",
+      "riesgo_por_conocer": "Tomar conocimiento del riesgo asumido",
+      "acuse_pendiente": "Dar acuse de recibo del informe",
+      "hallazgo_por_responder": "Responder el hallazgo",
+      "plan_devuelto": "Corregir el plan de acción",
+      "evidencias_devueltas": "Corregir las evidencias devueltas",
+      "encuesta_pendiente": "Contestar la encuesta del informe"
+    }
   }
 }
