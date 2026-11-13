@@ -92,6 +92,7 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 ### F-08 · Verificación
 
 - **CA-08.1** Dado un hallazgo de riesgo alto cerrado hace 180 días, entonces aparece en la bandeja del auditor dueño. Si registra "Reincidente", se crea `<código>-R` vinculado y notificado.
+- **CA-08.2** Dada una verificación posterior, solo la registra el auditor dueño y una sola vez; «confirmada» admite una nota y «reincidente» exige lo encontrado y crea el hallazgo `<código>-R` (riesgo alto, mismo informe y área, esperando respuesta, vinculado al original) con aviso al responsable; un hallazgo de riesgo medio o bajo no tiene verificación; un hallazgo con verificación registrada no se reabre.
 
 ### F-09 / F-10 · Cargos
 

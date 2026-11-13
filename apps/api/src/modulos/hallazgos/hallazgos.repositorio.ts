@@ -52,7 +52,7 @@ const RELACIONES_DETALLE = {
   },
   reprogramaciones: { orderBy: { fechaOrigen: 'asc' } },
   riesgosAsumidos: { orderBy: [{ estado: 'asc' }, { solicitadoEn: 'desc' }] },
-  verificacionPosterior: true,
+  verificacionPosterior: { include: { hallazgoNuevo: { select: { id: true, codigo: true } } } },
   eventos: { orderBy: { ocurridoEn: 'asc' } },
 } satisfies Prisma.HallazgoInclude;
 

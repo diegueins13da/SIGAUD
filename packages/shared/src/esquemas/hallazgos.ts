@@ -4,6 +4,7 @@ import {
   ESTADOS_HALLAZGO,
   NIVELES_REPROGRAMACION,
   ORIGENES_INFORME,
+  RESULTADOS_VERIFICACION,
   RIESGOS_HALLAZGO,
 } from '../enumeraciones.js';
 import { ALERTAS_HALLAZGO } from '../reglas-hallazgo.js';
@@ -83,6 +84,8 @@ export const esquemaRespuestaResumenHallazgo = z.object({
     decidirRiesgo: z.boolean(),
     /** El área registra su avance, sube o quita evidencias (plan aprobado y entregable abierto). */
     gestionarEvidencias: z.boolean(),
+    /** El auditor dueño puede registrar el resultado de la verificación posterior. */
+    registrarVerificacion: z.boolean(),
     /** El área puede pedir una fecha compromiso nueva (hallazgo en curso y sin otra solicitud pendiente). */
     solicitarReprogramacion: z.boolean(),
     /** Quien corresponde al nivel de la solicitud pendiente puede aprobarla o rechazarla. */
@@ -150,6 +153,21 @@ export type RespuestaSolicitudReprogramacion = z.infer<
 /** Aprobar admite una nota; rechazar exige el motivo (se valida en el caso de uso: `MOTIVO_REQUERIDO`). */
 export const esquemaDecisionReprogramacion = z.strictObject({ nota: texto(1000).optional() });
 export type EntradaDecisionReprogramacion = z.infer<typeof esquemaDecisionReprogramacion>;
+
+// ───────────── Verificación posterior y reincidencia (F-08, RF-49) ─────────────
+
+/** `nota` es lo encontrado: obligatoria si el resultado es «reincidente» (se valida en el caso de uso). */
+export const esquemaRegistrarVerificacion = z.strictObject({
+  resultado: z.enum(RESULTADOS_VERIFICACION),
+  nota: texto(2000).optional(),
+});
+export type EntradaRegistrarVerificacion = z.infer<typeof esquemaRegistrarVerificacion>;
+
+export const esquemaRespuestaVerificacion = z.object({
+  /** El hallazgo de reincidencia (`<original>-R`), si el resultado fue «reincidente». */
+  hallazgoNuevo: z.object({ id: z.string(), codigo: z.string() }).nullable(),
+});
+export type RespuestaVerificacion = z.infer<typeof esquemaRespuestaVerificacion>;
 
 export const esquemaActualizarAvance = z.strictObject({
   porcentajeAvance: z.number().int().min(0).max(100),
@@ -225,8 +243,12 @@ export const esquemaRespuestaDetalleHallazgo = esquemaRespuestaResumenHallazgo.e
   verificacionPosterior: z
     .object({
       venceEl: z.string(),
-      resultado: z.string().nullable(),
+      /** Ya llegó el día de la verificación: desde entonces aparece pendiente para el auditor. */
+      vencida: z.boolean(),
+      resultado: z.enum(RESULTADOS_VERIFICACION).nullable(),
       nota: z.string().nullable(),
+      verificadoEn: z.string().nullable(),
+      hallazgoNuevo: z.object({ id: z.string(), codigo: z.string() }).nullable(),
     })
     .nullable(),
   reprogramaciones: z.array(

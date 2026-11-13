@@ -88,7 +88,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-509 | Avance, evidencias, envío y retiro | P0 | RF-45 | ✅ (ADR-035; incluye la apertura de evidencias con registro de acceso de RF-46; la verificación periódica de huellas `archivos.integridad` llega con T-703) |
 | T-510 | Cierre en dos niveles | P0 | RF-47, CA-06.1 | ✅ (ADR-036; incluye «reabrir» de RF-51; el aviso en el trimestral de los cierres de la Jefatura llega con T-701) |
 | T-511 | Reprogramación escalonada | P0 | RF-48, CA-07.* | ✅ (ADR-037; el aviso al órgano aprobador desde la 3.ª va en el trimestral, T-701) |
-| T-512 | Verificación posterior y reincidencia | P1 | RF-49, CA-08.1 | ⬜ |
+| T-512 | Verificación posterior y reincidencia | P1 | RF-49, CA-08.1 | ✅ (ADR-038; la bandeja del auditor con las verificaciones vencidas llega con T-603 y el plazo de la alerta `verificacion_vencida` con T-602) |
 | T-513 | Panel de detalle (drawer) con bitácora, accesos a evidencias y enlace a los papeles | P0 | RF-52 | ⬜ |
 
 ## Hito 6 · Notificaciones, bandeja y reportes

@@ -937,7 +937,8 @@
       "reabierto": "Hallazgo reabierto",
       "reprogramacion_solicitada": "El área solicitó una reprogramación",
       "reprogramacion_aprobada": "Reprogramación aprobada",
-      "reprogramacion_rechazada": "Reprogramación rechazada"
+      "reprogramacion_rechazada": "Reprogramación rechazada",
+      "verificacion_registrada": "Se registró la verificación posterior"
     },
     "acciones": {
       "responder": "Responder al hallazgo",
@@ -955,7 +956,8 @@
       "reabrir": "Reabrir el hallazgo",
       "solicitarReprogramacion": "Solicitar reprogramación",
       "aprobarReprogramacion": "Aprobar",
-      "rechazarReprogramacion": "Rechazar"
+      "rechazarReprogramacion": "Rechazar",
+      "registrarVerificacion": "Registrar la verificación"
     },
     "riesgoAsumido": {
       "estados": {
@@ -1092,6 +1094,28 @@
       "motivoRechazo": "Motivo",
       "rechazar": "Rechazar",
       "rechazada": "Reprogramación rechazada."
+    },
+    "verificacion": {
+      "titulo": "Verificación posterior",
+      "vence": "Vence el {fecha}",
+      "vencida": "Pendiente de verificar",
+      "enPlazo": "Programada",
+      "resultados": {
+        "confirmada": "Implementación confirmada",
+        "reincidente": "Reincidente"
+      },
+      "resultado": "Resultado",
+      "nota": "Lo encontrado",
+      "verificadoEn": "Verificada el {fecha}",
+      "hallazgoNuevo": "Hallazgo de reincidencia",
+      "registrarTitulo": "Registrar la verificación posterior",
+      "registrarDescripcion": "Indique si la corrección se mantiene. Si el hallazgo reincide, se crea uno nuevo de riesgo alto (<código>-R), vinculado a este, y se avisa al responsable.",
+      "elegir": "Elija el resultado",
+      "notaConfirmada": "Nota (opcional)",
+      "notaReincidente": "Lo encontrado en la verificación",
+      "registrar": "Registrar",
+      "registrada": "Verificación registrada.",
+      "registradaReincidente": "Verificación registrada. Se creó el hallazgo {codigo}."
     }
   },
   "paar": {

@@ -36,6 +36,7 @@ const SIN_ACCIONES = {
   decidirRiesgo: false,
   tomarConocimiento: false,
   gestionarEvidencias: false,
+  registrarVerificacion: false,
   solicitarReprogramacion: false,
   decidirReprogramacion: false,
   validarEvidencias: false,
@@ -1281,5 +1282,152 @@ describe('reprogramación escalonada', () => {
     expect(await screen.findByText('La Gerencia General')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument();
+  });
+});
+
+describe('verificación posterior y reincidencia', () => {
+  const ID = '66666666-6666-4666-8666-666666666666';
+  const RUTA = `/api/v1/hallazgos/${ID}`;
+
+  const verificacion = (cambios: object = {}) => ({
+    venceEl: '2027-09-06',
+    vencida: false,
+    resultado: null,
+    nota: null,
+    verificadoEn: null,
+    hallazgoNuevo: null,
+    ...cambios,
+  });
+
+  const detalleDe = (cambios: object = {}) => ({
+    ...hallazgo({ estado: 'completado', alerta: 'cerrado', porcentajeAvance: 100 }),
+    condicion: 'x',
+    criterio: '',
+    causaRaiz: '',
+    recomendacion: '',
+    levantadoPor: 'Andrés Molina',
+    fechaCompromisoOriginal: '2027-05-01',
+    cerradoEl: '2027-03-10',
+    reincidenciaDe: null,
+    plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+    proximaReprogramacion: 'auditor',
+    planAccion: null,
+    riesgoAsumido: null,
+    entregable: null,
+    verificacionPosterior: verificacion(),
+    reprogramaciones: [],
+    eventos: [],
+    ...cambios,
+  });
+
+  it('muestra cuándo vence la verificación y si ya está pendiente', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(detalleDe({ verificacionPosterior: verificacion({ vencida: true }) })),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const tarjeta = await screen.findByRole('region', { name: 'Verificación posterior' });
+    expect(within(tarjeta).getByText(/Vence el .*2027/)).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Pendiente de verificar')).toBeInTheDocument();
+    expect(within(tarjeta).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('el auditor dueño confirma la implementación', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({ acciones: { ...SIN_ACCIONES, registrarVerificacion: true } }),
+      ),
+      [`POST ${RUTA}/verificacion`]: { cuerpo: { datos: { hallazgoNuevo: null } } },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar la verificación' }));
+    const modal = await screen.findByRole('dialog', {
+      name: 'Registrar la verificación posterior',
+    });
+    await userEvent.selectOptions(within(modal).getByLabelText('Resultado'), 'confirmada');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => {
+      expect(llamadas.find((l) => l.clave === `POST ${RUTA}/verificacion`)?.cuerpo).toEqual({
+        resultado: 'confirmada',
+      });
+    });
+    expect(await screen.findByText('Verificación registrada.')).toBeInTheDocument();
+  });
+
+  it('una reincidencia exige lo encontrado y avisa del hallazgo nuevo', async () => {
+    const { llamadas } = servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({ acciones: { ...SIN_ACCIONES, registrarVerificacion: true } }),
+      ),
+      [`POST ${RUTA}/verificacion`]: {
+        cuerpo: { datos: { hallazgoNuevo: { id: 'nuevo', codigo: 'INF2027-1-1-R' } } },
+      },
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar la verificación' }));
+    const modal = await screen.findByRole('dialog', {
+      name: 'Registrar la verificación posterior',
+    });
+    await userEvent.selectOptions(within(modal).getByLabelText('Resultado'), 'reincidente');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Registrar' }));
+    expect(await within(modal).findByText('Escriba el motivo.')).toBeInTheDocument();
+    expect(llamadas.filter((l) => l.clave === `POST ${RUTA}/verificacion`)).toHaveLength(0);
+
+    await userEvent.type(
+      within(modal).getByLabelText('Lo encontrado en la verificación'),
+      'El revisor no firma',
+    );
+    await userEvent.click(within(modal).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => {
+      expect(llamadas.find((l) => l.clave === `POST ${RUTA}/verificacion`)?.cuerpo).toEqual({
+        resultado: 'reincidente',
+        nota: 'El revisor no firma',
+      });
+    });
+    expect(
+      await screen.findByText('Verificación registrada. Se creó el hallazgo INF2027-1-1-R.'),
+    ).toBeInTheDocument();
+  });
+
+  it('un hallazgo verificado como reincidente enlaza al hallazgo nuevo', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          verificacionPosterior: verificacion({
+            vencida: true,
+            resultado: 'reincidente',
+            nota: 'El revisor no firma',
+            verificadoEn: '2027-09-07T15:00:00.000Z',
+            hallazgoNuevo: { id: 'nuevo', codigo: 'INF2027-1-1-R' },
+          }),
+        }),
+      ),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const tarjeta = await screen.findByRole('region', { name: 'Verificación posterior' });
+    expect(within(tarjeta).getByText('Reincidente')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('El revisor no firma')).toBeInTheDocument();
+    expect(within(tarjeta).getByRole('link', { name: 'INF2027-1-1-R' })).toHaveAttribute(
+      'href',
+      '/hallazgos/nuevo',
+    );
+    expect(within(tarjeta).queryByText('Pendiente de verificar')).not.toBeInTheDocument();
+  });
+
+  it('un hallazgo de reincidencia indica de cuál proviene', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(
+        detalleDe({
+          verificacionPosterior: null,
+          estado: 'esperando_respuesta',
+          alerta: 'sin_plan',
+          reincidenciaDe: { id: 'origen', codigo: 'INF2027-1-1' },
+        }),
+      ),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(await screen.findByRole('link', { name: 'INF2027-1-1' })).toHaveAttribute(
+      'href',
+      '/hallazgos/origen',
+    );
   });
 });

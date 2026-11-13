@@ -3,6 +3,7 @@ import {
   type EstadoHallazgo,
   type EstadoEntregable,
   type NivelReprogramacion,
+  type ResultadoVerificacion,
   type EstadoRiesgoAsumido,
   type EstadoInforme,
   type OrigenInforme,
@@ -17,6 +18,10 @@ import {
   puedeDecidirseReprogramacion,
   puedeSolicitarseReprogramacion,
 } from '../../dominio/reprogramacion.js';
+import {
+  estaVencidaLaVerificacion,
+  puedeRegistrarseVerificacion,
+} from '../../dominio/verificacion-posterior.js';
 import { puedeReabrirse, puedeRevisarEvidencias } from '../../dominio/cierre-hallazgo.js';
 import { puedeCargarseEvidencia, puedeRetirarseEnvio } from '../../dominio/evidencia.js';
 import { puedeDecidirseRiesgo, puedeTomarseConocimiento } from '../../dominio/riesgo-asumido.js';
@@ -102,6 +107,15 @@ export function presentarResumenHallazgo(
           actorEsDueno: dueno,
           rolActor: actor.rolBase,
         }).permitido,
+      registrarVerificacion: puedeRegistrarseVerificacion({
+        estadoHallazgo: estado,
+        verificacionPendiente:
+          hallazgo.verificacionPosterior !== null &&
+          hallazgo.verificacionPosterior.resultado === null,
+        actorEsDueno: dueno,
+        resultado: 'confirmada',
+        nota: undefined,
+      }).permitido,
       validarEvidencias: puedeRevisarEvidencias({
         nivel: 'auditor',
         estadoHallazgo: estado,
@@ -222,8 +236,14 @@ export function presentarDetalleHallazgo(
     verificacionPosterior: hallazgo.verificacionPosterior
       ? {
           venceEl: formatearFechaNegocio(hallazgo.verificacionPosterior.venceEl),
-          resultado: hallazgo.verificacionPosterior.resultado,
+          vencida: estaVencidaLaVerificacion(
+            formatearFechaNegocio(hallazgo.verificacionPosterior.venceEl),
+            contexto.hoy,
+          ),
+          resultado: hallazgo.verificacionPosterior.resultado as ResultadoVerificacion | null,
           nota: hallazgo.verificacionPosterior.nota,
+          verificadoEn: hallazgo.verificacionPosterior.verificadoEn?.toISOString() ?? null,
+          hallazgoNuevo: hallazgo.verificacionPosterior.hallazgoNuevo,
         }
       : null,
     eventos: hallazgo.eventos.map((evento) => ({

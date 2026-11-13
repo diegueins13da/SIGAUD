@@ -24,6 +24,7 @@ import {
   esquemaMotivoRiesgo,
   esquemaNotaHallazgo,
   esquemaReabrirHallazgo,
+  esquemaRegistrarVerificacion,
   esquemaSolicitarReprogramacion,
   esquemaResponderHallazgo,
   type ConsultaHallazgos,
@@ -32,6 +33,7 @@ import {
   type EntradaMotivoRiesgo,
   type EntradaNotaHallazgo,
   type EntradaReabrirHallazgo,
+  type EntradaRegistrarVerificacion,
   type EntradaSolicitarReprogramacion,
   type EntradaResponderHallazgo,
   type EntradaActualizarHallazgo,
@@ -52,6 +54,7 @@ import {
 } from './hallazgos.presentacion.js';
 import { HallazgosRepositorio } from './hallazgos.repositorio.js';
 import { HallazgosServicio } from './hallazgos.servicio.js';
+import { VerificacionPosteriorServicio } from './verificacion-posterior.servicio.js';
 import { ReprogramacionServicio } from './reprogramacion.servicio.js';
 import { CierreHallazgoServicio } from './cierre-hallazgo.servicio.js';
 import { ErrorDeValidacion } from '../../comun/errores.js';
@@ -72,6 +75,7 @@ export class HallazgosControlador {
     private readonly evidencias: EvidenciasServicio,
     private readonly cierre: CierreHallazgoServicio,
     private readonly reprogramaciones: ReprogramacionServicio,
+    private readonly verificaciones: VerificacionPosteriorServicio,
   ) {}
 
   /** Lista paginada; con `?formato=csv` descarga todo lo filtrado, listo para Excel. */
@@ -391,5 +395,19 @@ export class HallazgosControlador {
     @Body(new TuberiaZod(esquemaSolicitarReprogramacion)) entrada: EntradaSolicitarReprogramacion,
   ) {
     return { datos: await this.reprogramaciones.solicitar(id, entrada, actor) };
+  }
+
+  // ───── Verificación posterior y reincidencia (F-08, RF-49) ─────
+
+  /** El auditor dueño registra «confirmada» o «reincidente»; con reincidencia nace el hallazgo `<original>-R`. */
+  @RequierePermiso('verificacion.registrar')
+  @HttpCode(200)
+  @Post(':id/verificacion')
+  async registrarVerificacion(
+    @ActorActual() actor: Actor,
+    @Param('id', identificador()) id: string,
+    @Body(new TuberiaZod(esquemaRegistrarVerificacion)) entrada: EntradaRegistrarVerificacion,
+  ) {
+    return { datos: await this.verificaciones.registrar(id, entrada, actor) };
   }
 }

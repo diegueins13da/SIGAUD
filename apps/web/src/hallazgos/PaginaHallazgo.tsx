@@ -16,6 +16,7 @@ import { useCambioHallazgo, useHallazgo } from './api';
 import { DialogoResponder } from './DialogoResponder';
 import { TarjetaEvidencias } from './TarjetaEvidencias';
 import { TarjetaReprogramaciones } from './TarjetaReprogramaciones';
+import { TarjetaVerificacion } from './TarjetaVerificacion';
 import { AlertaDeHallazgo, RiesgoDeHallazgo, textoDeEstado } from './Etiquetas';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
@@ -282,17 +283,6 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
                 })}
               </dd>
             </div>
-            {hallazgo.verificacionPosterior ? (
-              <div>
-                <dt>{t('hallazgos.cierre.verificacion')}</dt>
-                <dd>
-                  {hallazgo.verificacionPosterior.resultado ??
-                    t('hallazgos.cierre.verificacionVence', {
-                      fecha: enFecha(hallazgo.verificacionPosterior.venceEl),
-                    })}
-                </dd>
-              </div>
-            ) : null}
             {hallazgo.cerradoEl ? (
               <div>
                 <dt>{t('hallazgos.detalle.cerradoEl')}</dt>
@@ -414,6 +404,10 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
 
       {hallazgo.planAccion?.estado === 'aprobado' || hallazgo.reprogramaciones.length > 0 ? (
         <TarjetaReprogramaciones hallazgo={hallazgo} />
+      ) : null}
+
+      {hallazgo.verificacionPosterior ? (
+        <TarjetaVerificacion hallazgo={hallazgo} verificacion={hallazgo.verificacionPosterior} />
       ) : null}
 
       <Tarjeta titulo={t('hallazgos.historial.titulo')}>

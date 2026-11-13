@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AvisoResponsableServicio } from './aviso-responsable.servicio.js';
+import { VerificacionPosteriorServicio } from './verificacion-posterior.servicio.js';
 import { CierreHallazgoServicio } from './cierre-hallazgo.servicio.js';
 import { EvidenciasControlador } from './evidencias.controlador.js';
 import { EvidenciasServicio } from './evidencias.servicio.js';
@@ -20,6 +22,8 @@ import { RiesgoAsumidoServicio } from './riesgo-asumido.servicio.js';
     EvidenciasServicio,
     CierreHallazgoServicio,
     ReprogramacionServicio,
+    VerificacionPosteriorServicio,
+    AvisoResponsableServicio,
   ],
   exports: [HallazgosRepositorio],
 })

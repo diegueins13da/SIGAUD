@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type {
   EntradaActualizarHallazgo,
@@ -15,10 +15,7 @@ import {
   ErrorProhibido,
   conflictoDeVersion,
 } from '../../comun/errores.js';
-import { fechaDeNegocio } from '../../comun/fechas.js';
 import { Reloj } from '../../comun/reloj.js';
-import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
-import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
 import {
   codigoDeHallazgo,
   puedeCargarseHallazgo,
@@ -30,7 +27,7 @@ import {
 import { esDueno } from '../../dominio/propiedad.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
-import { BandejaSalidaServicio } from '../notificaciones/bandeja-salida.servicio.js';
+import { AvisoResponsableServicio } from './aviso-responsable.servicio.js';
 
 type Transaccion = Prisma.TransactionClient;
 
@@ -55,9 +52,6 @@ const exigir = (resultado: ResultadoHallazgo): boolean => {
   if (!resultado.permitido) lanzarRechazo(resultado.rechazo);
   return resultado.avisarAlResponsable;
 };
-
-const escaparHtml = (texto: string): string =>
-  texto.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const esDuplicadoDeCodigo = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -86,9 +80,8 @@ export class HallazgosServicio {
   constructor(
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
-    private readonly bandeja: BandejaSalidaServicio,
+    private readonly avisos: AvisoResponsableServicio,
     private readonly reloj: Reloj,
-    @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
 
   async crear(
@@ -216,7 +209,7 @@ export class HallazgosServicio {
       await this.evento(tx, id, actor, 'editado', { campos, avisoAlResponsable: avisar });
       await this.auditar(tx, actor, 'hallazgo.actualizado', id, antes, despues);
       if (avisar) {
-        await this.avisarAlResponsable(
+        await this.avisos.avisar(
           tx,
           hallazgo.cargoId,
           `Se modificó el hallazgo ${hallazgo.codigo}`,
@@ -255,7 +248,7 @@ export class HallazgosServicio {
         { motivo },
       );
       if (avisar) {
-        await this.avisarAlResponsable(
+        await this.avisos.avisar(
           tx,
           hallazgo.cargoId,
           `Se eliminó el hallazgo ${hallazgo.codigo}`,
@@ -319,46 +312,6 @@ export class HallazgosServicio {
   ): Promise<void> {
     return this.bitacora.registrar(
       { accion, entidad: 'hallazgos', entidadId: hallazgoId, antes, despues, actor },
-      tx,
-    );
-  }
-
-  /**
-   * Avisa por correo a los titulares y suplentes vigentes del área (RF-51). El aviso sale por la bandeja de
-   * salida, en la misma transacción; las plantillas de correo definitivas llegan con T-601.
-   */
-  private async avisarAlResponsable(
-    tx: Transaccion,
-    cargoId: string,
-    asunto: string,
-    mensaje: string,
-  ): Promise<void> {
-    const hoy = fechaDeNegocio(this.reloj.ahora(), this.configuracion.zonaHoraria);
-    const [titulares, suplencias] = await Promise.all([
-      tx.titularCargo.findMany({
-        where: { cargoId, desde: { lte: hoy }, OR: [{ hasta: null }, { hasta: { gte: hoy } }] },
-        select: { usuarioId: true },
-      }),
-      tx.suplencia.findMany({
-        where: { cargoId, desde: { lte: hoy }, hasta: { gte: hoy }, terminadaEn: null },
-        select: { usuarioId: true },
-      }),
-    ]);
-    const ids = [
-      ...new Set(
-        [...titulares, ...suplencias].flatMap((persona) =>
-          persona.usuarioId === null ? [] : [persona.usuarioId],
-        ),
-      ),
-    ];
-    const usuarios = await tx.usuario.findMany({
-      where: { id: { in: ids }, activo: true, correo: { not: null } },
-      select: { correo: true },
-    });
-    const destinatarios = usuarios.flatMap((usuario) => (usuario.correo ? [usuario.correo] : []));
-    if (destinatarios.length === 0) return;
-    await this.bandeja.encolar(
-      { destinatarios, asunto, html: `<p>${escaparHtml(mensaje)}</p>` },
       tx,
     );
   }

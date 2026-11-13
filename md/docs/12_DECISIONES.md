@@ -383,3 +383,14 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Interfaz:** la tarjeta «Reprogramaciones» del hallazgo muestra el historial (fecha nueva, anterior, justificación, nivel, estado y nota), quién aprobará la próxima, y los botones que corresponden a cada rol.
   - **Rastro:** eventos `reprogramacion_solicitada`, `reprogramacion_aprobada` y `reprogramacion_rechazada`, y su renglón en la bitácora.
 - **Pendiente:** el aviso por correo a quien debe decidir (T-601), la bandeja «Por aprobar» (T-603) y la mención de la 3.ª reprogramación en el trimestral (T-701).
+
+### ADR-038 · Hallazgos, entrega 6: verificación posterior y reincidencia (T-512)
+
+- **Estado:** aceptada (12/11/2026).
+- **Decisiones:**
+  - **Quién y cuándo (RF-49, F-08):** solo el auditor dueño (nota 4 de los permisos; la Jefatura solo si es la dueña), con el hallazgo `completado` y una verificación programada al cerrarlo (T-510) que aún no tiene resultado. La fecha de vencimiento no bloquea: se puede registrar antes (decisión mía, más permisiva; la fecha ordena el trabajo del auditor). El detalle del hallazgo indica `vencida` desde el día del vencimiento, que es lo que la bandeja del auditor mostrará (T-603).
+  - **Resultado:** «implementación confirmada» (con nota opcional) o «reincidente», que exige lo encontrado. Se registra una sola vez; un hallazgo ya verificado no se puede reabrir.
+  - **Reincidencia:** nace un hallazgo nuevo de riesgo alto en el **mismo informe** y para la **misma área**, con el mismo dueño, el código `<original>-R` (`-R2`, `-R3`… si el original reincide otra vez; los códigos no se reutilizan), el título «Reincidencia: …», lo encontrado como condición, el criterio, la causa raíz, la recomendación y el entregable del original, vinculado con `reincidencia_de_id` y en `esperando_respuesta`. Sigue desde ahí el ciclo normal (respuesta, plan, evidencias, cierre). El original queda `completado` con el vínculo al nuevo. Así lo modela también la semilla de demostración.
+  - **Aviso:** al responsable del área le llega por la bandeja de salida (mismo servicio `AvisoResponsableServicio` que usa la edición de hallazgos emitidos, ahora compartido); la plantilla definitiva llega con T-601.
+  - **Rastro:** `verificacion_registrada` en el historial del original, `creado` (con la referencia al original) en el nuevo, y su renglón en la bitácora.
+- **Pendiente:** la bandeja del auditor con las verificaciones vencidas (T-603), la alerta por verificación vencida (T-602) y la mención de las reincidencias en el trimestral (T-701).
