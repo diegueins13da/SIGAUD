@@ -24,6 +24,7 @@ import {
   type FiltroHallazgos,
 } from './api';
 import { AlertaDeHallazgo, RiesgoDeHallazgo, textoDeEstado } from './Etiquetas';
+import { PanelHallazgo } from './PanelHallazgo';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 
@@ -42,6 +43,7 @@ export default function PaginaHallazgos() {
     pagina: 1,
   });
   const consulta = useHallazgos(filtro);
+  const [abierto, setAbierto] = useState<string | undefined>(undefined);
   const cambiar = (cambios: Partial<FiltroHallazgos>) => {
     setFiltro({ ...filtro, ...cambios, pagina: 1 });
   };
@@ -98,6 +100,22 @@ export default function PaginaHallazgos() {
         fila.fechaCompromiso
           ? formatoFecha.format(new Date(`${fila.fechaCompromiso}T00:00:00`))
           : '—',
+    },
+    {
+      clave: 'detalle',
+      titulo: '',
+      alineacion: 'derecha',
+      celda: (fila) => (
+        <Boton
+          variante="secundario"
+          aria-label={`${t('hallazgos.lista.verDetalle')}: ${fila.codigo}`}
+          onClick={() => {
+            setAbierto(fila.id);
+          }}
+        >
+          {t('hallazgos.lista.verDetalle')}
+        </Boton>
+      ),
     },
     {
       clave: 'avance',
@@ -214,6 +232,14 @@ export default function PaginaHallazgos() {
             </nav>
           ) : null}
         </>
+      ) : null}
+      {abierto ? (
+        <PanelHallazgo
+          id={abierto}
+          alCerrar={() => {
+            setAbierto(undefined);
+          }}
+        />
       ) : null}
     </>
   );

@@ -346,6 +346,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
           tipo: 'creado',
           nombreActor: 'Andrés Molina',
           ocurridoEn: '2027-03-01T15:00:00.000Z',
+          datos: {},
         },
       ],
       ...cambios,
@@ -1429,5 +1430,166 @@ describe('verificación posterior y reincidencia', () => {
       'href',
       '/hallazgos/origen',
     );
+  });
+});
+
+describe('panel lateral, bitácora y accesos a evidencias', () => {
+  const ID = '66666666-6666-4666-8666-666666666666';
+  const RUTA = `/api/v1/hallazgos/${ID}`;
+  const LISTA = 'GET /api/v1/hallazgos?pagina=1&tamanoPagina=20';
+
+  const detalleDe = (cambios: object = {}) => ({
+    ...hallazgo({ estado: 'en_curso', porcentajeAvance: 40 }),
+    condicion: 'Tres meses sin revisión',
+    criterio: '',
+    causaRaiz: '',
+    recomendacion: '',
+    levantadoPor: 'Andrés Molina',
+    fechaCompromisoOriginal: '2027-05-01',
+    cerradoEl: null,
+    reincidenciaDe: null,
+    plazoMaximo: { dias: 90, fechaLimite: '2027-06-08' },
+    proximaReprogramacion: 'auditor',
+    planAccion: null,
+    riesgoAsumido: null,
+    entregable: null,
+    verificacionPosterior: null,
+    reprogramaciones: [],
+    eventos: [
+      {
+        id: '1',
+        tipo: 'creado',
+        nombreActor: 'Andrés Molina',
+        ocurridoEn: '2027-03-01T15:00:00.000Z',
+        datos: { codigo: 'INF2027-1-1', riesgo: 'alto' },
+      },
+      {
+        id: '2',
+        tipo: 'evidencia_subida',
+        nombreActor: 'Carlos Ríos',
+        ocurridoEn: '2027-03-12T15:00:00.000Z',
+        datos: { nombre: 'politica.pdf', version: 2 },
+      },
+      {
+        id: '3',
+        tipo: 'reabierto',
+        nombreActor: 'Andrés Molina',
+        ocurridoEn: '2027-03-13T15:00:00.000Z',
+        datos: { motivo: 'Se cerró por error', excedePlazo: true, interno: null },
+      },
+    ],
+    ...cambios,
+  });
+
+  const acceso = (cambios: object = {}) => ({
+    id: '1',
+    evidencia: { id: 'e1', nombre: 'politica.pdf', version: 2 },
+    usuario: 'Paola Vega',
+    ocurridoEn: '2027-03-14T15:00:00.000Z',
+    ip: '10.0.0.8',
+    ...cambios,
+  });
+
+  it('la bitácora muestra el detalle de cada movimiento con etiquetas', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`GET ${RUTA}/accesos-evidencias`]: datos([]),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const bitacora = await screen.findByRole('region', { name: 'Historial del hallazgo' });
+    expect(within(bitacora).getByText('Evidencia: politica.pdf · Versión: 2')).toBeInTheDocument();
+    expect(
+      within(bitacora).getByText('Motivo: Se cerró por error · Excede el plazo: Sí'),
+    ).toBeInTheDocument();
+    // Lo que el panel no conoce se omite.
+    expect(within(bitacora).queryByText(/interno/i)).not.toBeInTheDocument();
+  });
+
+  it('el equipo de auditoría ve los accesos a las evidencias y el enlace a los papeles del informe', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`GET ${RUTA}/accesos-evidencias`]: datos([
+        acceso(),
+        acceso({ id: '2', usuario: 'Carlos Ríos', ip: null }),
+      ]),
+    });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    const accesos = await screen.findByRole('list', { name: 'Accesos a las evidencias' });
+    expect(await within(accesos).findByText(/Paola Vega/)).toBeInTheDocument();
+    expect(within(accesos).getByText(/Carlos Ríos/)).toBeInTheDocument();
+    expect(within(accesos).getByText('10.0.0.8')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Papeles de trabajo del informe INF2027-1' }),
+    ).toHaveAttribute('href', `/informes/${INFORME}`);
+  });
+
+  it('sin accesos lo dice, y Gerencia no ve ni los accesos ni el enlace a los papeles', async () => {
+    servidor('auditor', {
+      [`GET ${RUTA}`]: datos(detalleDe()),
+      [`GET ${RUTA}/accesos-evidencias`]: datos([]),
+    });
+    const { unmount } = renderizarAplicacion(`/hallazgos/${ID}`);
+    expect(
+      await screen.findByText('Todavía nadie abrió las evidencias de este hallazgo.'),
+    ).toBeInTheDocument();
+    unmount();
+    reiniciarEntorno();
+
+    servidor('gerencia', { [`GET ${RUTA}`]: datos(detalleDe()) });
+    renderizarAplicacion(`/hallazgos/${ID}`);
+    await screen.findByRole('heading', { level: 1, name: 'INF2027-1-1' });
+    expect(screen.queryByText('Accesos a las evidencias')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Papeles de trabajo/ })).not.toBeInTheDocument();
+  });
+
+  it('desde la lista se abre el panel lateral con el detalle y sus acciones, sin salir de la lista', async () => {
+    servidor('auditor', {
+      [LISTA]: pagina([hallazgo()]),
+      [`GET ${RUTA}`]: datos(
+        detalleDe({ acciones: { ...SIN_ACCIONES, registrarVerificacion: false, reabrir: true } }),
+      ),
+      [`GET ${RUTA}/accesos-evidencias`]: datos([acceso()]),
+    });
+    renderizarAplicacion('/hallazgos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver detalle: INF2027-1-1' }));
+
+    const panel = await screen.findByRole('dialog', { name: 'Conciliaciones sin revisar' });
+    expect(within(panel).getByText('INF2027-1-1')).toBeInTheDocument();
+    expect(within(panel).getByText('Tres meses sin revisión')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Reabrir el hallazgo' })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Abrir en pantalla completa' })).toHaveAttribute(
+      'href',
+      `/hallazgos/${ID}`,
+    );
+    expect(await within(panel).findByText(/Paola Vega/)).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: 'Conciliaciones sin revisar' }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('table', { name: 'Hallazgos' })).toBeInTheDocument();
+  });
+
+  it('una acción del panel funciona igual que en la pantalla completa', async () => {
+    const { llamadas } = servidor('auditor', {
+      [LISTA]: pagina([hallazgo()]),
+      [`GET ${RUTA}`]: datos(detalleDe({ acciones: { ...SIN_ACCIONES, reabrir: true } })),
+      [`GET ${RUTA}/accesos-evidencias`]: datos([]),
+      [`POST ${RUTA}/reabrir`]: { estado: 204 },
+    });
+    renderizarAplicacion('/hallazgos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver detalle: INF2027-1-1' }));
+    const panel = await screen.findByRole('dialog', { name: 'Conciliaciones sin revisar' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Reabrir el hallazgo' }));
+    const modal = await screen.findByRole('dialog', { name: 'Reabrir el hallazgo' });
+    await userEvent.type(within(modal).getByLabelText('Motivo'), 'Se cerró por error');
+    await userEvent.click(within(modal).getByRole('button', { name: 'Reabrir' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `POST ${RUTA}/reabrir`)[0]?.cuerpo).toEqual({
+        motivo: 'Se cerró por error',
+      });
+    });
   });
 });

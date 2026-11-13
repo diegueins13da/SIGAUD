@@ -119,6 +119,13 @@ export class HallazgosControlador {
     };
   }
 
+  /** Quién abrió cada evidencia y cuándo (RF-46, RF-52). Para el equipo de auditoría; el resto recibe una lista vacía. */
+  @RequierePermiso('hallazgo.ver')
+  @Get(':id/accesos-evidencias')
+  async accesosAEvidencias(@ActorActual() actor: Actor, @Param('id', identificador()) id: string) {
+    return { datos: await this.hallazgos.accesosAEvidencias(actor, id) };
+  }
+
   @RequierePermiso('hallazgo.crear')
   @Post()
   async crear(

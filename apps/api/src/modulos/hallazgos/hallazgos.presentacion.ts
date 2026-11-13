@@ -158,6 +158,21 @@ export function presentarResumenHallazgo(
   };
 }
 
+/** De los datos de un evento solo salen los valores simples (texto, número, sí/no, vacío): nunca estructuras anidadas. */
+function datosSimples(datos: unknown): Record<string, string | number | boolean | null> {
+  if (typeof datos !== 'object' || datos === null || Array.isArray(datos)) return {};
+  const simples = Object.entries(datos as Record<string, unknown>).flatMap(
+    ([clave, valor]): [string, string | number | boolean | null][] =>
+      valor === null ||
+      typeof valor === 'string' ||
+      typeof valor === 'number' ||
+      typeof valor === 'boolean'
+        ? [[clave, valor]]
+        : [],
+  );
+  return Object.fromEntries(simples);
+}
+
 /** Detalle completo: plan, riesgo asumido, reprogramaciones, entregable, evidencias, verificación y eventos. */
 export function presentarDetalleHallazgo(
   hallazgo: HallazgoDetalle,
@@ -251,6 +266,7 @@ export function presentarDetalleHallazgo(
       tipo: evento.tipo,
       nombreActor: evento.nombreActor,
       ocurridoEn: evento.ocurridoEn.toISOString(),
+      datos: datosSimples(evento.datos),
     })),
   };
 }

@@ -6,6 +6,7 @@ import {
   ESTADOS_HALLAZGO_SIN_PLAN,
   type AlertaHallazgo,
   type ConsultaHallazgos,
+  type RespuestaAccesoEvidencia,
 } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
 import { ErrorNoEncontrado } from '../../comun/errores.js';
@@ -15,6 +16,10 @@ import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
 import { AlcanceDatosServicio } from '../alcance/alcance.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
+import { veLosPapeles } from '../informes/informes.presentacion.js';
+
+/** Cuántas aperturas de evidencias se entregan en el panel: las más recientes. */
+const LIMITE_ACCESOS = 200;
 
 const RELACIONES_RESUMEN = {
   informe: { select: { id: true, codigo: true, estado: true } },
@@ -141,6 +146,48 @@ export class HallazgosRepositorio {
       where: { AND: [await this.alcance.filtroHallazgos(actor), filtrosDe(consulta, contexto)] },
       include: RELACIONES_RESUMEN,
       orderBy: [{ codigo: 'asc' }],
+    });
+  }
+
+  /**
+   * Las aperturas de las evidencias del hallazgo, de la más reciente a la más antigua (RF-46, RF-52). Quien no
+   * ve el hallazgo recibe «no encontrado»; quien lo ve pero no es del equipo de auditoría, una lista vacía.
+   */
+  async accesosAEvidencias(actor: Actor, id: string): Promise<RespuestaAccesoEvidencia[]> {
+    const hallazgo = await this.obtener(actor, id);
+    if (!veLosPapeles(actor)) return [];
+    // Se incluyen las evidencias quitadas: sus aperturas ya ocurrieron y el rastro no se borra.
+    const evidencias = await this.prisma.evidencia.findMany({
+      where: { entregable: { hallazgoId: hallazgo.id } },
+      select: { id: true, nombreMostrado: true, version: true },
+    });
+    const porId = new Map(evidencias.map((evidencia) => [evidencia.id, evidencia]));
+    const accesos = await this.prisma.accesoEvidencia.findMany({
+      where: { evidenciaId: { in: [...porId.keys()] } },
+      orderBy: { ocurridoEn: 'desc' },
+      take: LIMITE_ACCESOS,
+    });
+    const usuarios = await this.prisma.usuario.findMany({
+      where: { id: { in: [...new Set(accesos.map((acceso) => acceso.usuarioId))] } },
+      select: { id: true, nombreCompleto: true },
+    });
+    const nombres = new Map(usuarios.map((usuario) => [usuario.id, usuario.nombreCompleto]));
+    return accesos.flatMap((acceso) => {
+      const evidencia = porId.get(acceso.evidenciaId);
+      if (!evidencia) return [];
+      return [
+        {
+          id: acceso.id.toString(),
+          evidencia: {
+            id: evidencia.id,
+            nombre: evidencia.nombreMostrado,
+            version: evidencia.version,
+          },
+          usuario: nombres.get(acceso.usuarioId) ?? 'Usuario',
+          ocurridoEn: acceso.ocurridoEn.toISOString(),
+          ip: acceso.ip,
+        },
+      ];
     });
   }
 

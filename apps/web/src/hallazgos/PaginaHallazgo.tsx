@@ -4,6 +4,7 @@ import {
   CabeceraPagina,
   DialogoConfirmacion,
   EstadoVacio,
+  PanelLateral,
   Pildora,
   Tarjeta,
 } from '@sigaud/ui';
@@ -12,7 +13,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { DialogoTexto } from '../informes/Dialogos';
 import { t } from '../i18n/textos';
-import { useCambioHallazgo, useHallazgo } from './api';
+import { useSesionActiva } from '../autenticacion/sesion';
+import { useAccesosEvidencias, useCambioHallazgo, useHallazgo } from './api';
 import { DialogoResponder } from './DialogoResponder';
 import { TarjetaEvidencias } from './TarjetaEvidencias';
 import { TarjetaReprogramaciones } from './TarjetaReprogramaciones';
@@ -49,7 +51,62 @@ function textoDeEvento(tipo: string): string {
   return texto.startsWith('hallazgos.evento.') ? tipo : texto;
 }
 
-/** Hallazgo: sus datos, la respuesta del área, el plan de acción y su historial (F-05). El panel completo es T-513. */
+/** Los datos de un movimiento que se muestran en la bitácora; el resto es interno. */
+const DATOS_VISIBLES = new Set([
+  'motivo',
+  'nota',
+  'nivel',
+  'resultado',
+  'fechaNueva',
+  'fechaOrigen',
+  'fechaPropuesta',
+  'nombre',
+  'version',
+  'acta',
+  'cantidad',
+  'hallazgoNuevo',
+  'reincidenciaDe',
+  'postura',
+  'excedePlazo',
+]);
+
+/** El detalle de un movimiento para la bitácora, con sus etiquetas: «Motivo: …, Versión: 2». */
+function detalleDeEvento(datos: Record<string, string | number | boolean | null>): string {
+  return Object.entries(datos)
+    .flatMap(([clave, valor]) => {
+      if (!DATOS_VISIBLES.has(clave) || valor === null || valor === '') return [];
+      const texto =
+        typeof valor === 'boolean' ? (valor ? t('comun.si') : t('comun.no')) : String(valor);
+      return [`${t(`hallazgos.bitacora.datos.${clave}`)}: ${texto}`];
+    })
+    .join(' · ');
+}
+
+/** Quién abrió cada evidencia y cuándo (RF-46, RF-52). */
+function AccesosAEvidencias({ hallazgoId }: { hallazgoId: string }) {
+  const consulta = useAccesosEvidencias(hallazgoId);
+  return (
+    <Tarjeta titulo={t('hallazgos.accesos.titulo')}>
+      {consulta.data && consulta.data.length > 0 ? (
+        <ol className="paar__lista" aria-label={t('hallazgos.accesos.titulo')}>
+          {consulta.data.map((acceso) => (
+            <li key={acceso.id}>
+              <strong>
+                {acceso.evidencia.nombre} (v{acceso.evidencia.version})
+              </strong>{' '}
+              · {acceso.usuario} · {formatoFechaHora.format(new Date(acceso.ocurridoEn))}
+              {acceso.ip ? <span className="sg-cronograma__detalle">{acceso.ip}</span> : null}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>{consulta.isPending ? t('comun.cargando') : t('hallazgos.accesos.vacio')}</p>
+      )}
+    </Tarjeta>
+  );
+}
+
+/** Hallazgo: sus datos, la respuesta del área, el plan de acción, el historial y los accesos a las evidencias (F-05, RF-52). */
 export default function PaginaHallazgo() {
   const { id = '' } = useParams();
   const consulta = useHallazgo(id, true);
@@ -81,8 +138,21 @@ export default function PaginaHallazgo() {
   return <DetalleHallazgo hallazgo={consulta.data} />;
 }
 
-function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
+/**
+ * El detalle del hallazgo. En la página lleva su propia cabecera; en el panel lateral (`enPanel`) la cabecera es la
+ * del panel y se ofrece abrir la pantalla completa (06 §4).
+ */
+export function DetalleHallazgo({
+  hallazgo,
+  enPanel,
+}: {
+  hallazgo: RespuestaDetalleHallazgo;
+  enPanel?: { alCerrar: () => void };
+}) {
   const { ejecutar, ejecutarConAviso, ejecutando } = useCambioHallazgo();
+  const permisos = useSesionActiva().permisos;
+  // Los papeles de trabajo y los accesos a las evidencias son del equipo de auditoría.
+  const veLosPapeles = permisos.includes('papel_trabajo.subir');
   const [dialogo, setDialogo] = useState<Dialogo>(undefined);
   const { acciones, planAccion, riesgoAsumido, entregable } = hallazgo;
   const cerrar = () => {
@@ -95,145 +165,138 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
     if (exito) cerrar();
   }
 
-  return (
-    <>
-      <p className="informes__migas">
-        <Link to="/hallazgos">{t('hallazgos.detalle.volver')}</Link>
-      </p>
-      <CabeceraPagina
-        titulo={hallazgo.codigo}
-        subtitulo={hallazgo.titulo}
-        acciones={
-          <div className="informes__acciones">
-            <RiesgoDeHallazgo riesgo={hallazgo.riesgo} />
-            <AlertaDeHallazgo alerta={hallazgo.alerta} />
-            {acciones.responder ? (
-              <Boton
-                onClick={() => {
-                  setDialogo('responder');
-                }}
-              >
-                {t('hallazgos.acciones.responder')}
-              </Boton>
-            ) : null}
-            {acciones.revisarPlan ? (
-              <>
-                <Boton
-                  onClick={() => {
-                    setDialogo('aprobar');
-                  }}
-                >
-                  {t('hallazgos.acciones.aprobarPlan')}
-                </Boton>
-                <Boton
-                  variante="secundario"
-                  onClick={() => {
-                    setDialogo('devolver');
-                  }}
-                >
-                  {t('hallazgos.acciones.devolverPlan')}
-                </Boton>
-              </>
-            ) : null}
-            {acciones.validarEvidencias ? (
-              <>
-                <Boton
-                  onClick={() => {
-                    setDialogo('validar');
-                  }}
-                >
-                  {t('hallazgos.acciones.validarEvidencias')}
-                </Boton>
-                <Boton
-                  variante="secundario"
-                  onClick={() => {
-                    setDialogo('devolverEvidencias');
-                  }}
-                >
-                  {t('hallazgos.acciones.devolverEvidencias')}
-                </Boton>
-              </>
-            ) : null}
-            {acciones.aprobarCierre ? (
-              <>
-                <Boton
-                  onClick={() => {
-                    setDialogo('aprobarCierre');
-                  }}
-                >
-                  {t('hallazgos.acciones.aprobarCierre')}
-                </Boton>
-                <Boton
-                  variante="secundario"
-                  onClick={() => {
-                    setDialogo('devolverCierre');
-                  }}
-                >
-                  {t('hallazgos.acciones.devolverCierre')}
-                </Boton>
-              </>
-            ) : null}
-            {acciones.reabrir ? (
-              <Boton
-                variante="secundario"
-                onClick={() => {
-                  setDialogo('reabrir');
-                }}
-              >
-                {t('hallazgos.acciones.reabrir')}
-              </Boton>
-            ) : null}
-            {acciones.decidirRiesgo ? (
-              <>
-                <Boton
-                  onClick={() => {
-                    setDialogo('aprobarRiesgo');
-                  }}
-                >
-                  {t('hallazgos.acciones.aprobarRiesgo')}
-                </Boton>
-                <Boton
-                  variante="secundario"
-                  onClick={() => {
-                    setDialogo('rechazarRiesgo');
-                  }}
-                >
-                  {t('hallazgos.acciones.rechazarRiesgo')}
-                </Boton>
-              </>
-            ) : null}
-            {acciones.tomarConocimiento ? (
-              <Boton
-                onClick={() => {
-                  setDialogo('conocimiento');
-                }}
-              >
-                {t('hallazgos.acciones.tomarConocimiento')}
-              </Boton>
-            ) : null}
-            {acciones.decidirDiscrepancia ? (
-              <>
-                <Boton
-                  onClick={() => {
-                    setDialogo('mantener');
-                  }}
-                >
-                  {t('hallazgos.acciones.mantener')}
-                </Boton>
-                <Boton
-                  variante="secundario"
-                  onClick={() => {
-                    setDialogo('descargo');
-                  }}
-                >
-                  {t('hallazgos.acciones.aceptarDescargo')}
-                </Boton>
-              </>
-            ) : null}
-          </div>
-        }
-      />
+  const botones = (
+    <div className="informes__acciones">
+      <RiesgoDeHallazgo riesgo={hallazgo.riesgo} />
+      <AlertaDeHallazgo alerta={hallazgo.alerta} />
+      {acciones.responder ? (
+        <Boton
+          onClick={() => {
+            setDialogo('responder');
+          }}
+        >
+          {t('hallazgos.acciones.responder')}
+        </Boton>
+      ) : null}
+      {acciones.revisarPlan ? (
+        <>
+          <Boton
+            onClick={() => {
+              setDialogo('aprobar');
+            }}
+          >
+            {t('hallazgos.acciones.aprobarPlan')}
+          </Boton>
+          <Boton
+            variante="secundario"
+            onClick={() => {
+              setDialogo('devolver');
+            }}
+          >
+            {t('hallazgos.acciones.devolverPlan')}
+          </Boton>
+        </>
+      ) : null}
+      {acciones.validarEvidencias ? (
+        <>
+          <Boton
+            onClick={() => {
+              setDialogo('validar');
+            }}
+          >
+            {t('hallazgos.acciones.validarEvidencias')}
+          </Boton>
+          <Boton
+            variante="secundario"
+            onClick={() => {
+              setDialogo('devolverEvidencias');
+            }}
+          >
+            {t('hallazgos.acciones.devolverEvidencias')}
+          </Boton>
+        </>
+      ) : null}
+      {acciones.aprobarCierre ? (
+        <>
+          <Boton
+            onClick={() => {
+              setDialogo('aprobarCierre');
+            }}
+          >
+            {t('hallazgos.acciones.aprobarCierre')}
+          </Boton>
+          <Boton
+            variante="secundario"
+            onClick={() => {
+              setDialogo('devolverCierre');
+            }}
+          >
+            {t('hallazgos.acciones.devolverCierre')}
+          </Boton>
+        </>
+      ) : null}
+      {acciones.reabrir ? (
+        <Boton
+          variante="secundario"
+          onClick={() => {
+            setDialogo('reabrir');
+          }}
+        >
+          {t('hallazgos.acciones.reabrir')}
+        </Boton>
+      ) : null}
+      {acciones.decidirRiesgo ? (
+        <>
+          <Boton
+            onClick={() => {
+              setDialogo('aprobarRiesgo');
+            }}
+          >
+            {t('hallazgos.acciones.aprobarRiesgo')}
+          </Boton>
+          <Boton
+            variante="secundario"
+            onClick={() => {
+              setDialogo('rechazarRiesgo');
+            }}
+          >
+            {t('hallazgos.acciones.rechazarRiesgo')}
+          </Boton>
+        </>
+      ) : null}
+      {acciones.tomarConocimiento ? (
+        <Boton
+          onClick={() => {
+            setDialogo('conocimiento');
+          }}
+        >
+          {t('hallazgos.acciones.tomarConocimiento')}
+        </Boton>
+      ) : null}
+      {acciones.decidirDiscrepancia ? (
+        <>
+          <Boton
+            onClick={() => {
+              setDialogo('mantener');
+            }}
+          >
+            {t('hallazgos.acciones.mantener')}
+          </Boton>
+          <Boton
+            variante="secundario"
+            onClick={() => {
+              setDialogo('descargo');
+            }}
+          >
+            {t('hallazgos.acciones.aceptarDescargo')}
+          </Boton>
+        </>
+      ) : null}
+    </div>
+  );
 
+  const cuerpo = (
+    <>
       {planAccion?.notaRevision && hallazgo.estado === 'plan_devuelto' ? (
         <div className="paar__alerta paar__alerta--orden" role="status">
           <h3>{t('hallazgos.plan.nota')}</h3>
@@ -419,12 +482,30 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
               <li key={evento.id}>
                 <strong>{textoDeEvento(evento.tipo)}</strong> · {evento.nombreActor} ·{' '}
                 {formatoFechaHora.format(new Date(evento.ocurridoEn))}
+                {detalleDeEvento(evento.datos) ? (
+                  <span className="sg-cronograma__detalle">{detalleDeEvento(evento.datos)}</span>
+                ) : null}
               </li>
             ))}
           </ol>
         )}
       </Tarjeta>
 
+      {veLosPapeles ? (
+        <>
+          <AccesosAEvidencias hallazgoId={hallazgo.id} />
+          <p>
+            <Link className="sg-boton sg-boton--secundario" to={`/informes/${hallazgo.informe.id}`}>
+              {t('hallazgos.papeles.boton', { informe: hallazgo.informe.codigo })}
+            </Link>
+          </p>
+        </>
+      ) : null}
+    </>
+  );
+
+  const dialogos = (
+    <>
       {dialogo === 'responder' ? <DialogoResponder hallazgo={hallazgo} alCerrar={cerrar} /> : null}
       {dialogo === 'devolver' ? (
         <DialogoTexto
@@ -581,6 +662,38 @@ function DetalleHallazgo({ hallazgo }: { hallazgo: RespuestaDetalleHallazgo }) {
           void confirmar('discrepancia/aceptar', t('hallazgos.revision.descargoHecho'));
         }}
       />
+    </>
+  );
+
+  if (enPanel) {
+    return (
+      <>
+        <PanelLateral
+          abierto
+          alCerrar={enPanel.alCerrar}
+          titulo={hallazgo.titulo}
+          codigo={hallazgo.codigo}
+          estado={<AlertaDeHallazgo alerta={hallazgo.alerta} />}
+          acciones={botones}
+        >
+          <p>
+            <Link to={`/hallazgos/${hallazgo.id}`}>{t('hallazgos.detalle.abrirCompleto')}</Link>
+          </p>
+          {cuerpo}
+        </PanelLateral>
+        {dialogos}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <p className="informes__migas">
+        <Link to="/hallazgos">{t('hallazgos.detalle.volver')}</Link>
+      </p>
+      <CabeceraPagina titulo={hallazgo.codigo} subtitulo={hallazgo.titulo} acciones={botones} />
+      {cuerpo}
+      {dialogos}
     </>
   );
 }

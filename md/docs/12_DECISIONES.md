@@ -394,3 +394,13 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Aviso:** al responsable del área le llega por la bandeja de salida (mismo servicio `AvisoResponsableServicio` que usa la edición de hallazgos emitidos, ahora compartido); la plantilla definitiva llega con T-601.
   - **Rastro:** `verificacion_registrada` en el historial del original, `creado` (con la referencia al original) en el nuevo, y su renglón en la bitácora.
 - **Pendiente:** la bandeja del auditor con las verificaciones vencidas (T-603), la alerta por verificación vencida (T-602) y la mención de las reincidencias en el trimestral (T-701).
+
+### ADR-039 · Hallazgos, entrega 7: panel de detalle (T-513)
+
+- **Estado:** aceptada (13/11/2026).
+- **Decisiones:**
+  - **Un solo componente, dos presentaciones (RF-52, 06 §4):** el detalle del hallazgo es el mismo en la pantalla completa (`/hallazgos/:id`, a la que llegan los enlaces desde informes y correos) y en un **panel lateral** de 560 px (pantalla completa en el celular) que se abre desde la lista con «Ver detalle» sin salir de ella. El panel pone en su cabecera el código, la alerta y las acciones del rol, y ofrece «Abrir en pantalla completa».
+  - **Bitácora completa:** cada movimiento del hallazgo muestra quién, cuándo y su detalle (motivo, observación, nivel, fechas, evidencia y versión, acta, resultado…). La API entrega los `datos` del evento solo con valores simples y la interfaz muestra únicamente los que reconoce, con su etiqueta; lo interno no sale.
+  - **Accesos a las evidencias (RF-46):** quién abrió cada evidencia y cuándo, de la más reciente a la más antigua, con las evidencias ya quitadas incluidas (el rastro no se borra). Es información del equipo de auditoría: Gerencia, el órgano aprobador y el área reciben una lista vacía y la interfaz no les muestra la sección (una lista vacía y no un `403`, para que la matriz rol × ruta siga siendo coherente con los permisos).
+  - **Papeles de trabajo:** el panel ofrece, solo al equipo de auditoría, un botón a la pantalla del informe, donde están los papeles (y desde donde se descargan). No se abre una carpeta del NAS: la ruta nunca sale del servidor (03 §7).
+- **Hito 5 completo:** informes, papeles, reunión de cierre y emisión; hallazgos con respuesta del área, plan, riesgo asumido, evidencias, cierre en dos niveles, reprogramación, verificación posterior y reincidencia; y el panel de detalle.

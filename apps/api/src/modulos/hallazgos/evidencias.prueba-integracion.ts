@@ -448,3 +448,81 @@ describe('abrir una evidencia deja el rastro (RF-46)', () => {
     expect(existsSync(raiz)).toBe(true);
   });
 });
+
+describe('bitácora y accesos del panel de detalle (RF-52)', () => {
+  const accesos = async (id: string, conexion: Conexion) => {
+    const { estado, cuerpo } = await entorno.peticion(
+      'GET',
+      `${BASE}/${id}/accesos-evidencias`,
+      conexion,
+    );
+    return {
+      estado,
+      datos: cuerpo.datos as {
+        evidencia: { nombre: string; version: number };
+        usuario: string;
+        ocurridoEn: string;
+      }[],
+    };
+  };
+
+  it('la bitácora trae el detalle de cada movimiento, solo con valores simples', async () => {
+    const hallazgo = await hallazgoEnCurso();
+    await subir(hallazgo.id, area, 'politica.pdf', 'uno');
+    const { cuerpo } = await entorno.peticion('GET', `${BASE}/${hallazgo.id}`, auditor);
+    const eventos = (
+      cuerpo.datos as { eventos: { tipo: string; datos: Record<string, unknown> }[] }
+    ).eventos;
+    expect(eventos.find((e) => e.tipo === 'evidencia_subida')?.datos).toEqual({
+      nombre: 'politica.pdf',
+      version: 1,
+    });
+    for (const evento of eventos) {
+      for (const valor of Object.values(evento.datos)) {
+        expect(['string', 'number', 'boolean', 'object']).toContain(typeof valor);
+        if (typeof valor === 'object') expect(valor).toBeNull();
+      }
+    }
+  });
+
+  it('el equipo de auditoría ve quién abrió cada evidencia, de la más reciente a la más antigua', async () => {
+    const hallazgo = await hallazgoEnCurso();
+    await subir(hallazgo.id, area, 'contrato.pdf', 'contenido');
+    const [evidencia] = (await detalle(hallazgo.id)).entregable.evidencias;
+    const abrir = (conexion: Conexion) =>
+      entorno.peticionCruda('GET', `/api/v1/evidencias/${evidencia?.id ?? ''}/abrir`, conexion);
+    await abrir(area);
+    reloj.avanzarSegundos(30);
+    await abrir(jefatura);
+
+    const { estado, datos } = await accesos(hallazgo.id, auditor);
+    expect(estado).toBe(200);
+    expect(datos.map((a) => a.usuario)).toEqual(['Paola Vega', expect.any(String) as string]);
+    expect(datos[0]).toMatchObject({ evidencia: { nombre: 'contrato.pdf', version: 1 } });
+    expect(new Date(datos[0]?.ocurridoEn ?? '').getTime()).toBeGreaterThanOrEqual(
+      new Date(datos[1]?.ocurridoEn ?? '').getTime(),
+    );
+    expect((await accesos(hallazgo.id, jefatura)).datos).toHaveLength(2);
+  });
+
+  it('el rastro sobrevive a quitar la evidencia', async () => {
+    const hallazgo = await hallazgoEnCurso();
+    await subir(hallazgo.id, area, 'borrador.pdf', 'x');
+    const [evidencia] = (await detalle(hallazgo.id)).entregable.evidencias;
+    await entorno.peticionCruda('GET', `/api/v1/evidencias/${evidencia?.id ?? ''}/abrir`, auditor);
+    await entorno.peticion('DELETE', `/api/v1/evidencias/${evidencia?.id ?? ''}`, area);
+    expect((await accesos(hallazgo.id, auditor)).datos).toHaveLength(1);
+  });
+
+  it('el área y la Gerencia ven una lista vacía, y quien no ve el hallazgo, nada', async () => {
+    const hallazgo = await hallazgoEnCurso();
+    await subir(hallazgo.id, area, 'a.pdf', 'x');
+    const [evidencia] = (await detalle(hallazgo.id)).entregable.evidencias;
+    await entorno.peticionCruda('GET', `/api/v1/evidencias/${evidencia?.id ?? ''}/abrir`, auditor);
+    for (const conexion of [area, gerencia]) {
+      expect(await accesos(hallazgo.id, conexion)).toEqual({ estado: 200, datos: [] });
+    }
+    expect((await accesos(hallazgo.id, otraArea)).estado).toBe(404);
+    expect((await accesos(hallazgo.id, admin)).estado).toBe(403);
+  });
+});

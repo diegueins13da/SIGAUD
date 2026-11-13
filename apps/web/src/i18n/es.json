@@ -6,7 +6,9 @@
     "volver": "Volver",
     "continuar": "Continuar",
     "cancelar": "Cancelar",
-    "saltarAlContenido": "Saltar al contenido"
+    "saltarAlContenido": "Saltar al contenido",
+    "si": "Sí",
+    "no": "No"
   },
   "ingreso": {
     "titulo": "Ingreso a SIGAUD",
@@ -782,7 +784,8 @@
       "anterior": "Anterior",
       "siguiente": "Siguiente",
       "pagina": "Página {pagina} de {paginas}",
-      "abrir": "Abrir"
+      "abrir": "Abrir",
+      "verDetalle": "Ver detalle"
     },
     "tarjeta": {
       "titulo": "Hallazgos del informe",
@@ -839,7 +842,8 @@
       "causaRaiz": "Causa raíz",
       "recomendacion": "Recomendación",
       "entregable": "Entregable esperado",
-      "reincidencia": "Reincide del hallazgo"
+      "reincidencia": "Reincide del hallazgo",
+      "abrirCompleto": "Abrir en pantalla completa"
     },
     "plan": {
       "titulo": "Respuesta de la administración",
@@ -1116,6 +1120,32 @@
       "registrar": "Registrar",
       "registrada": "Verificación registrada.",
       "registradaReincidente": "Verificación registrada. Se creó el hallazgo {codigo}."
+    },
+    "bitacora": {
+      "datos": {
+        "motivo": "Motivo",
+        "nota": "Observación",
+        "nivel": "Nivel",
+        "resultado": "Resultado",
+        "fechaNueva": "Fecha nueva",
+        "fechaOrigen": "Fecha anterior",
+        "fechaPropuesta": "Fecha propuesta",
+        "nombre": "Evidencia",
+        "version": "Versión",
+        "acta": "Acta",
+        "cantidad": "Cantidad",
+        "hallazgoNuevo": "Hallazgo nuevo",
+        "reincidenciaDe": "Reincide de",
+        "postura": "Postura",
+        "excedePlazo": "Excede el plazo"
+      }
+    },
+    "accesos": {
+      "titulo": "Accesos a las evidencias",
+      "vacio": "Todavía nadie abrió las evidencias de este hallazgo."
+    },
+    "papeles": {
+      "boton": "Papeles de trabajo del informe {informe}"
     }
   },
   "paar": {

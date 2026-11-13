@@ -264,8 +264,25 @@ export const esquemaRespuestaDetalleHallazgo = esquemaRespuestaResumenHallazgo.e
   ),
   /** Quién aprobaría la próxima reprogramación, según cuántas lleva (RF-48). */
   proximaReprogramacion: z.enum(NIVELES_REPROGRAMACION),
+  /** La bitácora del hallazgo: cada movimiento con quién lo hizo, cuándo y sus datos (solo valores simples). */
   eventos: z.array(
-    z.object({ id: z.string(), tipo: z.string(), nombreActor: z.string(), ocurridoEn: z.string() }),
+    z.object({
+      id: z.string(),
+      tipo: z.string(),
+      nombreActor: z.string(),
+      ocurridoEn: z.string(),
+      datos: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+    }),
   ),
 });
 export type RespuestaDetalleHallazgo = z.infer<typeof esquemaRespuestaDetalleHallazgo>;
+
+/** Una apertura de una evidencia (RF-46): quién, cuándo y desde dónde. Solo la ve el equipo de auditoría. */
+export const esquemaRespuestaAccesoEvidencia = z.object({
+  id: z.string(),
+  evidencia: z.object({ id: z.string(), nombre: z.string(), version: z.number() }),
+  usuario: z.string(),
+  ocurridoEn: z.string(),
+  ip: z.string().nullable(),
+});
+export type RespuestaAccesoEvidencia = z.infer<typeof esquemaRespuestaAccesoEvidencia>;

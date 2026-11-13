@@ -1,4 +1,8 @@
-import type { RespuestaDetalleHallazgo, RespuestaResumenHallazgo } from '@sigaud/shared';
+import type {
+  RespuestaAccesoEvidencia,
+  RespuestaDetalleHallazgo,
+  RespuestaResumenHallazgo,
+} from '@sigaud/shared';
 import { useAvisos } from '@sigaud/ui';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorApi, solicitar } from '../api/cliente';
@@ -73,6 +77,14 @@ export function useHallazgo(id: string, habilitado: boolean) {
     queryKey: claveHallazgos('detalle', id),
     queryFn: () => solicitar<RespuestaDetalleHallazgo>('GET', `${RUTA}/${id}`),
     enabled: habilitado,
+  });
+}
+
+/** Quién abrió cada evidencia del hallazgo (RF-46, RF-52). Para el equipo de auditoría. */
+export function useAccesosEvidencias(id: string) {
+  return useQuery({
+    queryKey: claveHallazgos('accesos', id),
+    queryFn: () => solicitar<RespuestaAccesoEvidencia[]>('GET', `${RUTA}/${id}/accesos-evidencias`),
   });
 }
 
