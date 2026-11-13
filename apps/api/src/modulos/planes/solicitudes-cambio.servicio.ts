@@ -20,6 +20,7 @@ import {
 } from '../../comun/errores.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
+import { AvisosServicio } from '../notificaciones/avisos.servicio.js';
 import { ActividadesServicio, type ActividadConHoras } from './actividades.servicio.js';
 import { HistorialPlanServicio } from './historial-plan.servicio.js';
 import { comoEstadoPlan, comoTipoSolicitud } from './planes.datos.js';
@@ -64,6 +65,7 @@ export class SolicitudesCambioServicio {
   constructor(
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
+    private readonly avisos: AvisosServicio,
     private readonly historial: HistorialPlanServicio,
     private readonly actividades: ActividadesServicio,
     private readonly planes: PlanesRepositorio,
@@ -237,6 +239,17 @@ export class SolicitudesCambioServicio {
         },
         tx,
       );
+      if (!inmediata) {
+        await this.avisos.avisarPorRegla(
+          {
+            regla: 'solicitud_aprobacion',
+            para: { roles: ['jefatura_auditoria'] },
+            detalle: `Solicitud de cambio al PAAR ${anio} (${entrada.tipo}). Motivo: ${motivo}`,
+            enlace: { texto: 'Revisar la solicitud', ruta: `/paar/${anio}` },
+          },
+          tx,
+        );
+      }
       return { id: solicitud.id, estado };
     });
   }
@@ -338,6 +351,15 @@ export class SolicitudesCambioServicio {
         },
         tx,
       );
+      await this.avisos.avisarDirecto(
+        {
+          asunto: `Su solicitud de cambio al PAAR ${anio} fue aprobada`,
+          parrafos: [`Se aplicó el cambio que pidió al PAAR ${anio}. Motivo: ${solicitud.motivo}`],
+          para: { usuarioIds: [solicitud.solicitadoPor] },
+          enlace: { texto: 'Ver el plan', ruta: `/paar/${anio}` },
+        },
+        tx,
+      );
     });
   }
 
@@ -385,6 +407,15 @@ export class SolicitudesCambioServicio {
           entidadId: solicitud.id,
           despues: { anio, tipo, motivoRechazo },
           actor,
+        },
+        tx,
+      );
+      await this.avisos.avisarDirecto(
+        {
+          asunto: `Su solicitud de cambio al PAAR ${anio} fue rechazada`,
+          parrafos: [`Motivo del rechazo: ${motivoRechazo}`],
+          para: { usuarioIds: [solicitud.solicitadoPor] },
+          enlace: { texto: 'Ver el plan', ruta: `/paar/${anio}` },
         },
         tx,
       );

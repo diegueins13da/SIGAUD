@@ -20,6 +20,7 @@ import { fechaLimiteDelPlazo } from '../../dominio/respuesta-hallazgo.js';
 import { AlcanceDatosServicio } from '../alcance/alcance.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { AvisoAprobacionServicio } from './aviso-aprobacion.servicio.js';
 
 type Transaccion = Prisma.TransactionClient;
 
@@ -50,6 +51,7 @@ export class CierreHallazgoServicio {
   constructor(
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
+    private readonly avisosAprobacion: AvisoAprobacionServicio,
     private readonly alcance: AlcanceDatosServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
@@ -82,6 +84,12 @@ export class CierreHallazgoServicio {
         await this.auditar(tx, actor, 'hallazgo.evidencias_validadas', id, undefined, {
           estado: 'evidencia_por_aprobar_jefatura',
         });
+        await this.avisosAprobacion.solicitar(
+          tx,
+          id,
+          'jefatura_auditoria',
+          'las evidencias validadas por el auditor esperan la aprobación de la Jefatura para el cierre.',
+        );
         return;
       }
       await tx.entregableHallazgo.update({

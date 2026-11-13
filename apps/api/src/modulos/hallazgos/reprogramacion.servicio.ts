@@ -29,6 +29,7 @@ import {
 import { AlcanceDatosServicio } from '../alcance/alcance.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { AvisoAprobacionServicio } from './aviso-aprobacion.servicio.js';
 
 type Transaccion = Prisma.TransactionClient;
 
@@ -72,6 +73,7 @@ export class ReprogramacionServicio {
   constructor(
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
+    private readonly avisosAprobacion: AvisoAprobacionServicio,
     private readonly alcance: AlcanceDatosServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
@@ -143,6 +145,12 @@ export class ReprogramacionServicio {
           nivel,
           motivo: entrada.motivo,
         });
+        await this.avisosAprobacion.solicitar(
+          tx,
+          id,
+          nivel === 'auditor' ? 'dueno' : nivel === 'jefatura' ? 'jefatura_auditoria' : 'gerencia',
+          `el área solicitó reprogramar la fecha compromiso al ${entrada.fechaNueva}.`,
+        );
         return { nivel };
       });
     } catch (error) {

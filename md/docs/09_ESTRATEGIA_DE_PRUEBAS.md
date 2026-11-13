@@ -100,6 +100,13 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 - **CA-09.1** Cuando se cambia el titular de un cargo con 3 hallazgos abiertos, entonces los 3 pasan a la nueva persona, se encola un correo con la lista y el enlace de confirmación, y cada hallazgo registra el evento `titular_cambiado`.
 - **CA-10.1** Durante una suplencia vigente, las alertas del cargo van al suplente con copia al titular. Al día siguiente del fin, vuelven solo al titular.
 
+### Avisos y alertas (RF-70)
+
+- **CA-14.1** Al emitir un informe, cada área con hallazgos recibe el aviso de su regla `informe_emitido` (con el cuerpo editado por la cooperativa, el HTML escapado, el enlace al informe y copia al auditor dueño); con una suplencia vigente va al suplente con copia al titular, y una regla deshabilitada no envía nada.
+- **CA-14.2** Cuando un hallazgo, un informe o una solicitud de cambio pasa a esperar una decisión, la persona que debe tomarla recibe el aviso `solicitud_aprobacion` con el caso y el enlace.
+- **CA-14.3** La pasada diaria avisa «sin plan» a los N días de la emisión, «por vencer» cuando faltan N días o menos, «vencido» y el escalamiento a los N días de vencido con copia a Gerencia y Jefatura; repetirla no reenvía lo ya avisado, y una reprogramación abre un aviso nuevo.
+- **CA-14.4** El resumen del lunes llega a cada área una sola vez por día, con sus hallazgos abiertos y el estado de su plazo.
+
 ### F-13 · Configuración
 
 - **CA-13.1** Los umbrales repetidos o mayores a n² responden `NIVELES_RIESGO_INVALIDOS`.

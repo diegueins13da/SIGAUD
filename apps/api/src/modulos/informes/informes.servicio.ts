@@ -35,6 +35,7 @@ import {
 import { AlmacenamientoServicio } from '../archivos/almacenamiento.servicio.js';
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { AvisosServicio } from '../notificaciones/avisos.servicio.js';
 import { InformesRepositorio } from './informes.repositorio.js';
 
 type Transaccion = Prisma.TransactionClient;
@@ -94,6 +95,7 @@ export class InformesServicio {
   constructor(
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
+    private readonly avisos: AvisosServicio,
     private readonly repositorio: InformesRepositorio,
     private readonly almacenamiento: AlmacenamientoServicio,
     private readonly reloj: Reloj,
@@ -265,6 +267,15 @@ export class InformesServicio {
         },
         { estado: 'en_revision' },
       );
+      await this.avisos.avisarPorRegla(
+        {
+          regla: 'solicitud_aprobacion',
+          para: { roles: ['jefatura_auditoria'] },
+          detalle: `El informe ${informe.codigo} espera su revisión para emitirse.`,
+          enlace: { texto: 'Revisar el informe', ruta: `/informes/${id}` },
+        },
+        tx,
+      );
     });
   }
 
@@ -368,6 +379,34 @@ export class InformesServicio {
           codigo: informe.codigo,
           areasConEncuesta: areas.length,
         },
+      );
+
+      // Cada área con hallazgos recibe el aviso para presentar su plan de acción (RF-70); la Gerencia y el
+      // órgano aprobador reciben el informe para acusar recibo (RF-35).
+      for (const area of areas) {
+        await this.avisos.avisarPorRegla(
+          {
+            regla: 'informe_emitido',
+            valores: { codigo: informe.codigo },
+            para: { cargoId: area.cargoId },
+            duenoId: informe.creadoPor,
+            enlace: { texto: 'Responder los hallazgos', ruta: `/informes/${id}` },
+            claveDeduplicacion: `informe_emitido:${id}:${informe.version}:${area.cargoId}`,
+          },
+          tx,
+        );
+      }
+      await this.avisos.avisarDirecto(
+        {
+          asunto: `Informe ${informe.codigo}: confirme su recepción`,
+          parrafos: [
+            `Se emitió el informe de auditoría ${informe.codigo}. Ábralo en SIGAUD y confirme su recepción.`,
+          ],
+          para: { roles: ['gerencia', 'organo_aprobador'] },
+          enlace: { texto: 'Ver el informe', ruta: `/informes/${id}` },
+          claveDeduplicacion: `informe_acuse:${id}:${informe.version}`,
+        },
+        tx,
       );
     });
   }

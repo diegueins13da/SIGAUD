@@ -112,13 +112,14 @@ beforeAll(async () => {
   area = await entorno.ingresar('crios');
   admin = await entorno.ingresar('admin');
   const usuario = await prisma().usuario.findUniqueOrThrow({ where: { nombreUsuario: 'crios' } });
-  await prisma().usuario.update({
-    where: { id: usuario.id },
-    data: { correo: 'responsable@coac.test' },
+  const titular = await prisma().titularCargo.findFirstOrThrow({
+    where: { usuarioId: usuario.id, hasta: null },
   });
-  cargoDelArea = (
-    await prisma().titularCargo.findFirstOrThrow({ where: { usuarioId: usuario.id, hasta: null } })
-  ).cargoId;
+  await prisma().titularCargo.update({
+    where: { id: titular.id },
+    data: { correoTitular: 'responsable@coac.test' },
+  });
+  cargoDelArea = titular.cargoId;
 }, 120_000);
 
 afterAll(async () => {

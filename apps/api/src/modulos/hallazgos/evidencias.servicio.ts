@@ -19,6 +19,7 @@ import { AlmacenamientoServicio } from '../archivos/almacenamiento.servicio.js';
 import { nombreSeguro } from '../archivos/nombres-archivo.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { AvisoAprobacionServicio } from './aviso-aprobacion.servicio.js';
 import type { ArchivoSubido } from '../informes/papeles-trabajo.servicio.js';
 
 type Transaccion = Prisma.TransactionClient;
@@ -62,6 +63,7 @@ export class EvidenciasServicio {
   constructor(
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
+    private readonly avisosAprobacion: AvisoAprobacionServicio,
     private readonly alcance: AlcanceDatosServicio,
     private readonly almacenamiento: AlmacenamientoServicio,
   ) {}
@@ -250,6 +252,12 @@ export class EvidenciasServicio {
         estado: 'evidencia_por_validar_auditor',
         cantidad,
       });
+      await this.avisosAprobacion.solicitar(
+        tx,
+        id,
+        'dueno',
+        'el área envió las evidencias y esperan su validación.',
+      );
     });
   }
 

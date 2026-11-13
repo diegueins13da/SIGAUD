@@ -33,6 +33,7 @@ import {
 import { AlcanceDatosServicio } from '../alcance/alcance.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { AvisoAprobacionServicio } from './aviso-aprobacion.servicio.js';
 
 type Transaccion = Prisma.TransactionClient;
 
@@ -85,6 +86,7 @@ export class RespuestaHallazgoServicio {
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
     private readonly alcance: AlcanceDatosServicio,
+    private readonly avisosAprobacion: AvisoAprobacionServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
@@ -194,6 +196,16 @@ export class RespuestaHallazgoServicio {
           postura: entrada.postura,
         },
       );
+      await this.avisosAprobacion.solicitar(
+        tx,
+        id,
+        entrada.postura === 'asume_riesgo' ? 'gerencia' : 'dueno',
+        entrada.postura === 'acepta'
+          ? 'el área presentó su plan de acción y espera su revisión.'
+          : entrada.postura === 'discrepa'
+            ? 'el área discrepa del hallazgo y espera su decisión.'
+            : 'el área propone asumir el riesgo y espera la decisión de la Gerencia.',
+      );
       return resultado;
     });
   }
@@ -228,6 +240,12 @@ export class RespuestaHallazgoServicio {
         await this.auditar(tx, actor, 'hallazgo.plan_aprobado_auditor', id, undefined, {
           estado: 'plan_por_aprobar_jefatura',
         });
+        await this.avisosAprobacion.solicitar(
+          tx,
+          id,
+          'jefatura_auditoria',
+          'el plan de acción excede el plazo máximo y espera la aprobación de la Jefatura.',
+        );
         return;
       }
       await tx.planAccion.update({

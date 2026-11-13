@@ -242,10 +242,28 @@ describe('agregar una actividad', () => {
     });
   });
 
+  it('avisa por correo a la Jefatura al pedirla', async () => {
+    const jefaturaCorreo = (
+      await prisma().usuario.findUniqueOrThrow({ where: { nombreUsuario: 'pvega' } })
+    ).correo;
+    const pedida = await prisma().mensajeSalida.findMany({
+      where: { asunto: 'Tiene una solicitud por aprobar', html: { contains: 'nuevo producto' } },
+    });
+    expect(pedida).toHaveLength(1);
+    expect(pedida[0]?.destinatarios).toEqual([jefaturaCorreo]);
+  });
+
   it('el Auditor no puede aprobar la solicitud; la Jefatura sí, y entonces suma horas', async () => {
     expect((await resolver(solicitudId, 'aprobar', auditor)).estado).toBe(403);
     const horasAntes = await horasAsignadas();
     expect((await resolver(solicitudId, 'aprobar')).estado).toBe(204);
+    const aviso = await prisma().mensajeSalida.findMany({
+      where: { asunto: `Su solicitud de cambio al PAAR ${String(ANIO)} fue aprobada` },
+    });
+    const correoSolicitante = (
+      await prisma().usuario.findUniqueOrThrow({ where: { nombreUsuario: 'amolina' } })
+    ).correo;
+    expect(aviso.at(-1)?.destinatarios).toEqual([correoSolicitante]);
 
     const aprobada = (await actividadesDe()).find(
       (a) => a.nombre === 'Revisión del nuevo producto',

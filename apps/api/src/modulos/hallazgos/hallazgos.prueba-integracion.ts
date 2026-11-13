@@ -289,9 +289,9 @@ describe('editar y eliminar (RF-51)', () => {
     const titular = await prisma().titularCargo.findFirstOrThrow({
       where: { cargoId, hasta: null },
     });
-    await prisma().usuario.update({
-      where: { id: titular.usuarioId ?? '' },
-      data: { correo: 'responsable@coac.test' },
+    await prisma().titularCargo.update({
+      where: { id: titular.id },
+      data: { correoTitular: 'responsable@coac.test' },
     });
     const informeId = await crearInforme(auditor);
     const { id, codigo: codigoHallazgo } = await crearId(auditor, informeId);
