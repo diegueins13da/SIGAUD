@@ -5,6 +5,7 @@ import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js'
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
 import { BandejaSalidaServicio } from './bandeja-salida.servicio.js';
 import { DestinatariosServicio, sinRepetidos } from './destinatarios.servicio.js';
+import { NotificacionesAppServicio } from './notificaciones-app.servicio.js';
 import { armarCorreoHtml, rellenarPlantilla, type ValoresPlantilla } from './plantilla-correo.js';
 
 /** A quién va un aviso: los responsables de un cargo, las personas con ciertos roles y personas concretas. */
@@ -54,6 +55,7 @@ export class AvisosServicio {
     private readonly prisma: PrismaServicio,
     private readonly bandeja: BandejaSalidaServicio,
     private readonly destinatarios: DestinatariosServicio,
+    private readonly campana: NotificacionesAppServicio,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
 
@@ -75,6 +77,7 @@ export class AvisosServicio {
     ]);
     return this.enviar(
       {
+        tipo: aviso.regla,
         asunto: rellenarPlantilla(regla.asuntoPlantilla, valores),
         parrafos: [
           rellenarPlantilla(regla.cuerpoPlantilla, valores),
@@ -103,6 +106,7 @@ export class AvisosServicio {
     const { para, copia } = await this.resolver(aviso.para, cliente);
     return this.enviar(
       {
+        tipo: 'aviso',
         asunto: aviso.asunto,
         parrafos: aviso.parrafos,
         para,
@@ -150,6 +154,7 @@ export class AvisosServicio {
 
   private async enviar(
     datos: {
+      tipo: string;
       asunto: string;
       parrafos: readonly string[];
       para: readonly string[];
@@ -177,7 +182,7 @@ export class AvisosServicio {
           }
         : {}),
     });
-    return this.bandeja.encolar(
+    const encolado = await this.bandeja.encolar(
       {
         destinatarios: datos.para,
         conCopia: datos.copia,
@@ -187,5 +192,19 @@ export class AvisosServicio {
       },
       cliente,
     );
+    // La campana repite el aviso para quienes tienen cuenta; si el correo era un repetido, tampoco se repite.
+    if (encolado) {
+      await this.campana.crearParaCorreos(
+        [...datos.para, ...datos.copia],
+        {
+          tipo: datos.tipo,
+          titulo: datos.asunto,
+          cuerpo: datos.parrafos.join(' '),
+          ...(datos.enlace ? { enlace: datos.enlace.ruta } : {}),
+        },
+        cliente,
+      );
+    }
+    return encolado;
   }
 }

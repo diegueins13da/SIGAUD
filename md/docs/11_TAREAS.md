@@ -96,7 +96,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
 | T-601 | Plantillas de correo (HTML accesible) y reglas de alerta: diario, escalamiento y resumen semanal | P0 | RF-70 | ✅ (ADR-040; el cambio de titular llega con T-307, el recordatorio de acuses y de verificaciones vencidas con T-603, y el correo real sale con T-306) |
-| T-602 | Notificaciones en la aplicación (campana) | P1 | RF-72 | ⬜ |
+| T-602 | Notificaciones en la aplicación (campana) | P1 | RF-72 | ✅ (ADR-041; la bandeja «Por aprobar» de RF-72 es T-603; el plazo de `verificacion_vencida` queda para cuando exista esa alerta) |
 | T-603 | Bandeja "Por aprobar" por rol (`GET /inbox`) | P0 | RF-72, 02 §6 | ⬜ |
 | T-604 | Dashboard gerencial | P0 | RF-80 | ⬜ |
 | T-605 | Reporte por informe (Excel/PDF) | P1 | RF-81 | ⬜ |
@@ -132,7 +132,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Avisos de inicio | Pedir un cambio al PAAR avisa a la Jefatura y su resultado, al solicitante (T-601); falta el memorando de inicio de un trabajo para el área notificada | Sin tarea |
 | Fechas de entrega de lo normativo | `normativas_a_tiempo` necesita la fecha en que se entregó cada actividad normativa al ente de control; hoy el cierre solo guarda horas reales | A decidir con el responsable del producto |
 | Contexto del plan | El contexto (pares etiqueta-valor) se muestra pero solo se edita por API; la pantalla edita objetivos y brechas | Sin tarea; se agrega a la pestaña «Resumen» cuando se pida |
-| Buscador y campana | La barra superior (06 §2) todavía no tiene el buscador ni la campana de notificaciones; llegan con sus módulos | T-304 y T-4xx |
+| Buscador | La barra superior (06 §2) todavía no tiene el buscador; la campana ya está (T-602) | T-304 |
 | Contador de "Por aprobar" | La barra lateral no muestra aún el contador de pendientes (06 §2); necesita el endpoint de la bandeja | T-4xx |
 | Paquete de la interfaz | El servicio busca la interfaz en `SIGAUD_DIRECTORIO_INTERFAZ` y, en el repositorio, en `apps/web/dist`; falta fijar su carpeta dentro del instalador y del tar.gz | T-701 |
 | Tamaño del paquete web | El *bundle* inicial pesa unos 540 kB (Zod, React Router, Radix y Lucide); se dividirá por rutas cuando haya módulos reales | T-701 |

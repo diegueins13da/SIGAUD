@@ -1,6 +1,7 @@
 import { Boton, BotonIcono } from '@sigaud/ui';
 import { LogOut, Menu } from 'lucide-react';
 import { t } from '../i18n/textos';
+import { Campana } from '../notificaciones/Campana';
 
 interface PropiedadesBarraSuperior {
   cooperativa: string;
@@ -12,7 +13,7 @@ interface PropiedadesBarraSuperior {
   alSalir: () => void;
 }
 
-/** Barra superior fija: ruta, usuario y salida (06 §2). El buscador y las notificaciones llegan con sus módulos. */
+/** Barra superior fija: ruta, usuario y salida (06 §2). La campana muestra las notificaciones; el buscador llega con su módulo. */
 export function BarraSuperior({
   cooperativa,
   pagina,
@@ -35,6 +36,7 @@ export function BarraSuperior({
           </>
         ) : null}
       </nav>
+      <Campana />
       <div className="barra-superior__usuario" role="group" aria-label={t('shell.usuario')}>
         <span className="barra-superior__datos">
           <span className="barra-superior__nombre">{nombreUsuario}</span>

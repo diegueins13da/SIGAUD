@@ -40,6 +40,15 @@ export function instalarServidorFalso(rutas: Record<string, Manejador>) {
     // Las claves de `rutas` las escribe la propia prueba.
     // eslint-disable-next-line security/detect-object-injection
     const manejador = rutas[clave];
+    // La campana vive en la barra superior de toda pantalla: sin ruta declarada, responde sin notificaciones.
+    if (!manejador && clave === 'GET /api/v1/notificaciones') {
+      return Promise.resolve(
+        new Response(JSON.stringify({ datos: [], noLeidas: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
     if (!manejador) return Promise.reject(new Error(`Petición no prevista en la prueba: ${clave}`));
     const respuesta = typeof manejador === 'function' ? manejador(cuerpo, cabeceras) : manejador;
     const estado = respuesta.estado ?? 200;

@@ -14,4 +14,5 @@ export * from './periodos.js';
 export * from './esquemas/planes.js';
 export * from './esquemas/informes.js';
 export * from './esquemas/hallazgos.js';
+export * from './esquemas/notificaciones.js';
 export * from './reglas-hallazgo.js';

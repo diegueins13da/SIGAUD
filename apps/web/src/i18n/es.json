@@ -1648,5 +1648,14 @@
       "valorInvalido": "Escriba el valor como un número entero, 0 o más.",
       "vacio": "No hay indicadores activos"
     }
+  },
+  "notificaciones": {
+    "titulo": "Notificaciones",
+    "etiqueta": "Notificaciones, ninguna sin leer",
+    "etiquetaConCantidad": "Notificaciones, {cantidad} sin leer",
+    "marcarTodas": "Marcar todas como leídas",
+    "vacio": "No tiene notificaciones.",
+    "nueva": "Nueva",
+    "error": "No pudimos cargar las notificaciones. Se reintentará en un minuto."
   }
 }
