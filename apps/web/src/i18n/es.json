@@ -1918,9 +1918,11 @@
       "rojo": "Bajo la meta"
     },
     "variacion": {
-      "sube": "Subió {cantidad} frente a hace 30 días",
-      "baja": "Bajó {cantidad} frente a hace 30 días",
-      "igual": "Sin cambios frente a hace 30 días"
+      "sube": "Subió {cantidad} frente al {fecha}",
+      "baja": "Bajó {cantidad} frente al {fecha}",
+      "subePuntos": "Subió {cantidad} puntos frente al {fecha}",
+      "bajaPuntos": "Bajó {cantidad} puntos frente al {fecha}",
+      "igual": "Sin cambios frente al {fecha}"
     },
     "indicador": {
       "abiertos": {

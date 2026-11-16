@@ -836,6 +836,28 @@ model EventoHallazgo {
   @@map("eventos_hallazgo")
 }
 
+/// Fotografía mensual de los indicadores del dashboard (solo inserción). Un indicador describe un estado, no un
+/// evento: sin la foto no se puede saber cómo estaba hace un mes. El trabajo programado la toma el primer día de cada
+/// mes; `corte_el` es el día real en que se tomó (puede ser posterior si el servicio estaba apagado).
+model InstantaneaIndicador {
+  id          BigInt   @id @default(autoincrement())
+  /// Mes que la foto cierra, `AAAA-MM`.
+  periodo     String   @db.Char(7)
+  clave       String
+  /// `todos`, o el origen del informe (`INF`, `INT`) cuando el dashboard se filtra.
+  alcance     String   @default("todos")
+  /// `null` cuando el indicador no tenía dato ese día.
+  valor       Float?
+  numerador   Int?
+  denominador Int?
+  corteEl     DateTime @map("corte_el") @db.Date
+  generadaEn  DateTime @default(now()) @map("generada_en") @db.Timestamptz(6)
+
+  @@unique([periodo, clave, alcance])
+  @@index([clave, alcance, corteEl])
+  @@map("instantaneas_indicador")
+}
+
 // ───────────────────────────── Archivos, notificaciones y bitácora ─────────────────────────────
 
 model Archivo {

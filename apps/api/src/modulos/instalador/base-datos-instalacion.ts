@@ -14,6 +14,7 @@ const TABLAS_SOLO_INSERCION = [
   'historial_cambios_plan',
   'eventos_hallazgo',
   'accesos_evidencia',
+  'instantaneas_indicador',
 ];
 
 /** Entrecomilla un identificador de PostgreSQL. Los nombres ya se validan en el esquema; esto es una segunda barrera. */

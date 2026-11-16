@@ -16,6 +16,8 @@ export interface DefinicionTrabajo {
   readonly nombre: string;
   /** Expresión cron para ejecutarlo de forma periódica (en la zona horaria configurada). */
   readonly cron?: string;
+  /** Encola además una ejecución al arrancar el servicio (para trabajos idempotentes que no deben perder su día). */
+  readonly alIniciar?: boolean;
   /** Lo que hace cada ejecución. Si lanza un error, pg-boss lo reintenta según la cola. */
   readonly manejador: (datos: unknown) => Promise<void>;
 }
@@ -24,6 +26,8 @@ export interface DefinicionTrabajo {
 const ESQUEMA_COLAS = 'pgboss';
 /** Cada cuántos segundos pregunta cada trabajador si hay trabajos nuevos. */
 const INTERVALO_SONDEO_SEGUNDOS = 2;
+/** Conexiones que pg-boss mantiene abiertas con la base. */
+const CONEXIONES_DE_COLAS = 4;
 const REINTENTOS_POR_DEFECTO = 2;
 const ESPERA_REINTENTO_SEGUNDOS = 10;
 const ESPERA_MAXIMA_CIERRE_MS = 10_000;
@@ -74,6 +78,8 @@ export class TrabajosServicio implements OnApplicationBootstrap, OnApplicationSh
     this.pgBoss = new PgBoss({
       connectionString: this.configuracion.urlBaseDatos,
       schema: ESQUEMA_COLAS,
+      // Una cola de trabajos pequeña no necesita el grupo de 10 conexiones que trae pg-boss por defecto.
+      max: CONEXIONES_DE_COLAS,
       application_name: 'sigaud-trabajos',
     });
     this.pgBoss.on('error', (error) => {
@@ -101,6 +107,7 @@ export class TrabajosServicio implements OnApplicationBootstrap, OnApplicationSh
           tz: this.configuracion.zonaHoraria,
         });
       }
+      if (definicion.alIniciar) await this.pgBoss.send(definicion.nombre, {});
     }
 
     this.salud.registrar({

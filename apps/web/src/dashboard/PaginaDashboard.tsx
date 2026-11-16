@@ -39,31 +39,43 @@ const ICONO_DE_SEMAFORO: Record<'verde' | 'amarillo' | 'rojo', ReactNode> = {
   rojo: <XCircle size={16} aria-hidden="true" />,
 };
 
-/** Indicadores en los que una cifra menor es la mejora (menos hallazgos abiertos es mejor). */
-const MEJOR_SI_BAJA: ReadonlySet<ClaveIndicadorTablero> = new Set(['abiertos']);
+/** Indicadores en los que una cifra menor es la mejora (menos hallazgos vencidos o abiertos es mejor). */
+const MEJOR_SI_BAJA: ReadonlySet<ClaveIndicadorTablero> = new Set([
+  'abiertos',
+  'vencidos',
+  'decisiones_estancadas',
+  'riesgos_por_conocer',
+]);
 
 function estadoDelSemaforo(semaforo: Semaforo): 'verde' | 'amarillo' | 'rojo' | null {
   return semaforo === 'verde' || semaforo === 'amarillo' || semaforo === 'rojo' ? semaforo : null;
 }
 
+/** `AAAA-MM-DD` como `dd/mm/aaaa`. */
+const fechaCorta = (texto: string | null): string =>
+  texto === null ? '' : texto.split('-').reverse().join('/');
+
 function Variacion({ indicador }: { indicador: IndicadorTablero }) {
   if (indicador.variacion === null) return null;
+  const fecha = fechaCorta(indicador.anteriorEl);
   if (indicador.variacion === 0) {
     return (
       <p className="indicador__variacion">
-        <Minus size={14} aria-hidden="true" /> {t('dashboard.variacion.igual')}
+        <Minus size={14} aria-hidden="true" /> {t('dashboard.variacion.igual', { fecha })}
       </p>
     );
   }
   const sube = indicador.variacion > 0;
   const favorable = MEJOR_SI_BAJA.has(indicador.clave) ? !sube : sube;
+  const puntos = indicador.unidad === 'porcentaje' ? 'Puntos' : '';
   return (
     <p
       className={`indicador__variacion indicador__variacion--${favorable ? 'favorable' : 'desfavorable'}`}
     >
       {sube ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}{' '}
-      {t(sube ? 'dashboard.variacion.sube' : 'dashboard.variacion.baja', {
-        cantidad: Math.abs(indicador.variacion),
+      {t(`dashboard.variacion.${sube ? 'sube' : 'baja'}${puntos}`, {
+        cantidad: Math.abs(indicador.variacion).toLocaleString('es-EC'),
+        fecha,
       })}
     </p>
   );

@@ -17,7 +17,7 @@ Los nombres de las tablas y de las columnas siguen `13_VOCABULARIO.md`. El esque
 - Los textos comparables sin distinguir mayúsculas (`usuarios.nombre_usuario`) usan `text` con un índice único sobre `lower(...)` en lugar de `citext`, porque Prisma no tipa `citext`. La aplicación guarda el usuario en minúsculas.
 - Fechas de negocio sin hora (fecha compromiso, acta) como `date`. Los eventos, como `timestamptz` (UTC); la zona horaria de presentación se configura.
 - Las horas son `integer` (horas enteras). Los porcentajes son `smallint` de 0 a 100.
-- **Tablas de solo inserción** (`bitacora`, `historial_cambios_plan`, `eventos_hallazgo`, `accesos_evidencia`): un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE` (ver §6).
+- **Tablas de solo inserción** (`bitacora`, `historial_cambios_plan`, `eventos_hallazgo`, `accesos_evidencia`, `instantaneas_indicador`): un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE` (ver §6).
 
 ## 2. Diagrama de relaciones (resumen)
 
@@ -298,7 +298,11 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 | antes, despues | jsonb | Sin secretos |
 | hash_anterior, hash | char(64) | Cadena de integridad: `hash = sha256(hash_anterior ‖ fila)`. **Los calcula el trigger `bitacora_encadenar`**: la aplicación no los envía y el primero encadena con 64 ceros |
 
-### 3.8 Esquema de pg-boss
+### 3.8 Fotografía de indicadores
+
+**`instantaneas_indicador`** (solo inserción): `id bigserial`, `periodo char(7)` (el mes que la foto cierra, `AAAA-MM`), `clave text` (clave del indicador del dashboard), `alcance text` (`todos`, `INF` o `INT`), `valor double precision NULL` (sin dato ese día), `numerador int NULL`, `denominador int NULL`, `corte_el date` (el día real en que se tomó), `generada_en timestamptz`. Único por (`periodo`, `clave`, `alcance`); CHECK de formato del periodo, del alcance y de que el numerador no supere al denominador. La toma el trabajo programado `indicadores.instantanea` el día 1 de cada mes y, una vez, al arrancar el servicio si la del mes no existe (ADR-049). El dashboard compara contra la última foto con `corte_el` anterior a hoy.
+
+### 3.9 Esquema de pg-boss
 
 pg-boss guarda sus colas y programaciones en el esquema `pgboss` de la misma base de datos (ADR-006, ADR-021). Lo crea y lo migra el propio pg-boss al iniciar, y su arranque ejecuta `CREATE SCHEMA IF NOT EXISTS`, que exige el permiso `CREATE` en la base aunque el esquema ya exista. Por eso el asistente de instalación (T-201) crea el esquema `pgboss` con el rol de aplicación como dueño y le da `CREATE` en la base; en `public` ese rol no puede crear nada. No se modifica a mano.
 
@@ -333,12 +337,12 @@ CREATE TRIGGER bitacora_solo_lectura BEFORE UPDATE OR DELETE ON bitacora
   FOR EACH ROW EXECUTE FUNCTION prohibir_cambio();
 CREATE TRIGGER bitacora_sin_truncar BEFORE TRUNCATE ON bitacora
   FOR EACH STATEMENT EXECUTE FUNCTION prohibir_cambio();
--- ídem: historial_cambios_plan, eventos_hallazgo, accesos_evidencia
+-- ídem: historial_cambios_plan, eventos_hallazgo, accesos_evidencia, instantaneas_indicador
 ```
 
 - El usuario de base de datos de la aplicación **no** es dueño de las tablas en producción. El asistente (T-201) crea dos roles con contraseñas aleatorias:
   - `sigaud_propietario` (nombre configurable): dueño de la base, del esquema `public`, de las tablas, secuencias y funciones. Solo lo usan las actualizaciones (`baseDatos.urlMigraciones`); no es superusuario.
-  - `sigaud_aplicacion` (nombre configurable): lo usa el servicio. Tiene `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre las tablas, `USAGE` en las secuencias y `EXECUTE` en las funciones; **no** puede `TRUNCATE`, `ALTER` ni `DROP`, no ve `_prisma_migrations` y, en las cuatro tablas de solo inserción, tampoco tiene `UPDATE` ni `DELETE` (además del trigger). Lo que el propietario cree en el futuro hereda estos permisos (`ALTER DEFAULT PRIVILEGES`).
+  - `sigaud_aplicacion` (nombre configurable): lo usa el servicio. Tiene `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre las tablas, `USAGE` en las secuencias y `EXECUTE` en las funciones; **no** puede `TRUNCATE`, `ALTER` ni `DROP`, no ve `_prisma_migrations` y, en las cinco tablas de solo inserción, tampoco tiene `UPDATE` ni `DELETE` (además del trigger). Lo que el propietario cree en el futuro hereda estos permisos (`ALTER DEFAULT PRIVILEGES`).
   Si la persona que instala no puede crear roles, usa una sola cuenta para todo; la prueba de conexión lo indica con `puedeCrearRoles`.
 - La cadena de hashes de `bitacora` se calcula en la base de datos (`bitacora_encadenar` serializa las inserciones con un bloqueo y asigna el `id` dentro del bloqueo) y se verifica con la función `bitacora_verificar()` (`valida`, `revisadas`, `id_roto`), que usa "Sistema → Integridad de la bitácora".
 

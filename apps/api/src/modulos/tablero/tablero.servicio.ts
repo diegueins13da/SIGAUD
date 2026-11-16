@@ -23,6 +23,7 @@ import {
   serieDeAbiertos,
   sumarDias,
 } from '../../dominio/indicadores.js';
+import { fotosParaComparar, variacionDe } from '../../dominio/instantaneas.js';
 import { acusesPendientes, informesEnProceso } from '../../dominio/seguimiento-informes.js';
 import { calcularTablero, type HallazgoParaTablero } from '../../dominio/tablero.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
@@ -62,7 +63,7 @@ export class TableroServicio {
     return formatearFechaNegocio(fechaDeNegocio(momento, this.configuracion.zonaHoraria));
   }
 
-  async consultar(consulta: ConsultaTablero, actor: Actor): Promise<RespuestaTablero> {
+  async consultar(consulta: ConsultaTablero, actor: Actor | null): Promise<RespuestaTablero> {
     const ahora = this.reloj.ahora();
     const hoy = this.dia(ahora);
     const anio = Number(hoy.slice(0, 4));
@@ -145,7 +146,8 @@ export class TableroServicio {
     });
 
     // Los borradores son trabajo interno de Auditoría (Q-10): solo ellos ven cuáles informes están detenidos.
-    const trabajaBorradores = actor.rolBase === 'auditor' || actor.rolBase === 'jefatura_auditoria';
+    const trabajaBorradores =
+      actor?.rolBase === 'auditor' || actor?.rolBase === 'jefatura_auditoria';
     const [distribuciones, enProceso] = await Promise.all([
       this.prisma.distribucionInforme.findMany({
         where: { informe: { estado: 'emitido', eliminadoEn: null, ...delOrigen } },
@@ -190,7 +192,7 @@ export class TableroServicio {
 
     const indicador = (
       parcial: Pick<IndicadorTablero, 'clave' | 'valor' | 'unidad'> &
-        Partial<Pick<IndicadorTablero, 'anterior' | 'atencion' | 'base'>>,
+        Partial<Pick<IndicadorTablero, 'anterior' | 'anteriorEl' | 'atencion' | 'base'>>,
       meta: Meta | undefined,
     ): IndicadorTablero => {
       const anterior = parcial.anterior ?? null;
@@ -202,19 +204,21 @@ export class TableroServicio {
         operador: meta?.operador ?? null,
         semaforo: semaforoDe(parcial.valor, meta?.meta ?? null, meta?.operador ?? null),
         anterior,
-        variacion: parcial.valor !== null && anterior !== null ? parcial.valor - anterior : null,
+        anteriorEl: anterior === null ? null : (parcial.anteriorEl ?? null),
+        variacion: variacionDe(parcial.valor, anterior),
         atencion: parcial.atencion ?? false,
         base: parcial.base ?? null,
       };
     };
 
-    const indicadores: IndicadorTablero[] = [
+    const indicadoresDelDia: IndicadorTablero[] = [
       indicador(
         {
           clave: 'abiertos',
           valor: calculado.conteos.abiertos,
           unidad: 'cantidad',
           anterior: abiertosAntes,
+          anteriorEl: hace30,
         },
         undefined,
       ),
@@ -271,6 +275,31 @@ export class TableroServicio {
         undefined,
       ),
     ];
+
+    // Lo que no se puede reconstruir con fechas (vencidos, cumplimiento, PAAR…) se compara con la última foto mensual.
+    const fotos = fotosParaComparar(
+      (
+        await this.prisma.instantaneaIndicador.findMany({
+          where: { alcance: origen ?? 'todos', corteEl: { lt: new Date(`${hoy}T00:00:00Z`) } },
+          select: { clave: true, valor: true, corteEl: true },
+        })
+      ).map((foto) => ({
+        clave: foto.clave,
+        valor: foto.valor,
+        corteEl: formatearFechaNegocio(foto.corteEl),
+      })),
+      hoy,
+    );
+    const indicadores = indicadoresDelDia.map((fila): IndicadorTablero => {
+      const foto = fotos.get(fila.clave);
+      if (fila.anterior !== null || foto?.valor === undefined || foto.valor === null) return fila;
+      return {
+        ...fila,
+        anterior: foto.valor,
+        anteriorEl: foto.corteEl,
+        variacion: variacionDe(fila.valor, foto.valor),
+      };
+    });
 
     const calificadas = encuestas.flatMap((encuesta) =>
       encuesta.claridad !== null && encuesta.utilidad !== null && encuesta.conducta !== null

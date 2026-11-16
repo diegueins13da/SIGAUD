@@ -25,6 +25,7 @@ const indicador = (
   operador: null,
   semaforo: 'sin_meta',
   anterior: null,
+  anteriorEl: null,
   variacion: null,
   atencion: false,
   base: null,
@@ -36,7 +37,13 @@ const tablero = (extra: Partial<RespuestaTablero> = {}): RespuestaTablero => ({
   hoy: '2027-03-10',
   origen: null,
   indicadores: [
-    indicador({ clave: 'abiertos', valor: 12, anterior: 15, variacion: -3 }),
+    indicador({
+      clave: 'abiertos',
+      valor: 12,
+      anterior: 15,
+      anteriorEl: '2027-02-08',
+      variacion: -3,
+    }),
     indicador({ clave: 'vencidos', valor: 3, atencion: true }),
     indicador({
       clave: 'cumplimiento_fechas',
@@ -143,9 +150,30 @@ describe('dashboard gerencial (RF-80)', () => {
 
     const abiertos = tarjeta(principal, 'Hallazgos abiertos');
     // Bajar los abiertos es una mejora: se muestra como favorable, con su flecha y su texto.
-    expect(within(abiertos).getByText('Bajó 3 frente a hace 30 días').closest('p')).toHaveClass(
+    expect(within(abiertos).getByText('Bajó 3 frente al 08/02/2027').closest('p')).toHaveClass(
       'indicador__variacion--favorable',
     );
+  });
+
+  it('lo que se compara con la fotografía mensual dice contra qué día, en puntos si es un porcentaje y favorable según el sentido', async () => {
+    const datos = tablero();
+    const comparados = datos.indicadores.map((fila) =>
+      fila.clave === 'vencidos'
+        ? { ...fila, valor: 3, anterior: 1, anteriorEl: '2027-03-01', variacion: 2 }
+        : fila.clave === 'cumplimiento_fechas'
+          ? { ...fila, valor: 60, anterior: 50, anteriorEl: '2027-03-01', variacion: 10 }
+          : fila,
+    );
+    const principal = await abrir('gerencia', { ...datos, indicadores: comparados });
+    // Más vencidos es peor; más cumplimiento es mejor.
+    expect(
+      within(tarjeta(principal, 'Vencidos')).getByText('Subió 2 frente al 01/03/2027').closest('p'),
+    ).toHaveClass('indicador__variacion--desfavorable');
+    expect(
+      within(tarjeta(principal, 'Cumplimiento de fechas'))
+        .getByText('Subió 10 puntos frente al 01/03/2027')
+        .closest('p'),
+    ).toHaveClass('indicador__variacion--favorable');
   });
 
   it('lo que requiere una acción lo dice con texto, no solo con color', async () => {

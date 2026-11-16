@@ -37,8 +37,13 @@ export const esquemaIndicadorTablero = z.object({
   meta: z.number().nullable(),
   operador: z.enum(['>=', '<=']).nullable(),
   semaforo: z.enum(SEMAFOROS),
-  /** El valor hace 30 días, si se puede reconstruir con las fechas guardadas; `null` si no. */
+  /**
+   * El valor con el que se compara: el de hace 30 días si se reconstruye con las fechas guardadas (hallazgos
+   * abiertos) o el de la última fotografía mensual; `null` si no hay con qué comparar.
+   */
   anterior: z.number().nullable(),
+  /** Día (`AAAA-MM-DD`) al que corresponde `anterior`. */
+  anteriorEl: z.string().nullable(),
   /** `valor - anterior`. */
   variacion: z.number().nullable(),
   /** `true` si lo que mide pide una acción ahora (hay vencidos, estancados o riesgos sin conocer). */

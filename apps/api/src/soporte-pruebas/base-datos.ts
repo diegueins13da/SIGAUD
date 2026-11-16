@@ -28,6 +28,10 @@ export interface BaseDatosPrueba {
 function conBaseDatos(urlAdministracion: string, baseDatos: string): string {
   const url = new URL(urlAdministracion);
   url.pathname = `/${baseDatos}`;
+  // Cada suite abre dos grupos de conexiones (la base de la prueba y la aplicación) y se corren varias a la vez: sin un
+  // tope, el valor por defecto de Prisma (varias por procesador) agota `max_connections` de PostgreSQL («too many
+  // clients») y las pruebas fallan al azar con errores 500 que no tienen que ver con lo que se prueba.
+  url.searchParams.set('connection_limit', '4');
   return url.toString();
 }
 
