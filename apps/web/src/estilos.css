@@ -8,13 +8,18 @@
 
 /* ───── Estructura: solo el contenido se desplaza ───── */
 .shell {
-  --ancho-barra: 248px;
+  --ancho-barra: 232px;
+  /* Separación entre los paneles flotantes: más aire en pantallas grandes. */
+  --sep: var(--esp-3);
   /* Ancestro de lo `absolute` (texto solo para lectores, enlace de salto): si no, escapan del overflow y la página entera se desplaza (QA-02). */
   position: relative;
   display: grid;
   grid-template-columns: var(--ancho-barra) minmax(0, 1fr);
   /* La fila única mide lo que el shell: sin esto crece con el contenido y nada se desplaza (UX-01). */
   grid-template-rows: minmax(0, 1fr);
+  /* Tres paneles flotantes (barra lateral, barra superior y contenido) separados por un margen de aire. */
+  gap: var(--sep);
+  padding: var(--sep);
   height: 100%;
   overflow: hidden;
   /* El fondo ambiental vive solo aquí, detrás de los vidrios de navegación: el contenido va sobre sólido. */
@@ -40,6 +45,7 @@
 .shell__principal {
   display: flex;
   flex-direction: column;
+  gap: var(--sep);
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -49,12 +55,24 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--esp-6);
-  /* Zona de trabajo: superficie sólida, como una hoja sobre el fondo ambiental. */
+  padding: var(--esp-6) var(--esp-5);
+  /* Zona de trabajo: una hoja sólida y redondeada que flota sobre el fondo ambiental. */
   background: var(--bg);
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  border-top-left-radius: var(--radio-lg);
+  border: 1px solid var(--solida-borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-2);
+}
+@media (width >= 1440px) {
+  .shell {
+    --sep: var(--esp-4);
+  }
+  /* La barra plegada por la persona (72 px) manda sobre el ancho amplio. */
+  .shell:not(.shell--plegada) {
+    --ancho-barra: 248px;
+  }
+  .shell__contenido {
+    padding: var(--esp-6) var(--esp-8);
+  }
 }
 .shell__contenido:focus {
   outline: none;
@@ -74,8 +92,12 @@
   background: var(--v-fondo);
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
-  border-right: 1px solid var(--vidrio-contorno);
-  box-shadow: var(--vidrio-brillo);
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--radio-lg);
+  box-shadow:
+    var(--vidrio-brillo),
+    0 0 0 1px var(--vidrio-contorno),
+    var(--sombra-vidrio);
   color: var(--ink);
 }
 .barra-lateral__marca {
@@ -189,8 +211,12 @@
   background: var(--v-fondo);
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
-  border-bottom: 1px solid var(--vidrio-contorno);
-  box-shadow: var(--vidrio-brillo);
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--radio-lg);
+  box-shadow:
+    var(--vidrio-brillo),
+    0 0 0 1px var(--vidrio-contorno),
+    var(--sombra-vidrio);
 }
 .barra-superior__menu {
   display: none;
@@ -653,10 +679,15 @@
   .shell,
   .shell--plegada {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: var(--esp-2);
+  }
+  .shell__principal {
+    gap: var(--esp-2);
   }
   .barra-lateral {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset: var(--esp-2) auto var(--esp-2) var(--esp-2);
     z-index: var(--z-menu-movil);
     width: min(280px, 85vw);
     transform: translateX(-100%);
@@ -690,8 +721,7 @@
   }
   .shell__contenido {
     padding: var(--esp-4);
-    border-left: 0;
-    border-top-left-radius: 0;
+    border-radius: var(--radio-panel);
   }
   /* En el celular la ruta muestra solo dónde está la persona: el resto no cabe sin amontonarse. */
   .migas__tramo:not(:last-child),
@@ -848,8 +878,13 @@
   .shell {
     display: block;
     height: auto;
+    padding: 0;
     overflow: visible;
     background: none;
+  }
+  .shell__principal {
+    display: block;
+    height: auto;
   }
   .shell__contenido {
     padding: 0;
@@ -857,6 +892,7 @@
     border: 0;
     border-radius: 0;
     background: none;
+    box-shadow: none;
   }
   .dashboard__indicadores {
     padding: 0;

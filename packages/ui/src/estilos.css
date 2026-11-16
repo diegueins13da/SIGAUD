@@ -363,7 +363,7 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 .sg-tabla th {
-  padding: 10px 16px;
+  padding: 10px;
   border-bottom: 1px solid var(--solida-borde-fuerte);
   background: var(--bg);
   color: var(--ink-2);
@@ -398,7 +398,8 @@ a:hover {
 }
 .sg-tabla td {
   height: 52px;
-  padding: 8px 16px;
+  padding: 8px 10px;
+  font-size: var(--texto-sm);
   border-top: 1px solid var(--line-soft);
 }
 .sg-tabla tbody tr:hover {
