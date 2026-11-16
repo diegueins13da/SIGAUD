@@ -1995,6 +1995,8 @@
     },
     "preguntas": {
       "evolucion": "¿Los hallazgos abiertos suben o bajan?",
+      "porInforme": "¿Cómo avanza cada informe?",
+      "cobertura": "¿El PAAR {anio} cubre lo más riesgoso?",
       "reparto": "¿Cómo está la cartera de hallazgos?",
       "cuellos": "¿Dónde se detiene el seguimiento?",
       "paar": "¿El PAAR {anio} va al día?",
@@ -2005,6 +2007,41 @@
       "acuses": "¿Falta que acusen recibo de los informes?"
     },
     "anillo": "{valor} % frente a la meta",
+    "unidad": {
+      "hallazgo": { "uno": "{n} hallazgo", "otros": "{n} hallazgos" },
+      "informe": { "uno": "{n} informe", "otros": "{n} informes" },
+      "caso": { "uno": "{n} caso", "otros": "{n} casos" }
+    },
+    "accion": {
+      "criticos": "Requiere acción hoy",
+      "criticosAyuda": "Hallazgos vencidos y los de riesgo alto que están por vencer o siguen sin plan, en el orden en que conviene atenderlos.",
+      "sinCriticos": "No hay hallazgos críticos.",
+      "masCriticos": "Y {n} más.",
+      "vencidoUno": "Vencido hace 1 día",
+      "vencido": "Vencido hace {dias} días",
+      "altoPorVencer": "Riesgo alto, por vencer",
+      "altoSinPlan": "Riesgo alto, sin plan de acción",
+      "proximos": "Vencen en los próximos {dias} días",
+      "sinProximos": "No hay vencimientos próximos.",
+      "venceHoy": "Vence hoy",
+      "venceEnUno": "Mañana ({fecha})",
+      "venceEn": "En {dias} días ({fecha})"
+    },
+    "porInforme": {
+      "ayuda": "Los informes con hallazgos pendientes, los más rezagados primero.",
+      "ninguno": "Ningún informe tiene hallazgos pendientes.",
+      "texto": "{cerrados} de {total} cerrados",
+      "cerrados": "Cerrados",
+      "enCurso": "En curso",
+      "vencidos": "Vencidos"
+    },
+    "cobertura": {
+      "ayuda": "De las unidades de cada nivel de riesgo del plan, cuántas ya se auditaron, cuántas tienen un trabajo programado y cuántas no tienen ninguno.",
+      "texto": "{ejecutadas} de {total} auditadas",
+      "ejecutadas": "Auditadas",
+      "programadas": "Programadas",
+      "sinTrabajo": "Sin trabajo"
+    },
     "panorama": {
       "titulo": "Estado general",
       "resumen": "{cumplen} de {total} indicadores con meta la cumplen. Hay {vencidos} hallazgos vencidos de {abiertos} abiertos.",
@@ -2012,6 +2049,10 @@
     },
     "secciones": {
       "descripcion": "Secciones del dashboard",
+      "accion": "Requiere acción",
+      "plan": "Plan y cobertura",
+      "detalle": "Más detalle",
+      "detalleAyuda": "Tiempos, cumplimiento, reprogramaciones y seguimiento",
       "cartera": "Cartera",
       "donde": "Dónde se concentra",
       "tiempos": "Tiempos y cumplimiento",
@@ -2024,10 +2065,13 @@
     },
     "hallazgos": {
       "conclusiones": "Qué conviene mirar",
-      "casos": "{casos} casos",
-      "pocosCasos": "{casos} casos: muestra insuficiente",
+      "casos": "{casos}",
+      "pocosCasos": "{casos}: muestra insuficiente",
       "pocosCasosCorto": "pocos casos",
       "sinCierres": "Todavía sin cierres",
+      "todasEnMeta": "Todas las áreas responden en {dias} días o menos (la meta es {meta}).",
+      "sinMuestraDeCierre": "Todavía no hay cierres suficientes para medir: se necesitan {minimo} por nivel de riesgo y hay {cierres} en total.",
+      "sinMuestraDeCumplimiento": "Todavía hay pocos compromisos exigibles por área ({exigibles} en total) para que el porcentaje sea confiable: se necesitan {minimo} por área.",
       "cierreTexto": "{dias} días · {fuera} fuera del plazo · {detalle}",
       "marcaDias": "{dias} d",
       "reprogramacionTexto": "{reprogramados} de {emitidos} reprogramados · mayor corrimiento, {dias} días",
@@ -2064,9 +2108,9 @@
       "abiertos": "Hallazgos abiertos al cierre de cada mes"
     },
     "informes": {
-      "ayuda": "Informes que todavía no se emiten. La barra es la edad del más antiguo de cada etapa, desde que se creó.",
+      "ayuda": "Informes que todavía no se emiten, por etapa, con la edad del más antiguo desde que se creó.",
       "ninguno": "No hay informes en proceso.",
-      "detalle": "{cantidad} informes"
+      "detalle": "{cantidad} · el más antiguo, {dias} días"
     },
     "acuses": {
       "ayuda": "Destinatarios de los informes emitidos que todavía no confirman que los recibieron.",
@@ -2076,9 +2120,9 @@
       "masAntiguo": "El más antiguo espera hace {dias} días."
     },
     "cuellos": {
-      "ayuda": "Hallazgos que esperan una decisión interna. La barra es la espera más larga; en rojo, los que llevan {dias} días o más.",
+      "ayuda": "Hallazgos que esperan una decisión interna. En rojo, los que llevan {dias} días o más esperando.",
       "ninguno": "Ningún hallazgo espera una decisión.",
-      "detalle": "{cantidad} hallazgos, {estancados} estancados"
+      "detalle": "{cantidad} · {estancados} estancados · el más antiguo, {dias} días"
     },
     "paar": {
       "resumen": "{hechas} de {debidas} trabajos que ya debían estar terminados (hay {vigentes} en el plan del año).",

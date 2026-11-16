@@ -7,10 +7,14 @@ import { BarrasHorizontales } from './graficos';
 import { BarrasConMeta, MapaDeCalor, type FilaConMeta } from './graficos-modernos';
 
 /** Aclara cuando la cifra sale de pocos casos: se muestra, pero no se la presenta como tendencia. */
-const conMuestra = (casos: number, suficiente: boolean): string =>
-  suficiente
-    ? t('dashboard.hallazgos.casos', { casos })
-    : t('dashboard.hallazgos.pocosCasos', { casos });
+const conMuestra = (casos: number, suficiente: boolean): string => {
+  const cantidad = t(casos === 1 ? 'dashboard.unidad.caso.uno' : 'dashboard.unidad.caso.otros', {
+    n: casos,
+  });
+  return suficiente
+    ? t('dashboard.hallazgos.casos', { casos: cantidad })
+    : t('dashboard.hallazgos.pocosCasos', { casos: cantidad });
+};
 
 export interface TarjetasDeHallazgos {
   readonly conclusiones: ReactNode;
@@ -40,7 +44,7 @@ export function tarjetasDeHallazgos(vista: RespuestaVistaHallazgos): TarjetasDeH
     }),
   }));
 
-  const filasDeCierre: FilaConMeta[] = vista.cierre.map((fila) => ({
+  const aFilaDeCierre = (fila: RespuestaVistaHallazgos['cierre'][number]): FilaConMeta => ({
     clave: fila.riesgo,
     etiqueta: t(`hallazgos.riesgo.${fila.riesgo}`),
     valor: fila.medianaDias,
@@ -59,7 +63,7 @@ export function tarjetasDeHallazgos(vista: RespuestaVistaHallazgos): TarjetasDeH
             fuera: fila.fueraDelPlazo,
             detalle: conMuestra(fila.casos, fila.suficiente),
           }),
-  }));
+  });
 
   const filasDeCumplimiento: FilaConMeta[] = vista.cumplimiento
     .filter((fila) => fila.riesgo === null)
@@ -77,6 +81,8 @@ export function tarjetasDeHallazgos(vista: RespuestaVistaHallazgos): TarjetasDeH
       texto: `${fila.porcentaje === null ? '—' : `${String(fila.porcentaje)} %`} · ${t('dashboard.base', { parte: fila.cumplen, total: fila.exigibles })}${fila.suficiente ? '' : ` · ${t('dashboard.hallazgos.pocosCasosCorto')}`}`,
     }));
 
+  const filasConMuestra = filasDeCumplimiento.filter((fila) => fila.tono !== 'neutro');
+
   return {
     conclusiones:
       vista.conclusiones.length > 0 ? (
@@ -90,13 +96,22 @@ export function tarjetasDeHallazgos(vista: RespuestaVistaHallazgos): TarjetasDeH
         <p className="dashboard__ayuda">
           {t('dashboard.hallazgos.respuestaAyuda', { dias: parametros.diasParaResponder })}
         </p>
-        {filasDeRespuesta.length === 0 ? (
+        {vista.respuesta.length === 0 ? (
           <p className="dashboard__vacio">{t('dashboard.hallazgos.sinRespuestas')}</p>
-        ) : (
+        ) : filasDeRespuesta.some((fila) => fila.tono === 'rojo') ? (
           <BarrasConMeta
             filas={filasDeRespuesta}
             etiquetaDeMeta={(meta) => t('dashboard.hallazgos.marcaDias', { dias: meta })}
           />
+        ) : (
+          <p>
+            <strong>
+              {t('dashboard.hallazgos.todasEnMeta', {
+                dias: Math.max(...vista.respuesta.map((fila) => fila.medianaDias)),
+                meta: parametros.diasParaResponder,
+              })}
+            </strong>
+          </p>
         )}
       </Tarjeta>
     ),
@@ -104,10 +119,19 @@ export function tarjetasDeHallazgos(vista: RespuestaVistaHallazgos): TarjetasDeH
     cierre: (
       <Tarjeta key="cierre" titulo={t('dashboard.hallazgos.preguntas.cierre')}>
         <p className="dashboard__ayuda">{t('dashboard.hallazgos.cierreAyuda')}</p>
-        <BarrasConMeta
-          filas={filasDeCierre}
-          etiquetaDeMeta={(meta) => t('dashboard.hallazgos.marcaDias', { dias: meta })}
-        />
+        {vista.cierre.some((fila) => fila.suficiente) ? (
+          <BarrasConMeta
+            filas={vista.cierre.filter((fila) => fila.suficiente).map(aFilaDeCierre)}
+            etiquetaDeMeta={(meta) => t('dashboard.hallazgos.marcaDias', { dias: meta })}
+          />
+        ) : (
+          <p className="dashboard__vacio">
+            {t('dashboard.hallazgos.sinMuestraDeCierre', {
+              minimo: vista.minimoDeCasos,
+              cierres: vista.cierre.reduce((suma, fila) => suma + fila.casos, 0),
+            })}
+          </p>
+        )}
       </Tarjeta>
     ),
 
@@ -118,14 +142,21 @@ export function tarjetasDeHallazgos(vista: RespuestaVistaHallazgos): TarjetasDeH
             ? t('dashboard.hallazgos.cumplimientoAyuda')
             : `${t('dashboard.hallazgos.cumplimientoAyuda')} ${t('dashboard.hallazgos.meta', { meta: parametros.metaCumplimiento })}`}
         </p>
-        {filasDeCumplimiento.length === 0 ? (
-          <p className="dashboard__vacio">{t('dashboard.hallazgos.sinExigibles')}</p>
-        ) : (
+        {filasConMuestra.length > 0 ? (
           <BarrasConMeta
-            filas={filasDeCumplimiento}
+            filas={filasConMuestra}
             maximo={100}
             etiquetaDeMeta={(meta) => `${String(meta)} %`}
           />
+        ) : (
+          <p className="dashboard__vacio">
+            {t('dashboard.hallazgos.sinMuestraDeCumplimiento', {
+              minimo: vista.minimoDeCasos,
+              exigibles: vista.cumplimiento
+                .filter((fila) => fila.riesgo === null)
+                .reduce((suma, fila) => suma + fila.exigibles, 0),
+            })}
+          </p>
         )}
       </Tarjeta>
     ),

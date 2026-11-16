@@ -1,5 +1,6 @@
 /* eslint-disable security/detect-object-injection -- los índices son posiciones de listas propias del componente */
 import { useId, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router';
 
 /**
  * Gráficos del dashboard, dibujados en SVG con los tokens de color (sin librería ni dependencias). Todo dato también
@@ -456,5 +457,92 @@ export function BarrasConMeta({
         </li>
       ))}
     </ul>
+  );
+}
+
+// ───── Barras apiladas: cómo se reparte cada fila ─────
+
+export interface SegmentoApilado {
+  readonly clave: string;
+  readonly valor: number;
+  readonly tono: TonoDeGrafico;
+  readonly nombre: string;
+}
+
+export interface FilaApilada {
+  readonly clave: string;
+  readonly etiqueta: string;
+  readonly enlace?: string;
+  /** Lo que se escribe a la derecha, por ejemplo «2 de 5». */
+  readonly texto: string;
+  readonly segmentos: readonly SegmentoApilado[];
+}
+
+/**
+ * Una barra por fila, partida en segmentos (cerrados, en curso, vencidos): se ve cómo se reparte cada una. La leyenda
+ * es única y los números también están escritos; el color nunca es el único dato.
+ */
+export function BarrasApiladas({ filas }: { filas: readonly FilaApilada[] }) {
+  const leyenda = filas[0]?.segmentos ?? [];
+  return (
+    <div className="barras-apiladas">
+      <ul className="barras-apiladas__lista">
+        {filas.map((fila, indice) => {
+          const total = Math.max(
+            1,
+            fila.segmentos.reduce((suma, s) => suma + s.valor, 0),
+          );
+          return (
+            <li
+              key={fila.clave}
+              className="barras-apiladas__fila"
+              style={{ '--i': indice } as CSSProperties}
+            >
+              <span className="barras-apiladas__etiqueta">
+                {fila.enlace ? (
+                  <Link className="sg-codigo sg-codigo--enlace" to={fila.enlace}>
+                    {fila.etiqueta}
+                  </Link>
+                ) : (
+                  fila.etiqueta
+                )}
+              </span>
+              <span className="barras-apiladas__texto">{fila.texto}</span>
+              <span
+                className="barras-apiladas__pista"
+                role="img"
+                aria-label={fila.segmentos.map((s) => `${s.nombre}: ${String(s.valor)}`).join(', ')}
+              >
+                {fila.segmentos
+                  .filter((segmento) => segmento.valor > 0)
+                  .map((segmento) => (
+                    <span
+                      key={segmento.clave}
+                      className="barras-apiladas__segmento"
+                      title={`${segmento.nombre}: ${String(segmento.valor)}`}
+                      style={{
+                        width: `${String((segmento.valor / total) * 100)}%`,
+                        background: COLOR_DEL_TONO[segmento.tono],
+                      }}
+                    />
+                  ))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <ul className="grafico-leyenda">
+        {leyenda.map((segmento) => (
+          <li key={segmento.clave}>
+            <span
+              className="grafico-leyenda__muestra"
+              style={{ background: COLOR_DEL_TONO[segmento.tono] }}
+              aria-hidden="true"
+            />
+            {segmento.nombre}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

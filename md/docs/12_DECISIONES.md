@@ -596,3 +596,14 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Sombras y profundidad:** tarjetas sólidas con dos sombras suaves que se acentúan al pasar el puntero; el vidrio queda en las tarjetas de resumen y en el acceso rápido (ambos en la lista permitida de `tokens.prueba.ts`).
   - **Movimiento:** aparición escalonada de tarjetas, trazado del anillo, de la línea del área y de los tramos de la dona, crecimiento de las barras y surgimiento de las celdas del mapa de calor. Solo se animan `transform`, `opacity` y el trazo del SVG, y nada se anima con «reducir movimiento».
 - **Sin librerías:** todo en SVG y CSS propios con los tokens; no se agregó ninguna dependencia.
+
+### ADR-055 · Dashboard: excepción primero, muestra suficiente y una cifra accionable por pregunta (evaluación del auditor)
+
+- **Contexto:** una evaluación del dashboard como auditor encontró demasiadas tarjetas (cerca de 20), varios gráficos sin información (barras idénticas, barras grises por tener uno o dos casos, un 0 % calculado con un solo caso) y faltaba lo más útil: qué atender hoy.
+- **Decisión:**
+  - **Nueva sección «Requiere acción»** con los **hallazgos críticos** (vencidos, y los de riesgo alto por vencer o sin plan; el de riesgo más alto y más atrasado primero) y los **vencimientos de los próximos 30 días**, cada uno con el motivo escrito y un enlace a su ficha. `GET /tablero` suma `accion.criticos` y `accion.proximos` (máximo 8 filas y el total).
+  - **Avance por informe** (`porInforme`): barras apiladas de cerrados, en curso y vencidos, con el conteo escrito, solo de informes con algo pendiente y los más rezagados primero. **Cobertura del PAAR por nivel de riesgo** (`cobertura`, P2): unidades auditadas, programadas y sin trabajo por nivel; responde si el plan cubre lo más riesgoso.
+  - **Se retiran** la dona (mezclaba abiertos con cerrados), el anillo del PAAR (repetía el indicador) y las barras de acuses y de riesgos asumidos (una cifra no necesita gráfico).
+  - **«Más detalle» plegado** (tiempos, cumplimiento, reprogramaciones, antigüedad, cuellos, informes en proceso, acuses y riesgos asumidos): cada tarjeta habla solo cuando hay algo que decir. Si todas las áreas responden dentro de la meta, lo dice en una línea en vez de dibujar barras iguales; si no hay 3 casos por nivel de riesgo, dice cuántos hay y qué falta en lugar de graficar; el cumplimiento por área solo se dibuja con muestra suficiente (un porcentaje con un caso engaña).
+  - **Textos:** singular y plural correctos, listas legibles en lugar de barras con números pegados, y el nombre del mes.
+- **Pendiente:** horas planificadas contra reales (RF-21), porque las horas reales se guardan por trabajo y no por persona.

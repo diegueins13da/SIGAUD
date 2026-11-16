@@ -317,3 +317,40 @@ describe('vista de hallazgos (H2 a H7)', () => {
     expect(datos.cierre.find((fila) => fila.riesgo === 'alto')?.plazoMaximo).toBe(30);
   });
 });
+
+describe('lo que conviene atender (críticos, próximos, informes y cobertura)', () => {
+  it('los críticos y los próximos salen de los hallazgos emitidos y vienen ordenados', async () => {
+    const datos = await tablero(gerencia);
+    const { criticos, proximos } = datos.accion;
+    expect(criticos.filas.length).toBeLessThanOrEqual(8);
+    expect(criticos.total).toBeGreaterThanOrEqual(criticos.filas.length);
+    // Lo vencido va antes que lo que todavía no venció.
+    const motivos = criticos.filas.map((fila) => fila.motivo === 'vencido');
+    expect(motivos).toEqual([...motivos].sort((a, b) => Number(b) - Number(a)));
+    for (const fila of criticos.filas.filter((c) => c.motivo === 'vencido')) {
+      expect(fila.diasVencido).toBeGreaterThan(0);
+    }
+    expect(proximos.ventanaDias).toBe(30);
+    const dias = proximos.filas.map((fila) => fila.diasRestantes);
+    expect(dias).toEqual([...dias].sort((a, b) => a - b));
+    for (const fila of proximos.filas) expect(fila.diasRestantes).toBeGreaterThanOrEqual(0);
+  });
+
+  it('el avance por informe cuenta solo informes con algo pendiente y los suma bien', async () => {
+    const datos = await tablero(gerencia);
+    for (const informe of datos.porInforme) {
+      expect(informe.cerrados + informe.vencidos + informe.enCurso).toBe(informe.total);
+      expect(informe.total - informe.cerrados).toBeGreaterThan(0);
+    }
+  });
+
+  it('la cobertura del PAAR reparte las unidades de cada nivel sin perder ni repetir ninguna', async () => {
+    const datos = await tablero(gerencia);
+    // Sin un plan aprobado o enviado del año en curso no hay cobertura que mostrar.
+    if (datos.cobertura === null) return;
+    expect(datos.cobertura.niveles.length).toBeGreaterThan(0);
+    for (const nivel of datos.cobertura.niveles) {
+      expect(nivel.ejecutadas + nivel.programadas + nivel.sinTrabajo).toBe(nivel.unidades);
+    }
+  });
+});

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   ESTADOS_HALLAZGO_CERRADO,
   MINIMO_RESPUESTAS_SATISFACCION,
+  nivelDePuntaje,
   type ConsultaTablero,
   type EstadoHallazgo,
   type IndicadorTablero,
@@ -25,14 +26,26 @@ import {
 } from '../../dominio/indicadores.js';
 import { fotosParaComparar, variacionDe } from '../../dominio/instantaneas.js';
 import { acusesPendientes, informesEnProceso } from '../../dominio/seguimiento-informes.js';
+import {
+  avancePorInforme,
+  coberturaPorNivel,
+  hallazgosCriticos,
+  vencimientosProximos,
+  type HallazgoParaAccion,
+} from '../../dominio/tablero-accion.js';
 import { calcularTablero, type HallazgoParaTablero } from '../../dominio/tablero.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
-import { ACTIVIDAD_VIGENTE } from '../planes/planes.datos.js';
+import { ACTIVIDAD_VIGENTE, cargarMetodologia } from '../planes/planes.datos.js';
 
 const MESES_DE_SERIE = 6;
 /** Las áreas que muestra el gráfico: con más, el resto no cabe en una pantalla ni responde una pregunta. */
 const MAXIMO_DE_AREAS = 12;
 const DIAS_DE_COMPARACION = 30;
+/** Cuántas filas trae cada lista de «lo que conviene atender». */
+const MAXIMO_DE_ACCION = 8;
+/** Hasta cuántos días adelante se miran los próximos vencimientos. */
+const VENTANA_DE_VENCIMIENTOS = 30;
+const MAXIMO_DE_INFORMES = 8;
 const MAXIMO_DE_ATRASADAS = 6;
 
 const promedio = (valores: readonly number[]): number =>
@@ -82,9 +95,12 @@ export class TableroServicio {
           where: { eliminadoEn: null, ...delInforme, ...delOrigen },
           select: {
             id: true,
+            codigo: true,
+            titulo: true,
             estado: true,
             riesgo: true,
             cargoId: true,
+            informe: { select: { id: true, codigo: true, asunto: true } },
             fechaCompromiso: true,
             cerradoEl: true,
             creadoEn: true,
@@ -181,7 +197,7 @@ export class TableroServicio {
     const actividades = plan
       ? await this.prisma.actividadPlan.findMany({
           where: { planId: plan.id, ...ACTIVIDAD_VIGENTE },
-          select: { codigo: true, nombre: true, estado: true, meses: true },
+          select: { codigo: true, codigoUnidad: true, nombre: true, estado: true, meses: true },
         })
       : null;
     const avancePaar = actividades ? cumplimientoPaarALaFecha(actividades, mesActual) : null;
@@ -314,6 +330,47 @@ export class TableroServicio {
     );
     const publicable = calificadas.length >= MINIMO_RESPUESTAS_SATISFACCION;
 
+    const paraAccion: HallazgoParaAccion[] = filas.map((fila) => ({
+      id: fila.id,
+      codigo: fila.codigo,
+      titulo: fila.titulo,
+      riesgo: fila.riesgo as RiesgoHallazgo,
+      area: nombres.get(fila.cargoId) ?? '',
+      estado: fila.estado as EstadoHallazgo,
+      fechaCompromiso: fila.fechaCompromiso ? formatearFechaNegocio(fila.fechaCompromiso) : null,
+      informe: fila.informe,
+    }));
+    const criticos = hallazgosCriticos(paraAccion, hoy, umbralDias, MAXIMO_DE_ACCION);
+    const proximos = vencimientosProximos(
+      paraAccion,
+      hoy,
+      VENTANA_DE_VENCIMIENTOS,
+      MAXIMO_DE_ACCION,
+    );
+
+    let cobertura: RespuestaTablero['cobertura'] = null;
+    if (plan && actividades) {
+      const [metodologia, unidades] = await Promise.all([
+        cargarMetodologia(this.prisma),
+        this.prisma.unidadAuditable.findMany({
+          where: { planId: plan.id },
+          select: { codigo: true, impacto: true, probabilidad: true },
+        }),
+      ]);
+      const niveles = [...metodologia.niveles].sort((a, b) => b.desdePuntaje - a.desdePuntaje);
+      cobertura = {
+        anio,
+        niveles: coberturaPorNivel(
+          unidades.map((unidad) => ({
+            codigo: unidad.codigo,
+            nivel: nivelDePuntaje(niveles, unidad.impacto * unidad.probabilidad)?.nombre ?? '',
+          })),
+          actividades,
+          niveles.map((nivel) => nivel.nombre),
+        ),
+      };
+    }
+
     return {
       generadoEn: ahora.toISOString(),
       hoy,
@@ -354,6 +411,12 @@ export class TableroServicio {
         sinPlan: calculado.conteos.sinPlan,
         cerrados: hallazgos.length - calculado.conteos.abiertos,
       },
+      accion: {
+        criticos,
+        proximos: { ...proximos, ventanaDias: VENTANA_DE_VENCIMIENTOS },
+      },
+      porInforme: avancePorInforme(paraAccion, hoy, umbralDias, MAXIMO_DE_INFORMES),
+      cobertura,
       acuses: acusesPendientes(
         distribuciones.flatMap((fila) =>
           fila.informe.emitidoEn

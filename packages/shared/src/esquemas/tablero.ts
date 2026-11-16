@@ -112,6 +112,69 @@ export const esquemaRespuestaTablero = z.object({
     sinPlan: z.number().int(),
     cerrados: z.number().int(),
   }),
+  /**
+   * Lo que conviene atender: los hallazgos críticos (vencidos, o de riesgo alto por vencer o sin plan) y lo que vence
+   * en los próximos días. Cada lista trae solo los primeros y el total.
+   */
+  accion: z.object({
+    criticos: z.object({
+      total: z.number().int(),
+      filas: z.array(
+        z.object({
+          id: z.string(),
+          codigo: z.string(),
+          titulo: z.string(),
+          riesgo: z.enum(['alto', 'medio', 'bajo']),
+          area: z.string(),
+          alerta: z.enum(['sin_plan', 'en_plazo', 'por_vencer', 'vencido', 'cerrado']),
+          diasVencido: z.number().int(),
+          motivo: z.enum(['vencido', 'riesgo_alto_por_vencer', 'riesgo_alto_sin_plan']),
+        }),
+      ),
+    }),
+    proximos: z.object({
+      total: z.number().int(),
+      ventanaDias: z.number().int(),
+      filas: z.array(
+        z.object({
+          id: z.string(),
+          codigo: z.string(),
+          titulo: z.string(),
+          riesgo: z.enum(['alto', 'medio', 'bajo']),
+          area: z.string(),
+          fechaCompromiso: z.string(),
+          diasRestantes: z.number().int(),
+        }),
+      ),
+    }),
+  }),
+  /** Cómo va cada informe con hallazgos pendientes: cerrados, vencidos y en curso; los más rezagados primero. */
+  porInforme: z.array(
+    z.object({
+      id: z.string(),
+      codigo: z.string(),
+      asunto: z.string(),
+      total: z.number().int(),
+      cerrados: z.number().int(),
+      vencidos: z.number().int(),
+      enCurso: z.number().int(),
+    }),
+  ),
+  /** Cobertura del PAAR del año por nivel de riesgo; `null` sin un plan aprobado o enviado. */
+  cobertura: z
+    .object({
+      anio: z.number().int(),
+      niveles: z.array(
+        z.object({
+          nombre: z.string(),
+          unidades: z.number().int(),
+          ejecutadas: z.number().int(),
+          programadas: z.number().int(),
+          sinTrabajo: z.number().int(),
+        }),
+      ),
+    })
+    .nullable(),
   /** ¿A quién le falta acusar recibo de los informes emitidos? */
   acuses: z.object({
     total: z.number().int(),
