@@ -1,6 +1,6 @@
 import { Boton, CabeceraPagina, EstadoVacio, Pestanas } from '@sigaud/ui';
 import { AlertCircle } from 'lucide-react';
-import { useState } from 'react';
+import { usePestanaUrl } from '../api/filtros-url';
 import { t } from '../i18n/textos';
 import { useConfiguracion } from './api';
 import { PestanaAprobacion } from './PestanaAprobacion';
@@ -10,9 +10,11 @@ import { PestanaMetodologia } from './PestanaMetodologia';
 import { PestanaNormativas } from './PestanaNormativas';
 
 /** Pantalla «Configuración» de la Jefatura de Auditoría (Hito 3, RF-90 a RF-97). */
+const PESTANAS = ['cooperativa', 'equipo', 'metodologia', 'normativas', 'aprobacion'] as const;
+
 export default function PaginaConfiguracion() {
   const consulta = useConfiguracion();
-  const [pestana, setPestana] = useState('cooperativa');
+  const [pestana, setPestana] = usePestanaUrl(PESTANAS, 'cooperativa');
   const configuracion = consulta.data;
 
   return (

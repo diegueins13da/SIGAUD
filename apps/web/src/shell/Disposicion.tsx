@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useSesionActiva, useSesion } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { BarraLateral } from './BarraLateral';
 import { BarraSuperior } from './BarraSuperior';
+import { LimiteDeErrores } from './LimiteDeErrores';
 import { elementosVisibles } from './navegacion';
 
 /** La preferencia de plegado se recuerda por usuario en este navegador (06 §2). */
@@ -47,6 +48,27 @@ export function Disposicion() {
   const elementos = elementosVisibles(sesion.permisos);
   const actual = elementos.find((elemento) => ubicacion.pathname.startsWith(elemento.ruta));
 
+  const contenido = useRef<HTMLElement>(null);
+  const primeraRuta = useRef(true);
+  const marca = sesion.organizacion.nombreCorto ?? sesion.organizacion.nombre;
+  const paginaActual = actual ? t(`navegacion.${actual.clave}`) : undefined;
+
+  // Al cambiar de pantalla: el contenido vuelve arriba, el foco pasa a él (para el teclado y los lectores de
+  // pantalla) y el título de la pestaña dice dónde está la persona. Cambiar solo los filtros no lo mueve.
+  useEffect(() => {
+    document.title = paginaActual
+      ? t('shell.tituloDocumento', { pagina: paginaActual, cooperativa: marca })
+      : marca;
+    if (primeraRuta.current) {
+      primeraRuta.current = false;
+      return;
+    }
+    if (contenido.current) {
+      contenido.current.scrollTop = 0;
+      contenido.current.focus({ preventScroll: true });
+    }
+  }, [ubicacion.pathname, paginaActual, marca]);
+
   useEffect(() => {
     if (!menuMovilAbierto) return;
     const alPulsar = (evento: KeyboardEvent): void => {
@@ -58,7 +80,6 @@ export function Disposicion() {
     };
   }, [menuMovilAbierto]);
 
-  const marca = sesion.organizacion.nombreCorto ?? sesion.organizacion.nombre;
   const clases = [
     'shell',
     plegada ? 'shell--plegada' : '',
@@ -95,7 +116,7 @@ export function Disposicion() {
       <div className="shell__principal">
         <BarraSuperior
           cooperativa={marca}
-          pagina={actual ? t(`navegacion.${actual.clave}`) : undefined}
+          pagina={paginaActual}
           nombreUsuario={sesion.usuario.nombreCompleto}
           nombreRol={sesion.nombreRol}
           alAbrirMenu={() => {
@@ -105,16 +126,18 @@ export function Disposicion() {
             void salir().then(() => navegar('/ingreso', { replace: true }));
           }}
         />
-        <main id="contenido" className="shell__contenido" tabIndex={-1}>
-          <Suspense
-            fallback={
-              <p role="status" className="pantalla-carga">
-                {t('comun.cargando')}
-              </p>
-            }
-          >
-            <Outlet />
-          </Suspense>
+        <main id="contenido" ref={contenido} className="shell__contenido" tabIndex={-1}>
+          <LimiteDeErrores key={ubicacion.pathname}>
+            <Suspense
+              fallback={
+                <p role="status" className="pantalla-carga">
+                  {t('comun.cargando')}
+                </p>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </LimiteDeErrores>
         </main>
       </div>
     </div>

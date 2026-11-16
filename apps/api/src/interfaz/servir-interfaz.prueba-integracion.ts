@@ -107,7 +107,7 @@ describe('interfaz entregada por el servicio', () => {
     for (const url of ['/', '/salud', '/api/v1/hallazgos', '/assets/principal-abc123.js']) {
       const { headers } = await aplicacion.inject({ method: 'GET', url });
       expect(headers['content-security-policy'], url).toBe(
-        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
       );
       expect(headers['x-content-type-options'], url).toBe('nosniff');
       expect(headers['x-frame-options'], url).toBe('DENY');
@@ -115,6 +115,13 @@ describe('interfaz entregada por el servicio', () => {
       expect(headers['permissions-policy'], url).toContain('camera=()');
       expect(headers['strict-transport-security'], url).toBe('max-age=31536000');
     }
+  });
+
+  it('las respuestas de la API no se guardan en cachés (SEC-08); la interfaz estática sí puede', async () => {
+    const api = await aplicacion.inject({ method: 'GET', url: '/api/v1/hallazgos' });
+    expect(api.headers['cache-control']).toBe('no-store');
+    const interfaz = await aplicacion.inject({ method: 'GET', url: '/assets/principal-abc123.js' });
+    expect(interfaz.headers['cache-control']).not.toBe('no-store');
   });
 });
 

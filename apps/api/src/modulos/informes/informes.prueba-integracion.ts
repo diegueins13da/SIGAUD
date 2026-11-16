@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- la prueba inspecciona una carpeta temporal propia */
 import 'reflect-metadata';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -285,6 +285,27 @@ describe('papeles de trabajo (RF-32, RF-46)', () => {
       expect((JSON.parse(respuesta.cuerpo.toString()) as CuerpoRespuesta).error.codigo).toBe(
         'ALMACENAMIENTO_NO_DISPONIBLE',
       );
+    } finally {
+      await configurarAlmacenamiento({ raiz });
+    }
+  });
+
+  it('si el disco falla, la respuesta no revela rutas del servidor (SEC-07)', async () => {
+    // La «carpeta raíz» es un archivo: crear carpetas debajo falla con un error del sistema que trae la ruta.
+    const bloqueo = path.join(raiz, 'no-es-una-carpeta');
+    writeFileSync(bloqueo, 'x');
+    const id = await crearId(auditor);
+    await configurarAlmacenamiento({ raiz: bloqueo });
+    try {
+      const respuesta = await subir(id, auditor, 'a.pdf', 'x');
+      expect(respuesta.estado).toBe(422);
+      const texto = respuesta.cuerpo.toString();
+      expect((JSON.parse(texto) as CuerpoRespuesta).error.codigo).toBe(
+        'ALMACENAMIENTO_NO_DISPONIBLE',
+      );
+      expect(texto).not.toContain(raiz);
+      expect(texto).not.toContain('ENOTDIR');
+      expect(texto).not.toContain('no-es-una-carpeta');
     } finally {
       await configurarAlmacenamiento({ raiz });
     }

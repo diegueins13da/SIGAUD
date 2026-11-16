@@ -3,6 +3,7 @@ import { ArrowLeft, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Boton } from './Boton';
 import { BotonIcono } from './BotonIcono';
+import { useRestaurarFoco } from '../restaurar-foco';
 
 export interface PropiedadesPanelLateral {
   abierto: boolean;
@@ -33,6 +34,7 @@ export function PanelLateral({
   alVolver,
   children,
 }: PropiedadesPanelLateral) {
+  const devolverFoco = useRestaurarFoco(abierto);
   return (
     <Dialogo.Root
       open={abierto}
@@ -42,7 +44,17 @@ export function PanelLateral({
     >
       <Dialogo.Portal>
         <Dialogo.Overlay className="sg-capa" />
-        <Dialogo.Content className="sg-panel-lateral" aria-describedby={undefined}>
+        <Dialogo.Content
+          className="sg-panel-lateral"
+          aria-describedby={undefined}
+          // El foco entra al panel y no al primer botón (el de cerrar): con ese botón enfocado se abre su
+          // sugerencia y la primera pulsación de Escape solo la ocultaría, en vez de cerrar el panel.
+          onOpenAutoFocus={(evento) => {
+            evento.preventDefault();
+            if (evento.currentTarget instanceof HTMLElement) evento.currentTarget.focus();
+          }}
+          onCloseAutoFocus={devolverFoco}
+        >
           <div className="sg-panel-lateral__cabecera">
             <div>
               {alVolver ? (

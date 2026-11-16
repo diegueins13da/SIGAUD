@@ -807,3 +807,22 @@ select.sg-entrada {
   outline: 2px dashed var(--estado-por-vencer-punto);
   outline-offset: -3px;
 }
+
+/* ───── Paginador ───── */
+.sg-paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.sg-paginador__estado {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.sg-paginador__botones {
+  display: flex;
+  gap: 8px;
+}

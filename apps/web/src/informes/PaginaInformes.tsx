@@ -11,12 +11,14 @@ import {
   CampoTexto,
   EstadoVacio,
   Modal,
+  Paginador,
   Tabla,
   type ColumnaTabla,
 } from '@sigaud/ui';
 import { AlertCircle, FileText, FolderOpen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { useFiltrosUrl } from '../api/filtros-url';
 import { textoDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
@@ -30,7 +32,11 @@ const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 export default function PaginaInformes() {
   const sesion = useSesionActiva();
   const puedeCrear = sesion.permisos.includes('informe.crear');
-  const [filtro, setFiltro] = useState<FiltroInformes>({ estado: '', origen: '', pagina: 1 });
+  const [filtro, actualizarFiltro] = useFiltrosUrl<FiltroInformes>({
+    estado: '',
+    origen: '',
+    pagina: 1,
+  });
   const consulta = useInformes(filtro);
   const [creando, setCreando] = useState(false);
 
@@ -113,7 +119,7 @@ export default function PaginaInformes() {
             })),
           ]}
           onChange={(evento) => {
-            setFiltro({ ...filtro, estado: evento.target.value, pagina: 1 });
+            actualizarFiltro({ estado: evento.target.value });
           }}
         />
         <CampoSeleccion
@@ -127,7 +133,7 @@ export default function PaginaInformes() {
             })),
           ]}
           onChange={(evento) => {
-            setFiltro({ ...filtro, origen: evento.target.value, pagina: 1 });
+            actualizarFiltro({ origen: evento.target.value });
           }}
         />
       </div>
@@ -168,34 +174,15 @@ export default function PaginaInformes() {
               />
             }
           />
-          {paginas > 1 ? (
-            <nav className="informes__paginas" aria-label={t('informes.lista.tabla')}>
-              <Boton
-                variante="secundario"
-                disabled={filtro.pagina <= 1}
-                onClick={() => {
-                  setFiltro({ ...filtro, pagina: filtro.pagina - 1 });
-                }}
-              >
-                {t('informes.lista.anterior')}
-              </Boton>
-              <span>
-                {t('informes.lista.pagina', {
-                  pagina: filtro.pagina,
-                  paginas,
-                })}
-              </span>
-              <Boton
-                variante="secundario"
-                disabled={filtro.pagina >= paginas}
-                onClick={() => {
-                  setFiltro({ ...filtro, pagina: filtro.pagina + 1 });
-                }}
-              >
-                {t('informes.lista.siguiente')}
-              </Boton>
-            </nav>
-          ) : null}
+          <Paginador
+            pagina={filtro.pagina}
+            paginas={paginas}
+            total={consulta.data.total}
+            etiqueta={t('informes.lista.tabla')}
+            alCambiar={(pagina) => {
+              actualizarFiltro({ pagina });
+            }}
+          />
         </>
       ) : null}
       {puedeCrear && creando ? (

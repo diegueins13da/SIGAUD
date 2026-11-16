@@ -5,7 +5,7 @@ import { mkdir, open, stat, unlink, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Archivo } from '@prisma/client';
 import { z } from 'zod';
 import { ErrorDeNegocio, ErrorNoEncontrado } from '../../comun/errores.js';
@@ -63,6 +63,8 @@ const hostEnDominio = (host: string, dominio: string): boolean =>
  */
 @Injectable()
 export class AlmacenamientoServicio {
+  private readonly registro = new Logger(AlmacenamientoServicio.name);
+
   constructor(private readonly prisma: PrismaServicio) {}
 
   /** Configuración vigente; `undefined` si el Administrador todavía no indicó la carpeta raíz. */
@@ -165,10 +167,13 @@ export class AlmacenamientoServicio {
   }
 
   private noDisponible(error: unknown): ErrorDeNegocio {
+    // La causa del sistema de archivos trae rutas del servidor: se registra y no se entrega a quien llama (SEC-07).
+    this.registro.error(
+      `No se pudo escribir en la carpeta de archivos: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return new ErrorDeNegocio(
       'ALMACENAMIENTO_NO_DISPONIBLE',
       'No se pudo escribir en la carpeta de archivos',
-      { causa: error instanceof Error ? error.message : String(error) },
     );
   }
 

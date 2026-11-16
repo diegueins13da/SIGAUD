@@ -25,6 +25,8 @@ const esquemaArchivoConfiguracion = z.object({
   /** Otros orígenes del navegador que pueden llamar a la API (por ejemplo, el servidor de desarrollo). */
   origenesPermitidos: z.array(z.url()).optional(),
   cookiesSeguras: z.boolean().optional(),
+  /** `true` si SIGAUD está detrás de un proxy inverso (IIS, Nginx) que informa la IP real en `X-Forwarded-For`. */
+  confiarEnProxy: z.boolean().optional(),
   /** Carpeta con la interfaz compilada (`index.html` y `assets/`); por defecto la de `apps/web/dist`. */
   directorioInterfaz: z.string().min(1).optional(),
 });
@@ -57,6 +59,11 @@ export interface ConfiguracionAplicacion {
   origenesPermitidos: readonly string[];
   /** `true` marca las cookies como `Secure`; solo se desactiva en pruebas con HTTP plano. */
   cookiesSeguras: boolean;
+  /**
+   * Solo con `true` se toma la IP de `X-Forwarded-For`. Por defecto `false`: sin proxy esa cabecera la escribe
+   * cualquiera y falsificaría la IP del límite de ingresos y de la bitácora (SEC-02).
+   */
+  confiarEnProxy: boolean;
   /** Carpeta de la interfaz compilada indicada por la persona que instala; `undefined` usa la del paquete. */
   directorioInterfaz: string | undefined;
 }
@@ -122,6 +129,9 @@ export function resolverConfiguracion(
     cookiesSeguras: entorno.SIGAUD_COOKIES_SEGURAS
       ? entorno.SIGAUD_COOKIES_SEGURAS !== 'no'
       : (archivo.cookiesSeguras ?? true),
+    confiarEnProxy: entorno.SIGAUD_CONFIAR_EN_PROXY
+      ? entorno.SIGAUD_CONFIAR_EN_PROXY === 'si'
+      : (archivo.confiarEnProxy ?? false),
     directorioInterfaz: entorno.SIGAUD_DIRECTORIO_INTERFAZ ?? archivo.directorioInterfaz,
   };
 }

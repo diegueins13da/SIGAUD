@@ -2,6 +2,7 @@ import * as Dialogo from '@radix-ui/react-dialog';
 import { AlertTriangle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Boton } from './Boton';
+import { useRestaurarFoco } from '../restaurar-foco';
 
 export interface PropiedadesDialogoConfirmacion {
   abierto: boolean;
@@ -39,6 +40,7 @@ export function DialogoConfirmacion({
   cargando = false,
   contenido,
 }: PropiedadesDialogoConfirmacion) {
+  const devolverFoco = useRestaurarFoco(abierto);
   return (
     <Dialogo.Root
       open={abierto}
@@ -48,7 +50,7 @@ export function DialogoConfirmacion({
     >
       <Dialogo.Portal>
         <Dialogo.Overlay className="sg-capa" />
-        <Dialogo.Content className="sg-modal" role="alertdialog">
+        <Dialogo.Content className="sg-modal" role="alertdialog" onCloseAutoFocus={devolverFoco}>
           <div className="sg-capa__cabecera">
             <span
               className={`sg-confirmacion__icono${peligro ? ' sg-confirmacion__icono--peligro' : ''}`}

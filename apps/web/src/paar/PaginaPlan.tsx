@@ -1,8 +1,8 @@
 import { Boton, CabeceraPagina, EstadoVacio, Pasos, Pestanas } from '@sigaud/ui';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
-import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorApi } from '../api/cliente';
+import { usePestanaUrl } from '../api/filtros-url';
 import { t } from '../i18n/textos';
 import { AccionesPlan } from './AccionesPlan';
 import { usePlan } from './api';
@@ -14,6 +14,16 @@ import { PestanaMatriz } from './PestanaMatriz';
 import { PestanaRecursos } from './PestanaRecursos';
 import { PestanaResumen } from './PestanaResumen';
 
+const PESTANAS = [
+  'resumen',
+  'matriz',
+  'cronograma',
+  'actividades',
+  'recursos',
+  'indicadores',
+  'cambios',
+] as const;
+
 const ETAPA = { borrador: 0, aprobado: 1, enviado: 2 } as const;
 
 /** Detalle de un plan anual: estado, acciones y las pestañas Resumen, Matriz de riesgos, Cronograma, Actividades y Recursos. */
@@ -21,7 +31,7 @@ export default function PaginaPlan() {
   const { anio: textoAnio } = useParams();
   const anio = Number(textoAnio);
   const consulta = usePlan(anio);
-  const [pestana, setPestana] = useState('resumen');
+  const [pestana, setPestana] = usePestanaUrl(PESTANAS, 'resumen');
 
   const volver = (
     <Link className="sg-boton sg-boton--secundario asistente__enlace" to="/paar">

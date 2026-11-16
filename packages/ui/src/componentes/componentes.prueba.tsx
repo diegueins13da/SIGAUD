@@ -481,3 +481,104 @@ describe('Cronograma', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });
+
+describe('foco al cerrar una ventana (WCAG 2.4.3)', () => {
+  function Prueba({ tipo }: { tipo: 'modal' | 'confirmacion' | 'panel' }) {
+    const [abierto, setAbierto] = useState(false);
+    const cerrar = () => {
+      setAbierto(false);
+    };
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setAbierto(true);
+          }}
+        >
+          Abrir ventana
+        </button>
+        {tipo === 'modal' ? (
+          <Modal
+            abierto={abierto}
+            alCerrar={cerrar}
+            titulo="Editar"
+            pie={<Boton onClick={cerrar}>Cerrar</Boton>}
+          >
+            Contenido
+          </Modal>
+        ) : null}
+        {tipo === 'confirmacion' ? (
+          <DialogoConfirmacion
+            abierto={abierto}
+            alCerrar={cerrar}
+            titulo="¿Seguro?"
+            descripcion="Se borra."
+            alConfirmar={cerrar}
+          />
+        ) : null}
+        {tipo === 'panel' ? (
+          <PanelLateral abierto={abierto} alCerrar={cerrar} titulo="Detalle">
+            Contenido
+          </PanelLateral>
+        ) : null}
+      </>
+    );
+  }
+
+  it.each(['modal', 'confirmacion', 'panel'] as const)(
+    'un %s devuelve el foco al botón que lo abrió, también con Escape',
+    async (tipo) => {
+      render(<Prueba tipo={tipo} />);
+      const disparador = screen.getByRole('button', { name: 'Abrir ventana' });
+      await userEvent.click(disparador);
+      expect(
+        await screen.findByRole(tipo === 'confirmacion' ? 'alertdialog' : 'dialog'),
+      ).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => {
+        expect(screen.queryByRole(tipo === 'confirmacion' ? 'alertdialog' : 'dialog')).toBeNull();
+      });
+      expect(disparador).toHaveFocus();
+    },
+  );
+
+  it('si el botón que abrió la ventana ya no existe, el foco pasa al contenido principal', async () => {
+    function Efimero() {
+      const [abierto, setAbierto] = useState(false);
+      const [visible, setVisible] = useState(true);
+      return (
+        <>
+          <main id="contenido" tabIndex={-1}>
+            {visible ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAbierto(true);
+                }}
+              >
+                Abrir ventana
+              </button>
+            ) : null}
+          </main>
+          <Modal
+            abierto={abierto}
+            alCerrar={() => {
+              setVisible(false);
+              setAbierto(false);
+            }}
+            titulo="Eliminar"
+          >
+            Contenido
+          </Modal>
+        </>
+      );
+    }
+    render(<Efimero />);
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir ventana' }));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.getByRole('main')).toHaveFocus();
+    });
+  });
+});

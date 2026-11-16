@@ -26,6 +26,7 @@ export async function crearAplicacion(
 ): Promise<NestFastifyApplication> {
   const adaptador = new FastifyAdapter({
     loggerInstance: registro,
+    trustProxy: configuracion.confiarEnProxy,
     genReqId: (peticion: IncomingMessage) => {
       const recibido = peticion.headers['x-request-id'];
       return typeof recibido === 'string' && PATRON_IDENTIFICADOR_PETICION.test(recibido)

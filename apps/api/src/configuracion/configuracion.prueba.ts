@@ -88,3 +88,20 @@ describe('resolverConfiguracion', () => {
     ).toBe(false);
   });
 });
+
+describe('confianza en el proxy inverso (SEC-02)', () => {
+  it('por defecto no se confía en X-Forwarded-For', () => {
+    expect(resolverConfiguracion({}, undefined, '/d').confiarEnProxy).toBe(false);
+  });
+
+  it('se activa con la variable de entorno o con el archivo, y el entorno manda', () => {
+    expect(
+      resolverConfiguracion({ SIGAUD_CONFIAR_EN_PROXY: 'si' }, undefined, '/d').confiarEnProxy,
+    ).toBe(true);
+    expect(resolverConfiguracion({}, { confiarEnProxy: true }, '/d').confiarEnProxy).toBe(true);
+    expect(
+      resolverConfiguracion({ SIGAUD_CONFIAR_EN_PROXY: 'no' }, { confiarEnProxy: true }, '/d')
+        .confiarEnProxy,
+    ).toBe(false);
+  });
+});

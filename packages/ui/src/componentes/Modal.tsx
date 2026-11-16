@@ -1,5 +1,6 @@
 import * as Dialogo from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
+import { useRestaurarFoco } from '../restaurar-foco';
 
 export interface PropiedadesModal {
   abierto: boolean;
@@ -24,6 +25,7 @@ export function Modal({
   pie,
   children,
 }: PropiedadesModal) {
+  const devolverFoco = useRestaurarFoco(abierto);
   return (
     <Dialogo.Root
       open={abierto}
@@ -35,6 +37,7 @@ export function Modal({
         <Dialogo.Overlay className="sg-capa" />
         <Dialogo.Content
           className="sg-modal"
+          onCloseAutoFocus={devolverFoco}
           {...(descripcion ? {} : { 'aria-describedby': undefined })}
         >
           <div className="sg-capa__cabecera">

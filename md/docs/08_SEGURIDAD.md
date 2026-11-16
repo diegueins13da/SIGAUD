@@ -56,7 +56,11 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 
 ## 6. Cabeceras y protección web
 
-- `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`. Las fuentes van empaquetadas y no se usan CDN.
+- `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Las fuentes van empaquetadas y no se usan CDN.
+- `Cache-Control: no-store` en toda respuesta de `/api/` que no fije su propia política: los datos de la persona no se guardan en cachés compartidas ni del navegador.
+- **Detrás de un proxy inverso** (IIS, Nginx): con `SIGAUD_CONFIAR_EN_PROXY=si` (o `confiarEnProxy: true` en `sigaud.configuracion.json`) se toma la IP real de `X-Forwarded-For`. Por defecto no se confía en ella: sin proxy cualquiera puede escribir esa cabecera y falsificaría la IP del límite de ingresos y de la bitácora. El proxy debe sobrescribir la cabecera, no agregarla.
+- Los errores del almacenamiento no devuelven la causa del sistema de archivos (traería rutas del servidor): se registra en el servidor y la respuesta solo dice que la carpeta no está disponible.
+- Los mapas de código de la interfaz se generan ocultos (`sourcemap: 'hidden'`): existen para depurar, pero el código compilado no los anuncia.
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Permissions-Policy` restrictiva, y `Strict-Transport-Security` de un año cuando la dirección pública es HTTPS. Implementado en `comun/cabeceras-seguridad.ts` para toda respuesta.
 - Límite de peticiones (`@fastify/rate-limit`): ingreso a 10/min por IP y usuario; API a 300/min por sesión.
 - React escapa la salida por defecto. Prohibido usar `dangerouslySetInnerHTML`, salvo en las plantillas de correo sanitizadas con DOMPurify en el servidor.

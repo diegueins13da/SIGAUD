@@ -30,6 +30,27 @@ import { DialogoEditarInforme, DialogoEnlace, DialogoReunion, DialogoTexto } fro
 import { EstadoInforme } from './EstadoInforme';
 import { TarjetaHallazgos } from './TarjetaHallazgos';
 
+/** Lo que falta para poder emitir, dicho con cifras («2 papeles sin visto bueno»). */
+function motivosParaEmitir(preparacion: {
+  faltantes: readonly string[];
+  papelesTotal: number;
+  papelesRevisados: number;
+  reunionCierre: boolean;
+}): string[] {
+  const motivos: string[] = [];
+  if (preparacion.faltantes.includes('papeles')) {
+    motivos.push(
+      preparacion.papelesTotal === 0
+        ? t('informes.acciones.faltaPapeles')
+        : t('informes.acciones.faltanVistosBuenos', {
+            cantidad: preparacion.papelesTotal - preparacion.papelesRevisados,
+          }),
+    );
+  }
+  if (!preparacion.reunionCierre) motivos.push(t('informes.acciones.faltaReunion'));
+  return motivos;
+}
+
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 const formatoFechaHora = new Intl.DateTimeFormat('es-EC', {
   dateStyle: 'medium',
@@ -293,13 +314,25 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
               </Boton>
             ) : null}
             {acciones.emitir ? (
-              <Boton
-                onClick={() => {
-                  setDialogo('emitir');
-                }}
-              >
-                {t('informes.acciones.emitir')}
-              </Boton>
+              <>
+                <Boton
+                  aria-disabled={preparacion.listo ? undefined : true}
+                  aria-describedby={preparacion.listo ? undefined : 'motivo-emitir'}
+                  onClick={() => {
+                    // Con requisitos pendientes el botón sigue enfocable (para que se lea el motivo) pero no actúa.
+                    if (preparacion.listo) setDialogo('emitir');
+                  }}
+                >
+                  {t('informes.acciones.emitir')}
+                </Boton>
+                {preparacion.listo ? null : (
+                  <p id="motivo-emitir" className="informes__bloqueo">
+                    {t('informes.acciones.emitirBloqueado', {
+                      motivos: motivosParaEmitir(preparacion).join(' y '),
+                    })}
+                  </p>
+                )}
+              </>
             ) : null}
             {acciones.revertirEmision ? (
               <Boton

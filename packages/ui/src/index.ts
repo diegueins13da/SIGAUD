@@ -12,9 +12,11 @@ export {
 } from './componentes/DialogoConfirmacion';
 export { Cronograma, type FilaCronograma } from './componentes/Cronograma';
 export { EstadoVacio } from './componentes/EstadoVacio';
+export { useRestaurarFoco } from './restaurar-foco';
 export { MapaCalor, type ColorNivel, type NivelParaMapa } from './componentes/MapaCalor';
 export { Modal, type PropiedadesModal } from './componentes/Modal';
 export { PanelLateral, type PropiedadesPanelLateral } from './componentes/PanelLateral';
+export { Paginador, type PropiedadesPaginador } from './componentes/Paginador';
 export { Pasos, type PasoFlujo } from './componentes/Pasos';
 export { Pestanas, type ElementoPestana } from './componentes/Pestanas';
 export { Pildora, type TonoPildora } from './componentes/Pildora';

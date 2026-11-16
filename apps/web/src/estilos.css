@@ -9,8 +9,12 @@
 /* ───── Estructura: solo el contenido se desplaza ───── */
 .shell {
   --ancho-barra: 248px;
+  /* Ancestro de lo `absolute` (texto solo para lectores, enlace de salto): si no, escapan del overflow y la página entera se desplaza (QA-02). */
+  position: relative;
   display: grid;
   grid-template-columns: var(--ancho-barra) minmax(0, 1fr);
+  /* La fila única mide lo que el shell: sin esto crece con el contenido y nada se desplaza (UX-01). */
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
 }
@@ -35,11 +39,14 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   height: 100%;
 }
 .shell__contenido {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px;
 }
 .shell__contenido:focus {
@@ -111,6 +118,20 @@
   background: rgb(255 255 255 / 0.08);
   color: #fff;
 }
+.barra-lateral__enlace[data-proximamente]::after {
+  content: attr(data-proximamente);
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: var(--radio-pildora);
+  color: #d6e6e6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.shell--plegada .barra-lateral__enlace[data-proximamente]::after {
+  display: none;
+}
 .barra-lateral__enlace.active {
   background: rgb(255 255 255 / 0.16);
   color: #fff;
@@ -179,6 +200,138 @@
 .barra-superior__rol {
   color: var(--muted);
   font-size: 12px;
+}
+
+/* ───── Dashboard gerencial (RF-80) ───── */
+.dashboard__indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.dashboard__indicador {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radio-panel);
+  background: var(--surface);
+}
+.dashboard__indicador--vencido {
+  border-color: var(--estado-vencido-punto);
+  background: var(--estado-vencido-fondo);
+}
+.dashboard__indicador--por_vencer {
+  border-color: var(--estado-por-vencer-punto);
+  background: var(--estado-por-vencer-fondo);
+}
+.dashboard__indicador-etiqueta {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.dashboard__indicador-valor {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.dashboard__indicador-detalle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dashboard__graficos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+.dashboard__vacio {
+  margin: 0;
+  color: var(--muted);
+}
+.grafico-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grafico-barras__fila {
+  display: grid;
+  grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.grafico-barras__etiqueta {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grafico-barras__pista {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--line-soft);
+}
+.grafico-barras__barra {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+.grafico-barras__destacado {
+  display: block;
+  height: 100%;
+}
+.grafico-barras__valor {
+  min-width: 32px;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+.grafico-dona {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.grafico-dona svg {
+  width: 140px;
+  height: 140px;
+}
+.grafico-dona__total {
+  fill: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+}
+.grafico-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.grafico-dona .grafico-leyenda {
+  flex-direction: column;
+}
+.grafico-leyenda__muestra {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.grafico-lineas svg {
+  width: 100%;
+  height: auto;
+}
+.grafico-lineas__eje {
+  fill: var(--muted);
+  font-size: 9px;
 }
 
 /* ───── Bandeja «Por aprobar» (RF-72) ───── */
@@ -834,6 +987,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.informes__bloqueo {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--estado-por-vencer-texto);
+  font-size: 14px;
+  text-align: right;
 }
 .informes__acciones-fila {
   display: flex;

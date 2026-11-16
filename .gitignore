@@ -12,3 +12,6 @@ install.lock
 .claude/settings.local.json
 .pgdev/
 .nas-dev/
+
+# Archivos de compilación incremental de TypeScript (se regeneran)
+*.tsbuildinfo

@@ -28,6 +28,8 @@ export interface ElementoNavegacion {
   requiere: Permiso;
   /** La opción se oculta si la persona tiene este permiso: el Auditado ve "Mis hallazgos", no "Hallazgos". */
   ocultarSiTiene?: Permiso;
+  /** La pantalla aún no está construida: el menú lo dice («Pronto») para que nadie entre a una pantalla vacía sin saberlo. */
+  proximamente?: boolean;
 }
 
 /**
@@ -59,7 +61,13 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     icono: ListChecks,
     requiere: 'avance.actualizar',
   },
-  { clave: 'reportes', ruta: '/reportes', icono: BarChart3, requiere: 'tablero.ver' },
+  {
+    clave: 'reportes',
+    ruta: '/reportes',
+    icono: BarChart3,
+    requiere: 'tablero.ver',
+    proximamente: true,
+  },
   {
     clave: 'configuracion',
     ruta: '/configuracion',
@@ -71,43 +79,56 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     ruta: '/administracion/cargos',
     icono: Building2,
     requiere: 'sistema.administrar',
+    proximamente: true,
   },
   {
     clave: 'usuarios',
     ruta: '/administracion/usuarios',
     icono: Users,
     requiere: 'sistema.administrar',
+    proximamente: true,
   },
-  { clave: 'correo', ruta: '/administracion/correo', icono: Mail, requiere: 'sistema.administrar' },
+  {
+    clave: 'correo',
+    ruta: '/administracion/correo',
+    icono: Mail,
+    requiere: 'sistema.administrar',
+    proximamente: true,
+  },
   {
     clave: 'almacenamiento',
     ruta: '/administracion/almacenamiento',
     icono: HardDrive,
     requiere: 'sistema.administrar',
+    proximamente: true,
   },
   {
     clave: 'autenticacion',
     ruta: '/administracion/autenticacion',
     icono: ShieldCheck,
     requiere: 'sistema.administrar',
+    proximamente: true,
   },
   {
     clave: 'reglasAlerta',
     ruta: '/administracion/reglas-alerta',
     icono: Bell,
     requiere: 'sistema.administrar',
+    proximamente: true,
   },
   {
     clave: 'bitacora',
     ruta: '/administracion/bitacora',
     icono: ScrollText,
     requiere: 'sistema.administrar',
+    proximamente: true,
   },
   {
     clave: 'sistema',
     ruta: '/administracion/sistema',
     icono: Server,
     requiere: 'sistema.administrar',
+    proximamente: true,
   },
 ];
 

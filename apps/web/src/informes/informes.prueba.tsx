@@ -292,7 +292,23 @@ describe('detalle del informe', () => {
     });
   });
 
-  it('al emitir con requisitos pendientes explica qué falta', async () => {
+  it('con requisitos pendientes «Emitir informe» no actúa y dice qué falta', async () => {
+    servidor(
+      'jefatura_auditoria',
+      {},
+      informe({ estado: 'en_revision', acciones: { ...SIN_ACCIONES, emitir: true } }),
+    );
+    renderizarAplicacion(`/informes/${ID}`);
+    const boton = await screen.findByRole('button', { name: 'Emitir informe' });
+    expect(boton).toHaveAttribute('aria-disabled', 'true');
+    expect(boton).toHaveAccessibleDescription(
+      'Aún no se puede emitir: 1 papeles sin visto bueno y falta registrar la reunión de cierre.',
+    );
+    await userEvent.click(boton);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('si otra persona cambió los requisitos mientras tanto, al emitir explica qué falta', async () => {
     servidor(
       'jefatura_auditoria',
       {
@@ -307,7 +323,17 @@ describe('detalle del informe', () => {
           },
         },
       },
-      informe({ estado: 'en_revision', acciones: { ...SIN_ACCIONES, emitir: true } }),
+      informe({
+        estado: 'en_revision',
+        acciones: { ...SIN_ACCIONES, emitir: true },
+        preparacion: {
+          papelesRevisados: 1,
+          papelesTotal: 1,
+          reunionCierre: true,
+          listo: true,
+          faltantes: [],
+        },
+      }),
     );
     renderizarAplicacion(`/informes/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Emitir informe' }));

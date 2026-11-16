@@ -15,5 +15,6 @@ export default defineConfig({
       '^/instalacion/.+': API,
     },
   },
-  build: { outDir: 'dist', sourcemap: true },
+  // `hidden` genera los mapas sin enlazarlos desde el código: no se anuncian a quien abre las herramientas del navegador.
+  build: { outDir: 'dist', sourcemap: 'hidden' },
 });

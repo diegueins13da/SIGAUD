@@ -13,7 +13,7 @@ import type {
   RespuestaUnidad,
 } from '@sigaud/shared';
 import { useAvisos } from '@sigaud/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorApi, solicitar } from '../api/cliente';
 import { textoDeFallo } from '../api/mensajes';
 import { CLAVE_BANDEJA } from '../bandeja/api';
@@ -109,6 +109,8 @@ export function useCambios(anio: number, pagina: number, fase: 'todas' | 'borrad
         `${RUTA}/${String(anio)}/cambios?pagina=${String(pagina)}&tamanoPagina=${String(TAMANO_PAGINA_CAMBIOS)}${fase === 'todas' ? '' : `&fase=${fase}`}`,
         { cuerpoCompleto: true },
       ),
+    // Al cambiar de página se sigue viendo la anterior hasta que llega la nueva: la tabla no parpadea ni desaparece.
+    placeholderData: keepPreviousData,
   });
 }
 

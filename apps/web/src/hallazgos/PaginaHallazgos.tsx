@@ -10,12 +10,14 @@ import {
   CabeceraPagina,
   CampoSeleccion,
   EstadoVacio,
+  Paginador,
   Tabla,
   type ColumnaTabla,
 } from '@sigaud/ui';
 import { AlertCircle, Download, ListChecks } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { useFiltrosUrl } from '../api/filtros-url';
 import { t } from '../i18n/textos';
 import {
   TAMANO_PAGINA_HALLAZGOS,
@@ -35,7 +37,8 @@ const opciones = (valores: readonly string[], texto: (valor: string) => string) 
 
 /** Lista de hallazgos con filtros, alertas y exportación a Excel (RF-50, RF-53). */
 export default function PaginaHallazgos() {
-  const [filtro, setFiltro] = useState<FiltroHallazgos>({
+  // Filtros y página viven en la dirección: sobreviven a recargar, a Atrás y a cambiar de módulo.
+  const [filtro, actualizarFiltro] = useFiltrosUrl<FiltroHallazgos>({
     estado: '',
     riesgo: '',
     origen: '',
@@ -45,7 +48,7 @@ export default function PaginaHallazgos() {
   const consulta = useHallazgos(filtro);
   const [abierto, setAbierto] = useState<string | undefined>(undefined);
   const cambiar = (cambios: Partial<FiltroHallazgos>) => {
-    setFiltro({ ...filtro, ...cambios, pagina: 1 });
+    actualizarFiltro(cambios);
   };
   const paginas = consulta.data
     ? Math.max(1, Math.ceil(consulta.data.total / TAMANO_PAGINA_HALLAZGOS))
@@ -208,29 +211,15 @@ export default function PaginaHallazgos() {
               />
             }
           />
-          {paginas > 1 ? (
-            <nav className="informes__paginas" aria-label={t('hallazgos.lista.tabla')}>
-              <Boton
-                variante="secundario"
-                disabled={filtro.pagina <= 1}
-                onClick={() => {
-                  setFiltro({ ...filtro, pagina: filtro.pagina - 1 });
-                }}
-              >
-                {t('hallazgos.lista.anterior')}
-              </Boton>
-              <span>{t('hallazgos.lista.pagina', { pagina: filtro.pagina, paginas })}</span>
-              <Boton
-                variante="secundario"
-                disabled={filtro.pagina >= paginas}
-                onClick={() => {
-                  setFiltro({ ...filtro, pagina: filtro.pagina + 1 });
-                }}
-              >
-                {t('hallazgos.lista.siguiente')}
-              </Boton>
-            </nav>
-          ) : null}
+          <Paginador
+            pagina={filtro.pagina}
+            paginas={paginas}
+            total={consulta.data.total}
+            etiqueta={t('hallazgos.lista.tabla')}
+            alCambiar={(pagina) => {
+              actualizarFiltro({ pagina });
+            }}
+          />
         </>
       ) : null}
       {abierto ? (

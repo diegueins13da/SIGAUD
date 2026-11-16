@@ -13,6 +13,7 @@ import { ELEMENTOS_NAVEGACION, rutaInicial } from './shell/navegacion';
 // Cada sección se carga cuando se visita. Mientras se construyen, todas usan la pantalla provisional.
 const PaginaEnConstruccion = lazy(() => import('./paginas/PaginaEnConstruccion'));
 const PaginaBandeja = lazy(() => import('./bandeja/PaginaBandeja'));
+const PaginaDashboard = lazy(() => import('./dashboard/PaginaDashboard'));
 const PaginaConfiguracion = lazy(() => import('./configuracion/PaginaConfiguracion'));
 const PaginaPaar = lazy(() => import('./paar/PaginaPaar'));
 const PaginaPlan = lazy(() => import('./paar/PaginaPlan'));
@@ -63,6 +64,8 @@ export function Aplicacion() {
                     <PaginaInformes />
                   ) : elemento.clave === 'hallazgos' || elemento.clave === 'misHallazgos' ? (
                     <PaginaHallazgos />
+                  ) : elemento.clave === 'dashboard' ? (
+                    <PaginaDashboard />
                   ) : elemento.clave === 'porAprobar' || elemento.clave === 'misPendientes' ? (
                     <PaginaBandeja titulo={t(`navegacion.${elemento.clave}`)} />
                   ) : (

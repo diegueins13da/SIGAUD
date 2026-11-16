@@ -16,4 +16,5 @@ export * from './esquemas/informes.js';
 export * from './esquemas/hallazgos.js';
 export * from './esquemas/notificaciones.js';
 export * from './esquemas/bandeja.js';
+export * from './esquemas/tablero.js';
 export * from './reglas-hallazgo.js';

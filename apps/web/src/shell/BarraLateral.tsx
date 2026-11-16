@@ -39,14 +39,19 @@ export function BarraLateral({
             const conContador =
               (elemento.clave === 'porAprobar' || elemento.clave === 'misPendientes') &&
               pendientes > 0;
-            const nombre = conContador
-              ? `${texto}, ${t('bandeja.contador', { cantidad: pendientes })}`
-              : texto;
+            const nombre = [
+              texto,
+              conContador ? t('bandeja.contador', { cantidad: pendientes }) : null,
+              elemento.proximamente ? t('shell.proximamente') : null,
+            ]
+              .filter(Boolean)
+              .join(', ');
             const enlace = (
               <NavLink
                 to={elemento.ruta}
                 className="barra-lateral__enlace"
-                aria-label={plegada || conContador ? nombre : undefined}
+                aria-label={plegada || conContador || elemento.proximamente ? nombre : undefined}
+                {...(elemento.proximamente ? { 'data-proximamente': t('shell.pronto') } : {})}
               >
                 <Icono size={18} aria-hidden="true" />
                 <span className="barra-lateral__texto">{texto}</span>

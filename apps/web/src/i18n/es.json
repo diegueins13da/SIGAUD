@@ -155,7 +155,15 @@
     "enConstruccion": {
       "titulo": "Esta sección se está construyendo",
       "descripcion": "Estará disponible en una próxima versión de SIGAUD."
-    }
+    },
+    "errorPantalla": {
+      "titulo": "Algo salió mal en esta pantalla",
+      "descripcion": "Sus datos no se perdieron. Intente de nuevo o cambie de sección desde el menú; si el problema continúa, avise al Administrador.",
+      "reintentar": "Reintentar"
+    },
+    "tituloDocumento": "{pagina} · {cooperativa}",
+    "pronto": "Pronto",
+    "proximamente": "próximamente"
   },
   "navegacion": {
     "porAprobar": "Por aprobar",
@@ -580,7 +588,11 @@
       "devolver": "Devolver",
       "emitir": "Emitir informe",
       "revertirEmision": "Revertir emisión",
-      "darAcuse": "Confirmar recepción"
+      "darAcuse": "Confirmar recepción",
+      "emitirBloqueado": "Aún no se puede emitir: {motivos}.",
+      "faltaPapeles": "no hay papeles de trabajo",
+      "faltanVistosBuenos": "{cantidad} papeles sin visto bueno",
+      "faltaReunion": "falta registrar la reunión de cierre"
     },
     "editar": {
       "titulo": "Editar el informe",
@@ -1699,6 +1711,62 @@
       "plan_devuelto": "Corregir el plan de acción",
       "evidencias_devueltas": "Corregir las evidencias devueltas",
       "encuesta_pendiente": "Contestar la encuesta del informe"
+    }
+  },
+  "dashboard": {
+    "subtitulo": "Hallazgos de los informes emitidos, al {fecha}.",
+    "subtituloCargando": "Calculando las cifras…",
+    "filtroOrigen": "Tipo de auditoría",
+    "todosLosOrigenes": "Todas",
+    "sinCasos": "No hay hallazgos abiertos.",
+    "sinVencidos": "No hay hallazgos vencidos.",
+    "abiertosConVencidos": "abiertos, {vencidos} vencidos",
+    "error": {
+      "titulo": "No pudimos calcular el dashboard",
+      "descripcion": "Intente de nuevo en un momento. Si el problema sigue, avise al Administrador."
+    },
+    "vacio": {
+      "titulo": "Todavía no hay hallazgos que mostrar",
+      "descripcion": "Cuando se emita un informe con hallazgos, aquí verá su seguimiento."
+    },
+    "indicador": {
+      "abiertos": "Hallazgos abiertos",
+      "vencidos": "Vencidos",
+      "porVencer": "Por vencer",
+      "sinPlan": "Sin plan de acción",
+      "enPlazo": "Recomendaciones en plazo",
+      "enPlazoDetalle": "{cumplen} de {total} con plan aprobado",
+      "paar": "Cumplimiento del PAAR {anio}",
+      "paarDetalle": "{ejecutados} de {vigentes} trabajos ejecutados",
+      "paarSinPlan": "Sin un plan aprobado este año",
+      "completados": "Completados",
+      "riesgosAsumidos": "Riesgos asumidos",
+      "satisfaccion": "Satisfacción del auditado",
+      "satisfaccionPocas": "Se publica desde {minimo} respuestas; hay {respuestas}.",
+      "satisfaccionDetalle": "Claridad {claridad} · Utilidad {utilidad} · Conducta {conducta} ({respuestas} respuestas)"
+    },
+    "preguntas": {
+      "estado": "¿En qué punto está cada hallazgo abierto?",
+      "riesgo": "¿Qué riesgo concentran los hallazgos abiertos?",
+      "areas": "¿Qué áreas acumulan hallazgos vencidos?",
+      "antiguedad": "¿Hace cuánto vencieron?",
+      "tendencia": "¿Se cierran más hallazgos de los que aparecen?",
+      "riesgosAsumidos": "¿En qué punto están los riesgos asumidos?"
+    },
+    "tramo": {
+      "1_30": "De 1 a 30 días",
+      "31_60": "De 31 a 60 días",
+      "61_90": "De 61 a 90 días",
+      "mas_90": "Más de 90 días"
+    },
+    "serie": {
+      "nuevos": "Hallazgos nuevos",
+      "cerrados": "Hallazgos cerrados"
+    },
+    "riesgosAsumidos": {
+      "pendientes": "Esperan a la Gerencia",
+      "porConocer": "Esperan al órgano aprobador",
+      "conocidos": "Conocidos con acta"
     }
   }
 }

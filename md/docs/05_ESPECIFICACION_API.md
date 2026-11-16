@@ -247,7 +247,7 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 
 | Método y ruta | Descripción |
 |---|---|
-| `GET /tablero?origen=` | Indicadores y series para los gráficos (según el alcance del rol) |
+| `GET /tablero?origen=INF\|INT` | tablero.ver | Dashboard gerencial (RF-80). `200 {datos}` con: `indicadores` (`abiertos`, `vencidos`, `porVencer`, `sinPlan`, `completados`, `riesgosAsumidos`), `porEstado` y `porRiesgo` (de los abiertos, solo lo que tiene casos), `porCargo` (las 12 áreas con más vencidos, con `abiertos` y `vencidos`), `antiguedad` (vencidos en tramos `1_30`, `31_60`, `61_90`, `mas_90`), `recomendacionesEnPlazo {cumplen, total, porcentaje\|null}`, `riesgosAsumidos {pendientesDeGerencia, porConocer, conocidos}`, `tendencia` (6 meses: `nuevos` por mes de alta y `cerrados` por mes de cierre), `cumplimientoPaar {anio, ejecutados, vigentes, porcentaje}` (`null` sin un plan aprobado o enviado del año) y `satisfaccion {respuestas, minimoParaPublicar, claridad, utilidad, conducta}` (promedios de 1 a 5, `null` con menos de 3 respuestas). Cuenta los hallazgos de los informes **emitidos**; las alertas salen de la misma regla que `GET /hallazgos`. `origen` inválido → `400` |
 | `GET /resumen-informes?formato=json\|xlsx\|pdf` | Estado por informe |
 | `GET /trimestral` · `GET /trimestral/:periodo` | |
 | `POST /trimestral/:periodo/enviar` | trimestral.enviar |

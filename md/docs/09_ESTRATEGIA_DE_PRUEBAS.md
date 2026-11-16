@@ -107,6 +107,7 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 - **CA-14.3** La pasada diaria avisa «sin plan» a los N días de la emisión, «por vencer» cuando faltan N días o menos, «vencido» y el escalamiento a los N días de vencido con copia a Gerencia y Jefatura; repetirla no reenvía lo ya avisado, y una reprogramación abre un aviso nuevo.
 - **CA-14.5** Cada aviso por correo se repite en la campana de quienes tienen cuenta en SIGAUD (y solo si el correo salió, no si era un repetido); cada persona ve y marca solo las suyas, marcar una baja el contador, «marcar todas» lo deja en cero y la lista sigue mostrando las leídas. Sin sesión, `401`.
 - **CA-14.6** La bandeja «Por aprobar» muestra a cada rol solo lo que le toca (por dueño, por rol o por cargo), un pendiente sale en cuanto se resuelve, nadie ve lo propio que no puede aprobar (SoD), va ordenada por urgencia y exige sesión (`401`); quien no tiene tareas recibe una lista vacía.
+- **CA-14.7** El dashboard cuenta solo los hallazgos de informes emitidos y sus alertas coinciden con las de la lista de hallazgos; el filtro por origen reparte los totales sin perder ni repetir ninguno; la satisfacción no se publica con menos de 3 respuestas; el área auditada no lo ve (`403`) y sin sesión responde `401`.
 - **CA-14.4** El resumen del lunes llega a cada área una sola vez por día, con sus hallazgos abiertos y el estado de su plazo.
 
 ### F-13 · Configuración
