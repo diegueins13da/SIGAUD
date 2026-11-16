@@ -62,6 +62,13 @@ describe('acceso al dashboard (RF-80)', () => {
   });
 });
 
+/** El indicador clave del tablero con esa clave. */
+function clave(tablero: RespuestaTablero, nombre: string) {
+  const encontrado = tablero.indicadores.find((fila) => fila.clave === nombre);
+  if (!encontrado) throw new Error(`Falta el indicador ${nombre}`);
+  return encontrado;
+}
+
 describe('cifras del dashboard', () => {
   let antes: RespuestaTablero;
 
@@ -91,7 +98,7 @@ describe('cifras del dashboard', () => {
       hallazgos.push(respuesta.cuerpo.datos as { id: string; codigo: string });
     }
     // Un informe sin emitir no cuenta: la Gerencia solo ve lo emitido.
-    expect((await tablero(gerencia)).indicadores.abiertos).toBe(antes.indicadores.abiertos);
+    expect(clave(await tablero(gerencia), 'abiertos').valor).toBe(clave(antes, 'abiertos').valor);
     await entorno.peticion('PUT', `/api/v1/informes/${informeId}/reunion-cierre`, auditor, {
       realizadaEl: '2027-03-09',
       numeroActa: 'ACTA-1',
@@ -108,21 +115,35 @@ describe('cifras del dashboard', () => {
     expect(emision.estado, JSON.stringify(emision.cuerpo)).toBe(204);
   });
 
-  it('al emitir, los tres hallazgos suman abiertos, sin plan y por riesgo', async () => {
+  it('trae los seis indicadores clave, cada uno con su unidad, y el semáforo solo donde hay meta', async () => {
     const despues = await tablero(gerencia);
-    expect(despues.indicadores.abiertos).toBe(antes.indicadores.abiertos + 3);
-    expect(despues.indicadores.sinPlan).toBe(antes.indicadores.sinPlan + 3);
-    const cuenta = (t: RespuestaTablero, riesgo: string) =>
-      t.porRiesgo.find((fila) => fila.riesgo === riesgo)?.cantidad ?? 0;
-    expect(cuenta(despues, 'alto')).toBe(cuenta(antes, 'alto') + 1);
-    expect(cuenta(despues, 'bajo')).toBe(cuenta(antes, 'bajo') + 1);
-    expect(despues.porEstado.find((fila) => fila.estado === 'esperando_respuesta')?.cantidad).toBe(
-      (antes.porEstado.find((fila) => fila.estado === 'esperando_respuesta')?.cantidad ?? 0) + 3,
+    expect(despues.indicadores.map((fila) => fila.clave)).toEqual([
+      'abiertos',
+      'vencidos',
+      'cumplimiento_fechas',
+      'paar_a_la_fecha',
+      'decisiones_estancadas',
+      'riesgos_por_conocer',
+    ]);
+    // Las metas salen de los indicadores que la cooperativa configuró (RF-94), no del código.
+    expect(clave(despues, 'cumplimiento_fechas')).toMatchObject({
+      unidad: 'porcentaje',
+      meta: 80,
+      operador: '>=',
+    });
+    expect(clave(despues, 'abiertos')).toMatchObject({ meta: null, semaforo: 'sin_meta' });
+    expect(['verde', 'amarillo', 'rojo', 'sin_dato']).toContain(
+      clave(despues, 'cumplimiento_fechas').semaforo,
     );
     expect(despues.hoy).toBe('2027-03-10');
-    // Seis meses, terminando en el de hoy. Las altas llevan la hora real de la base, no la del reloj de la prueba.
-    expect(despues.tendencia).toHaveLength(6);
-    expect(despues.tendencia.at(-1)?.mes).toBe('2027-03');
+  });
+
+  it('al emitir, los tres hallazgos suman a los abiertos y a la serie del mes', async () => {
+    const despues = await tablero(gerencia);
+    expect(clave(despues, 'abiertos').valor).toBe((clave(antes, 'abiertos').valor ?? 0) + 3);
+    // La serie son seis meses terminando en el de hoy; el último punto cuenta lo abierto hoy.
+    expect(despues.serieAbiertos).toHaveLength(6);
+    expect(despues.serieAbiertos.at(-1)?.mes).toBe('2027-03');
   });
 
   it('el filtro por origen separa lo interno de lo externo', async () => {
@@ -132,39 +153,64 @@ describe('cifras del dashboard', () => {
     expect(internos.origen).toBe('INT');
     expect(externos.origen).toBe('INF');
     expect(todos.origen).toBeNull();
-    expect(internos.indicadores.abiertos + externos.indicadores.abiertos).toBe(
-      todos.indicadores.abiertos,
-    );
-    expect(internos.indicadores.abiertos).toBeGreaterThanOrEqual(3);
+    expect(
+      (clave(internos, 'abiertos').valor ?? 0) + (clave(externos, 'abiertos').valor ?? 0),
+    ).toBe(clave(todos, 'abiertos').valor);
+    expect(clave(internos, 'abiertos').valor).toBeGreaterThanOrEqual(3);
   });
 
-  it('un hallazgo con plan cuyo plazo pasó cuenta como vencido y entra en el tramo de su atraso', async () => {
+  it('un hallazgo que espera una decisión aparece en los cuellos de botella con los días que lleva', async () => {
     const [primero] = hallazgos;
     if (!primero) throw new Error('Faltan hallazgos');
-    const sinRespuesta = await tablero(gerencia);
+    const antesDeResponder = await tablero(gerencia);
     await entorno.peticion('POST', `/api/v1/hallazgos/${primero.id}/respuesta`, area, {
       postura: 'acepta',
       accion: 'Asignar un revisor',
       ejecutor: 'Contador General',
       fechaPropuesta: '2027-05-01',
     });
+    const respondido = await tablero(gerencia);
+    expect(respondido.decisiones.total).toBe(antesDeResponder.decisiones.total + 1);
+    const fila = respondido.decisiones.porEstado.find(
+      (e) => e.estado === 'plan_por_aprobar_auditor',
+    );
+    expect(fila?.cantidad).toBeGreaterThanOrEqual(1);
+    // Los movimientos del hallazgo llevan la hora real de la base y «hoy» del reloj de la prueba es posterior.
+    expect(respondido.decisiones.masAntiguoDias).toBeGreaterThan(respondido.decisiones.umbralDias);
+    expect(clave(respondido, 'decisiones_estancadas').valor).toBeGreaterThanOrEqual(1);
+    expect(clave(respondido, 'decisiones_estancadas').atencion).toBe(true);
+  });
+
+  it('un hallazgo con plan cuyo plazo pasó cuenta como vencido, entra en el tramo de su atraso y es exigible', async () => {
+    const [primero] = hallazgos;
+    if (!primero) throw new Error('Faltan hallazgos');
     await entorno.peticion('POST', `/api/v1/hallazgos/${primero.id}/plan-accion/aprobar`, auditor);
     const base = await tablero(gerencia);
-    // Con el plan aprobado ya no está «sin plan» y corre con plazo.
-    expect(base.indicadores.sinPlan).toBe(sinRespuesta.indicadores.sinPlan - 1);
-    expect(base.indicadores.abiertos).toBe(sinRespuesta.indicadores.abiertos);
     await prisma().hallazgo.update({
       where: { id: primero.id },
       data: { fechaCompromiso: new Date('2027-01-05T00:00:00Z') },
     });
     const vencido = await tablero(gerencia);
-    expect(vencido.indicadores.vencidos).toBe(base.indicadores.vencidos + 1);
+    expect(clave(vencido, 'vencidos').valor).toBe((clave(base, 'vencidos').valor ?? 0) + 1);
+    expect(clave(vencido, 'vencidos').atencion).toBe(true);
     const tramo = (t: RespuestaTablero, nombre: string) =>
       t.antiguedad.find((fila) => fila.tramo === nombre)?.cantidad ?? 0;
     // 5 de enero → 10 de marzo: 64 días de atraso.
     expect(tramo(vencido, '61_90')).toBe(tramo(base, '61_90') + 1);
     expect(vencido.porCargo[0]?.vencidos).toBeGreaterThanOrEqual(1);
-    expect(vencido.recomendacionesEnPlazo.total).toBeGreaterThanOrEqual(1);
+    // Con su fecha ya cumplida y sin cerrar, es exigible y no se cumplió.
+    const antesBase = clave(base, 'cumplimiento_fechas').base?.total ?? 0;
+    expect(clave(vencido, 'cumplimiento_fechas').base?.total).toBe(antesBase + 1);
+  });
+
+  it('sin un plan del año aprobado o enviado, el avance del PAAR no inventa un porcentaje', async () => {
+    const respuesta = await tablero(gerencia);
+    expect(respuesta.paar).toBeNull();
+    expect(clave(respuesta, 'paar_a_la_fecha')).toMatchObject({
+      valor: null,
+      semaforo: 'sin_dato',
+      meta: 90,
+    });
   });
 });
 

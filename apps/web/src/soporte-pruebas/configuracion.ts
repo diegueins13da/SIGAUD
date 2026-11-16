@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 // Radix usa estas APIs del navegador que jsdom no trae.
@@ -17,6 +17,10 @@ class ObservadorTamano {
 globalThis.ResizeObserver = ObservadorTamano;
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.scrollIntoView = () => undefined;
+
+// Con toda la suite corriendo en paralelo el equipo se carga y una pantalla tarda más de un segundo en dibujarse: la
+// espera por defecto (1 s) hacía fallar pruebas correctas de forma intermitente.
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => {
   cleanup();

@@ -1721,9 +1721,12 @@
     "subtituloCargando": "Calculando las cifras…",
     "filtroOrigen": "Tipo de auditoría",
     "todosLosOrigenes": "Todas",
-    "sinCasos": "No hay hallazgos abiertos.",
     "sinVencidos": "No hay hallazgos vencidos.",
-    "abiertosConVencidos": "abiertos, {vencidos} vencidos",
+    "deLosCuales": "de {abiertos} abiertos",
+    "requiereAtencion": "Requiere atención",
+    "meta": "Meta: {operador} {meta} %",
+    "base": "{parte} de {total}",
+    "sinBase": "Aún no hay base para medirlo.",
     "error": {
       "titulo": "No pudimos calcular el dashboard",
       "descripcion": "Intente de nuevo en un momento. Si el problema sigue, avise al Administrador."
@@ -1732,29 +1735,65 @@
       "titulo": "Todavía no hay hallazgos que mostrar",
       "descripcion": "Cuando se emita un informe con hallazgos, aquí verá su seguimiento."
     },
+    "semaforo": {
+      "verde": "Cumple la meta",
+      "amarillo": "Cerca de la meta",
+      "rojo": "Bajo la meta"
+    },
+    "variacion": {
+      "sube": "Subió {cantidad} frente a hace 30 días",
+      "baja": "Bajó {cantidad} frente a hace 30 días",
+      "igual": "Sin cambios frente a hace 30 días"
+    },
     "indicador": {
-      "abiertos": "Hallazgos abiertos",
-      "vencidos": "Vencidos",
-      "porVencer": "Por vencer",
-      "sinPlan": "Sin plan de acción",
-      "enPlazo": "Recomendaciones en plazo",
-      "enPlazoDetalle": "{cumplen} de {total} con plan aprobado",
-      "paar": "Cumplimiento del PAAR {anio}",
-      "paarDetalle": "{ejecutados} de {vigentes} trabajos ejecutados",
-      "paarSinPlan": "Sin un plan aprobado este año",
-      "completados": "Completados",
-      "riesgosAsumidos": "Riesgos asumidos",
-      "satisfaccion": "Satisfacción del auditado",
-      "satisfaccionPocas": "Se publica desde {minimo} respuestas; hay {respuestas}.",
-      "satisfaccionDetalle": "Claridad {claridad} · Utilidad {utilidad} · Conducta {conducta} ({respuestas} respuestas)"
+      "abiertos": {
+        "nombre": "Hallazgos abiertos",
+        "pregunta": "¿Cuántos hallazgos siguen sin cerrarse?"
+      },
+      "vencidos": {
+        "nombre": "Vencidos",
+        "pregunta": "¿Cuántos pasaron su fecha compromiso sin cerrarse?"
+      },
+      "cumplimiento_fechas": {
+        "nombre": "Cumplimiento de fechas",
+        "pregunta": "De lo que ya debía estar resuelto, ¿cuánto se cumplió a tiempo?"
+      },
+      "paar_a_la_fecha": {
+        "nombre": "PAAR a la fecha",
+        "pregunta": "De los trabajos que ya debían estar terminados, ¿cuántos lo están?"
+      },
+      "decisiones_estancadas": {
+        "nombre": "Decisiones estancadas",
+        "pregunta": "¿Cuántos hallazgos llevan {dias} días o más esperando una decisión?"
+      },
+      "riesgos_por_conocer": {
+        "nombre": "Riesgos por conocer",
+        "pregunta": "¿Cuántos riesgos asumidos espera conocer el órgano aprobador?"
+      }
     },
     "preguntas": {
-      "estado": "¿En qué punto está cada hallazgo abierto?",
-      "riesgo": "¿Qué riesgo concentran los hallazgos abiertos?",
+      "evolucion": "¿Los hallazgos abiertos suben o bajan?",
+      "cuellos": "¿Dónde se detiene el seguimiento?",
+      "paar": "¿El PAAR {anio} va al día?",
       "areas": "¿Qué áreas acumulan hallazgos vencidos?",
       "antiguedad": "¿Hace cuánto vencieron?",
-      "tendencia": "¿Se cierran más hallazgos de los que aparecen?",
       "riesgosAsumidos": "¿En qué punto están los riesgos asumidos?"
+    },
+    "serie": {
+      "abiertos": "Hallazgos abiertos al cierre de cada mes"
+    },
+    "cuellos": {
+      "ayuda": "Hallazgos que esperan una decisión interna. La barra es la espera más larga; en rojo, los que llevan {dias} días o más.",
+      "ninguno": "Ningún hallazgo espera una decisión.",
+      "detalle": "{cantidad} hallazgos, {estancados} estancados"
+    },
+    "paar": {
+      "resumen": "{hechas} de {debidas} trabajos que ya debían estar terminados (hay {vigentes} en el plan del año).",
+      "aria": "Avance: {porcentaje} % de lo que ya debía estar terminado",
+      "alDia": "Ningún trabajo atrasado.",
+      "atrasadas": "Trabajos atrasados",
+      "debiaMes": "(debía terminar en el mes {mes})",
+      "sinPlan": "Este año todavía no hay un plan aprobado o enviado."
     },
     "tramo": {
       "1_30": "De 1 a 30 días",
@@ -1762,14 +1801,14 @@
       "61_90": "De 61 a 90 días",
       "mas_90": "Más de 90 días"
     },
-    "serie": {
-      "nuevos": "Hallazgos nuevos",
-      "cerrados": "Hallazgos cerrados"
-    },
     "riesgosAsumidos": {
       "pendientes": "Esperan a la Gerencia",
       "porConocer": "Esperan al órgano aprobador",
       "conocidos": "Conocidos con acta"
+    },
+    "satisfaccion": {
+      "pocas": "Satisfacción del auditado: se publica desde {minimo} respuestas; hay {respuestas}.",
+      "detalle": "Satisfacción del auditado: {general} de 5 (claridad {claridad}, utilidad {utilidad}, conducta {conducta}; {respuestas} respuestas)."
     }
   }
 }

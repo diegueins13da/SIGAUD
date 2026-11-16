@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { RespuestaTablero } from '@sigaud/shared';
+import type { IndicadorTablero, RespuestaTablero } from '@sigaud/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   errorApi,
@@ -16,26 +16,72 @@ afterEach(reiniciarEntorno);
 const SESION = 'GET /api/v1/autenticacion/sesion';
 const TABLERO = 'GET /api/v1/tablero';
 
+const indicador = (
+  extra: Partial<IndicadorTablero> & Pick<IndicadorTablero, 'clave'>,
+): IndicadorTablero => ({
+  valor: 0,
+  unidad: 'cantidad',
+  meta: null,
+  operador: null,
+  semaforo: 'sin_meta',
+  anterior: null,
+  variacion: null,
+  atencion: false,
+  base: null,
+  ...extra,
+});
+
 const tablero = (extra: Partial<RespuestaTablero> = {}): RespuestaTablero => ({
   generadoEn: '2027-03-10T15:00:00.000Z',
   hoy: '2027-03-10',
   origen: null,
-  indicadores: {
-    abiertos: 12,
-    vencidos: 3,
-    porVencer: 2,
-    sinPlan: 4,
-    completados: 5,
-    riesgosAsumidos: 1,
+  indicadores: [
+    indicador({ clave: 'abiertos', valor: 12, anterior: 15, variacion: -3 }),
+    indicador({ clave: 'vencidos', valor: 3, atencion: true }),
+    indicador({
+      clave: 'cumplimiento_fechas',
+      valor: 60,
+      unidad: 'porcentaje',
+      meta: 80,
+      operador: '>=',
+      semaforo: 'rojo',
+      base: { parte: 3, total: 5 },
+    }),
+    indicador({
+      clave: 'paar_a_la_fecha',
+      valor: 71,
+      unidad: 'porcentaje',
+      meta: 90,
+      operador: '>=',
+      semaforo: 'rojo',
+      base: { parte: 5, total: 7 },
+    }),
+    indicador({
+      clave: 'decisiones_estancadas',
+      valor: 2,
+      atencion: true,
+      base: { parte: 2, total: 6 },
+    }),
+    indicador({ clave: 'riesgos_por_conocer', valor: 0 }),
+  ],
+  serieAbiertos: [
+    { mes: '2026-10', abiertos: 9 },
+    { mes: '2026-11', abiertos: 11 },
+    { mes: '2026-12', abiertos: 13 },
+    { mes: '2027-01', abiertos: 15 },
+    { mes: '2027-02', abiertos: 14 },
+    { mes: '2027-03', abiertos: 12 },
+  ],
+  decisiones: {
+    total: 6,
+    estancados: 2,
+    umbralDias: 15,
+    masAntiguoDias: 120,
+    porEstado: [
+      { estado: 'plan_por_aprobar_auditor', cantidad: 3, estancados: 2, masAntiguoDias: 120 },
+      { estado: 'discrepancia', cantidad: 1, estancados: 0, masAntiguoDias: 4 },
+    ],
   },
-  porEstado: [
-    { estado: 'esperando_respuesta', cantidad: 4 },
-    { estado: 'en_curso', cantidad: 8 },
-  ],
-  porRiesgo: [
-    { riesgo: 'alto', cantidad: 5 },
-    { riesgo: 'bajo', cantidad: 7 },
-  ],
   porCargo: [
     { cargoId: 'a', nombre: 'Tesorería', abiertos: 6, vencidos: 3 },
     { cargoId: 'b', nombre: 'Crédito', abiertos: 6, vencidos: 0 },
@@ -46,88 +92,140 @@ const tablero = (extra: Partial<RespuestaTablero> = {}): RespuestaTablero => ({
     { tramo: '61_90', cantidad: 0 },
     { tramo: 'mas_90', cantidad: 0 },
   ],
-  recomendacionesEnPlazo: { cumplen: 9, total: 12, porcentaje: 75 },
-  riesgosAsumidos: { pendientesDeGerencia: 1, porConocer: 2, conocidos: 3 },
-  tendencia: [
-    { mes: '2026-12', nuevos: 1, cerrados: 0 },
-    { mes: '2027-01', nuevos: 4, cerrados: 1 },
-    { mes: '2027-02', nuevos: 2, cerrados: 2 },
-    { mes: '2027-03', nuevos: 5, cerrados: 2 },
-  ],
-  cumplimientoPaar: { anio: 2027, ejecutados: 3, vigentes: 10, porcentaje: 30 },
-  satisfaccion: {
-    respuestas: 4,
-    minimoParaPublicar: 3,
-    claridad: 4.5,
-    utilidad: 4,
-    conducta: 5,
+  paar: {
+    anio: 2027,
+    planificadasALaFecha: 7,
+    ejecutadasDeEllas: 5,
+    atrasadas: [{ codigo: 'U3', nombre: 'Tesorería', mes: 3 }],
+    vigentes: 12,
+    ejecutadasEnElAnio: 5,
   },
+  riesgosAsumidos: { pendientesDeGerencia: 1, porConocer: 2, conocidos: 3 },
+  satisfaccion: { respuestas: 4, minimoParaPublicar: 3, claridad: 4.5, utilidad: 4, conducta: 5 },
   ...extra,
 });
 
+async function abrir(rol: Parameters<typeof sesionDe>[0], datos: RespuestaTablero = tablero()) {
+  instalarServidorFalso({
+    [SESION]: respuestaSesion(sesionDe(rol)),
+    [TABLERO]: { cuerpo: { datos } },
+  });
+  renderizarAplicacion('/dashboard');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
+  await screen.findByText('Cumplimiento de fechas');
+  return screen.getByRole('main');
+}
+
+const tarjeta = (principal: HTMLElement, nombre: string): HTMLElement => {
+  const etiqueta = within(principal).getByText(nombre, {
+    selector: '.dashboard__indicador-etiqueta',
+  });
+  const tarjetaDelIndicador = etiqueta.closest('[role="listitem"]');
+  if (!(tarjetaDelIndicador instanceof HTMLElement)) throw new Error(`No hay tarjeta de ${nombre}`);
+  return tarjetaDelIndicador;
+};
+
 describe('dashboard gerencial (RF-80)', () => {
-  it('muestra las cifras de cabecera y cada gráfico con su pregunta como título', async () => {
-    instalarServidorFalso({
-      [SESION]: respuestaSesion(sesionDe('gerencia')),
-      [TABLERO]: { cuerpo: { datos: tablero() } },
-    });
-    renderizarAplicacion('/dashboard');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
-    expect(
-      await screen.findByText('Hallazgos de los informes emitidos, al 10/03/2027.'),
-    ).toBeInTheDocument();
+  it('cada indicador dice qué mide, su meta, si la cumple, de dónde sale y cómo cambió', async () => {
+    const principal = await abrir('gerencia');
+    const fechas = tarjeta(principal, 'Cumplimiento de fechas');
+    expect(within(fechas).getByText('60 %')).toBeInTheDocument();
+    expect(within(fechas).getByText(/De lo que ya debía estar resuelto/)).toBeInTheDocument();
+    expect(within(fechas).getByText('Bajo la meta')).toBeInTheDocument();
+    expect(within(fechas).getByText('Meta: ≥ 80 %')).toBeInTheDocument();
+    expect(within(fechas).getByText('3 de 5')).toBeInTheDocument();
 
-    const cifras = screen.getAllByRole('listitem').length;
-    expect(cifras).toBeGreaterThan(0);
-    const principal = screen.getByRole('main');
-    expect(within(principal).getByText('Hallazgos abiertos').nextElementSibling).toHaveTextContent(
-      '12',
+    const abiertos = tarjeta(principal, 'Hallazgos abiertos');
+    // Bajar los abiertos es una mejora: se muestra como favorable, con su flecha y su texto.
+    expect(within(abiertos).getByText('Bajó 3 frente a hace 30 días').closest('p')).toHaveClass(
+      'indicador__variacion--favorable',
     );
-    expect(within(principal).getByText('Vencidos').nextElementSibling).toHaveTextContent('3');
-    expect(
-      within(principal).getByText('Recomendaciones en plazo').nextElementSibling,
-    ).toHaveTextContent('75 %');
-    expect(
-      within(principal).getByText('Cumplimiento del PAAR 2027').nextElementSibling,
-    ).toHaveTextContent('30 %');
-    expect(
-      within(principal).getByText('Satisfacción del auditado').nextElementSibling,
-    ).toHaveTextContent('4,5 / 5');
+  });
 
+  it('lo que requiere una acción lo dice con texto, no solo con color', async () => {
+    const principal = await abrir('gerencia');
+    expect(
+      within(tarjeta(principal, 'Vencidos')).getByText('Requiere atención'),
+    ).toBeInTheDocument();
+    expect(
+      within(tarjeta(principal, 'Decisiones estancadas')).getByText(
+        '¿Cuántos hallazgos llevan 15 días o más esperando una decisión?',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(tarjeta(principal, 'Riesgos por conocer')).queryByText('Requiere atención'),
+    ).toBeNull();
+  });
+
+  it('cada gráfico responde una pregunta escrita como su título', async () => {
+    await abrir('gerencia');
     for (const pregunta of [
-      '¿En qué punto está cada hallazgo abierto?',
-      '¿Qué riesgo concentran los hallazgos abiertos?',
+      '¿Los hallazgos abiertos suben o bajan?',
+      '¿Dónde se detiene el seguimiento?',
+      '¿El PAAR 2027 va al día?',
       '¿Qué áreas acumulan hallazgos vencidos?',
       '¿Hace cuánto vencieron?',
-      '¿Se cierran más hallazgos de los que aparecen?',
       '¿En qué punto están los riesgos asumidos?',
     ]) {
       expect(screen.getByRole('heading', { level: 2, name: pregunta })).toBeInTheDocument();
     }
-    const areas = screen.getByRole('region', { name: '¿Qué áreas acumulan hallazgos vencidos?' });
-    expect(within(areas).getByText('Tesorería')).toBeInTheDocument();
-    expect(within(areas).getByText(/abiertos, 3 vencidos/)).toBeInTheDocument();
+    const cuellos = screen.getByRole('region', { name: '¿Dónde se detiene el seguimiento?' });
+    expect(within(cuellos).getByText('3 hallazgos, 2 estancados')).toBeInTheDocument();
+    const paar = screen.getByRole('region', { name: '¿El PAAR 2027 va al día?' });
+    expect(
+      within(paar).getByText(/5 de 7 trabajos que ya debían estar terminados/),
+    ).toBeInTheDocument();
+    expect(within(paar).getByText('U3')).toBeInTheDocument();
+  });
+
+  it('quien gestiona (Jefatura, auditores) empieza por los cuellos de botella', async () => {
+    await abrir('jefatura_auditoria');
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titulos[0]).toBe('¿Dónde se detiene el seguimiento?');
+  });
+
+  it('la Gerencia empieza por la evolución de los hallazgos abiertos', async () => {
+    await abrir('gerencia');
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titulos[0]).toBe('¿Los hallazgos abiertos suben o bajan?');
   });
 
   it('con pocas respuestas no publica la satisfacción y dice cuántas hay', async () => {
-    instalarServidorFalso({
-      [SESION]: respuestaSesion(sesionDe('gerencia')),
-      [TABLERO]: {
-        cuerpo: {
-          datos: tablero({
-            satisfaccion: {
-              respuestas: 2,
-              minimoParaPublicar: 3,
-              claridad: null,
-              utilidad: null,
-              conducta: null,
-            },
-          }),
+    await abrir(
+      'gerencia',
+      tablero({
+        satisfaccion: {
+          respuestas: 2,
+          minimoParaPublicar: 3,
+          claridad: null,
+          utilidad: null,
+          conducta: null,
         },
-      },
-    });
-    renderizarAplicacion('/dashboard');
-    expect(await screen.findByText('Se publica desde 3 respuestas; hay 2.')).toBeInTheDocument();
+      }),
+    );
+    expect(
+      screen.getByText('Satisfacción del auditado: se publica desde 3 respuestas; hay 2.'),
+    ).toBeInTheDocument();
+  });
+
+  it('sin un plan del año lo dice en lugar de mostrar un porcentaje inventado', async () => {
+    await abrir(
+      'gerencia',
+      tablero({
+        paar: null,
+        indicadores: tablero().indicadores.map((fila) =>
+          fila.clave === 'paar_a_la_fecha'
+            ? { ...fila, valor: null, semaforo: 'sin_dato', base: null }
+            : fila,
+        ),
+      }),
+    );
+    expect(
+      screen.getByText('Este año todavía no hay un plan aprobado o enviado.'),
+    ).toBeInTheDocument();
+    expect(
+      within(tarjeta(screen.getByRole('main'), 'PAAR a la fecha')).getByText('—'),
+    ).toBeInTheDocument();
   });
 
   it('sin hallazgos emitidos muestra un estado vacío', async () => {
@@ -136,17 +234,13 @@ describe('dashboard gerencial (RF-80)', () => {
       [TABLERO]: {
         cuerpo: {
           datos: tablero({
-            indicadores: {
-              abiertos: 0,
-              vencidos: 0,
-              porVencer: 0,
-              sinPlan: 0,
-              completados: 0,
-              riesgosAsumidos: 0,
-            },
-            porEstado: [],
-            porRiesgo: [],
-            porCargo: [],
+            indicadores: tablero().indicadores.map((fila) => ({
+              ...fila,
+              valor: 0,
+              atencion: false,
+              variacion: null,
+            })),
+            serieAbiertos: tablero().serieAbiertos.map((punto) => ({ ...punto, abiertos: 0 })),
           }),
         },
       },

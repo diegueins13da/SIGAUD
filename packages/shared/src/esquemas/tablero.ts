@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ESTADOS_HALLAZGO, ORIGENES_INFORME, RIESGOS_HALLAZGO } from '../enumeraciones.js';
+import { ESTADOS_HALLAZGO, ORIGENES_INFORME } from '../enumeraciones.js';
 
 /** Filtro de `GET /tablero` (05 §4.8): sin origen, todos. */
 export const esquemaConsultaTablero = z.object({
@@ -14,24 +14,63 @@ export const MINIMO_RESPUESTAS_SATISFACCION = 3;
 export const TRAMOS_ANTIGUEDAD = ['1_30', '31_60', '61_90', 'mas_90'] as const;
 export type TramoAntiguedad = (typeof TRAMOS_ANTIGUEDAD)[number];
 
+/** Los indicadores clave del dashboard: cada uno responde una pregunta y dice qué requiere atención. */
+export const CLAVES_INDICADOR_TABLERO = [
+  'abiertos',
+  'vencidos',
+  'cumplimiento_fechas',
+  'paar_a_la_fecha',
+  'decisiones_estancadas',
+  'riesgos_por_conocer',
+] as const;
+export type ClaveIndicadorTablero = (typeof CLAVES_INDICADOR_TABLERO)[number];
+
+export const SEMAFOROS = ['verde', 'amarillo', 'rojo', 'sin_meta', 'sin_dato'] as const;
+export type Semaforo = (typeof SEMAFOROS)[number];
+
+export const esquemaIndicadorTablero = z.object({
+  clave: z.enum(CLAVES_INDICADOR_TABLERO),
+  /** `null` cuando todavía no hay base para medirlo. */
+  valor: z.number().nullable(),
+  unidad: z.enum(['cantidad', 'porcentaje']),
+  /** La meta de la cooperativa (de `definiciones_indicador`); `null` si el indicador no tiene meta. */
+  meta: z.number().nullable(),
+  operador: z.enum(['>=', '<=']).nullable(),
+  semaforo: z.enum(SEMAFOROS),
+  /** El valor hace 30 días, si se puede reconstruir con las fechas guardadas; `null` si no. */
+  anterior: z.number().nullable(),
+  /** `valor - anterior`. */
+  variacion: z.number().nullable(),
+  /** `true` si lo que mide pide una acción ahora (hay vencidos, estancados o riesgos sin conocer). */
+  atencion: z.boolean(),
+  /** De dónde sale el porcentaje: `parte` de `total`. */
+  base: z.object({ parte: z.number().int(), total: z.number().int() }).nullable(),
+});
+export type IndicadorTablero = z.infer<typeof esquemaIndicadorTablero>;
+
 export const esquemaRespuestaTablero = z.object({
   generadoEn: z.string(),
   /** Fecha de negocio con la que se calcularon las alertas, `AAAA-MM-DD`. */
   hoy: z.string(),
   origen: z.enum(ORIGENES_INFORME).nullable(),
-  /** Las cifras de cabecera: lo que la Gerencia mira primero. */
-  indicadores: z.object({
-    abiertos: z.number().int(),
-    vencidos: z.number().int(),
-    porVencer: z.number().int(),
-    sinPlan: z.number().int(),
-    completados: z.number().int(),
-    riesgosAsumidos: z.number().int(),
+  indicadores: z.array(esquemaIndicadorTablero),
+  /** ¿La cantidad de hallazgos abiertos sube o baja? Al cierre de cada mes, reconstruida con las fechas de alta y cierre. */
+  serieAbiertos: z.array(z.object({ mes: z.string(), abiertos: z.number().int() })),
+  /** ¿Dónde se detiene el seguimiento? Hallazgos que esperan una decisión interna y desde cuándo. */
+  decisiones: z.object({
+    total: z.number().int(),
+    estancados: z.number().int(),
+    umbralDias: z.number().int(),
+    masAntiguoDias: z.number().int(),
+    porEstado: z.array(
+      z.object({
+        estado: z.enum(ESTADOS_HALLAZGO),
+        cantidad: z.number().int(),
+        estancados: z.number().int(),
+        masAntiguoDias: z.number().int(),
+      }),
+    ),
   }),
-  /** ¿Cuántos hallazgos abiertos hay en cada estado? Solo los estados con casos. */
-  porEstado: z.array(z.object({ estado: z.enum(ESTADOS_HALLAZGO), cantidad: z.number().int() })),
-  /** ¿Qué riesgo concentran los hallazgos abiertos? */
-  porRiesgo: z.array(z.object({ riesgo: z.enum(RIESGOS_HALLAZGO), cantidad: z.number().int() })),
   /** ¿Qué áreas acumulan hallazgos vencidos? De mayor a menor atraso. */
   porCargo: z.array(
     z.object({
@@ -43,34 +82,26 @@ export const esquemaRespuestaTablero = z.object({
   ),
   /** ¿Hace cuánto vencieron? Días de atraso de los hallazgos vencidos, en tramos. */
   antiguedad: z.array(z.object({ tramo: z.enum(TRAMOS_ANTIGUEDAD), cantidad: z.number().int() })),
-  /**
-   * ¿Qué parte de las recomendaciones con plan aprobado va en plazo? Cuentan los hallazgos con plazo
-   * corriendo y los completados; cumple el que no está vencido o se completó a tiempo.
-   */
-  recomendacionesEnPlazo: z.object({
-    cumplen: z.number().int(),
-    total: z.number().int(),
-    porcentaje: z.number().int().nullable(),
-  }),
+  /** Avance del PAAR del año en curso frente a lo que ya debía estar hecho; `null` sin un plan aprobado o enviado. */
+  paar: z
+    .object({
+      anio: z.number().int(),
+      /** Trabajos cuyo último mes planificado ya llegó. */
+      planificadasALaFecha: z.number().int(),
+      ejecutadasDeEllas: z.number().int(),
+      atrasadas: z.array(
+        z.object({ codigo: z.string(), nombre: z.string(), mes: z.number().int() }),
+      ),
+      vigentes: z.number().int(),
+      ejecutadasEnElAnio: z.number().int(),
+    })
+    .nullable(),
   /** Los hallazgos asumidos como riesgo, según en qué punto de su aprobación están. */
   riesgosAsumidos: z.object({
     pendientesDeGerencia: z.number().int(),
     porConocer: z.number().int(),
     conocidos: z.number().int(),
   }),
-  /** ¿Cómo evolucionan los hallazgos nuevos y los cerrados? Los últimos meses, en orden. */
-  tendencia: z.array(
-    z.object({ mes: z.string(), nuevos: z.number().int(), cerrados: z.number().int() }),
-  ),
-  /** Cumplimiento del PAAR del año en curso; `null` si no hay un plan aprobado. */
-  cumplimientoPaar: z
-    .object({
-      anio: z.number().int(),
-      ejecutados: z.number().int(),
-      vigentes: z.number().int(),
-      porcentaje: z.number().int().nullable(),
-    })
-    .nullable(),
   /** Satisfacción del auditado, promedio de 1 a 5; sin dato si hay menos respuestas que el mínimo. */
   satisfaccion: z.object({
     respuestas: z.number().int(),

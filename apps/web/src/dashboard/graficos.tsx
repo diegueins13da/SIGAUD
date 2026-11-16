@@ -136,9 +136,12 @@ const MARGEN = { izquierda: 28, derecha: 8, arriba: 8, abajo: 24 };
 export function Lineas({
   categorias,
   series,
+  area = false,
 }: {
   categorias: readonly string[];
   series: readonly SerieDeLinea[];
+  /** Rellena el espacio bajo la primera serie: ayuda a leer una cantidad que sube o baja con el tiempo. */
+  area?: boolean;
 }) {
   const idTabla = useId();
   const maximo = Math.max(1, ...series.flatMap((serie) => serie.valores));
@@ -182,8 +185,21 @@ export function Lineas({
             {categoria.slice(5)}
           </text>
         ))}
-        {series.map((serie) => (
+        {series.map((serie, posicion) => (
           <g key={serie.clave}>
+            {area && posicion === 0 && serie.valores.length > 1 ? (
+              <polygon
+                fill={serie.color}
+                fillOpacity="0.14"
+                points={[
+                  `${String(x(0))},${String(y(0))}`,
+                  ...serie.valores.map(
+                    (valor, indice) => `${String(x(indice))},${String(y(valor))}`,
+                  ),
+                  `${String(x(serie.valores.length - 1))},${String(y(0))}`,
+                ].join(' ')}
+              />
+            ) : null}
             <polyline
               fill="none"
               stroke={serie.color}

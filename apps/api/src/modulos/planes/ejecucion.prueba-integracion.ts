@@ -372,11 +372,11 @@ describe('indicadores del plan (RF-21)', () => {
     });
   });
 
-  it('desviación de horas = |reales − planificadas| / planificadas sobre lo ejecutado', async () => {
+  it('desviación de horas = suma de |reales − planificadas| por trabajo / planificadas, sobre lo ejecutado', async () => {
     const desviacion = await indicador('desviacion_horas');
     expect(desviacion).toMatchObject({
       valor: 10,
-      detalle: '110 h reales frente a 100 h planificadas',
+      detalle: '10 h de desvío (en valor absoluto) sobre 100 h planificadas; 110 h reales',
       cumple: true,
       operador: '<=',
     });

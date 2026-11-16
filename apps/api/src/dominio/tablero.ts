@@ -1,13 +1,9 @@
 import {
-  ESTADOS_HALLAZGO,
   ESTADOS_HALLAZGO_CERRADO,
-  ESTADOS_HALLAZGO_CON_PLAZO,
-  RIESGOS_HALLAZGO,
   TRAMOS_ANTIGUEDAD,
   alertaDeHallazgo,
   diasEntre,
   type EstadoHallazgo,
-  type RespuestaTablero,
   type RiesgoHallazgo,
   type TramoAntiguedad,
 } from '@sigaud/shared';
@@ -21,25 +17,32 @@ export interface HallazgoParaTablero {
   readonly fechaCompromiso: string | null;
   readonly cerradoEl: string | null;
   readonly creadoEl: string;
+  /** Desde cuándo está en su estado actual (el último movimiento de su historial); `null` si no se conoce. */
+  readonly enEstadoDesde: string | null;
 }
 
 export interface ParametrosTablero {
   readonly hoy: string;
   readonly diasPorVencer: number;
-  /** Cuántos meses, contando el actual, tiene la tendencia. */
-  readonly mesesDeTendencia: number;
 }
 
-type ParteDelTablero = Pick<
-  RespuestaTablero,
-  'indicadores' | 'porEstado' | 'porRiesgo' | 'antiguedad' | 'recomendacionesEnPlazo' | 'tendencia'
-> & { readonly porCargo: { cargoId: string; abiertos: number; vencidos: number }[] };
+export interface ConteosDelTablero {
+  readonly abiertos: number;
+  readonly vencidos: number;
+  readonly porVencer: number;
+  readonly sinPlan: number;
+  readonly completados: number;
+  readonly riesgosAsumidos: number;
+}
+
+export interface ParteDelTablero {
+  readonly conteos: ConteosDelTablero;
+  readonly porCargo: { cargoId: string; abiertos: number; vencidos: number }[];
+  readonly antiguedad: { tramo: TramoAntiguedad; cantidad: number }[];
+}
 
 const esCerrado = (estado: EstadoHallazgo): boolean =>
   (ESTADOS_HALLAZGO_CERRADO as readonly string[]).includes(estado);
-
-const tieneProgramaCorriendo = (estado: EstadoHallazgo): boolean =>
-  (ESTADOS_HALLAZGO_CON_PLAZO as readonly string[]).includes(estado);
 
 /** Tramo de antigüedad de un hallazgo vencido hace `dias` días (1 o más). */
 export function tramoDeAntiguedad(dias: number): TramoAntiguedad {
@@ -63,8 +66,8 @@ export function mesesHasta(hoy: string, cantidad: number): string[] {
 }
 
 /**
- * Cifras del dashboard gerencial (RF-80) a partir de los hallazgos de los informes emitidos. Es una función
- * pura: cada pregunta del tablero se responde aquí y se prueba sin base de datos. Las alertas salen de la
+ * Conteos del dashboard (RF-80) a partir de los hallazgos de los informes emitidos: abiertos, vencidos, por
+ * vencer, sin plan, y su reparto por área y por antigüedad del atraso. Es una función pura. Las alertas salen de la
  * misma regla que la lista de hallazgos (RF-50), para que ambas pantallas nunca discrepen.
  */
 export function calcularTablero(
@@ -72,8 +75,6 @@ export function calcularTablero(
   parametros: ParametrosTablero,
 ): ParteDelTablero {
   const { hoy, diasPorVencer } = parametros;
-  const porEstado = new Map<EstadoHallazgo, number>();
-  const porRiesgo = new Map<RiesgoHallazgo, number>();
   const porCargo = new Map<string, { abiertos: number; vencidos: number }>();
   const antiguedad = new Map<TramoAntiguedad, number>();
   let vencidos = 0;
@@ -82,37 +83,13 @@ export function calcularTablero(
   let completados = 0;
   let riesgosAsumidos = 0;
   let abiertos = 0;
-  let cumplen = 0;
-  let conPlan = 0;
 
   for (const hallazgo of hallazgos) {
     if (hallazgo.estado === 'completado') completados += 1;
     if (hallazgo.estado === 'riesgo_asumido') riesgosAsumidos += 1;
-
-    // Recomendaciones con plan aprobado: las que corren con plazo y las ya completadas.
-    if (hallazgo.estado === 'completado') {
-      conPlan += 1;
-      if (
-        hallazgo.fechaCompromiso === null ||
-        hallazgo.cerradoEl === null ||
-        hallazgo.cerradoEl <= hallazgo.fechaCompromiso
-      ) {
-        cumplen += 1;
-      }
-    } else if (tieneProgramaCorriendo(hallazgo.estado)) {
-      conPlan += 1;
-      if (
-        alertaDeHallazgo(hallazgo.estado, hallazgo.fechaCompromiso, hoy, diasPorVencer) !==
-        'vencido'
-      ) {
-        cumplen += 1;
-      }
-    }
-
     if (esCerrado(hallazgo.estado)) continue;
+
     abiertos += 1;
-    porEstado.set(hallazgo.estado, (porEstado.get(hallazgo.estado) ?? 0) + 1);
-    porRiesgo.set(hallazgo.riesgo, (porRiesgo.get(hallazgo.riesgo) ?? 0) + 1);
     const alerta = alertaDeHallazgo(hallazgo.estado, hallazgo.fechaCompromiso, hoy, diasPorVencer);
     const cargo = porCargo.get(hallazgo.cargoId) ?? { abiertos: 0, vencidos: 0 };
     cargo.abiertos += 1;
@@ -129,28 +106,8 @@ export function calcularTablero(
     porCargo.set(hallazgo.cargoId, cargo);
   }
 
-  const meses = mesesHasta(hoy, parametros.mesesDeTendencia);
-  const nuevos = new Map<string, number>();
-  const cerrados = new Map<string, number>();
-  for (const hallazgo of hallazgos) {
-    const mesDeAlta = hallazgo.creadoEl.slice(0, 7);
-    nuevos.set(mesDeAlta, (nuevos.get(mesDeAlta) ?? 0) + 1);
-    if (esCerrado(hallazgo.estado) && hallazgo.cerradoEl !== null) {
-      const mesDeCierre = hallazgo.cerradoEl.slice(0, 7);
-      cerrados.set(mesDeCierre, (cerrados.get(mesDeCierre) ?? 0) + 1);
-    }
-  }
-
   return {
-    indicadores: { abiertos, vencidos, porVencer, sinPlan, completados, riesgosAsumidos },
-    porEstado: ESTADOS_HALLAZGO.flatMap((estado) => {
-      const cantidad = porEstado.get(estado);
-      return cantidad ? [{ estado, cantidad }] : [];
-    }),
-    porRiesgo: RIESGOS_HALLAZGO.flatMap((riesgo) => {
-      const cantidad = porRiesgo.get(riesgo);
-      return cantidad ? [{ riesgo, cantidad }] : [];
-    }),
+    conteos: { abiertos, vencidos, porVencer, sinPlan, completados, riesgosAsumidos },
     porCargo: [...porCargo.entries()]
       .map(([cargoId, cifras]) => ({ cargoId, ...cifras }))
       .toSorted(
@@ -158,15 +115,5 @@ export function calcularTablero(
           b.vencidos - a.vencidos || b.abiertos - a.abiertos || a.cargoId.localeCompare(b.cargoId),
       ),
     antiguedad: TRAMOS_ANTIGUEDAD.map((tramo) => ({ tramo, cantidad: antiguedad.get(tramo) ?? 0 })),
-    recomendacionesEnPlazo: {
-      cumplen,
-      total: conPlan,
-      porcentaje: conPlan === 0 ? null : Math.round((cumplen / conPlan) * 100),
-    },
-    tendencia: meses.map((mes) => ({
-      mes,
-      nuevos: nuevos.get(mes) ?? 0,
-      cerrados: cerrados.get(mes) ?? 0,
-    })),
   };
 }

@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  ESTADOS_HALLAZGO_CERRADO,
   MINIMO_RESPUESTAS_SATISFACCION,
   type ConsultaTablero,
   type EstadoHallazgo,
+  type IndicadorTablero,
   type RespuestaTablero,
   type RiesgoHallazgo,
 } from '@sigaud/shared';
@@ -10,22 +12,41 @@ import { fechaDeNegocio, formatearFechaNegocio } from '../../comun/fechas.js';
 import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
+import {
+  ESTADOS_ESPERANDO_DECISION,
+  abiertosAl,
+  cuellosDeDecision,
+  cumplimientoDeFechas,
+  cumplimientoPaarALaFecha,
+  semaforoDe,
+  serieDeAbiertos,
+  sumarDias,
+} from '../../dominio/indicadores.js';
 import { calcularTablero, type HallazgoParaTablero } from '../../dominio/tablero.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { ACTIVIDAD_VIGENTE } from '../planes/planes.datos.js';
 
-const MESES_DE_TENDENCIA = 6;
+const MESES_DE_SERIE = 6;
 /** Las áreas que muestra el gráfico: con más, el resto no cabe en una pantalla ni responde una pregunta. */
 const MAXIMO_DE_AREAS = 12;
+const DIAS_DE_COMPARACION = 30;
+const MAXIMO_DE_ATRASADAS = 6;
 
 const promedio = (valores: readonly number[]): number =>
   Math.round((valores.reduce((suma, valor) => suma + valor, 0) / valores.length) * 10) / 10;
 
+interface Meta {
+  readonly meta: number;
+  readonly operador: '>=' | '<=';
+}
+
 /**
  * Dashboard gerencial (RF-80). Lee los hallazgos de los informes emitidos —lo que la Gerencia y el órgano
- * aprobador pueden ver— y delega todas las cuentas en `calcularTablero`, para que las cifras salgan de la misma
- * regla de alertas que la lista de hallazgos. La satisfacción nunca se publica con pocas respuestas: se
- * promedia entre áreas y, con menos del mínimo, se sabría qué área contestó (Q-05).
+ * aprobador pueden ver— y delega las cuentas en `dominio/tablero.ts` y `dominio/indicadores.ts`, para que las
+ * cifras salgan de la misma regla de alertas que la lista de hallazgos. Las metas y su sentido (más es mejor o
+ * menos es mejor) salen de los indicadores que la cooperativa configuró (RF-94): nunca están fijas en el código.
+ * La satisfacción no se publica con pocas respuestas: se promedia entre áreas y, con menos del mínimo, se sabría
+ * qué área contestó (Q-05).
  */
 @Injectable()
 export class TableroServicio {
@@ -35,66 +56,204 @@ export class TableroServicio {
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
 
+  private dia(momento: Date): string {
+    return formatearFechaNegocio(fechaDeNegocio(momento, this.configuracion.zonaHoraria));
+  }
+
   async consultar(consulta: ConsultaTablero): Promise<RespuestaTablero> {
     const ahora = this.reloj.ahora();
-    const hoy = formatearFechaNegocio(fechaDeNegocio(ahora, this.configuracion.zonaHoraria));
+    const hoy = this.dia(ahora);
     const anio = Number(hoy.slice(0, 4));
+    const mesActual = Number(hoy.slice(5, 7));
     const origen = consulta.origen ?? null;
     const delOrigen = origen === null ? {} : { origen };
     const delInforme = { informe: { estado: 'emitido', eliminadoEn: null } };
 
-    const [configuracion, filas, riesgos, cargos, plan, encuestas] = await Promise.all([
-      this.prisma.configuracionAuditoria.findUniqueOrThrow({
-        where: { id: 1 },
-        select: { diasPorVencer: true },
-      }),
-      this.prisma.hallazgo.findMany({
-        where: { eliminadoEn: null, ...delInforme, ...delOrigen },
-        select: {
-          estado: true,
-          riesgo: true,
-          cargoId: true,
-          fechaCompromiso: true,
-          cerradoEl: true,
-          creadoEn: true,
-        },
-      }),
-      this.prisma.riesgoAsumido.groupBy({
-        by: ['estado'],
-        where: { hallazgo: { eliminadoEn: null, ...delInforme, ...delOrigen } },
-        _count: { _all: true },
-      }),
-      this.prisma.cargo.findMany({ select: { id: true, area: true } }),
-      this.prisma.planAuditoria.findFirst({
-        where: { anio, eliminadoEn: null, estado: { in: ['aprobado', 'enviado'] } },
-        select: { id: true },
-      }),
-      this.prisma.encuesta.findMany({
-        where: { respondidaEn: { not: null }, informe: { estado: 'emitido', eliminadoEn: null } },
-        select: { claridad: true, utilidad: true, conducta: true },
-      }),
-    ]);
+    const [configuracion, filas, riesgos, cargos, plan, encuestas, definiciones] =
+      await Promise.all([
+        this.prisma.configuracionAuditoria.findUniqueOrThrow({
+          where: { id: 1 },
+          select: { diasPorVencer: true },
+        }),
+        this.prisma.hallazgo.findMany({
+          where: { eliminadoEn: null, ...delInforme, ...delOrigen },
+          select: {
+            id: true,
+            estado: true,
+            riesgo: true,
+            cargoId: true,
+            fechaCompromiso: true,
+            cerradoEl: true,
+            creadoEn: true,
+            actualizadoEn: true,
+          },
+        }),
+        this.prisma.riesgoAsumido.groupBy({
+          by: ['estado'],
+          where: { hallazgo: { eliminadoEn: null, ...delInforme, ...delOrigen } },
+          _count: { _all: true },
+        }),
+        this.prisma.cargo.findMany({ select: { id: true, area: true } }),
+        this.prisma.planAuditoria.findFirst({
+          where: { anio, eliminadoEn: null, estado: { in: ['aprobado', 'enviado'] } },
+          select: { id: true },
+        }),
+        this.prisma.encuesta.findMany({
+          where: { respondidaEn: { not: null }, informe: { estado: 'emitido', eliminadoEn: null } },
+          select: { claridad: true, utilidad: true, conducta: true },
+        }),
+        this.prisma.definicionIndicador.findMany({
+          where: { activo: true, clave: { in: ['recomendaciones_en_plazo', 'cumplimiento'] } },
+          select: { clave: true, meta: true, operador: true },
+        }),
+      ]);
 
-    const hallazgos: HallazgoParaTablero[] = filas.map((fila) => ({
-      estado: fila.estado as EstadoHallazgo,
-      riesgo: fila.riesgo as RiesgoHallazgo,
-      cargoId: fila.cargoId,
-      fechaCompromiso: fila.fechaCompromiso ? formatearFechaNegocio(fila.fechaCompromiso) : null,
-      cerradoEl: fila.cerradoEl ? formatearFechaNegocio(fila.cerradoEl) : null,
-      creadoEl: formatearFechaNegocio(
-        fechaDeNegocio(fila.creadoEn, this.configuracion.zonaHoraria),
-      ),
-    }));
+    // Desde cuándo está cada hallazgo en su estado: el último movimiento de su historial (insert-only).
+    const esperando = filas.filter((fila) =>
+      (ESTADOS_ESPERANDO_DECISION as readonly string[]).includes(fila.estado),
+    );
+    const ultimos = esperando.length
+      ? await this.prisma.eventoHallazgo.groupBy({
+          by: ['hallazgoId'],
+          where: { hallazgoId: { in: esperando.map((fila) => fila.id) } },
+          _max: { ocurridoEn: true },
+        })
+      : [];
+    const ultimoMovimiento = new Map(
+      ultimos.map((fila) => [fila.hallazgoId, fila._max.ocurridoEn]),
+    );
+
+    const hallazgos: HallazgoParaTablero[] = filas.map((fila) => {
+      const cerrado = (ESTADOS_HALLAZGO_CERRADO as readonly string[]).includes(fila.estado);
+      const ultimo = ultimoMovimiento.get(fila.id) ?? null;
+      return {
+        estado: fila.estado as EstadoHallazgo,
+        riesgo: fila.riesgo as RiesgoHallazgo,
+        cargoId: fila.cargoId,
+        fechaCompromiso: fila.fechaCompromiso ? formatearFechaNegocio(fila.fechaCompromiso) : null,
+        // Un cierre sin fecha guardada se fecha con su última modificación: así no desaparece de la serie.
+        cerradoEl: fila.cerradoEl
+          ? formatearFechaNegocio(fila.cerradoEl)
+          : cerrado
+            ? this.dia(fila.actualizadoEn)
+            : null,
+        creadoEl: this.dia(fila.creadoEn),
+        enEstadoDesde: ultimo ? this.dia(ultimo) : this.dia(fila.actualizadoEn),
+      };
+    });
+
     const calculado = calcularTablero(hallazgos, {
       hoy,
       diasPorVencer: configuracion.diasPorVencer,
-      mesesDeTendencia: MESES_DE_TENDENCIA,
     });
+    const umbralDias = configuracion.diasPorVencer;
+    const decisiones = cuellosDeDecision(hallazgos, hoy, umbralDias);
+    const fechas = cumplimientoDeFechas(hallazgos, hoy);
+    const hace30 = sumarDias(hoy, -DIAS_DE_COMPARACION);
+    const abiertosAntes = abiertosAl(hallazgos, hace30);
+
+    const metas = new Map<string, Meta>(
+      definiciones.map((fila) => [
+        fila.clave,
+        { meta: fila.meta, operador: fila.operador === '<=' ? '<=' : '>=' },
+      ]),
+    );
+
+    const actividades = plan
+      ? await this.prisma.actividadPlan.findMany({
+          where: { planId: plan.id, ...ACTIVIDAD_VIGENTE },
+          select: { codigo: true, nombre: true, estado: true, meses: true },
+        })
+      : null;
+    const avancePaar = actividades ? cumplimientoPaarALaFecha(actividades, mesActual) : null;
 
     const nombres = new Map(cargos.map((cargo) => [cargo.id, cargo.area]));
     const conteoDeRiesgos = new Map(riesgos.map((fila) => [fila.estado, fila._count._all]));
+    const porConocer = conteoDeRiesgos.get('aprobado') ?? 0;
 
-    const cumplimientoPaar = plan ? await this.cumplimientoDelPlan(plan.id, anio) : null;
+    const indicador = (
+      parcial: Pick<IndicadorTablero, 'clave' | 'valor' | 'unidad'> &
+        Partial<Pick<IndicadorTablero, 'anterior' | 'atencion' | 'base'>>,
+      meta: Meta | undefined,
+    ): IndicadorTablero => {
+      const anterior = parcial.anterior ?? null;
+      return {
+        clave: parcial.clave,
+        valor: parcial.valor,
+        unidad: parcial.unidad,
+        meta: meta?.meta ?? null,
+        operador: meta?.operador ?? null,
+        semaforo: semaforoDe(parcial.valor, meta?.meta ?? null, meta?.operador ?? null),
+        anterior,
+        variacion: parcial.valor !== null && anterior !== null ? parcial.valor - anterior : null,
+        atencion: parcial.atencion ?? false,
+        base: parcial.base ?? null,
+      };
+    };
+
+    const indicadores: IndicadorTablero[] = [
+      indicador(
+        {
+          clave: 'abiertos',
+          valor: calculado.conteos.abiertos,
+          unidad: 'cantidad',
+          anterior: abiertosAntes,
+        },
+        undefined,
+      ),
+      indicador(
+        {
+          clave: 'vencidos',
+          valor: calculado.conteos.vencidos,
+          unidad: 'cantidad',
+          atencion: calculado.conteos.vencidos > 0,
+        },
+        undefined,
+      ),
+      indicador(
+        {
+          clave: 'cumplimiento_fechas',
+          valor: fechas.porcentaje,
+          unidad: 'porcentaje',
+          base: fechas.exigibles === 0 ? null : { parte: fechas.cumplen, total: fechas.exigibles },
+        },
+        metas.get('recomendaciones_en_plazo'),
+      ),
+      indicador(
+        {
+          clave: 'paar_a_la_fecha',
+          valor: avancePaar?.porcentaje ?? null,
+          unidad: 'porcentaje',
+          base:
+            avancePaar && avancePaar.planificadas > 0
+              ? { parte: avancePaar.ejecutadas, total: avancePaar.planificadas }
+              : null,
+        },
+        metas.get('cumplimiento'),
+      ),
+      indicador(
+        {
+          clave: 'decisiones_estancadas',
+          valor: decisiones.estancados,
+          unidad: 'cantidad',
+          atencion: decisiones.estancados > 0,
+          base:
+            decisiones.total === 0
+              ? null
+              : { parte: decisiones.estancados, total: decisiones.total },
+        },
+        undefined,
+      ),
+      indicador(
+        {
+          clave: 'riesgos_por_conocer',
+          valor: porConocer,
+          unidad: 'cantidad',
+          atencion: porConocer > 0,
+        },
+        undefined,
+      ),
+    ];
 
     const calificadas = encuestas.flatMap((encuesta) =>
       encuesta.claridad !== null && encuesta.utilidad !== null && encuesta.conducta !== null
@@ -113,21 +272,34 @@ export class TableroServicio {
       generadoEn: ahora.toISOString(),
       hoy,
       origen,
-      indicadores: calculado.indicadores,
-      porEstado: calculado.porEstado,
-      porRiesgo: calculado.porRiesgo,
+      indicadores,
+      serieAbiertos: serieDeAbiertos(hallazgos, hoy, MESES_DE_SERIE),
+      decisiones: {
+        total: decisiones.total,
+        estancados: decisiones.estancados,
+        umbralDias,
+        masAntiguoDias: decisiones.masAntiguoDias,
+        porEstado: decisiones.porEstado.map((fila) => ({ ...fila })),
+      },
       porCargo: calculado.porCargo
         .slice(0, MAXIMO_DE_AREAS)
         .map((cargo) => ({ ...cargo, nombre: nombres.get(cargo.cargoId) ?? '' })),
       antiguedad: calculado.antiguedad,
-      recomendacionesEnPlazo: calculado.recomendacionesEnPlazo,
+      paar: avancePaar
+        ? {
+            anio,
+            planificadasALaFecha: avancePaar.planificadas,
+            ejecutadasDeEllas: avancePaar.ejecutadas,
+            atrasadas: avancePaar.atrasadas.slice(0, MAXIMO_DE_ATRASADAS),
+            vigentes: avancePaar.vigentes,
+            ejecutadasEnElAnio: avancePaar.ejecutadasEnElAnio,
+          }
+        : null,
       riesgosAsumidos: {
         pendientesDeGerencia: conteoDeRiesgos.get('pendiente_gerencia') ?? 0,
-        porConocer: conteoDeRiesgos.get('aprobado') ?? 0,
+        porConocer,
         conocidos: conteoDeRiesgos.get('conocido') ?? 0,
       },
-      tendencia: calculado.tendencia,
-      cumplimientoPaar,
       satisfaccion: {
         respuestas: calificadas.length,
         minimoParaPublicar: MINIMO_RESPUESTAS_SATISFACCION,
@@ -135,25 +307,6 @@ export class TableroServicio {
         utilidad: publicable ? promedio(calificadas.map((fila) => fila.utilidad)) : null,
         conducta: publicable ? promedio(calificadas.map((fila) => fila.conducta)) : null,
       },
-    };
-  }
-
-  /** Trabajos ejecutados frente a los vigentes del año: la misma fórmula del indicador `cumplimiento` (RF-21). */
-  private async cumplimientoDelPlan(
-    planId: string,
-    anio: number,
-  ): Promise<NonNullable<RespuestaTablero['cumplimientoPaar']>> {
-    const [vigentes, ejecutados] = await Promise.all([
-      this.prisma.actividadPlan.count({ where: { planId, ...ACTIVIDAD_VIGENTE } }),
-      this.prisma.actividadPlan.count({
-        where: { planId, ...ACTIVIDAD_VIGENTE, estado: 'ejecutada' },
-      }),
-    ]);
-    return {
-      anio,
-      ejecutados,
-      vigentes,
-      porcentaje: vigentes === 0 ? null : Math.round((ejecutados / vigentes) * 100),
     };
   }
 }

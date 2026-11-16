@@ -28,8 +28,8 @@ const sinBase: Calculo = { valor: null, detalle: null, sinDato: 'sin_base' };
  * dependen de informes y hallazgos (Hito 5) o de fechas de entrega que aún no se registran salen sin dato,
  * con el motivo, en lugar de inventar un número. Los manuales los registra la Jefatura.
  * Fórmulas: cumplimiento = trabajos ejecutados / trabajos vigentes del año; cobertura = unidades del nivel
- * más alto con al menos un trabajo ejecutado / unidades de ese nivel; desviación = |horas reales − horas
- * planificadas| / horas planificadas, sobre los trabajos ya ejecutados.
+ * más alto con al menos un trabajo ejecutado / unidades de ese nivel; desviación = suma, trabajo por trabajo, de
+ * |horas reales − horas planificadas| / horas planificadas, sobre los trabajos ya ejecutados.
  */
 @Injectable()
 export class IndicadoresServicio {
@@ -90,9 +90,15 @@ export class IndicadoresServicio {
       );
       const reales = medidas.reduce((s, a) => s + (a.horasReales ?? 0), 0);
       if (planificadas === 0) return sinBase;
+      // La desviación se mide trabajo por trabajo y en valor absoluto: si un trabajo se pasó y otro ahorró, los excesos
+      // y los ahorros no se anulan entre sí.
+      const desvio = medidas.reduce(
+        (s, a) => s + Math.abs((a.horasReales ?? 0) - a.horas.reduce((h, r) => h + r.horas, 0)),
+        0,
+      );
       return {
-        valor: porcentaje(Math.abs(reales - planificadas), planificadas),
-        detalle: `${String(reales)} h reales frente a ${String(planificadas)} h planificadas`,
+        valor: porcentaje(desvio, planificadas),
+        detalle: `${String(desvio)} h de desvío (en valor absoluto) sobre ${String(planificadas)} h planificadas; ${String(reales)} h reales`,
         sinDato: null,
       };
     };

@@ -302,12 +302,93 @@
     0 0 0 1px var(--vidrio-contorno),
     var(--sombra-vidrio);
 }
-/* El tono se reconoce por el borde grueso y por el nombre de la tarjeta, no solo por el color. */
-.dashboard__indicador--vencido {
+/* El estado se reconoce por el borde grueso, el ícono y el texto, nunca solo por el color. */
+.dashboard__indicador--verde {
+  border-left: 4px solid var(--estado-completado-punto);
+}
+.dashboard__indicador--amarillo,
+.dashboard__indicador--atencion {
+  border-left: 4px solid var(--estado-por-vencer-punto);
+}
+.dashboard__indicador--rojo {
   border-left: 4px solid var(--estado-vencido-punto);
 }
-.dashboard__indicador--por_vencer {
-  border-left: 4px solid var(--estado-por-vencer-punto);
+.dashboard__indicador-pregunta {
+  margin: var(--esp-1) 0 var(--esp-2);
+  color: var(--ink-2);
+  font-size: var(--texto-xs);
+}
+.indicador__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  margin: 0 0 var(--esp-1);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+}
+.indicador__estado--verde {
+  color: var(--estado-completado-texto);
+}
+.indicador__estado--amarillo {
+  color: var(--estado-por-vencer-texto);
+}
+.indicador__estado--rojo {
+  color: var(--estado-vencido-texto);
+}
+.indicador__variacion {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  margin: var(--esp-1) 0 0;
+  color: var(--ink-2);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+}
+.indicador__variacion--favorable {
+  color: var(--estado-completado-texto);
+}
+.indicador__variacion--desfavorable {
+  color: var(--estado-vencido-texto);
+}
+.dashboard__ayuda {
+  margin: 0 0 var(--esp-3);
+  color: var(--ink-2);
+  font-size: var(--texto-sm);
+}
+.dashboard__nota {
+  margin: var(--esp-4) 0 0;
+  color: var(--ink-2);
+  font-size: var(--texto-sm);
+}
+.paar-avance__texto {
+  margin: 0 0 var(--esp-2);
+}
+.paar-avance__pista {
+  height: 14px;
+  margin-bottom: var(--esp-3);
+  border-radius: var(--radio-pildora);
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.paar-avance__barra {
+  display: block;
+  height: 100%;
+  border-radius: var(--radio-pildora);
+  background: var(--estado-completado-punto);
+}
+.paar-avance__subtitulo {
+  margin: 0 0 var(--esp-2);
+  font-weight: 700;
+}
+.paar-avance__lista {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paar-avance__mes {
+  color: var(--muted);
 }
 .dashboard__indicador-etiqueta {
   margin: 0;
