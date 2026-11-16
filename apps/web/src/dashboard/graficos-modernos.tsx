@@ -10,7 +10,7 @@ import { Link } from 'react-router';
 export type TonoDeGrafico = 'verde' | 'amarillo' | 'rojo' | 'neutro' | 'marca';
 
 const COLOR_DEL_TONO: Record<TonoDeGrafico, string> = {
-  verde: 'var(--estado-completado-vivo)',
+  verde: 'var(--estado-completado-punto)',
   amarillo: 'var(--estado-por-vencer-punto)',
   rojo: 'var(--estado-vencido-punto)',
   neutro: 'var(--estado-neutro-punto)',
