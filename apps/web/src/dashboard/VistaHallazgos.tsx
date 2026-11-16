@@ -1,13 +1,10 @@
 import type { RespuestaVistaHallazgos } from '@sigaud/shared';
-import { Boton, EstadoVacio, Esqueleto, Tabla, Tarjeta } from '@sigaud/ui';
-import { AlertCircle } from 'lucide-react';
+import { Tarjeta } from '@sigaud/ui';
+import type { ReactNode } from 'react';
 import { t } from '../i18n/textos';
 import { Lista } from '../reportes/componentes';
 import { BarrasHorizontales } from './graficos';
-import { MapaDeCalor } from './graficos-modernos';
-import { useVistaHallazgos } from './api';
-
-const numero = (valor: number | null): string => (valor === null ? '—' : String(valor));
+import { BarrasConMeta, MapaDeCalor, type FilaConMeta } from './graficos-modernos';
 
 /** Aclara cuando la cifra sale de pocos casos: se muestra, pero no se la presenta como tendencia. */
 const conMuestra = (casos: number, suficiente: boolean): string =>
@@ -15,183 +12,144 @@ const conMuestra = (casos: number, suficiente: boolean): string =>
     ? t('dashboard.hallazgos.casos', { casos })
     : t('dashboard.hallazgos.pocosCasos', { casos });
 
-/**
- * Vista de hallazgos del dashboard (H2 a H7): cada tarjeta responde una pregunta y dice con cuántos casos. Las
- * conclusiones salen de reglas explícitas y solo con muestra suficiente.
- */
-export function VistaHallazgos({ origen }: { origen: string }) {
-  const consulta = useVistaHallazgos(origen);
-  const vista = consulta.data;
-
-  if (consulta.isError) {
-    return (
-      <EstadoVacio
-        icono={<AlertCircle size={32} />}
-        titulo={t('dashboard.error.titulo')}
-        accion={
-          <Boton
-            onClick={() => {
-              void consulta.refetch();
-            }}
-          >
-            {t('informes.reintentar')}
-          </Boton>
-        }
-      />
-    );
-  }
-  if (!vista) return <Esqueleto forma="tarjetas" cantidad={4} etiqueta={t('comun.cargando')} />;
-  return <Contenido vista={vista} />;
+export interface TarjetasDeHallazgos {
+  readonly conclusiones: ReactNode;
+  readonly respuesta: ReactNode;
+  readonly cierre: ReactNode;
+  readonly cumplimiento: ReactNode;
+  readonly reprogramaciones: ReactNode;
+  readonly concentracion: ReactNode;
 }
 
-function Contenido({ vista }: { vista: RespuestaVistaHallazgos }) {
+/**
+ * Las tarjetas de la vista de hallazgos (H2 a H7), sueltas para que el dashboard las ponga en sus secciones. Cada una
+ * responde una pregunta y dice con cuántos casos; la meta o el plazo de cada comparación sale de la configuración.
+ */
+export function tarjetasDeHallazgos(vista: RespuestaVistaHallazgos): TarjetasDeHallazgos {
   const { parametros } = vista;
-  const porArea = vista.cumplimiento.filter((fila) => fila.riesgo === null);
-  const porRiesgo = vista.cumplimiento.filter((fila) => fila.riesgo !== null);
-  return (
-    <div className="dashboard__graficos dashboard__graficos--anchas">
-      {vista.conclusiones.length > 0 ? (
-        <Tarjeta titulo={t('dashboard.hallazgos.conclusiones')}>
+
+  const filasDeRespuesta: FilaConMeta[] = vista.respuesta.map((fila) => ({
+    clave: fila.nombre,
+    etiqueta: fila.nombre,
+    valor: fila.medianaDias,
+    meta: parametros.diasParaResponder,
+    tono: !fila.suficiente ? 'neutro' : fila.fueraDeMeta ? 'rojo' : 'verde',
+    texto: t('dashboard.hallazgos.diasYCasos', {
+      dias: fila.medianaDias,
+      detalle: conMuestra(fila.casos, fila.suficiente),
+    }),
+  }));
+
+  const filasDeCierre: FilaConMeta[] = vista.cierre.map((fila) => ({
+    clave: fila.riesgo,
+    etiqueta: t(`hallazgos.riesgo.${fila.riesgo}`),
+    valor: fila.medianaDias,
+    meta: fila.plazoMaximo,
+    tono:
+      fila.medianaDias === null || !fila.suficiente
+        ? 'neutro'
+        : fila.medianaDias > fila.plazoMaximo
+          ? 'rojo'
+          : 'verde',
+    texto:
+      fila.medianaDias === null
+        ? t('dashboard.hallazgos.sinCierres')
+        : t('dashboard.hallazgos.cierreTexto', {
+            dias: fila.medianaDias,
+            fuera: fila.fueraDelPlazo,
+            detalle: conMuestra(fila.casos, fila.suficiente),
+          }),
+  }));
+
+  const filasDeCumplimiento: FilaConMeta[] = vista.cumplimiento
+    .filter((fila) => fila.riesgo === null)
+    .map((fila) => ({
+      clave: fila.clave,
+      etiqueta: fila.nombre,
+      valor: fila.porcentaje,
+      meta: parametros.metaCumplimiento,
+      tono:
+        !fila.suficiente || fila.porcentaje === null
+          ? 'neutro'
+          : parametros.metaCumplimiento !== null && fila.porcentaje < parametros.metaCumplimiento
+            ? 'rojo'
+            : 'verde',
+      texto: `${fila.porcentaje === null ? '—' : `${String(fila.porcentaje)} %`} · ${t('dashboard.base', { parte: fila.cumplen, total: fila.exigibles })}${fila.suficiente ? '' : ` · ${t('dashboard.hallazgos.pocosCasosCorto')}`}`,
+    }));
+
+  return {
+    conclusiones:
+      vista.conclusiones.length > 0 ? (
+        <Tarjeta key="conclusiones" titulo={t('dashboard.hallazgos.conclusiones')}>
           <Lista textos={vista.conclusiones} vacio="" />
         </Tarjeta>
-      ) : null}
+      ) : null,
 
-      <Tarjeta titulo={t('dashboard.hallazgos.preguntas.respuesta')}>
+    respuesta: (
+      <Tarjeta key="respuesta" titulo={t('dashboard.hallazgos.preguntas.respuesta')}>
         <p className="dashboard__ayuda">
           {t('dashboard.hallazgos.respuestaAyuda', { dias: parametros.diasParaResponder })}
         </p>
-        {vista.respuesta.length === 0 ? (
+        {filasDeRespuesta.length === 0 ? (
           <p className="dashboard__vacio">{t('dashboard.hallazgos.sinRespuestas')}</p>
         ) : (
-          <BarrasHorizontales
-            barras={vista.respuesta.map((fila) => ({
-              clave: fila.nombre,
-              etiqueta: fila.nombre,
-              valor: fila.medianaDias,
-              color: fila.fueraDeMeta
-                ? 'var(--estado-vencido-punto)'
-                : 'var(--estado-neutro-punto)',
-            }))}
-            textoDestacado={(barra) => {
-              const fila = vista.respuesta.find((f) => f.nombre === barra.clave);
-              return t('dashboard.hallazgos.diasYCasos', {
-                dias: fila?.medianaDias ?? 0,
-                detalle: conMuestra(fila?.casos ?? 0, fila?.suficiente ?? false),
-              });
-            }}
+          <BarrasConMeta
+            filas={filasDeRespuesta}
+            etiquetaDeMeta={(meta) => t('dashboard.hallazgos.marcaDias', { dias: meta })}
           />
         )}
       </Tarjeta>
+    ),
 
-      <Tarjeta titulo={t('dashboard.hallazgos.preguntas.cierre')}>
+    cierre: (
+      <Tarjeta key="cierre" titulo={t('dashboard.hallazgos.preguntas.cierre')}>
         <p className="dashboard__ayuda">{t('dashboard.hallazgos.cierreAyuda')}</p>
-        <Tabla
-          descripcion={t('dashboard.hallazgos.preguntas.cierre')}
-          columnas={[
-            {
-              clave: 'riesgo',
-              titulo: t('hallazgos.lista.riesgo'),
-              celda: (fila) => t(`hallazgos.riesgo.${fila.riesgo}`),
-            },
-            {
-              clave: 'mediana',
-              titulo: t('dashboard.hallazgos.tabla.mediana'),
-              alineacion: 'derecha',
-              celda: (fila) => numero(fila.medianaDias),
-            },
-            {
-              clave: 'plazo',
-              titulo: t('dashboard.hallazgos.tabla.plazo'),
-              alineacion: 'derecha',
-              celda: (fila) => String(fila.plazoMaximo),
-            },
-            {
-              clave: 'fuera',
-              titulo: t('dashboard.hallazgos.tabla.fuera'),
-              alineacion: 'derecha',
-              celda: (fila) => String(fila.fueraDelPlazo),
-            },
-            {
-              clave: 'casos',
-              titulo: t('dashboard.hallazgos.tabla.casos'),
-              alineacion: 'derecha',
-              celda: (fila) => conMuestra(fila.casos, fila.suficiente),
-            },
-          ]}
-          filas={vista.cierre}
-          clave={(fila) => fila.riesgo}
+        <BarrasConMeta
+          filas={filasDeCierre}
+          etiquetaDeMeta={(meta) => t('dashboard.hallazgos.marcaDias', { dias: meta })}
         />
       </Tarjeta>
+    ),
 
-      <Tarjeta titulo={t('dashboard.hallazgos.preguntas.cumplimiento')}>
+    cumplimiento: (
+      <Tarjeta key="cumplimiento" titulo={t('dashboard.hallazgos.preguntas.cumplimiento')}>
         <p className="dashboard__ayuda">
           {parametros.metaCumplimiento === null
             ? t('dashboard.hallazgos.cumplimientoAyuda')
             : `${t('dashboard.hallazgos.cumplimientoAyuda')} ${t('dashboard.hallazgos.meta', { meta: parametros.metaCumplimiento })}`}
         </p>
-        {porArea.length === 0 ? (
+        {filasDeCumplimiento.length === 0 ? (
           <p className="dashboard__vacio">{t('dashboard.hallazgos.sinExigibles')}</p>
         ) : (
-          <Tabla
-            descripcion={t('dashboard.hallazgos.preguntas.cumplimiento')}
-            columnas={[
-              { clave: 'nombre', titulo: t('hallazgos.lista.area'), celda: (fila) => fila.nombre },
-              {
-                clave: 'porcentaje',
-                titulo: t('dashboard.hallazgos.tabla.cumplimiento'),
-                alineacion: 'derecha',
-                celda: (fila) => (fila.porcentaje === null ? '—' : `${String(fila.porcentaje)} %`),
-              },
-              {
-                clave: 'base',
-                titulo: t('dashboard.hallazgos.tabla.casos'),
-                alineacion: 'derecha',
-                celda: (fila) =>
-                  `${t('dashboard.base', { parte: fila.cumplen, total: fila.exigibles })}${fila.suficiente ? '' : ` · ${t('dashboard.hallazgos.pocosCasosCorto')}`}`,
-              },
-            ]}
-            filas={[
-              ...porArea,
-              ...porRiesgo.map((fila) => ({
-                ...fila,
-                nombre: t(`hallazgos.riesgo.${fila.riesgo ?? 'alto'}`),
-              })),
-            ]}
-            clave={(fila) => fila.clave}
+          <BarrasConMeta
+            filas={filasDeCumplimiento}
+            maximo={100}
+            etiquetaDeMeta={(meta) => `${String(meta)} %`}
           />
         )}
       </Tarjeta>
+    ),
 
-      <Tarjeta titulo={t('dashboard.hallazgos.preguntas.reprogramaciones')}>
+    reprogramaciones: (
+      <Tarjeta key="reprogramaciones" titulo={t('dashboard.hallazgos.preguntas.reprogramaciones')}>
         {vista.reprogramaciones.length === 0 ? (
           <p className="dashboard__vacio">{t('dashboard.hallazgos.sinReprogramaciones')}</p>
         ) : (
-          <Tabla
-            descripcion={t('dashboard.hallazgos.preguntas.reprogramaciones')}
-            columnas={[
-              { clave: 'nombre', titulo: t('hallazgos.lista.area'), celda: (fila) => fila.nombre },
-              {
-                clave: 'reprogramados',
-                titulo: t('dashboard.hallazgos.tabla.reprogramados'),
-                alineacion: 'derecha',
-                celda: (fila) =>
-                  t('dashboard.base', { parte: fila.reprogramados, total: fila.emitidos }),
-              },
-              {
-                clave: 'veces',
-                titulo: t('dashboard.hallazgos.tabla.veces'),
-                alineacion: 'derecha',
-                celda: (fila) => String(fila.veces),
-              },
-              {
-                clave: 'corrimiento',
-                titulo: t('dashboard.hallazgos.tabla.corrimiento'),
-                alineacion: 'derecha',
-                celda: (fila) => String(fila.mayorCorrimientoDias),
-              },
-            ]}
-            filas={vista.reprogramaciones}
-            clave={(fila) => fila.nombre}
+          <BarrasHorizontales
+            barras={vista.reprogramaciones.map((fila) => ({
+              clave: fila.nombre,
+              etiqueta: fila.nombre,
+              valor: fila.veces,
+              color: 'var(--estado-por-vencer-punto)',
+            }))}
+            textoDestacado={(barra) => {
+              const fila = vista.reprogramaciones.find((f) => f.nombre === barra.clave);
+              return t('dashboard.hallazgos.reprogramacionTexto', {
+                reprogramados: fila?.reprogramados ?? 0,
+                emitidos: fila?.emitidos ?? 0,
+                dias: fila?.mayorCorrimientoDias ?? 0,
+              });
+            }}
           />
         )}
         <p className="dashboard__ayuda">
@@ -201,8 +159,10 @@ function Contenido({ vista }: { vista: RespuestaVistaHallazgos }) {
           })}
         </p>
       </Tarjeta>
+    ),
 
-      <Tarjeta titulo={t('dashboard.hallazgos.preguntas.concentracion')}>
+    concentracion: (
+      <Tarjeta key="concentracion" titulo={t('dashboard.hallazgos.preguntas.concentracion')}>
         {vista.concentracion.length === 0 ? (
           <p className="dashboard__vacio">{t('dashboard.hallazgos.sinAbiertos')}</p>
         ) : (
@@ -220,6 +180,6 @@ function Contenido({ vista }: { vista: RespuestaVistaHallazgos }) {
           />
         )}
       </Tarjeta>
-    </div>
-  );
+    ),
+  };
 }

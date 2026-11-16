@@ -281,7 +281,7 @@
 /* Las tarjetas de resumen son de vidrio; la franja ambiental solo está detrás de ellas, nunca de los gráficos. */
 .dashboard__indicadores {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: var(--esp-3);
   margin-bottom: var(--esp-4);
   padding: var(--esp-4);
@@ -1129,11 +1129,6 @@ a.reporte__atajo:focus-visible {
   }
 }
 
-@media (width >= 1200px) {
-  .dashboard__indicadores {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
 .dashboard__indicador-pregunta {
   display: -webkit-box;
   overflow: hidden;
@@ -1209,11 +1204,11 @@ a.reporte__atajo:focus-visible {
   width: 120px;
   margin: 0 auto var(--esp-3);
 }
-.dashboard__tarjeta--ancha {
+.dashboard__aparece:has(> .dashboard__tarjeta--ancha) {
   grid-column: span 2;
 }
 @media (width < 900px) {
-  .dashboard__tarjeta--ancha {
+  .dashboard__aparece:has(> .dashboard__tarjeta--ancha) {
     grid-column: auto;
   }
 }
@@ -1297,6 +1292,297 @@ a.reporte__atajo:focus-visible {
   .anillo__trazo {
     transition: stroke-dasharray var(--mov-suave) ease;
   }
+}
+
+/* ───── Dashboard: panorama, secciones, sombras y movimiento ───── */
+.dashboard__panorama {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-2) var(--esp-4);
+  margin-bottom: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-panel);
+  background: color-mix(in srgb, var(--brand-600) 8%, var(--surface));
+  box-shadow: 0 1px 0 var(--vidrio-borde) inset;
+}
+.dashboard__panorama-titulo {
+  margin: 0;
+  color: var(--brand-700);
+  font-size: var(--texto-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dashboard__panorama-texto {
+  margin: 0;
+  font-size: var(--texto-lg);
+  font-weight: 600;
+}
+.dashboard__nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-4);
+  padding: var(--esp-2);
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--radio-pildora);
+  background: var(--vidrio-elevado-fondo);
+  -webkit-backdrop-filter: blur(var(--vidrio-elevado-desenfoque)) saturate(var(--vidrio-saturacion));
+  backdrop-filter: blur(var(--vidrio-elevado-desenfoque)) saturate(var(--vidrio-saturacion));
+  box-shadow: var(--sombra-vidrio);
+}
+.dashboard__nav-enlace {
+  min-height: 36px;
+  padding: 0 var(--esp-4);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  transition:
+    background var(--mov-rapido) ease,
+    color var(--mov-rapido) ease;
+}
+.dashboard__nav-enlace:hover,
+.dashboard__nav-enlace:focus-visible {
+  background: color-mix(in srgb, var(--brand-600) 12%, transparent);
+  color: var(--brand-700);
+}
+.dashboard__seccion {
+  margin-bottom: var(--esp-5, 28px);
+  scroll-margin-top: 72px;
+}
+.dashboard__seccion-titulo {
+  margin: 0 0 var(--esp-3);
+  color: var(--muted);
+  font-size: var(--texto-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dashboard__aparece {
+  display: flex;
+  min-width: 0;
+}
+.dashboard__aparece > .sg-tarjeta {
+  flex: 1;
+}
+.dashboard .sg-tarjeta,
+.dashboard__graficos .sg-tarjeta {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radio-panel);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent),
+    0 12px 28px -14px color-mix(in srgb, var(--ink) 22%, transparent);
+  transition:
+    box-shadow var(--mov-suave) ease,
+    transform var(--mov-suave) ease;
+}
+.dashboard__graficos .sg-tarjeta:hover {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent),
+    0 18px 38px -14px color-mix(in srgb, var(--ink) 30%, transparent);
+  transform: translateY(-2px);
+}
+.dashboard__indicador {
+  transition:
+    transform var(--mov-suave) ease,
+    box-shadow var(--mov-suave) ease;
+}
+.dashboard__indicador:hover {
+  transform: translateY(-3px);
+}
+.dashboard__indicador-valor {
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Barras con meta */
+.barra-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.barra-meta__fila {
+  display: grid;
+  grid-template-areas:
+    'etiqueta texto'
+    'pista pista';
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+.barra-meta__etiqueta {
+  grid-area: etiqueta;
+  overflow: hidden;
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barra-meta__texto {
+  grid-area: texto;
+  color: var(--ink-2);
+  font-size: var(--texto-xs);
+  text-align: right;
+}
+.barra-meta__pista {
+  position: relative;
+  display: block;
+  grid-area: pista;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--line-soft);
+}
+.barra-meta__barra {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  transform-origin: left center;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.barra-meta__marca {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.barra-meta__marca-texto {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.barra-meta__fila {
+  padding-bottom: 12px;
+}
+
+/* Movimiento: solo transform y opacity, y nada con «reducir movimiento» */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dashboard-aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dashboard-crecer {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes dashboard-trazar {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes dashboard-anillo {
+    from {
+      stroke-dasharray: 0 var(--circ);
+    }
+    to {
+      stroke-dasharray: var(--trazo) var(--circ);
+    }
+  }
+  @keyframes dashboard-surgir {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .dashboard__aparece {
+    animation: dashboard-aparecer 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+  .dashboard__indicador {
+    animation: dashboard-aparecer 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .dashboard__indicador:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .dashboard__indicador:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .dashboard__indicador:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .dashboard__indicador:nth-child(5) {
+    animation-delay: 240ms;
+  }
+  .dashboard__indicador:nth-child(6) {
+    animation-delay: 300ms;
+  }
+  .barra-meta__barra,
+  .grafico-barras__barra {
+    animation: dashboard-crecer 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 80ms + 200ms);
+  }
+  .area-suave__linea {
+    stroke-dasharray: 1;
+    animation: dashboard-trazar 1400ms ease-out both;
+    animation-delay: 250ms;
+  }
+  .area-suave__relleno {
+    animation: dashboard-aparecer 900ms ease-out both;
+    animation-delay: 700ms;
+  }
+  .anillo__trazo {
+    animation: dashboard-anillo 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: 300ms;
+  }
+  .mapa-calor__celda {
+    animation: dashboard-surgir 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: 250ms;
+  }
+  .grafico-dona__tramo {
+    animation: dashboard-anillo-dona 1000ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: 250ms;
+  }
+  @keyframes dashboard-anillo-dona {
+    from {
+      stroke-dasharray: 0 var(--circ);
+    }
+    to {
+      stroke-dasharray: var(--largo) var(--resto);
+    }
+  }
+}
+.grafico-dona svg:hover .grafico-dona__tramo:not(:hover) {
+  opacity: 0.5;
+}
+.grafico-dona__tramo {
+  transition: opacity var(--mov-rapido) ease;
 }
 
 /* ───── Asistente de instalación ───── */

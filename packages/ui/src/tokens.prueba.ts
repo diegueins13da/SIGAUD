@@ -111,6 +111,7 @@ describe('uso del vidrio', () => {
     '.barra-superior',
     '.campana__panel',
     '.dashboard__indicador',
+    '.dashboard__nav',
     '.ingreso__panel',
   ];
 

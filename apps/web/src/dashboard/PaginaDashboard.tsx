@@ -3,16 +3,10 @@ import {
   type ClaveIndicadorTablero,
   type IndicadorTablero,
   type RespuestaTablero,
+  type RespuestaVistaHallazgos,
   type Semaforo,
 } from '@sigaud/shared';
-import {
-  CabeceraPagina,
-  CampoSeleccion,
-  Esqueleto,
-  EstadoVacio,
-  Pestanas,
-  Tarjeta,
-} from '@sigaud/ui';
+import { CabeceraPagina, CampoSeleccion, Esqueleto, EstadoVacio, Tarjeta } from '@sigaud/ui';
 import {
   AlertCircle,
   AlertTriangle,
@@ -23,12 +17,10 @@ import {
   Minus,
   XCircle,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { usePestanaUrl } from '../api/filtros-url';
-import { useSesionActiva } from '../autenticacion/sesion';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n/textos';
-import { useTablero } from './api';
-import { VistaHallazgos } from './VistaHallazgos';
+import { useTablero, useVistaHallazgos } from './api';
+import { tarjetasDeHallazgos } from './VistaHallazgos';
 import { BarrasHorizontales, Dona } from './graficos';
 import { Anillo, AreaSuave, Sparkline } from './graficos-modernos';
 
@@ -214,7 +206,13 @@ function AvancePaar({ paar }: { paar: NonNullable<RespuestaTablero['paar']> }) {
   );
 }
 
-function Graficos({ tablero, gestiona }: { tablero: RespuestaTablero; gestiona: boolean }) {
+function Graficos({
+  tablero,
+  vista,
+}: {
+  tablero: RespuestaTablero;
+  vista: RespuestaVistaHallazgos | undefined;
+}) {
   const sinVencidos = tablero.indicadores.find((fila) => fila.clave === 'vencidos')?.valor === 0;
   const evolucion = (
     <Tarjeta
@@ -433,12 +431,112 @@ function Graficos({ tablero, gestiona }: { tablero: RespuestaTablero; gestiona: 
       )}
     </Tarjeta>
   );
-  // Quien gestiona (Jefatura, auditores) empieza por dónde se detiene el trabajo y por el PAAR; la Gerencia y el órgano
-  // aprobador, por la evolución y las áreas. Son los mismos gráficos en otro orden: cada quien lee primero lo que decide.
-  const orden = gestiona
-    ? [cuellos, informes, paar, evolucion, reparto, areas, antiguedad, acuses, riesgos]
-    : [evolucion, reparto, areas, antiguedad, acuses, cuellos, riesgos, paar];
-  return <div className="dashboard__graficos">{orden}</div>;
+  const delaVista = vista ? tarjetasDeHallazgos(vista) : undefined;
+  // Las tarjetas se cuentan por secciones temáticas, no por rol: cada sección responde una pregunta distinta.
+  const secciones: { id: string; titulo: string; tarjetas: ReactNode[] }[] = [
+    {
+      id: 'cartera',
+      titulo: t('dashboard.secciones.cartera'),
+      tarjetas: [evolucion, reparto, antiguedad],
+    },
+    {
+      id: 'donde',
+      titulo: t('dashboard.secciones.donde'),
+      tarjetas: [delaVista?.concentracion, areas, delaVista?.reprogramaciones],
+    },
+    {
+      id: 'tiempos',
+      titulo: t('dashboard.secciones.tiempos'),
+      tarjetas: [delaVista?.respuesta, delaVista?.cierre, delaVista?.cumplimiento],
+    },
+    {
+      id: 'seguimiento',
+      titulo: t('dashboard.secciones.seguimiento'),
+      tarjetas: [paar, cuellos, informes, acuses, riesgos],
+    },
+  ];
+  return (
+    <>
+      <nav className="dashboard__nav" aria-label={t('dashboard.secciones.descripcion')}>
+        {secciones.map((seccion) => (
+          <button
+            key={seccion.id}
+            type="button"
+            className="dashboard__nav-enlace"
+            onClick={() => {
+              document
+                .getElementById(`dashboard-${seccion.id}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
+            {seccion.titulo}
+          </button>
+        ))}
+      </nav>
+      {secciones.map((seccion) => (
+        <section
+          key={seccion.id}
+          id={`dashboard-${seccion.id}`}
+          className="dashboard__seccion"
+          aria-label={seccion.titulo}
+        >
+          <p className="dashboard__seccion-titulo" aria-hidden="true">
+            {seccion.titulo}
+          </p>
+          <div className="dashboard__graficos">
+            {seccion.tarjetas.map((tarjeta, indice) =>
+              tarjeta ? (
+                <div
+                  key={`${seccion.id}-${String(indice)}`}
+                  className="dashboard__aparece"
+                  style={{ '--i': indice } as CSSProperties}
+                >
+                  {tarjeta}
+                </div>
+              ) : null,
+            )}
+          </div>
+        </section>
+      ))}
+      {delaVista?.conclusiones ? (
+        <section className="dashboard__seccion" aria-label={t('dashboard.hallazgos.conclusiones')}>
+          <div className="dashboard__graficos">{delaVista.conclusiones}</div>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Una frase de estado general, escrita con las cifras de la propia pantalla: cuántos indicadores con meta la cumplen y
+ * cuánto hay vencido. No interpreta nada que el tablero no calcule.
+ */
+function Panorama({ tablero }: { tablero: RespuestaTablero }) {
+  const conMeta = tablero.indicadores.filter(
+    (fila) => fila.semaforo === 'verde' || fila.semaforo === 'amarillo' || fila.semaforo === 'rojo',
+  );
+  const cumplen = conMeta.filter((fila) => fila.semaforo === 'verde').length;
+  const vencidos = tablero.distribucion.vencidos;
+  const total =
+    tablero.distribucion.enPlazo +
+    tablero.distribucion.porVencer +
+    tablero.distribucion.vencidos +
+    tablero.distribucion.sinPlan;
+  return (
+    <div className="dashboard__panorama">
+      <p className="dashboard__panorama-titulo">{t('dashboard.panorama.titulo')}</p>
+      <p className="dashboard__panorama-texto">
+        {conMeta.length === 0
+          ? t('dashboard.panorama.sinMetas', { vencidos, total })
+          : t('dashboard.panorama.resumen', {
+              cumplen,
+              total: conMeta.length,
+              vencidos,
+              abiertos: total,
+            })}
+      </p>
+    </div>
+  );
 }
 
 function NotaDeSatisfaccion({ satisfaccion }: { satisfaccion: RespuestaTablero['satisfaccion'] }) {
@@ -470,10 +568,8 @@ function NotaDeSatisfaccion({ satisfaccion }: { satisfaccion: RespuestaTablero['
  */
 export default function PaginaDashboard() {
   const [origen, setOrigen] = useState('');
-  const [pestana, cambiarPestana] = usePestanaUrl(['resumen', 'hallazgos'] as const, 'resumen');
   const consulta = useTablero(origen);
-  const sesion = useSesionActiva();
-  const gestiona = sesion.permisos.includes('plan.crear');
+  const vista = useVistaHallazgos(origen).data;
   const tablero = consulta.data;
 
   let contenido: ReactNode;
@@ -501,6 +597,7 @@ export default function PaginaDashboard() {
   } else {
     contenido = (
       <>
+        <Panorama tablero={tablero} />
         <div className="dashboard__indicadores" role="list">
           {tablero.indicadores.map((indicador) => (
             <TarjetaIndicador
@@ -513,7 +610,7 @@ export default function PaginaDashboard() {
             />
           ))}
         </div>
-        <Graficos tablero={tablero} gestiona={gestiona} />
+        <Graficos tablero={tablero} vista={vista} />
         <NotaDeSatisfaccion satisfaccion={tablero.satisfaccion} />
       </>
     );
@@ -545,19 +642,7 @@ export default function PaginaDashboard() {
           />
         }
       />
-      <Pestanas
-        descripcion={t('dashboard.pestanas.descripcion')}
-        valor={pestana}
-        alCambiar={cambiarPestana}
-        elementos={[
-          { valor: 'resumen', etiqueta: t('dashboard.pestanas.resumen'), contenido: contenido },
-          {
-            valor: 'hallazgos',
-            etiqueta: t('dashboard.pestanas.hallazgos'),
-            contenido: <VistaHallazgos origen={origen} />,
-          },
-        ]}
-      />
+      {contenido}
     </>
   );
 }

@@ -2005,6 +2005,18 @@
       "acuses": "¿Falta que acusen recibo de los informes?"
     },
     "anillo": "{valor} % frente a la meta",
+    "panorama": {
+      "titulo": "Estado general",
+      "resumen": "{cumplen} de {total} indicadores con meta la cumplen. Hay {vencidos} hallazgos vencidos de {abiertos} abiertos.",
+      "sinMetas": "Hay {vencidos} hallazgos vencidos de {total} abiertos."
+    },
+    "secciones": {
+      "descripcion": "Secciones del dashboard",
+      "cartera": "Cartera",
+      "donde": "Dónde se concentra",
+      "tiempos": "Tiempos y cumplimiento",
+      "seguimiento": "PAAR y seguimiento"
+    },
     "pestanas": {
       "descripcion": "Vistas del dashboard",
       "resumen": "Resumen",
@@ -2015,6 +2027,10 @@
       "casos": "{casos} casos",
       "pocosCasos": "{casos} casos: muestra insuficiente",
       "pocosCasosCorto": "pocos casos",
+      "sinCierres": "Todavía sin cierres",
+      "cierreTexto": "{dias} días · {fuera} fuera del plazo · {detalle}",
+      "marcaDias": "{dias} d",
+      "reprogramacionTexto": "{reprogramados} de {emitidos} reprogramados · mayor corrimiento, {dias} días",
       "diasYCasos": "{dias} días · {detalle}",
       "respuestaAyuda": "Mediana de días entre la emisión del informe y la primera respuesta del área. En rojo, más de {dias} días.",
       "sinRespuestas": "Ninguna área ha respondido todavía.",

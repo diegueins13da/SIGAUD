@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-object-injection -- los índices son posiciones de listas propias del componente */
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 
 /**
  * Gráficos del dashboard, dibujados en SVG con los tokens de color (sin librería ni dependencias). Todo dato también
@@ -60,6 +60,12 @@ export function Anillo({
         className="anillo__trazo"
         stroke={`url(#${id})`}
         strokeDasharray={`${String(proporcion * CIRCUNFERENCIA)} ${String(CIRCUNFERENCIA)}`}
+        style={
+          {
+            '--trazo': String(proporcion * CIRCUNFERENCIA),
+            '--circ': String(CIRCUNFERENCIA),
+          } as CSSProperties
+        }
         transform="rotate(-90 50 50)"
       />
       {angulo === null ? null : (
@@ -385,5 +391,70 @@ export function MapaDeCalor({
         </div>
       ))}
     </div>
+  );
+}
+
+// ───── Barras con meta: un valor frente a su referencia ─────
+
+export interface FilaConMeta {
+  readonly clave: string;
+  readonly etiqueta: string;
+  /** `null` cuando todavía no hay dato. */
+  readonly valor: number | null;
+  readonly meta: number | null;
+  readonly tono: TonoDeGrafico;
+  /** Lo que se escribe a la derecha, por ejemplo «18 días · 5 casos». */
+  readonly texto: string;
+}
+
+/**
+ * Cada fila es una barra con una marca vertical en su meta (el plazo, el objetivo): se ve de un vistazo si el valor
+ * la pasa. El valor y la meta también van escritos; el color nunca es el único dato.
+ */
+export function BarrasConMeta({
+  filas,
+  maximo,
+  etiquetaDeMeta,
+}: {
+  filas: readonly FilaConMeta[];
+  /** Fin de la escala; sin él, el mayor entre los valores y las metas. */
+  maximo?: number;
+  etiquetaDeMeta: (meta: number) => string;
+}) {
+  const escala = Math.max(
+    1,
+    maximo ?? 0,
+    ...filas.flatMap((fila) => [fila.valor ?? 0, fila.meta ?? 0]),
+  );
+  return (
+    <ul className="barra-meta">
+      {filas.map((fila, indice) => (
+        <li
+          key={fila.clave}
+          className="barra-meta__fila"
+          style={{ '--i': indice } as CSSProperties}
+        >
+          <span className="barra-meta__etiqueta">{fila.etiqueta}</span>
+          <span className="barra-meta__texto">{fila.texto}</span>
+          <span className="barra-meta__pista" aria-hidden="true">
+            <span
+              className="barra-meta__barra"
+              style={{
+                width: `${String(((fila.valor ?? 0) / escala) * 100)}%`,
+                background: `linear-gradient(90deg, color-mix(in srgb, ${COLOR_DEL_TONO[fila.tono]} 55%, var(--surface)), ${COLOR_DEL_TONO[fila.tono]})`,
+              }}
+            />
+            {fila.meta === null ? null : (
+              <span
+                className="barra-meta__marca"
+                style={{ left: `${String((fila.meta / escala) * 100)}%` }}
+              >
+                <span className="barra-meta__marca-texto">{etiquetaDeMeta(fila.meta)}</span>
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

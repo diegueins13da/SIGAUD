@@ -213,10 +213,28 @@ describe('dashboard gerencial (RF-80)', () => {
     expect(within(paar).getByText('U3')).toBeInTheDocument();
   });
 
-  it('quien gestiona (Jefatura, auditores) empieza por los cuellos de botella', async () => {
+  it('todos los roles ven las mismas secciones, en el mismo orden, con un acceso rápido a cada una', async () => {
     await abrir('jefatura_auditoria');
+    const secciones = within(screen.getByRole('navigation', { name: 'Secciones del dashboard' }))
+      .getAllByRole('button')
+      .map((boton) => boton.textContent);
+    expect(secciones).toEqual([
+      'Cartera',
+      'Dónde se concentra',
+      'Tiempos y cumplimiento',
+      'PAAR y seguimiento',
+    ]);
     const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titulos[0]).toBe('¿Dónde se detiene el seguimiento?');
+    expect(titulos[0]).toBe('¿Los hallazgos abiertos suben o bajan?');
+  });
+
+  it('el estado general se escribe con las cifras de la pantalla', async () => {
+    await abrir('gerencia');
+    expect(
+      screen.getByText(
+        /indicadores con meta la cumplen\. Hay 3 hallazgos vencidos de 14 abiertos\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('la Gerencia empieza por la evolución de los hallazgos abiertos', async () => {
@@ -247,7 +265,7 @@ describe('dashboard gerencial (RF-80)', () => {
     expect(within(acuses).getByText('El más antiguo espera hace 40 días.')).toBeInTheDocument();
   });
 
-  it('la pestaña Hallazgos dice con cuántos casos sale cada cifra y marca la muestra insuficiente', async () => {
+  it('la sección de tiempos dice con cuántos casos sale cada cifra y marca la muestra insuficiente', async () => {
     const vista: RespuestaVistaHallazgos = {
       generadoEn: '2027-03-10T15:00:00.000Z',
       hoy: '2027-03-10',
@@ -313,15 +331,16 @@ describe('dashboard gerencial (RF-80)', () => {
       [TABLERO]: { cuerpo: { datos: tablero() } },
       'GET /api/v1/tablero/hallazgos': { cuerpo: { datos: vista } },
     });
-    renderizarAplicacion('/dashboard?pestana=hallazgos');
+    renderizarAplicacion('/dashboard');
     const respuesta = await screen.findByRole('region', { name: '¿Qué áreas responden tarde?' });
     expect(within(respuesta).getByText('18 días · 5 casos')).toBeInTheDocument();
     expect(
       within(respuesta).getByText('4 días · 1 casos: muestra insuficiente'),
     ).toBeInTheDocument();
     const cierre = screen.getByRole('region', { name: '¿Cuánto tardamos en cerrar?' });
-    expect(within(cierre).getByText('4 casos')).toBeInTheDocument();
-    expect(within(cierre).getAllByText(/muestra insuficiente/).length).toBe(2);
+    expect(within(cierre).getByText('120 días · 3 fuera del plazo · 4 casos')).toBeInTheDocument();
+    expect(within(cierre).getByText('Todavía sin cierres')).toBeInTheDocument();
+    expect(within(cierre).getAllByText(/muestra insuficiente/).length).toBe(1);
     expect(screen.getByText('Reincidencias: 1 de 8 hallazgos.')).toBeInTheDocument();
     expect(screen.getByText(/en responder tras la emisión \(Crédito\)/)).toBeInTheDocument();
   });

@@ -585,3 +585,14 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Reparto de la cartera:** nueva dona con los hallazgos en plazo, por vencer, vencidos, sin plan y cerrados (`distribucion` en `GET /tablero`). La evolución pasa a ocupar el ancho de dos columnas; el avance del PAAR se dibuja como anillo; la concentración por área y riesgo es un mapa de calor. Las barras horizontales se redibujan con etiqueta y cifra arriba y la barra debajo, para que ningún texto se corte.
   - **Solo analítico:** el dashboard no lleva acciones operativas. Lo que hay que aprobar, devolver o reenviar vive en cada pantalla (bandeja, informes, hallazgos, PAAR).
 - **Pendiente:** retirar «Por aprobar» como pantalla propia y repartir sus pendientes en cada pantalla con un filtro «Pendientes de mi acción» y contadores en el menú (a confirmar con el responsable).
+
+### ADR-054 · Dashboard en una sola página por secciones, con movimiento (reemplaza las pestañas de ADR-051)
+
+- **Contexto:** la pestaña «Hallazgos» separaba cifras que se leen juntas y escondía la mitad del tablero; el responsable pidió un rediseño completo, moderno, con sombras, transparencias y animaciones.
+- **Decisión:**
+  - **Una sola página, sin pestañas**, organizada por la pregunta que responde cada sección: **Cartera** (evolución, reparto y antigüedad), **Dónde se concentra** (mapa de calor área por riesgo, vencidos por área y reprogramaciones), **Tiempos y cumplimiento** (respuesta, cierre y cumplimiento frente a su meta o plazo) y **PAAR y seguimiento**. Un acceso rápido sticky de vidrio lleva a cada sección. Se retira el orden distinto por rol: todos ven lo mismo en el mismo orden.
+  - **Estado general:** una frase arriba, escrita solo con cifras de la pantalla (cuántos indicadores con meta la cumplen y cuánto hay vencido), y las seis tarjetas de indicadores sobre el fondo ambiental, de vidrio, con anillo o sparkline.
+  - **Barras con meta** (`BarrasConMeta`): cada comparación (respuesta, cierre, cumplimiento) es una barra con una marca vertical en su meta o plazo, verde o roja según la pase, con el valor y la cantidad de casos escritos; con menos de 3 casos va en gris y dice «muestra insuficiente».
+  - **Sombras y profundidad:** tarjetas sólidas con dos sombras suaves que se acentúan al pasar el puntero; el vidrio queda en las tarjetas de resumen y en el acceso rápido (ambos en la lista permitida de `tokens.prueba.ts`).
+  - **Movimiento:** aparición escalonada de tarjetas, trazado del anillo, de la línea del área y de los tramos de la dona, crecimiento de las barras y surgimiento de las celdas del mapa de calor. Solo se animan `transform`, `opacity` y el trazo del SVG, y nada se anima con «reducir movimiento».
+- **Sin librerías:** todo en SVG y CSS propios con los tokens; no se agregó ninguna dependencia.

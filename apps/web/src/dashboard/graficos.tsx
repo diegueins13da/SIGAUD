@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-object-injection -- los índices son posiciones de listas propias del componente */
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 /** Una barra con su etiqueta y su valor escrito: el color nunca es el único dato (06 §9). */
 export interface BarraDeGrafico {
@@ -82,6 +82,7 @@ export function Dona({ porciones, total }: { porciones: readonly PorcionDeDona[]
               return porcion.valor === 0 ? null : (
                 <circle
                   key={porcion.clave}
+                  className="grafico-dona__tramo"
                   cx="50"
                   cy="50"
                   r={RADIO}
@@ -90,6 +91,13 @@ export function Dona({ porciones, total }: { porciones: readonly PorcionDeDona[]
                   strokeWidth="14"
                   strokeDasharray={`${String(largo)} ${String(CIRCUNFERENCIA - largo)}`}
                   strokeDashoffset={desfase}
+                  style={
+                    {
+                      '--circ': String(CIRCUNFERENCIA),
+                      '--largo': String(largo),
+                      '--resto': String(CIRCUNFERENCIA - largo),
+                    } as CSSProperties
+                  }
                   transform="rotate(-90 50 50)"
                 />
               );
