@@ -1,4 +1,5 @@
 import * as Aviso from '@radix-ui/react-toast';
+import { CircleAlert, CircleCheck } from 'lucide-react';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 type TipoAviso = 'informacion' | 'error';
@@ -40,6 +41,16 @@ export function AvisosProveedor({ children }: { children: ReactNode }) {
               if (!abierto) setAviso(undefined);
             }}
           >
+            {/* El ícono repite lo que dice el color: un aviso de error se reconoce también sin verlo. */}
+            {aviso.tipo === 'error' ? (
+              <CircleAlert
+                size={20}
+                aria-hidden="true"
+                className="sg-aviso__icono sg-aviso__icono--error"
+              />
+            ) : (
+              <CircleCheck size={20} aria-hidden="true" className="sg-aviso__icono" />
+            )}
             <Aviso.Description className="sg-aviso__texto">{aviso.texto}</Aviso.Description>
           </Aviso.Root>
         ) : null}

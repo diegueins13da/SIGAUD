@@ -17,6 +17,8 @@
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
+  /* El fondo ambiental vive solo aquí, detrás de los vidrios de navegación: el contenido va sobre sólido. */
+  background: var(--ambiente);
 }
 .shell--plegada {
   --ancho-barra: 72px;
@@ -25,11 +27,11 @@
   position: absolute;
   top: -48px;
   left: 8px;
-  z-index: 300;
+  z-index: var(--z-saltar);
   padding: 8px 16px;
   border-radius: var(--radio-campo);
   background: var(--brand-900);
-  color: #fff;
+  color: var(--surface);
   font-weight: 600;
 }
 .shell__saltar:focus {
@@ -47,7 +49,12 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 24px;
+  padding: var(--esp-6);
+  /* Zona de trabajo: superficie sólida, como una hoja sobre el fondo ambiental. */
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  border-top-left-radius: var(--radio-lg);
 }
 .shell__contenido:focus {
   outline: none;
@@ -58,11 +65,18 @@
 
 /* ───── Barra lateral ───── */
 .barra-lateral {
+  --v-fondo: var(--vidrio-base-fondo);
+  --v-desenfoque: var(--vidrio-base-desenfoque);
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--brand-900);
-  color: #fff;
+  /* Vidrio de navegación: translúcido sobre el fondo ambiental, con borde de 1 px y brillo interior. */
+  background: var(--v-fondo);
+  -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  border-right: 1px solid var(--vidrio-borde);
+  box-shadow: var(--vidrio-brillo);
+  color: var(--ink);
 }
 .barra-lateral__marca {
   display: flex;
@@ -70,7 +84,8 @@
   gap: 12px;
   height: 56px;
   padding: 0 16px;
-  font-size: 16px;
+  color: var(--brand-900);
+  font-size: var(--texto-lg);
   font-weight: 800;
 }
 .barra-lateral__logotipo {
@@ -107,24 +122,27 @@
   border: 0;
   border-radius: var(--radio-campo);
   background: none;
-  color: #d6e6e6;
+  color: var(--ink-2);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color var(--mov-rapido) var(--mov-curva),
+    color var(--mov-rapido) var(--mov-curva);
 }
 .barra-lateral__enlace:hover,
 .barra-lateral__plegar:hover {
-  background: rgb(255 255 255 / 0.08);
-  color: #fff;
+  background: var(--vidrio-hover);
+  color: var(--brand-900);
 }
 .barra-lateral__enlace[data-proximamente]::after {
   content: attr(data-proximamente);
   margin-left: auto;
   padding: 1px 8px;
-  border: 1px solid rgb(255 255 255 / 0.35);
+  border: 1px solid var(--vidrio-borde);
   border-radius: var(--radio-pildora);
-  color: #d6e6e6;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -133,12 +151,9 @@
   display: none;
 }
 .barra-lateral__enlace.active {
-  background: rgb(255 255 255 / 0.16);
-  color: #fff;
-}
-.barra-lateral__enlace:focus-visible,
-.barra-lateral__plegar:focus-visible {
-  outline-color: var(--accent);
+  background: var(--vidrio-activo);
+  box-shadow: inset 3px 0 0 var(--brand-600);
+  color: var(--brand-900);
 }
 .barra-lateral__plegar {
   margin: 0 8px 8px;
@@ -161,13 +176,20 @@
 
 /* ───── Barra superior ───── */
 .barra-superior {
+  --v-fondo: var(--vidrio-base-fondo);
+  --v-desenfoque: var(--vidrio-base-desenfoque);
+  position: relative;
+  z-index: var(--z-barra);
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--esp-4);
   height: 56px;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  padding: 0 var(--esp-6);
+  /* Vidrio de navegación, como la barra lateral. */
+  background: var(--v-fondo);
+  -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  box-shadow: var(--vidrio-brillo);
 }
 .barra-superior__menu {
   display: none;
@@ -203,25 +225,33 @@
 }
 
 /* ───── Dashboard gerencial (RF-80) ───── */
+/* Las tarjetas de resumen son de vidrio; la franja ambiental solo está detrás de ellas, nunca de los gráficos. */
 .dashboard__indicadores {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-4);
+  border-radius: var(--radio-lg);
+  background: var(--ambiente);
 }
 .dashboard__indicador {
-  padding: 12px 16px;
-  border: 1px solid var(--line);
+  --v-fondo: var(--vidrio-elevado-fondo);
+  --v-desenfoque: var(--vidrio-elevado-desenfoque);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--vidrio-borde);
   border-radius: var(--radio-panel);
-  background: var(--surface);
+  background: var(--v-fondo);
+  -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  box-shadow: var(--vidrio-brillo), var(--sombra-vidrio);
 }
+/* El tono se reconoce por el borde grueso y por el nombre de la tarjeta, no solo por el color. */
 .dashboard__indicador--vencido {
-  border-color: var(--estado-vencido-punto);
-  background: var(--estado-vencido-fondo);
+  border-left: 4px solid var(--estado-vencido-punto);
 }
 .dashboard__indicador--por_vencer {
-  border-color: var(--estado-por-vencer-punto);
-  background: var(--estado-por-vencer-fondo);
+  border-left: 4px solid var(--estado-por-vencer-punto);
 }
 .dashboard__indicador-etiqueta {
   margin: 0;
@@ -372,9 +402,10 @@
   align-items: center;
   gap: 16px;
   padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
+  border: 1px solid var(--solida-borde);
+  border-radius: var(--radio-panel);
+  background: var(--solida-base);
+  box-shadow: var(--sombra-1);
 }
 .bandeja__tipo {
   margin: 0 0 2px;
@@ -402,7 +433,7 @@
   padding: 0 14px;
   border-radius: var(--radio-campo);
   background: var(--brand-600);
-  color: #fff;
+  color: var(--surface);
   font-weight: 700;
   text-decoration: none;
 }
@@ -433,14 +464,18 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--borde-campo);
   border-radius: var(--radio-campo);
-  background: var(--surface);
+  background: var(--solida-base);
   color: var(--ink-2);
   cursor: pointer;
+  transition:
+    background-color var(--mov-rapido) var(--mov-curva),
+    border-color var(--mov-rapido) var(--mov-curva);
 }
 .campana__boton:hover {
-  background: var(--bg);
+  background: var(--brand-50);
+  border-color: var(--brand-600);
 }
 .campana__globo {
   position: absolute;
@@ -450,24 +485,41 @@
   padding: 0 5px;
   border-radius: 9px;
   background: var(--estado-vencido-punto);
-  color: #fff;
+  color: var(--surface);
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
   text-align: center;
 }
+/* Menú flotante: vidrio de nivel «overlay» (casi opaco, porque contiene texto que se lee). */
 .campana__panel {
+  --v-fondo: var(--vidrio-overlay-fondo);
+  --v-desenfoque: var(--vidrio-overlay-desenfoque);
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 50;
+  z-index: var(--z-menu);
   width: min(420px, calc(100vw - 32px));
   max-height: min(70vh, 560px);
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 8px 24px rgb(23 36 38 / 16%);
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--radio-panel);
+  background: var(--v-fondo);
+  -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  box-shadow: var(--vidrio-brillo), var(--sombra-flotante);
+  animation: campana-entrar var(--mov-normal) var(--mov-curva);
+}
+@keyframes campana-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campana__panel {
+    animation: none;
+  }
 }
 .campana__cabecera {
   display: flex;
@@ -500,14 +552,14 @@
   padding: 12px 16px;
   border: 0;
   border-bottom: 1px solid var(--line-soft);
-  background: var(--surface);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .campana__item:hover {
-  background: var(--bg);
+  background: var(--vidrio-hover);
 }
 .campana__item--nueva {
   background: var(--estado-en-plazo-fondo);
@@ -520,7 +572,7 @@
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--estado-en-plazo-texto);
-  color: #fff;
+  color: var(--surface);
   font-size: 12px;
 }
 .campana__item-cuerpo {
@@ -569,10 +621,13 @@
   .barra-lateral {
     position: fixed;
     inset: 0 auto 0 0;
-    z-index: 60;
+    z-index: var(--z-menu-movil);
     width: min(280px, 85vw);
     transform: translateX(-100%);
-    transition: transform 0.18s;
+    transition: transform var(--mov-normal) var(--mov-curva);
+    /* Sobre el contenido el menú necesita más cuerpo que sobre el fondo ambiental. */
+    --v-fondo: var(--vidrio-overlay-fondo);
+    --v-desenfoque: var(--vidrio-overlay-desenfoque);
   }
   .shell--menu-abierto .barra-lateral {
     transform: none;
@@ -583,10 +638,10 @@
   .shell--menu-abierto .shell__cortina {
     position: fixed;
     inset: 0;
-    z-index: 55;
+    z-index: var(--z-cortina);
     display: block;
     border: 0;
-    background: rgb(11 59 60 / 0.45);
+    background: var(--capa-fondo);
   }
   .barra-superior {
     padding: 0 16px;
@@ -598,7 +653,9 @@
     display: none;
   }
   .shell__contenido {
-    padding: 16px;
+    padding: var(--esp-4);
+    border-left: 0;
+    border-top-left-radius: 0;
   }
 }
 
@@ -608,19 +665,26 @@
   align-items: center;
   justify-content: center;
   min-height: 100%;
-  padding: 24px 16px;
-  background: linear-gradient(160deg, var(--brand-900), var(--brand-600));
+  padding: var(--esp-6) var(--esp-4);
+  background: var(--ambiente);
 }
+/* Pantalla de bienvenida: la tarjeta de ingreso es de vidrio sobre el fondo ambiental. */
 .ingreso__panel {
+  --v-fondo: var(--vidrio-elevado-fondo);
+  --v-desenfoque: var(--vidrio-elevado-desenfoque);
   width: min(440px, 100%);
-  padding: 32px;
-  border-radius: var(--radio-panel);
-  background: var(--surface);
-  box-shadow: var(--sombra-flotante);
+  padding: var(--esp-8);
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--radio-lg);
+  background: var(--v-fondo);
+  -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  box-shadow: var(--vidrio-brillo), var(--sombra-flotante);
 }
 .ingreso__marca {
-  font-size: 24px;
+  font-size: var(--texto-2xl);
   font-weight: 800;
+  letter-spacing: -0.01em;
 }
 .ingreso__subtitulo {
   margin: 4px 0 24px;
@@ -673,16 +737,27 @@
 @media print {
   .barra-lateral,
   .barra-superior,
-  .shell__saltar {
+  .shell__saltar,
+  .shell__cortina,
+  .campana {
     display: none;
   }
   .shell {
     display: block;
     height: auto;
     overflow: visible;
+    background: none;
   }
   .shell__contenido {
+    padding: 0;
     overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .dashboard__indicadores {
+    padding: 0;
+    background: none;
   }
 }
 

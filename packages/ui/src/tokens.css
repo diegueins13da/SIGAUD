@@ -1,48 +1,64 @@
-/* Tokens de diseño de SIGAUD (06 §3). Todo color de la interfaz sale de aquí. */
+/*
+ * Tokens de diseño de SIGAUD (06 §3). Todo valor visual de la interfaz sale de aquí: color, superficies,
+ * tipografía, espacio, radios, sombras, capas y movimiento. Solo modo claro.
+ *
+ * Lenguaje visual: «vidrio ligero». El vidrio (translúcido con desenfoque) se usa solo en lo que flota o
+ * navega —barra lateral y superior, ventanas, menús, sugerencias, avisos, tarjetas de resumen y el ingreso—.
+ * Donde se lee, se compara o se escribe —tablas, formularios, detalles, bitácoras, impresión— las superficies
+ * son sólidas: sin desenfoque y sin transparencia. `tokens.prueba.ts` comprueba los contrastes de este archivo.
+ */
 :root {
+  /* ───── Marca ───── */
+  --brand-950: #072b2c;
   --brand-900: #0b3b3c;
   --brand-700: #0b6665;
   --brand-600: #0e7c7b;
+  --brand-500: #1a9795;
+  --brand-100: #d5ebea;
+  --brand-50: #eaf5f4;
   --accent: #f2b544;
 
+  /* ───── Neutros ───── */
   --ink: #172426;
   --ink-2: #3b4c4e;
-  --muted: #5a6b6d;
+  --muted: #566769;
   --line: #dde4e4;
   --line-soft: #edf1f1;
+  /* Borde de campos y controles: 3:1 como mínimo contra el blanco (WCAG 1.4.11). */
+  --borde-campo: #758587;
   --bg: #f4f7f7;
   --surface: #ffffff;
 
-  /* Estados: fondo, texto y punto o barra (siempre acompañados de texto o ícono). */
+  /* ───── Estados: fondo, texto y punto o barra (siempre acompañados de texto o ícono) ───── */
   --estado-vencido-fondo: #fdecea;
   --estado-vencido-texto: #8f2419;
   --estado-vencido-punto: #c0392b;
   --estado-por-vencer-fondo: #fff3e0;
   --estado-por-vencer-texto: #7a4a00;
-  --estado-por-vencer-punto: #d98a00;
+  --estado-por-vencer-punto: #b86f00;
   --estado-en-plazo-fondo: #e8f0fa;
   --estado-en-plazo-texto: #1d4f8a;
   --estado-en-plazo-punto: #2e6fb7;
   --estado-completado-fondo: #e7f4ec;
   --estado-completado-texto: #14532d;
-  --estado-completado-punto: #1e8a4c;
+  --estado-completado-punto: #1b7f45;
   --estado-asumido-fondo: #f1ecf8;
   --estado-asumido-texto: #4a2c82;
   --estado-asumido-punto: #7b5bb5;
   --estado-neutro-fondo: #eef2f2;
   --estado-neutro-texto: #3b4c4e;
-  --estado-neutro-punto: #8d9a9c;
+  --estado-neutro-punto: #6f7f81;
 
-  /* Los seis tonos que la cooperativa elige para sus niveles de riesgo. */
+  /* ───── Severidad de los hallazgos y tonos de riesgo que elige la cooperativa ───── */
   --riesgo-verde-fondo: #e7f4ec;
   --riesgo-verde-texto: #14532d;
-  --riesgo-verde-relleno: #1e8a4c;
+  --riesgo-verde-relleno: #1b7f45;
   --riesgo-amarillo-fondo: #fef6d6;
   --riesgo-amarillo-texto: #6b5300;
-  --riesgo-amarillo-relleno: #e3b600;
+  --riesgo-amarillo-relleno: #b38f00;
   --riesgo-naranja-fondo: #fff3e0;
   --riesgo-naranja-texto: #7a4a00;
-  --riesgo-naranja-relleno: #d98a00;
+  --riesgo-naranja-relleno: #b86f00;
   --riesgo-rojo-fondo: #fdecea;
   --riesgo-rojo-texto: #8f2419;
   --riesgo-rojo-relleno: #c0392b;
@@ -53,11 +69,156 @@
   --riesgo-azul-texto: #1d4f8a;
   --riesgo-azul-relleno: #2e6fb7;
 
-  --radio-panel: 12px;
-  --radio-campo: 8px;
-  --radio-pildora: 999px;
-  --espacio: 4px;
-  --sombra-flotante: 0 8px 24px rgb(11 59 60 / 0.18);
+  /* ───── Superficies sólidas (zonas de trabajo: tablas, formularios, detalle) ───── */
+  --solida-base: #ffffff;
+  --solida-elevada: #ffffff;
+  --solida-borde: var(--line);
+  --solida-borde-fuerte: #c6d2d3;
 
+  /* ───── Superficies de vidrio (zonas de navegación y flotantes) ───── */
+  /* Tres niveles. Cuanto más cerca de la lectura, más opacos: el texto nunca depende del fondo de atrás. */
+  --vidrio-base-fondo: rgb(255 255 255 / 0.7);
+  --vidrio-elevado-fondo: rgb(255 255 255 / 0.8);
+  --vidrio-overlay-fondo: rgb(255 255 255 / 0.93);
+  --vidrio-base-desenfoque: 12px;
+  --vidrio-elevado-desenfoque: 16px;
+  --vidrio-overlay-desenfoque: 20px;
+  --vidrio-saturacion: 150%;
+  /* Borde de 1 px de baja opacidad y un brillo interior en el borde superior. */
+  --vidrio-borde: rgb(11 59 60 / 0.14);
+  --vidrio-brillo: inset 0 1px 0 rgb(255 255 255 / 0.85);
+
+  /* Interacción sobre vidrio: un velo de marca, nunca un blanco que se pierda contra el fondo. */
+  --vidrio-hover: rgb(14 124 123 / 0.09);
+  --vidrio-activo: rgb(14 124 123 / 0.16);
+  /* Trama de lo pendiente de aprobar en el cronograma. */
+  --trama: rgb(11 59 60 / 0.16);
+
+  /* Capa de atrás de las ventanas (modal, panel): atenúa y desenfoca un poco lo que quedó detrás. */
+  --capa-fondo: rgb(7 43 44 / 0.4);
+  --capa-desenfoque: 4px;
+
+  /* Fondo ambiental: solo en el shell, detrás de los vidrios. Nunca detrás de contenido denso. */
+  --ambiente:
+    radial-gradient(900px 520px at 4% -8%, rgb(14 124 123 / 0.2), transparent 62%),
+    radial-gradient(760px 460px at 104% 2%, rgb(242 181 68 / 0.18), transparent 58%),
+    linear-gradient(180deg, #edf4f4 0%, #e3eced 100%);
+
+  /* ───── Tipografía ───── */
   --fuente: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente-codigo: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace;
+  --texto-xs: 12px;
+  --texto-sm: 13px;
+  --texto-md: 14px;
+  --texto-lg: 16px;
+  --texto-xl: 18px;
+  --texto-2xl: 24px;
+  --texto-3xl: 30px;
+  --interlineado-compacto: 1.25;
+  --interlineado: 1.5;
+
+  /* ───── Espacio (escala de 4 px) ───── */
+  --espacio: 4px;
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 20px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-10: 40px;
+
+  /* ───── Radios ───── */
+  --radio-sm: 6px;
+  --radio-campo: 8px;
+  --radio-panel: 12px;
+  --radio-lg: 16px;
+  --radio-pildora: 999px;
+
+  /* ───── Sombras ───── */
+  --sombra-0: none;
+  --sombra-1: 0 1px 2px rgb(11 59 60 / 0.06);
+  --sombra-2: 0 2px 8px rgb(11 59 60 / 0.08);
+  --sombra-vidrio: 0 4px 24px rgb(11 59 60 / 0.1);
+  --sombra-flotante: 0 12px 40px rgb(11 59 60 / 0.2);
+
+  /* ───── Capas (z-index) ───── */
+  --z-barra: 20;
+  --z-menu: 40;
+  --z-capa: 50;
+  --z-ventana: 51;
+  --z-cortina: 55;
+  --z-menu-movil: 60;
+  --z-sugerencia: 100;
+  --z-aviso: 200;
+  --z-saltar: 300;
+
+  /* ───── Movimiento: solo transform y opacidad en listas y ventanas ───── */
+  --mov-rapido: 150ms;
+  --mov-normal: 200ms;
+  --mov-suave: 250ms;
+  --mov-curva: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ───── Foco ───── */
+  --foco-anillo: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand-600);
+}
+
+/*
+ * Cuando el desenfoque no existe, o la persona pidió menos transparencia o más contraste, el vidrio se vuelve
+ * una superficie casi opaca: el aspecto cambia pero la lectura no.
+ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --vidrio-base-fondo: rgb(255 255 255 / 0.96);
+    --vidrio-elevado-fondo: rgb(255 255 255 / 0.97);
+    --vidrio-overlay-fondo: rgb(255 255 255 / 0.99);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --vidrio-base-fondo: #ffffff;
+    --vidrio-elevado-fondo: #ffffff;
+    --vidrio-overlay-fondo: #ffffff;
+    --vidrio-base-desenfoque: 0px;
+    --vidrio-elevado-desenfoque: 0px;
+    --vidrio-overlay-desenfoque: 0px;
+    --capa-desenfoque: 0px;
+    --vidrio-borde: #8aa0a1;
+    --ambiente: linear-gradient(180deg, #f4f7f7, #f4f7f7);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: #8aa0a1;
+    --solida-borde: #8aa0a1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mov-rapido: 0.01ms;
+    --mov-normal: 0.01ms;
+    --mov-suave: 0.01ms;
+  }
+}
+
+/* Impresión y capturas como evidencia: sin vidrio, sin sombras ni fondos decorativos; negro sobre blanco. */
+@media print {
+  :root {
+    --vidrio-base-fondo: #ffffff;
+    --vidrio-elevado-fondo: #ffffff;
+    --vidrio-overlay-fondo: #ffffff;
+    --vidrio-base-desenfoque: 0px;
+    --vidrio-elevado-desenfoque: 0px;
+    --vidrio-overlay-desenfoque: 0px;
+    --capa-desenfoque: 0px;
+    --ambiente: none;
+    --bg: #ffffff;
+    --sombra-1: none;
+    --sombra-2: none;
+    --sombra-vidrio: none;
+    --sombra-flotante: none;
+    --ink: #000000;
+    --ink-2: #000000;
+    --muted: #333333;
+  }
 }
