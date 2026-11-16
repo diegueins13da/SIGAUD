@@ -575,3 +575,13 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Lo que no se hizo, y por qué:** B3 (horas planificadas contra reales por persona): las horas reales se guardan por trabajo, no por persona, así que la comparación individual no se puede calcular sin inventarla. Y la hoja de ruta hablaba de «reprogramaciones usadas (de 3)»: no hay un tope de 3; lo que existe es que la tercera la decide la Gerencia, y eso es lo que se muestra.
 - **Sin comparar personas:** el resumen es solo de lo propio; la Gerencia, el órgano y el Administrador no lo tienen (responde vacío). Cada quien ve únicamente sus hallazgos o los de sus cargos.
 - **Pendiente:** B3, si se decide registrar horas reales por persona; exportar la vista de hallazgos del dashboard a Excel y PDF.
+
+### ADR-053 · Dashboard con gráficos modernos y solo analítico
+
+- **Contexto:** el dashboard era una cuadrícula de tarjetas de texto sin gráficos que ayudaran a leer las cifras, y el responsable pidió que fuera moderno, que agregara valor y que **no se mezclara con lo operativo** (aprobar, devolver, reenviar).
+- **Decisión:**
+  - **Gráficos propios en SVG, sin librería** (`dashboard/graficos-modernos.tsx`, solo con tokens de color, sin dependencias nuevas): `Anillo` (un porcentaje frente a su meta, con la marca de la meta), `Sparkline` (la forma de una serie), `AreaSuave` (curva suave con degradado y lectura al pasar el puntero o enfocar con el teclado, con tabla equivalente para lectores de pantalla) y `MapaDeCalor` (intensidad por cantidad, con el número escrito en cada celda).
+  - **Tarjetas de indicadores:** una fila de seis, cada una con su cifra y un anillo (porcentajes, con la meta marcada) o un sparkline (hallazgos abiertos), el estado con texto e ícono, la meta y la base de la cifra.
+  - **Reparto de la cartera:** nueva dona con los hallazgos en plazo, por vencer, vencidos, sin plan y cerrados (`distribucion` en `GET /tablero`). La evolución pasa a ocupar el ancho de dos columnas; el avance del PAAR se dibuja como anillo; la concentración por área y riesgo es un mapa de calor. Las barras horizontales se redibujan con etiqueta y cifra arriba y la barra debajo, para que ningún texto se corte.
+  - **Solo analítico:** el dashboard no lleva acciones operativas. Lo que hay que aprobar, devolver o reenviar vive en cada pantalla (bandeja, informes, hallazgos, PAAR).
+- **Pendiente:** retirar «Por aprobar» como pantalla propia y repartir sus pendientes en cada pantalla con un filtro «Pendientes de mi acción» y contadores en el menú (a confirmar con el responsable).

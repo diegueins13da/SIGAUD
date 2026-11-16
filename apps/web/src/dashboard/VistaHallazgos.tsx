@@ -4,6 +4,7 @@ import { AlertCircle } from 'lucide-react';
 import { t } from '../i18n/textos';
 import { Lista } from '../reportes/componentes';
 import { BarrasHorizontales } from './graficos';
+import { MapaDeCalor } from './graficos-modernos';
 import { useVistaHallazgos } from './api';
 
 const numero = (valor: number | null): string => (valor === null ? '—' : String(valor));
@@ -48,7 +49,7 @@ function Contenido({ vista }: { vista: RespuestaVistaHallazgos }) {
   const porArea = vista.cumplimiento.filter((fila) => fila.riesgo === null);
   const porRiesgo = vista.cumplimiento.filter((fila) => fila.riesgo !== null);
   return (
-    <div className="dashboard__graficos">
+    <div className="dashboard__graficos dashboard__graficos--anchas">
       {vista.conclusiones.length > 0 ? (
         <Tarjeta titulo={t('dashboard.hallazgos.conclusiones')}>
           <Lista textos={vista.conclusiones} vacio="" />
@@ -205,37 +206,17 @@ function Contenido({ vista }: { vista: RespuestaVistaHallazgos }) {
         {vista.concentracion.length === 0 ? (
           <p className="dashboard__vacio">{t('dashboard.hallazgos.sinAbiertos')}</p>
         ) : (
-          <Tabla
+          <MapaDeCalor
             descripcion={t('dashboard.hallazgos.preguntas.concentracion')}
             columnas={[
-              { clave: 'nombre', titulo: t('hallazgos.lista.area'), celda: (fila) => fila.nombre },
-              {
-                clave: 'alto',
-                titulo: t('hallazgos.riesgo.alto'),
-                alineacion: 'derecha',
-                celda: (fila) => String(fila.alto),
-              },
-              {
-                clave: 'medio',
-                titulo: t('hallazgos.riesgo.medio'),
-                alineacion: 'derecha',
-                celda: (fila) => String(fila.medio),
-              },
-              {
-                clave: 'bajo',
-                titulo: t('hallazgos.riesgo.bajo'),
-                alineacion: 'derecha',
-                celda: (fila) => String(fila.bajo),
-              },
-              {
-                clave: 'total',
-                titulo: t('dashboard.hallazgos.tabla.total'),
-                alineacion: 'derecha',
-                celda: (fila) => String(fila.total),
-              },
+              { etiqueta: t('hallazgos.riesgo.alto'), tono: 'rojo' },
+              { etiqueta: t('hallazgos.riesgo.medio'), tono: 'amarillo' },
+              { etiqueta: t('hallazgos.riesgo.bajo'), tono: 'verde' },
             ]}
-            filas={vista.concentracion}
-            clave={(fila) => fila.nombre}
+            filas={vista.concentracion.map((fila) => ({
+              nombre: fila.nombre,
+              valores: [fila.alto, fila.medio, fila.bajo],
+            }))}
           />
         )}
       </Tarjeta>

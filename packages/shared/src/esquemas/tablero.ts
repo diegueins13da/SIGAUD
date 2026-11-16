@@ -101,6 +101,17 @@ export const esquemaRespuestaTablero = z.object({
       ejecutadasEnElAnio: z.number().int(),
     })
     .nullable(),
+  /**
+   * Cómo se reparte la cartera de hallazgos: lo abierto por su alerta (en plazo, por vencer, vencido o sin plan) y lo
+   * cerrado. Suma el total de hallazgos de los informes emitidos.
+   */
+  distribucion: z.object({
+    enPlazo: z.number().int(),
+    porVencer: z.number().int(),
+    vencidos: z.number().int(),
+    sinPlan: z.number().int(),
+    cerrados: z.number().int(),
+  }),
   /** ¿A quién le falta acusar recibo de los informes emitidos? */
   acuses: z.object({
     total: z.number().int(),

@@ -29,7 +29,8 @@ import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useTablero } from './api';
 import { VistaHallazgos } from './VistaHallazgos';
-import { BarrasHorizontales, Lineas } from './graficos';
+import { BarrasHorizontales, Dona } from './graficos';
+import { Anillo, AreaSuave, Sparkline } from './graficos-modernos';
 
 const formatoMes = new Intl.DateTimeFormat('es-EC', {
   month: 'short',
@@ -97,9 +98,12 @@ function Variacion({ indicador }: { indicador: IndicadorTablero }) {
 function TarjetaIndicador({
   indicador,
   umbralDias,
+  serie,
 }: {
   indicador: IndicadorTablero;
   umbralDias: number;
+  /** Los últimos meses de la cifra, si se conocen: dibuja su forma junto al valor. */
+  serie?: readonly number[];
 }) {
   const valor =
     indicador.valor === null
@@ -118,7 +122,26 @@ function TarjetaIndicador({
       <p className="dashboard__indicador-etiqueta">
         {t(`dashboard.indicador.${indicador.clave}.nombre`)}
       </p>
-      <p className="dashboard__indicador-valor">{valor}</p>
+      <div className="dashboard__indicador-fila">
+        <p className="dashboard__indicador-valor">{valor}</p>
+        <div className="dashboard__indicador-visual">
+          {indicador.unidad === 'porcentaje' && indicador.valor !== null ? (
+            <Anillo
+              valor={indicador.valor}
+              meta={indicador.meta}
+              tono={semaforo ?? 'marca'}
+              texto=""
+              etiqueta={t('dashboard.anillo', { valor: indicador.valor })}
+            />
+          ) : serie && serie.length > 1 ? (
+            <Sparkline
+              valores={serie}
+              tono={indicador.atencion ? 'amarillo' : 'marca'}
+              etiqueta={t('dashboard.serie.abiertos')}
+            />
+          ) : null}
+        </div>
+      </div>
       <p className="dashboard__indicador-pregunta">
         {t(`dashboard.indicador.${indicador.clave}.pregunta`, { dias: umbralDias })}
       </p>
@@ -160,12 +183,14 @@ function AvancePaar({ paar }: { paar: NonNullable<RespuestaTablero['paar']> }) {
       <p className="paar-avance__texto">
         {t('dashboard.paar.resumen', { hechas, debidas, vigentes: paar.vigentes })}
       </p>
-      <div
-        className="paar-avance__pista"
-        role="img"
-        aria-label={t('dashboard.paar.aria', { porcentaje })}
-      >
-        <span className="paar-avance__barra" style={{ width: `${String(porcentaje)}%` }} />
+      <div className="paar-avance__anillo">
+        <Anillo
+          valor={porcentaje}
+          meta={null}
+          tono={porcentaje >= 90 ? 'verde' : porcentaje >= 70 ? 'amarillo' : 'rojo'}
+          texto={`${String(porcentaje)} %`}
+          etiqueta={t('dashboard.paar.aria', { porcentaje })}
+        />
       </div>
       {paar.atrasadas.length === 0 ? (
         <p className="dashboard__vacio">{t('dashboard.paar.alDia')}</p>
@@ -192,16 +217,56 @@ function AvancePaar({ paar }: { paar: NonNullable<RespuestaTablero['paar']> }) {
 function Graficos({ tablero, gestiona }: { tablero: RespuestaTablero; gestiona: boolean }) {
   const sinVencidos = tablero.indicadores.find((fila) => fila.clave === 'vencidos')?.valor === 0;
   const evolucion = (
-    <Tarjeta key="evolucion" titulo={t('dashboard.preguntas.evolucion')}>
-      <Lineas
-        area
-        categorias={tablero.serieAbiertos.map((fila) => nombreDelMes(fila.mes))}
-        series={[
+    <Tarjeta
+      key="evolucion"
+      titulo={t('dashboard.preguntas.evolucion')}
+      className="dashboard__tarjeta--ancha"
+    >
+      <AreaSuave
+        categorias={tablero.serieAbiertos.map((fila) => fila.mes)}
+        valores={tablero.serieAbiertos.map((fila) => fila.abiertos)}
+        etiquetaDeCategoria={nombreDelMes}
+        etiquetaDeSerie={t('dashboard.serie.abiertos')}
+      />
+    </Tarjeta>
+  );
+  const { distribucion } = tablero;
+  const abiertosTotal =
+    distribucion.enPlazo + distribucion.porVencer + distribucion.vencidos + distribucion.sinPlan;
+  const reparto = (
+    <Tarjeta key="reparto" titulo={t('dashboard.preguntas.reparto')}>
+      <Dona
+        total={String(abiertosTotal + distribucion.cerrados)}
+        porciones={[
           {
-            clave: 'abiertos',
-            etiqueta: t('dashboard.serie.abiertos'),
+            clave: 'en_plazo',
+            etiqueta: t('hallazgos.alerta.en_plazo'),
+            valor: distribucion.enPlazo,
             color: 'var(--estado-en-plazo-punto)',
-            valores: tablero.serieAbiertos.map((fila) => fila.abiertos),
+          },
+          {
+            clave: 'por_vencer',
+            etiqueta: t('hallazgos.alerta.por_vencer'),
+            valor: distribucion.porVencer,
+            color: 'var(--estado-por-vencer-punto)',
+          },
+          {
+            clave: 'vencido',
+            etiqueta: t('hallazgos.alerta.vencido'),
+            valor: distribucion.vencidos,
+            color: 'var(--estado-vencido-punto)',
+          },
+          {
+            clave: 'sin_plan',
+            etiqueta: t('hallazgos.alerta.sin_plan'),
+            valor: distribucion.sinPlan,
+            color: 'var(--estado-asumido-punto)',
+          },
+          {
+            clave: 'cerrado',
+            etiqueta: t('hallazgos.alerta.cerrado'),
+            valor: distribucion.cerrados,
+            color: 'var(--estado-completado-punto)',
           },
         ]}
       />
@@ -371,8 +436,8 @@ function Graficos({ tablero, gestiona }: { tablero: RespuestaTablero; gestiona: 
   // Quien gestiona (Jefatura, auditores) empieza por dónde se detiene el trabajo y por el PAAR; la Gerencia y el órgano
   // aprobador, por la evolución y las áreas. Son los mismos gráficos en otro orden: cada quien lee primero lo que decide.
   const orden = gestiona
-    ? [cuellos, informes, paar, evolucion, areas, antiguedad, acuses, riesgos]
-    : [evolucion, areas, antiguedad, acuses, cuellos, riesgos, paar];
+    ? [cuellos, informes, paar, evolucion, reparto, areas, antiguedad, acuses, riesgos]
+    : [evolucion, reparto, areas, antiguedad, acuses, cuellos, riesgos, paar];
   return <div className="dashboard__graficos">{orden}</div>;
 }
 
@@ -442,6 +507,9 @@ export default function PaginaDashboard() {
               key={indicador.clave}
               indicador={indicador}
               umbralDias={tablero.decisiones.umbralDias}
+              {...(indicador.clave === 'abiertos'
+                ? { serie: tablero.serieAbiertos.map((fila) => fila.abiertos) }
+                : {})}
             />
           ))}
         </div>

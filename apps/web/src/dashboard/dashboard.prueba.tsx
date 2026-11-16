@@ -107,6 +107,7 @@ const tablero = (extra: Partial<RespuestaTablero> = {}): RespuestaTablero => ({
     vigentes: 12,
     ejecutadasEnElAnio: 5,
   },
+  distribucion: { enPlazo: 5, porVencer: 2, vencidos: 3, sinPlan: 4, cerrados: 6 },
   acuses: { total: 10, pendientes: 3, masAntiguoDias: 40 },
   informesEnProceso: {
     total: 2,

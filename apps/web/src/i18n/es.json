@@ -1995,6 +1995,7 @@
     },
     "preguntas": {
       "evolucion": "¿Los hallazgos abiertos suben o bajan?",
+      "reparto": "¿Cómo está la cartera de hallazgos?",
       "cuellos": "¿Dónde se detiene el seguimiento?",
       "paar": "¿El PAAR {anio} va al día?",
       "areas": "¿Qué áreas acumulan hallazgos vencidos?",
@@ -2003,6 +2004,7 @@
       "informes": "¿Qué informes llevan días sin salir?",
       "acuses": "¿Falta que acusen recibo de los informes?"
     },
+    "anillo": "{valor} % frente a la meta",
     "pestanas": {
       "descripcion": "Vistas del dashboard",
       "resumen": "Resumen",

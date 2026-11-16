@@ -341,6 +341,19 @@ export class TableroServicio {
             ejecutadasEnElAnio: avancePaar.ejecutadasEnElAnio,
           }
         : null,
+      distribucion: {
+        enPlazo: Math.max(
+          0,
+          calculado.conteos.abiertos -
+            calculado.conteos.vencidos -
+            calculado.conteos.porVencer -
+            calculado.conteos.sinPlan,
+        ),
+        porVencer: calculado.conteos.porVencer,
+        vencidos: calculado.conteos.vencidos,
+        sinPlan: calculado.conteos.sinPlan,
+        cerrados: hallazgos.length - calculado.conteos.abiertos,
+      },
       acuses: acusesPendientes(
         distribuciones.flatMap((fila) =>
           fila.informe.emitidoEn
