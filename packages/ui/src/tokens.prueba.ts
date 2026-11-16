@@ -45,11 +45,6 @@ describe('contraste de los tokens (WCAG 2.2 AA)', () => {
     expect(contraste(color('muted'), color(superficie))).toBeGreaterThanOrEqual(TEXTO_NORMAL);
   });
 
-  it('el texto secundario también se lee sobre lo más oscuro del fondo ambiental detrás del vidrio', () => {
-    expect(contraste(color('muted'), '#e3eced')).toBeGreaterThanOrEqual(TEXTO_NORMAL);
-    expect(contraste(color('ink-2'), '#e3eced')).toBeGreaterThanOrEqual(TEXTO_NORMAL);
-  });
-
   it('los enlaces y los botones de marca se leen sobre blanco', () => {
     expect(contraste(color('brand-700'), color('surface'))).toBeGreaterThanOrEqual(TEXTO_NORMAL);
     expect(contraste(color('surface'), color('brand-600'))).toBeGreaterThanOrEqual(TEXTO_NORMAL);
@@ -170,14 +165,45 @@ describe('uso del vidrio', () => {
     expect(tokens).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\)/);
   });
 
-  it('la transparencia mínima del vidrio deja el texto legible (nunca menos de 0,7)', () => {
-    for (const nivel of ['base', 'elevado', 'overlay']) {
-      const coincidencia = new RegExp(
-        `--vidrio-${nivel}-fondo:\\s*rgb\\(255 255 255 / ([0-9.]+)\\)`,
-      ).exec(tokens);
-      expect(Number(coincidencia?.[1]), nivel).toBeGreaterThanOrEqual(0.7);
-    }
+  /** Opacidad blanca de cada nivel de vidrio. */
+  function opacidad(nivel: string): number {
+    const coincidencia = new RegExp(
+      String.raw`--vidrio-${nivel}-fondo:\s*rgb\(255 255 255 / ([0-9.]+)\)`,
+    ).exec(tokens);
+    return Number(coincidencia?.[1]);
+  }
+
+  /** Color que se ve al poner un blanco de opacidad `alfa` sobre `fondo`. */
+  function mezclarConBlanco(alfa: number, fondo: string): string {
+    const canales = [1, 3, 5].map((inicio) => {
+      const valor = Number.parseInt(fondo.slice(inicio, inicio + 2), 16);
+      return Math.round(alfa * 255 + (1 - alfa) * valor)
+        .toString(16)
+        .padStart(2, '0');
+    });
+    return `#${canales.join('')}`;
+  }
+
+  it.each([
+    ['base', 0.5],
+    ['elevado', 0.55],
+    ['overlay', 0.8],
+  ])('el nivel %s no baja de %s de opacidad', (nivel, minimo) => {
+    expect(opacidad(nivel)).toBeGreaterThanOrEqual(minimo);
   });
+
+  it.each(['base', 'elevado', 'overlay'])(
+    'sobre lo más oscuro del fondo ambiental, el vidrio %s deja leer el texto (AA)',
+    (nivel) => {
+      const visto = mezclarConBlanco(opacidad(nivel), color('ambiente-peor-caso'));
+      for (const texto of ['ink', 'ink-2', 'muted', 'brand-900']) {
+        expect(
+          contraste(color(texto), visto),
+          `${texto} sobre vidrio ${nivel}`,
+        ).toBeGreaterThanOrEqual(TEXTO_NORMAL);
+      }
+    },
+  );
 });
 
 describe('valores sueltos fuera de los tokens', () => {

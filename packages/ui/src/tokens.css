@@ -21,7 +21,7 @@
   /* ───── Neutros ───── */
   --ink: #172426;
   --ink-2: #3b4c4e;
-  --muted: #566769;
+  --muted: #4b5d5f;
   --line: #dde4e4;
   --line-soft: #edf1f1;
   /* Borde de campos y controles: 3:1 como mínimo contra el blanco (WCAG 1.4.11). */
@@ -77,16 +77,17 @@
 
   /* ───── Superficies de vidrio (zonas de navegación y flotantes) ───── */
   /* Tres niveles. Cuanto más cerca de la lectura, más opacos: el texto nunca depende del fondo de atrás. */
-  --vidrio-base-fondo: rgb(255 255 255 / 0.7);
-  --vidrio-elevado-fondo: rgb(255 255 255 / 0.8);
-  --vidrio-overlay-fondo: rgb(255 255 255 / 0.93);
-  --vidrio-base-desenfoque: 12px;
-  --vidrio-elevado-desenfoque: 16px;
-  --vidrio-overlay-desenfoque: 20px;
-  --vidrio-saturacion: 150%;
-  /* Borde de 1 px de baja opacidad y un brillo interior en el borde superior. */
-  --vidrio-borde: rgb(11 59 60 / 0.14);
-  --vidrio-brillo: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --vidrio-base-fondo: rgb(255 255 255 / 0.55);
+  --vidrio-elevado-fondo: rgb(255 255 255 / 0.62);
+  --vidrio-overlay-fondo: rgb(255 255 255 / 0.86);
+  --vidrio-base-desenfoque: 16px;
+  --vidrio-elevado-desenfoque: 20px;
+  --vidrio-overlay-desenfoque: 24px;
+  --vidrio-saturacion: 170%;
+  /* Borde de luz de 1 px, un contorno tenue que lo separa del fondo y un brillo en el borde interior. */
+  --vidrio-borde: rgb(255 255 255 / 0.75);
+  --vidrio-contorno: rgb(11 59 60 / 0.12);
+  --vidrio-brillo: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.3);
 
   /* Interacción sobre vidrio: un velo de marca, nunca un blanco que se pierda contra el fondo. */
   --vidrio-hover: rgb(14 124 123 / 0.09);
@@ -99,10 +100,17 @@
   --capa-desenfoque: 4px;
 
   /* Fondo ambiental: solo en el shell, detrás de los vidrios. Nunca detrás de contenido denso. */
+  --ambiente-verde: rgb(14 124 123 / 0.42);
+  --ambiente-ambar: rgb(242 181 68 / 0.4);
+  --ambiente-azul: rgb(46 111 183 / 0.3);
   --ambiente:
-    radial-gradient(900px 520px at 4% -8%, rgb(14 124 123 / 0.2), transparent 62%),
-    radial-gradient(760px 460px at 104% 2%, rgb(242 181 68 / 0.18), transparent 58%),
-    linear-gradient(180deg, #edf4f4 0%, #e3eced 100%);
+    radial-gradient(640px 540px at 0% 14%, var(--ambiente-verde), transparent 70%),
+    radial-gradient(560px 500px at 4% 100%, var(--ambiente-azul), transparent 70%),
+    radial-gradient(720px 440px at 100% 0%, var(--ambiente-ambar), transparent 66%),
+    radial-gradient(540px 380px at 46% 0%, var(--ambiente-verde), transparent 70%),
+    linear-gradient(180deg, #dcebec 0%, #cfe0e5 100%);
+  /* Lo más oscuro a lo que llega el fondo ambiental detrás del vidrio: la prueba mide el texto contra este color. */
+  --ambiente-peor-caso: #6aa5b0;
 
   /* ───── Tipografía ───── */
   --fuente: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -139,8 +147,8 @@
   --sombra-0: none;
   --sombra-1: 0 1px 2px rgb(11 59 60 / 0.06);
   --sombra-2: 0 2px 8px rgb(11 59 60 / 0.08);
-  --sombra-vidrio: 0 4px 24px rgb(11 59 60 / 0.1);
-  --sombra-flotante: 0 12px 40px rgb(11 59 60 / 0.2);
+  --sombra-vidrio: 0 8px 32px rgb(11 59 60 / 0.14);
+  --sombra-flotante: 0 16px 48px rgb(11 59 60 / 0.24);
 
   /* ───── Capas (z-index) ───── */
   --z-barra: 20;
@@ -184,6 +192,7 @@
     --vidrio-overlay-desenfoque: 0px;
     --capa-desenfoque: 0px;
     --vidrio-borde: #8aa0a1;
+    --vidrio-contorno: #8aa0a1;
     --ambiente: linear-gradient(180deg, #f4f7f7, #f4f7f7);
   }
 }

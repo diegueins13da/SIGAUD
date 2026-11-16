@@ -74,7 +74,7 @@
   background: var(--v-fondo);
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
-  border-right: 1px solid var(--vidrio-borde);
+  border-right: 1px solid var(--vidrio-contorno);
   box-shadow: var(--vidrio-brillo);
   color: var(--ink);
 }
@@ -189,6 +189,7 @@
   background: var(--v-fondo);
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
+  border-bottom: 1px solid var(--vidrio-contorno);
   box-shadow: var(--vidrio-brillo);
 }
 .barra-superior__menu {
@@ -270,7 +271,10 @@
   background: var(--v-fondo);
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
-  box-shadow: var(--vidrio-brillo), var(--sombra-vidrio);
+  box-shadow:
+    var(--vidrio-brillo),
+    0 0 0 1px var(--vidrio-contorno),
+    var(--sombra-vidrio);
 }
 /* El tono se reconoce por el borde grueso y por el nombre de la tarjeta, no solo por el color. */
 .dashboard__indicador--vencido {
@@ -533,7 +537,10 @@
   background: var(--v-fondo);
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
-  box-shadow: var(--vidrio-brillo), var(--sombra-flotante);
+  box-shadow:
+    var(--vidrio-brillo),
+    0 0 0 1px var(--vidrio-contorno),
+    var(--sombra-flotante);
   animation: campana-entrar var(--mov-normal) var(--mov-curva);
 }
 @keyframes campana-entrar {
@@ -720,15 +727,49 @@
 
 /* ───── Ingreso ───── */
 .ingreso {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100%;
   padding: var(--esp-6) var(--esp-4);
+  overflow: hidden;
   background: var(--ambiente);
+}
+/* Dos esferas de color detrás de la tarjeta: es lo que el vidrio desenfoca y lo que lo hace visible. */
+.ingreso::before,
+.ingreso::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ingreso::before {
+  top: 8%;
+  left: calc(50% - 360px);
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle at 30% 30%, var(--ambiente-verde), var(--ambiente-azul));
+}
+.ingreso::after {
+  right: calc(50% - 400px);
+  bottom: 6%;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle at 70% 30%, var(--ambiente-ambar), var(--ambiente-verde));
+}
+@media (width < 768px) {
+  .ingreso::before {
+    left: -80px;
+  }
+  .ingreso::after {
+    right: -60px;
+  }
 }
 /* Pantalla de bienvenida: la tarjeta de ingreso es de vidrio sobre el fondo ambiental. */
 .ingreso__panel {
+  position: relative;
+  z-index: 1;
   --v-fondo: var(--vidrio-elevado-fondo);
   --v-desenfoque: var(--vidrio-elevado-desenfoque);
   width: min(440px, 100%);
@@ -738,7 +779,10 @@
   background: var(--v-fondo);
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
-  box-shadow: var(--vidrio-brillo), var(--sombra-flotante);
+  box-shadow:
+    var(--vidrio-brillo),
+    0 0 0 1px var(--vidrio-contorno),
+    var(--sombra-flotante);
 }
 .ingreso__marca {
   font-size: var(--texto-2xl);

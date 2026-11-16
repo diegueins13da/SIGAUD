@@ -79,7 +79,10 @@ a:hover {
   -webkit-backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   backdrop-filter: blur(var(--v-desenfoque)) saturate(var(--vidrio-saturacion));
   border: 1px solid var(--vidrio-borde);
-  box-shadow: var(--vidrio-brillo), var(--sombra-vidrio);
+  box-shadow:
+    var(--vidrio-brillo),
+    0 0 0 1px var(--vidrio-contorno),
+    var(--sombra-vidrio);
 }
 .sg-vidrio--base {
   --v-fondo: var(--vidrio-base-fondo);
@@ -91,7 +94,10 @@ a:hover {
 .sg-panel-lateral {
   --v-fondo: var(--vidrio-overlay-fondo);
   --v-desenfoque: var(--vidrio-overlay-desenfoque);
-  box-shadow: var(--vidrio-brillo), var(--sombra-flotante);
+  box-shadow:
+    var(--vidrio-brillo),
+    0 0 0 1px var(--vidrio-contorno),
+    var(--sombra-flotante);
 }
 
 .sg-solo-lectores {
