@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { t } from '../i18n/textos';
 import { useBandeja } from './api';
-import { DecisionEnModal, sePuedeDecidirEnModal } from './DecisionEnModal';
+import { PanelHallazgo } from '../hallazgos/PanelHallazgo';
+import { DecisionEnModal, idDeHallazgo, sePuedeDecidirEnModal } from './DecisionEnModal';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 const enFecha = (fecha: string): string => formatoFecha.format(new Date(`${fecha}T00:00:00`));
@@ -31,6 +32,7 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
   const consulta = useBandeja();
   const items = consulta.data?.datos ?? [];
   const [enDecision, setEnDecision] = useState<ItemBandeja | undefined>(undefined);
+  const [hallazgoAbierto, setHallazgoAbierto] = useState<string | undefined>(undefined);
 
   return (
     <>
@@ -69,12 +71,14 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
                   )}
                   {plazo ? <span>{plazo}</span> : null}
                 </div>
-                {sePuedeDecidirEnModal(item) ? (
+                {sePuedeDecidirEnModal(item) || idDeHallazgo(item) ? (
                   <button
                     type="button"
                     className="bandeja__abrir"
                     onClick={() => {
-                      setEnDecision(item);
+                      const hallazgo = idDeHallazgo(item);
+                      if (hallazgo) setHallazgoAbierto(hallazgo);
+                      else setEnDecision(item);
                     }}
                   >
                     {t('bandeja.revisar')}
@@ -91,6 +95,14 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
           })}
         </ul>
       )}
+      {hallazgoAbierto ? (
+        <PanelHallazgo
+          id={hallazgoAbierto}
+          alCerrar={() => {
+            setHallazgoAbierto(undefined);
+          }}
+        />
+      ) : null}
       {enDecision ? (
         <DecisionEnModal
           item={enDecision}

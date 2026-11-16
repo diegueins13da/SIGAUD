@@ -69,10 +69,8 @@ describe('bandeja «Por aprobar» (RF-72)', () => {
     ).toBeInTheDocument();
     expect(within(fila(filas, 0)).getByText('Vencido')).toBeInTheDocument();
     expect(within(fila(filas, 0)).getByText(/Venció el/)).toBeInTheDocument();
-    expect(within(fila(filas, 0)).getByRole('link', { name: /Abrir/ })).toHaveAttribute(
-      'href',
-      '/hallazgos/2',
-    );
+    // Un pendiente de un hallazgo se revisa en su panel lateral, sin salir de la bandeja.
+    expect(within(fila(filas, 0)).getByRole('button', { name: /Revisar/ })).toBeInTheDocument();
     // Sin fecha no hay pastilla de urgencia ni texto de plazo.
     expect(within(fila(filas, 1)).getByText('Revisar el plan de acción')).toBeInTheDocument();
     expect(within(fila(filas, 1)).queryByText('Vencido')).toBeNull();

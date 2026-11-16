@@ -8,6 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  errorApi,
   instalarServidorFalso,
   reiniciarEntorno,
   renderizarAplicacion,
@@ -249,13 +250,40 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
     });
   });
 
-  it('lo que exige leer el expediente sigue siendo un enlace a su pantalla', async () => {
+  it('lo que exige leer el expediente de un hallazgo se abre en un panel lateral, con la bandeja a la vista', async () => {
     instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('auditor')),
       [BANDEJA]: {
         cuerpo: {
           datos: [
-            item({ id: 'plan_por_aprobar:1', tipo: 'plan_por_aprobar', enlace: '/hallazgos/1' }),
+            item({
+              id: 'plan_por_aprobar:1',
+              tipo: 'plan_por_aprobar',
+              enlace: '/hallazgos/1',
+            }),
+          ],
+          total: 1,
+        },
+      },
+      'GET /api/v1/hallazgos/1': errorApi(500, 'ERROR_INTERNO'),
+    });
+    renderizarAplicacion('/por-aprobar');
+    await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByText('No se pudo cargar el hallazgo.')).toBeInTheDocument();
+  });
+
+  it('lo que se completa en un formulario del informe sigue siendo un enlace a su pantalla', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('auditor')),
+      [BANDEJA]: {
+        cuerpo: {
+          datos: [
+            item({
+              id: 'informe_devuelto:1',
+              tipo: 'informe_devuelto',
+              enlace: `/informes/${ID}`,
+            }),
           ],
           total: 1,
         },
@@ -264,7 +292,7 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
     renderizarAplicacion('/por-aprobar');
     expect(await screen.findByRole('link', { name: /Abrir/ })).toHaveAttribute(
       'href',
-      '/hallazgos/1',
+      `/informes/${ID}`,
     );
     expect(screen.queryByRole('button', { name: /Revisar/ })).toBeNull();
   });

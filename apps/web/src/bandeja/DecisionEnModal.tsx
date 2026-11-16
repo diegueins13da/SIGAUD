@@ -24,6 +24,16 @@ const TIPOS_CON_MODAL: ReadonlySet<TipoItemBandeja> = new Set([
 
 export const sePuedeDecidirEnModal = (item: ItemBandeja): boolean => TIPOS_CON_MODAL.has(item.tipo);
 
+/**
+ * El id del hallazgo cuando el pendiente se resuelve en su detalle (planes de acción, evidencias, reprogramaciones,
+ * riesgos, verificaciones…). Esos se revisan en el panel lateral del hallazgo, sin salir de la bandeja y con la lista
+ * a la vista, porque exigen leer el expediente.
+ */
+export function idDeHallazgo(item: ItemBandeja): string | undefined {
+  const id = segmentoDelEnlace(item.enlace, '/hallazgos/');
+  return id === '' ? undefined : id;
+}
+
 /** El segmento que sigue a `/prefijo/` en el enlace del pendiente (el id del informe o el año del plan). */
 function segmentoDelEnlace(enlace: string, prefijo: string): string {
   const resto = enlace.startsWith(prefijo) ? enlace.slice(prefijo.length) : '';
