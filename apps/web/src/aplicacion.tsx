@@ -22,6 +22,8 @@ const PaginaHallazgo = lazy(() => import('./hallazgos/PaginaHallazgo'));
 const PaginaInformes = lazy(() => import('./informes/PaginaInformes'));
 const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
+const PaginaReportes = lazy(() => import('./reportes/PaginaReportes'));
+const PaginaReporteInforme = lazy(() => import('./reportes/PaginaReporteInforme'));
 
 function RedirigirAlInicio(): ReactNode {
   const { sesion } = useSesion();
@@ -64,6 +66,8 @@ export function Aplicacion() {
                     <PaginaInformes />
                   ) : elemento.clave === 'hallazgos' || elemento.clave === 'misHallazgos' ? (
                     <PaginaHallazgos />
+                  ) : elemento.clave === 'reportes' ? (
+                    <PaginaReportes />
                   ) : elemento.clave === 'dashboard' ? (
                     <PaginaDashboard />
                   ) : elemento.clave === 'porAprobar' || elemento.clave === 'misPendientes' ? (
@@ -88,6 +92,14 @@ export function Aplicacion() {
             element={
               <RequierePermiso permiso="hallazgo.ver">
                 <PaginaHallazgo />
+              </RequierePermiso>
+            }
+          />
+          <Route
+            path="/reportes/informes/:id"
+            element={
+              <RequierePermiso permiso="informe.ver">
+                <PaginaReporteInforme />
               </RequierePermiso>
             }
           />

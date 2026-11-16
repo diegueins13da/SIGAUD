@@ -1716,6 +1716,72 @@
       "encuesta_pendiente": "Contestar la encuesta del informe"
     }
   },
+  "reportes": {
+    "titulo": "Reportes",
+    "subtitulo": "Reportes de seguimiento de los informes emitidos, con sus indicadores, desviaciones, conclusiones y recomendaciones.",
+    "lista": {
+      "tabla": "Informes emitidos",
+      "hallazgos": "Hallazgos",
+      "ver": "Ver reporte",
+      "verDe": "Ver el reporte del informe {codigo}",
+      "cargando": "Cargando los informes…",
+      "error": "No se pudieron cargar los informes.",
+      "vacio": "Todavía no hay informes emitidos",
+      "vacioDescripcion": "El reporte de seguimiento se arma con los hallazgos de un informe emitido. Aparecerá aquí cuando se emita el primero."
+    },
+    "informe": {
+      "titulo": "Reporte del informe {codigo}",
+      "volver": "‹ Volver a reportes",
+      "cargando": "Preparando el reporte…",
+      "error": "No se pudo preparar el reporte.",
+      "noExiste": "No encontramos ese informe",
+      "noExisteDescripcion": "El informe no existe, todavía no se emite o no está a su alcance.",
+      "imprimir": "Imprimir",
+      "excel": "Descargar Excel",
+      "pdf": "Descargar PDF",
+      "organizacion": "Organización",
+      "objetivo": "Objetivo",
+      "periodo": "Periodo analizado",
+      "periodoTexto": "Del {desde} al {hasta}",
+      "periodoDias": "({dias} días desde la emisión)",
+      "seccion": {
+        "alcance": "Alcance",
+        "resumen": "Resumen ejecutivo",
+        "indicadores": "Indicadores",
+        "riesgo": "Hallazgos abiertos por nivel de riesgo",
+        "areas": "Hallazgos abiertos por área",
+        "conclusiones": "Conclusiones",
+        "recomendaciones": "Recomendaciones",
+        "detalle": "Detalle de los hallazgos"
+      },
+      "indicadores": {
+        "hallazgos": "Hallazgos del informe",
+        "abiertosCerrados": "Abiertos: {abiertos} · Cerrados: {cerrados}",
+        "vencidos": "Vencidos",
+        "porVencer": "Por vencer: {cantidad}",
+        "cumplimiento": "Cumplimiento de fechas",
+        "sinBase": "Aún no hay base para medirlo",
+        "avance": "Avance promedio",
+        "avanceAyuda": "De los hallazgos abiertos",
+        "sinPlan": "Sin plan de acción",
+        "reprogramados": "Reprogramados 2 o más veces",
+        "decisiones": "En decisión interna {dias} días o más"
+      },
+      "deTotal": "de {total} del informe",
+      "areaDetalle": "vencidos: {vencidos}",
+      "sinAbiertos": "No hay hallazgos abiertos.",
+      "sinResumen": "Sin resumen.",
+      "sinConclusiones": "Sin conclusiones.",
+      "sinRecomendaciones": "Sin recomendaciones: ninguna regla del análisis se activó.",
+      "sinHallazgos": "El informe no tiene hallazgos registrados",
+      "tabla": {
+        "descripcion": "Hallazgos del informe",
+        "atraso": "Días de atraso"
+      },
+      "pie": "Generado el {fecha} por {persona}.",
+      "notaReglas": "Las conclusiones y recomendaciones las producen reglas explícitas sobre las cifras de este informe; no son opinión."
+    }
+  },
   "dashboard": {
     "subtitulo": "Hallazgos de los informes emitidos, al {fecha}.",
     "subtituloCargando": "Calculando las cifras…",

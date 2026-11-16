@@ -65,8 +65,7 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     clave: 'reportes',
     ruta: '/reportes',
     icono: BarChart3,
-    requiere: 'tablero.ver',
-    proximamente: true,
+    requiere: 'informe.ver',
   },
   {
     clave: 'configuracion',

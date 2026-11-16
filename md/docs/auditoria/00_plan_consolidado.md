@@ -62,9 +62,9 @@ SEC-02 `trustProxy`, SEC-03 reautenticación sin aplicar, SEC-05 inscripción de
 | **A2** ✅ parcial | Hecho: SEC-02, SEC-07, SEC-08, SEC-13, mapas ocultos, AR-11. Pendiente por ser decisiones de producto: SEC-01, SEC-03, SEC-05, SEC-11 | Pruebas de API; `npm run lint/typecheck/test` |
 | **B1** | Sistema de diseño: tokens, base tipográfica, componentes (`Boton`, `Tarjeta`, `Alerta`, `Campo`, `Tabla`, `Paginador`, `Pestanas`, `Modal`) | Sin colores ni tamaños literales fuera de los tokens; contrastes AA |
 | **B2** | Shell (barra lateral, superior, migas, campana, buscador), listas con filtros en la URL, paneles | Navegación por rol probada a 1440, 1024, 768 y 375 px |
-| **C1** | `dominio/indicadores.ts` único; dashboard ejecutivo corregido con metas, semáforos y variación | Cada cifra contrastada con una consulta independiente |
-| **C2** | Vistas de Jefatura, PAAR, informes, hallazgos y bandeja; datos nuevos mínimos (migración) | Pruebas de cálculo por KPI |
-| **C3** | Reportes analíticos, exportación PDF y Excel | **Requiere aprobar librerías (ADR)**; hasta entonces, HTML imprimible y CSV |
+| **C1** ✅ | `dominio/indicadores.ts` único; dashboard ejecutivo corregido con metas, semáforos y variación (ADR-046) | Cada cifra contrastada con una consulta independiente |
+| **C2** pendiente | Vistas de Jefatura, PAAR, informes, hallazgos y bandeja más allá del orden por rol del dashboard; fotografía mensual de indicadores (migración) para la variación | Pruebas de cálculo por KPI |
+| **C3** ✅ parcial | Reporte por informe con objetivo, periodo, indicadores, conclusiones y recomendaciones por reglas explícitas; vista imprimible, Excel (ExcelJS) y PDF (pdfmake) (ADR-047, T-605). Pendientes: reporte mensual del PAAR y de vencidos y escalamiento | Pruebas de dominio y de API (roles, 404 de borradores, Excel y PDF válidos, bitácora) |
 | **D** | Validación integral, pruebas automáticas de lo que faltaba, documentación | Informe final con lo ejecutado y lo que sigue pendiente |
 
 ## 5. Decisiones que necesitan al responsable del producto

@@ -408,7 +408,7 @@
 }
 .dashboard__graficos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: 16px;
 }
 .dashboard__vacio {
@@ -981,6 +981,96 @@
   }
 }
 
+/* ───── Reporte por informe (RF-81): superficies sólidas, se imprime sin vidrio ───── */
+.reporte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.reporte__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+.reporte__ficha {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0;
+}
+.reporte__ficha dt {
+  color: var(--muted);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.reporte__ficha dd {
+  margin: 2px 0 0;
+}
+.reporte__cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+}
+.reporte__cifra {
+  padding: var(--esp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radio-sm);
+  background: var(--surface);
+}
+.reporte__cifra--atencion {
+  border-color: var(--estado-vencido-punto);
+}
+.reporte__cifra dt {
+  color: var(--muted);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+}
+.reporte__cifra dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+.reporte__cifra strong {
+  font-size: var(--texto-xl);
+  line-height: 1.1;
+}
+.reporte__cifra span {
+  color: var(--muted);
+  font-size: var(--texto-xs);
+}
+.reporte__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding-left: 1.2em;
+}
+.reporte__dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--esp-4);
+}
+.reporte__pie {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--texto-xs);
+}
+@media print {
+  .reporte__no-imprimir {
+    display: none;
+  }
+  .reporte .sg-tarjeta,
+  .reporte__cifra,
+  .reporte .sg-tabla tr {
+    break-inside: avoid;
+  }
+  .reporte .sg-tabla thead {
+    display: table-header-group;
+  }
+}
+
 /* ───── Asistente de instalación ───── */
 .asistente {
   width: min(760px, 100%);
@@ -1298,7 +1388,7 @@
 }
 .informes__rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
   margin-bottom: 16px;
 }

@@ -99,7 +99,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-602 | Notificaciones en la aplicación (campana) | P1 | RF-72 | ✅ (ADR-041; la bandeja «Por aprobar» de RF-72 es T-603; el plazo de `verificacion_vencida` queda para cuando exista esa alerta) |
 | T-603 | Bandeja "Por aprobar" por rol (`GET /bandeja`) | P0 | RF-72, 02 §6 | ✅ (ADR-042; faltan los papeles sin visto bueno, el informe trimestral y la revisión de accesos, que llegan con T-606 y T-607) |
 | T-604 | Dashboard gerencial | P0 | RF-80 | ✅ (ADR-043; gráficos propios en SVG, sin librería; sin la variación frente al periodo anterior de 06 §5, que necesita guardar fotos periódicas; ver Q-12) |
-| T-605 | Reporte por informe (Excel/PDF) | P1 | RF-81 | ⬜ |
+| T-605 | Reporte por informe (Excel/PDF) | P1 | RF-81 | ✅ (ADR-047; conclusiones y recomendaciones por reglas explícitas, sin texto libre; el logo en el PDF llega con T-109) |
 | T-606 | Informe trimestral: generación, envío y acta | P1 | RF-82, F-11 | ⬜ |
 | T-607 | Revisión trimestral de accesos | P1 | RF-101, F-12 | ⬜ |
 
@@ -126,7 +126,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Escucha HTTPS directa | El servicio escucha en HTTP; 10 §3.1 prevé un certificado TLS (PFX o PEM, o uno autofirmado que genera el asistente) y 08 pide cookies `Secure`. Hoy el asistente fija `cookiesSeguras` según el protocolo de la dirección pública, por lo que con HTTPS hace falta un proxy inverso delante. Falta la escucha TLS propia y el paso del certificado | T-701 |
 | `.env` de desarrollo | `@prisma/client` carga `apps/api/.env` al importarse y esas variables ganan sobre `sigaud.configuracion.json`. Es cómodo en desarrollo y no afecta a producción (no hay `.env`), pero para probar el modo instalación en desarrollo hay que vaciar `SIGAUD_URL_BASE_DATOS=` en la línea de comandos | Documentado en 03 §9 |
 | Roles en la configuración | `GET /configuracion/auditoria` no devuelve aún los roles ni la pestaña de configuración los muestra; llegan con el renombrado y la creación de roles | T-305 |
-| Logo en barra y reportes | El logo ya se guarda y se sirve (`GET /configuracion/organizacion/logo`), pero la barra lateral aún no lo usa; los reportes lo usarán al generarse | T-605 y T-109 |
+| Logo en barra y reportes | El logo ya se guarda y se sirve (`GET /configuracion/organizacion/logo`), pero la barra lateral aún no lo usa; el PDF del reporte lo usará cuando se guarde (T-109) | T-109 |
 | Aviso «listo para revisión» | `POST /planes/:anio/listo` (F-01, paso 6) no existe todavía: la plantilla y la bandeja ya están (T-601, T-603), falta la ruta | T-603 |
 | Pestañas del PAAR | Resumen, Matriz de riesgos, Cronograma, Actividades, Recursos, Indicadores y Cambios: completas | — |
 | Avisos de inicio | Pedir un cambio al PAAR avisa a la Jefatura y su resultado, al solicitante (T-601); falta el memorando de inicio de un trabajo para el área notificada | Sin tarea |
