@@ -167,6 +167,12 @@
   --mov-suave: 250ms;
   --mov-curva: cubic-bezier(0.2, 0, 0, 1);
 
+  /* ───── Barras de desplazamiento: delgadas y redondas, nunca sobre las esquinas del panel ───── */
+  --scroll-pulgar: rgb(11 59 60 / 0.55);
+  --scroll-pulgar-hover: rgb(11 59 60 / 0.75);
+  --scroll-grosor: 14px;
+  --scroll-margen: 14px;
+
   /* ───── Foco ───── */
   --foco-anillo: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand-600);
 }
