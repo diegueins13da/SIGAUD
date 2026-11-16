@@ -25,10 +25,10 @@ describe('cambio de pantalla (QA-04, FE-02)', () => {
 
     principal.scrollTop = 480;
     const menu = screen.getByRole('navigation', { name: 'Navegación principal' });
-    await userEvent.click(within(menu).getByRole('link', { name: 'Por aprobar' }));
+    await userEvent.click(within(menu).getByRole('link', { name: 'PAAR' }));
 
     await waitFor(() => {
-      expect(document.title).toBe('Por aprobar · Horizonte Andino');
+      expect(document.title).toBe('PAAR · Horizonte Andino');
     });
     expect(principal.scrollTop).toBe(0);
     expect(principal).toHaveFocus();

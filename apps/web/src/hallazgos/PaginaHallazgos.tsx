@@ -28,6 +28,8 @@ import {
 } from './api';
 import { AlertaDeHallazgo, RiesgoDeHallazgo, textoDeEstado } from './Etiquetas';
 import { PanelHallazgo } from './PanelHallazgo';
+import { PendientesDeAccion } from '../bandeja/PendientesDeAccion';
+import { ResumenPersonal } from '../bandeja/ResumenPersonal';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 
@@ -145,6 +147,8 @@ export default function PaginaHallazgos() {
           </a>
         }
       />
+      <ResumenPersonal />
+      <PendientesDeAccion seccion="hallazgos" />
       <div className="informes__filtros">
         <CampoSeleccion
           etiqueta={t('hallazgos.lista.filtroEstado')}

@@ -2,7 +2,8 @@ import type { ItemBandeja, ResumenPersonal as Resumen } from '@sigaud/shared';
 import { Tabla, Tarjeta } from '@sigaud/ui';
 import { t } from '../i18n/textos';
 import { BarrasHorizontales } from '../dashboard/graficos';
-import { useResumenPersonal } from './api';
+import { useBandeja, useResumenPersonal } from './api';
+import { pendientesDe } from './seccion';
 
 /** B1 · Cuántos pendientes hay de cada urgencia, para saber por dónde empezar. */
 function ResumenDeUrgencia({ items }: { items: readonly ItemBandeja[] }) {
@@ -107,7 +108,8 @@ function MisCompromisos({ resumen }: { resumen: NonNullable<Resumen['area']> }) 
  * Lo propio de quien abre la bandeja: urgencias (B1), los hallazgos que levantó el auditor por estado (B2) y, para el
  * área auditada, sus compromisos con los días que restan y su cumplimiento histórico (B4 y B5). Nunca compara personas.
  */
-export function ResumenPersonal({ items }: { items: readonly ItemBandeja[] }) {
+export function ResumenPersonal() {
+  const items = pendientesDe(useBandeja().data?.datos ?? [], 'hallazgos');
   const consulta = useResumenPersonal();
   const resumen = consulta.data;
   return (

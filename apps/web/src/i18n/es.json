@@ -167,14 +167,12 @@
     "rutaNavegacion": "Ruta de navegación"
   },
   "navegacion": {
-    "porAprobar": "Por aprobar",
     "dashboard": "Dashboard",
     "paar": "PAAR",
     "informes": "Informes",
     "hallazgos": "Hallazgos",
     "reportes": "Reportes",
     "configuracion": "Configuración",
-    "misPendientes": "Mis pendientes",
     "misHallazgos": "Mis hallazgos",
     "cargos": "Cargos y titulares",
     "usuarios": "Usuarios y roles",
@@ -1704,6 +1702,9 @@
         "jefatura": "la Jefatura de Auditoría",
         "gerencia": "la Gerencia"
       }
+    },
+    "pendientes": {
+      "titulo": "Pendientes de su acción ({cantidad})"
     },
     "revisar": "Revisar",
     "decision": {

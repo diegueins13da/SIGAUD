@@ -14,6 +14,8 @@ afterEach(reiniciarEntorno);
 const SESION = 'GET /api/v1/autenticacion/sesion';
 const BANDEJA = 'GET /api/v1/bandeja';
 const RESUMEN = 'GET /api/v1/bandeja/resumen';
+const LISTA_DE_HALLAZGOS = 'GET /api/v1/hallazgos?pagina=1&tamanoPagina=20';
+const SIN_HALLAZGOS = { cuerpo: { datos: [], pagina: 1, tamanoPagina: 20, total: 0 } };
 
 const item = (extra: Partial<ItemBandeja>): ItemBandeja => ({
   id: 'verificacion_posterior:1',
@@ -45,8 +47,9 @@ describe('resumen personal de la bandeja (B1, B2, B4 y B5)', () => {
         cuerpo: { datos: [item({}), item({ id: 'x:2', tono: 'por_vencer' })], total: 2 },
       },
       [RESUMEN]: { cuerpo: { datos: resumen } },
+      [LISTA_DE_HALLAZGOS]: SIN_HALLAZGOS,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/hallazgos');
     expect(await screen.findByText('Para empezar: 1 vencidos y 1 por vencer.')).toBeInTheDocument();
     const tarjeta = await screen.findByRole('region', { name: 'Mis hallazgos' });
     expect(within(tarjeta).getByText('el más antiguo, 37 días en ese estado')).toBeInTheDocument();
@@ -84,8 +87,9 @@ describe('resumen personal de la bandeja (B1, B2, B4 y B5)', () => {
       [SESION]: respuestaSesion(sesionDe('auditado')),
       [BANDEJA]: { cuerpo: { datos: [], total: 0 } },
       [RESUMEN]: { cuerpo: { datos: resumen } },
+      [LISTA_DE_HALLAZGOS]: SIN_HALLAZGOS,
     });
-    renderizarAplicacion('/mis-pendientes');
+    renderizarAplicacion('/mis-hallazgos');
     expect(await screen.findByText('Venció hace 9 días')).toBeInTheDocument();
     expect(screen.getByText('Faltan 31 días')).toBeInTheDocument();
     expect(
@@ -100,9 +104,10 @@ describe('resumen personal de la bandeja (B1, B2, B4 y B5)', () => {
       [SESION]: respuestaSesion(sesionDe('gerencia')),
       [BANDEJA]: { cuerpo: { datos: [], total: 0 } },
       [RESUMEN]: { cuerpo: { datos: { hoy: '2027-03-10', auditor: null, area: null } } },
+      [LISTA_DE_HALLAZGOS]: SIN_HALLAZGOS,
     });
-    renderizarAplicacion('/por-aprobar');
-    expect(await screen.findByText('No tiene nada pendiente')).toBeInTheDocument();
+    renderizarAplicacion('/hallazgos');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Mis hallazgos' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Mis compromisos' })).toBeNull();
   });

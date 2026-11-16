@@ -24,7 +24,7 @@ describe('estructura de pantalla', () => {
       within(menu)
         .getAllByRole('link')
         .map((enlace) => enlace.textContent),
-    ).toEqual(['Por aprobar', 'Dashboard', 'PAAR', 'Informes', 'Hallazgos', 'Reportes']);
+    ).toEqual(['Dashboard', 'PAAR', 'Informes', 'Hallazgos', 'Reportes']);
     expect(within(menu).getByRole('link', { name: 'Hallazgos' })).toHaveAttribute(
       'aria-current',
       'page',

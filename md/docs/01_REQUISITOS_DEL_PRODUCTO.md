@@ -52,7 +52,7 @@ Dar a la cooperativa un sistema web, **instalable en sus propios servidores**, q
 - Cargos, titulares, cambio de titular con traspaso y suplencias.
 - Notificaciones por correo y en la aplicación, con escalamiento.
 - Dashboard, reportes, exportaciones a Excel y PDF, e informe trimestral.
-- Bandeja "Por aprobar" por rol.
+- Pendientes por rol, dentro de cada pantalla (PAAR, Informes y Hallazgos) y con un contador en el menú.
 - Configuración de auditoría y administración del sistema.
 - Instalador web, actualizaciones y respaldos.
 
@@ -153,7 +153,7 @@ En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es
 |---|---|
 | RF-70 | Reglas de alerta configurables: informe emitido (presentar plan de acción), sin plan a los N días, por vencer a los N días, vencido, vencido más de N días (escala a Gerencia y Auditoría Interna), cambio de titular, solicitudes de aprobación y resumen semanal. |
 | RF-71 | Los correos salen por el SMTP de la cooperativa a través de una bandeja de salida con reintentos, y queda registro de cada envío. |
-| RF-72 | Notificaciones dentro de la aplicación (campana) y bandeja **"Por aprobar"** por rol, con todo lo que espera la decisión del usuario. |
+| RF-72 | Notificaciones dentro de la aplicación (campana) y **pendientes por rol** en la pantalla de lo que se decide (PAAR, Informes y Hallazgos, sin una pantalla aparte), con todo lo que espera la decisión del usuario y un contador por opción del menú (ADR-056). |
 
 ### M7 · Dashboard y reportes
 

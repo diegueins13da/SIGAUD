@@ -1,13 +1,12 @@
 import type { ItemBandeja, TonoItemBandeja } from '@sigaud/shared';
-import { CabeceraPagina, Esqueleto, EstadoVacio, Pildora } from '@sigaud/ui';
-import { CheckCheck } from 'lucide-react';
+import { Pildora, Tarjeta } from '@sigaud/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { PanelHallazgo } from '../hallazgos/PanelHallazgo';
 import { t } from '../i18n/textos';
 import { useBandeja } from './api';
-import { PanelHallazgo } from '../hallazgos/PanelHallazgo';
-import { ResumenPersonal } from './ResumenPersonal';
 import { DecisionEnModal, idDeHallazgo, sePuedeDecidirEnModal } from './DecisionEnModal';
+import { pendientesDe, type SeccionDePendientes } from './seccion';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 const enFecha = (fecha: string): string => formatoFecha.format(new Date(`${fecha}T00:00:00`));
@@ -26,36 +25,20 @@ const ETIQUETA_DEL_TONO: Readonly<Record<TonoItemBandeja, string>> = {
 };
 
 /**
- * «Por aprobar» (RF-72, 02 §6): lo que espera una acción de la persona, lo más urgente primero. El mismo
- * componente sirve a todos los roles; para el área auditada se llama «Mis pendientes».
+ * Lo que espera una acción de la persona en esta pantalla (RF-72, ADR-056): lo más urgente primero, con su botón para
+ * decidir sin salir (modal para un sí o un no, panel lateral para leer el hallazgo) o su enlace. No se muestra si no hay
+ * nada pendiente, para no ocupar lugar.
  */
-export default function PaginaBandeja({ titulo }: { titulo: string }) {
+export function PendientesDeAccion({ seccion }: { seccion: SeccionDePendientes }) {
   const consulta = useBandeja();
-  const items = consulta.data?.datos ?? [];
+  const items = pendientesDe(consulta.data?.datos ?? [], seccion);
   const [enDecision, setEnDecision] = useState<ItemBandeja | undefined>(undefined);
   const [hallazgoAbierto, setHallazgoAbierto] = useState<string | undefined>(undefined);
+  if (items.length === 0) return null;
 
   return (
-    <>
-      <CabeceraPagina
-        titulo={titulo}
-        subtitulo={
-          consulta.data
-            ? t('bandeja.resumen', { cantidad: consulta.data.total })
-            : t('comun.cargando')
-        }
-      />
-      <ResumenPersonal items={items} />
-      {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('comun.cargando')} /> : null}
-      {consulta.isError ? (
-        <p role="alert">{t('bandeja.error')}</p>
-      ) : consulta.isSuccess && items.length === 0 ? (
-        <EstadoVacio
-          icono={<CheckCheck size={32} />}
-          titulo={t('bandeja.vacio.titulo')}
-          descripcion={t('bandeja.vacio.descripcion')}
-        />
-      ) : (
+    <div className="pendientes-de-accion">
+      <Tarjeta titulo={t('bandeja.pendientes.titulo', { cantidad: items.length })}>
         <ul className="bandeja">
           {items.map((item) => {
             const plazo = textoDelPlazo(item);
@@ -96,7 +79,7 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
             );
           })}
         </ul>
-      )}
+      </Tarjeta>
       {hallazgoAbierto ? (
         <PanelHallazgo
           id={hallazgoAbierto}
@@ -113,6 +96,6 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }

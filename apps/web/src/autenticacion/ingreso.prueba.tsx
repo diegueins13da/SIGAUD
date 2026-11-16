@@ -83,9 +83,7 @@ describe('pantalla de ingreso', () => {
     renderizarAplicacion('/ingreso');
     await screen.findByLabelText('Usuario');
     await escribirCredenciales('crios', 'demo');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Mis pendientes' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
     expect(llamadas.find((llamada) => llamada.clave === INGRESO)?.cuerpo).toEqual({
       nombreUsuario: 'crios',
       contrasena: 'demo',
@@ -123,9 +121,7 @@ describe('pantalla de ingreso', () => {
     await userEvent.type(screen.getByLabelText('Código'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Verificar' }));
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Por aprobar' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
     const verificacion = llamadas.find((llamada) =>
       llamada.clave.endsWith('doble-factor/verificar'),
     );
@@ -210,8 +206,6 @@ describe('pantalla de ingreso', () => {
   it('con sesión activa, abrir /ingreso lleva a la aplicación', async () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('auditor')) });
     renderizarAplicacion('/ingreso');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Por aprobar' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
   });
 });

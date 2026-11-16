@@ -22,6 +22,9 @@ afterEach(reiniciarEntorno);
 const SESION = 'GET /api/v1/autenticacion/sesion';
 const BANDEJA = 'GET /api/v1/bandeja';
 const ID = '11111111-1111-4111-8111-111111111111';
+const LISTA_DE_INFORMES = 'GET /api/v1/informes?pagina=1&tamanoPagina=20';
+const LISTA_DE_HALLAZGOS = 'GET /api/v1/hallazgos?pagina=1&tamanoPagina=20';
+const SIN_PAGINA = { cuerpo: { datos: [], pagina: 1, tamanoPagina: 20, total: 0 } };
 const datos = (valor: unknown): RespuestaFalsa => ({ cuerpo: { datos: valor } });
 const sinContenido: RespuestaFalsa = { estado: 204, cuerpo: null };
 
@@ -91,8 +94,9 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
       [BANDEJA]: { cuerpo: { datos: [item({})], total: 1 } },
       [`GET /api/v1/informes/${ID}`]: datos(informe()),
       [`POST /api/v1/informes/${ID}/emitir`]: sinContenido,
+      [LISTA_DE_INFORMES]: SIN_PAGINA,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/informes');
     // No es un enlace: abre el modal en la misma pantalla.
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     const modal = await screen.findByRole('dialog');
@@ -129,8 +133,9 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
           },
         }),
       ),
+      [LISTA_DE_INFORMES]: SIN_PAGINA,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/informes');
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     const modal = await screen.findByRole('dialog');
     expect(within(modal).getByRole('button', { name: 'Emitir' })).toBeDisabled();
@@ -143,8 +148,9 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
       [BANDEJA]: { cuerpo: { datos: [item({})], total: 1 } },
       [`GET /api/v1/informes/${ID}`]: datos(informe()),
       [`POST /api/v1/informes/${ID}/devolver`]: sinContenido,
+      [LISTA_DE_INFORMES]: SIN_PAGINA,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/informes');
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     await userEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Devolver' }),
@@ -167,8 +173,9 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
       [`GET /api/v1/informes/${ID}`]: datos(
         informe({ acciones: { ...ACCIONES, emitir: false, devolver: false } }),
       ),
+      [LISTA_DE_INFORMES]: SIN_PAGINA,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/informes');
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     const modal = await screen.findByRole('dialog');
     expect(within(modal).queryByRole('button', { name: 'Emitir' })).toBeNull();
@@ -188,8 +195,9 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
         },
       },
       [`POST /api/v1/informes/${ID}/acuse`]: sinContenido,
+      [LISTA_DE_INFORMES]: SIN_PAGINA,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/informes');
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     const modal = await screen.findByRole('alertdialog');
     await userEvent.click(within(modal).getByRole('button', { name: 'Confirmar' }));
@@ -231,10 +239,11 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
           total: 1,
         },
       },
+      'GET /api/v1/planes': datos([]),
       'GET /api/v1/planes/2027/solicitudes-cambio': datos([solicitud]),
       'POST /api/v1/planes/2027/solicitudes-cambio/sol-1/aprobar': sinContenido,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/paar');
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     const modal = await screen.findByRole('dialog');
     expect(await within(modal).findByText('El proceso se fusionó con otro')).toBeInTheDocument();
@@ -250,7 +259,7 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
     });
   });
 
-  it('lo que exige leer el expediente de un hallazgo se abre en un panel lateral, con la bandeja a la vista', async () => {
+  it('lo que exige leer el expediente de un hallazgo se abre en un panel lateral, sin salir de la pantalla', async () => {
     instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('auditor')),
       [BANDEJA]: {
@@ -265,9 +274,11 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
           total: 1,
         },
       },
+      [LISTA_DE_HALLAZGOS]: SIN_PAGINA,
+      'GET /api/v1/bandeja/resumen': datos({ hoy: '2027-03-10', auditor: null, area: null }),
       'GET /api/v1/hallazgos/1': errorApi(500, 'ERROR_INTERNO'),
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/hallazgos');
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(await screen.findByText('No se pudo cargar el hallazgo.')).toBeInTheDocument();
@@ -288,12 +299,56 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
           total: 1,
         },
       },
+      [LISTA_DE_INFORMES]: SIN_PAGINA,
     });
-    renderizarAplicacion('/por-aprobar');
+    renderizarAplicacion('/informes');
     expect(await screen.findByRole('link', { name: /Abrir/ })).toHaveAttribute(
       'href',
       `/informes/${ID}`,
     );
     expect(screen.queryByRole('button', { name: /Revisar/ })).toBeNull();
+  });
+
+  it('el menú lleva un contador por pantalla con lo que espera la acción de la persona', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('jefatura_auditoria')),
+      [BANDEJA]: {
+        cuerpo: {
+          datos: [
+            item({}),
+            item({ id: 'a:1', tipo: 'acuse_pendiente' }),
+            item({
+              id: 'solicitud_cambio_plan:1',
+              tipo: 'solicitud_cambio_plan',
+              enlace: '/paar/2027',
+            }),
+            item({ id: 'plan_por_aprobar:1', tipo: 'plan_por_aprobar', enlace: '/hallazgos/1' }),
+            item({ id: 'plan_por_aprobar:2', tipo: 'plan_por_aprobar', enlace: '/hallazgos/2' }),
+            item({ id: 'plan_por_aprobar:3', tipo: 'plan_por_aprobar', enlace: '/hallazgos/3' }),
+          ],
+          total: 6,
+        },
+      },
+      [LISTA_DE_INFORMES]: SIN_PAGINA,
+    });
+    renderizarAplicacion('/informes');
+    const menu = await screen.findByRole('navigation', { name: 'Navegación principal' });
+    expect(
+      await within(menu).findByRole('link', { name: 'PAAR, 1 pendientes' }),
+    ).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Informes, 2 pendientes' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Hallazgos, 3 pendientes' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
+  });
+
+  it('«Por aprobar» ya no es una pantalla: los enlaces viejos llevan al inicio', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('auditado')),
+      [BANDEJA]: { cuerpo: { datos: [], total: 0 } },
+      [LISTA_DE_HALLAZGOS]: SIN_PAGINA,
+      'GET /api/v1/bandeja/resumen': datos({ hoy: '2027-03-10', auditor: null, area: null }),
+    });
+    renderizarAplicacion('/por-aprobar');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
   });
 });

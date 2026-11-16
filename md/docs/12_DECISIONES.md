@@ -607,3 +607,15 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **«Más detalle» plegado** (tiempos, cumplimiento, reprogramaciones, antigüedad, cuellos, informes en proceso, acuses y riesgos asumidos): cada tarjeta habla solo cuando hay algo que decir. Si todas las áreas responden dentro de la meta, lo dice en una línea en vez de dibujar barras iguales; si no hay 3 casos por nivel de riesgo, dice cuántos hay y qué falta en lugar de graficar; el cumplimiento por área solo se dibuja con muestra suficiente (un porcentaje con un caso engaña).
   - **Textos:** singular y plural correctos, listas legibles en lugar de barras con números pegados, y el nombre del mes.
 - **Pendiente:** horas planificadas contra reales (RF-21), porque las horas reales se guardan por trabajo y no por persona.
+
+### ADR-056 · Se retira «Por aprobar»: los pendientes viven en cada pantalla
+
+- **Contexto:** «Por aprobar» era una pantalla aparte que listaba pendientes de informes, hallazgos y plan, y al abrirlos llevaba a la pantalla donde en realidad se decide. El responsable pidió quitarla y que cada cosa esté donde corresponde, sin mezclar lo operativo con el dashboard.
+- **Decisión:**
+  - **Se eliminan** las pantallas «Por aprobar» y «Mis pendientes» y su opción de menú. `/por-aprobar` y `/mis-pendientes` redirigen al inicio, para no romper enlaces guardados.
+  - **Cada pendiente aparece arriba de su pantalla** («Pendientes de su acción (N)»), solo si hay alguno: **PAAR** (solicitudes de cambio y programas por aprobar), **Informes** (informe por emitir o devuelto, reunión de cierre y acuse) y **Hallazgos** (planes de acción, discrepancias, evidencias, reprogramaciones, verificaciones, cierres, riesgos y, para el área auditada, la encuesta). Se decide ahí mismo con los modales y el panel lateral del ADR-050, o con un enlace.
+  - **Contador por opción del menú** (PAAR, Informes, Hallazgos o Mis hallazgos), calculado con los pendientes de `GET /bandeja`, que sigue siendo la fuente; el endpoint no cambia.
+  - **El resumen personal** (ADR-052: mis hallazgos, mis compromisos y mi cumplimiento) pasa a la parte alta de Hallazgos.
+  - **Informes para Gerencia y órgano aprobador:** la opción «Informes» pasa a requerir `informe.ver` en lugar de `informe.crear`: ven los informes emitidos para dar su acuse, sin poder crearlos. Antes recibían el acuse solo en «Por aprobar».
+  - **Pantalla de inicio:** el Dashboard (analítico, sin acciones operativas) para los roles con `tablero.ver`, y Mis hallazgos para el área auditada.
+- **Qué no cambia:** los permisos, la segregación de funciones y las reglas de qué le toca a cada rol (02 §6) las siguen aplicando el servidor y `GET /bandeja`.

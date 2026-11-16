@@ -2,6 +2,7 @@ import { Sugerencia } from '@sigaud/ui';
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useBandeja } from '../bandeja/api';
+import { pendientesDe, seccionDelMenu } from '../bandeja/seccion';
 import { t } from '../i18n/textos';
 import type { ElementoNavegacion } from './navegacion';
 
@@ -20,7 +21,7 @@ export function BarraLateral({
   plegada,
   alAlternarPlegado,
 }: PropiedadesBarraLateral) {
-  const pendientes = useBandeja().data?.total ?? 0;
+  const items = useBandeja().data?.datos ?? [];
   return (
     <aside className="barra-lateral">
       <div className="barra-lateral__marca">
@@ -35,10 +36,10 @@ export function BarraLateral({
           {elementos.map((elemento) => {
             const Icono = elemento.icono;
             const texto = t(`navegacion.${elemento.clave}`);
-            // La bandeja lleva el contador de pendientes (06 §2); con la barra plegada también va en el nombre.
-            const conContador =
-              (elemento.clave === 'porAprobar' || elemento.clave === 'misPendientes') &&
-              pendientes > 0;
+            // Cada pantalla lleva el contador de lo que espera su acción (ADR-056); con la barra plegada también va en el nombre.
+            const seccion = seccionDelMenu(elemento.clave);
+            const pendientes = seccion ? pendientesDe(items, seccion).length : 0;
+            const conContador = pendientes > 0;
             const nombre = [
               texto,
               conContador ? t('bandeja.contador', { cantidad: pendientes }) : null,

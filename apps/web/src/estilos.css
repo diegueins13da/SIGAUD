@@ -571,6 +571,9 @@
   color: var(--muted);
   font-size: var(--texto-sm);
 }
+.pendientes-de-accion {
+  margin-bottom: var(--esp-4);
+}
 .bandeja__personal {
   display: flex;
   flex-direction: column;

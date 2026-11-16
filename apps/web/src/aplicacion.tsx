@@ -12,7 +12,6 @@ import { ELEMENTOS_NAVEGACION, rutaInicial } from './shell/navegacion';
 
 // Cada sección se carga cuando se visita. Mientras se construyen, todas usan la pantalla provisional.
 const PaginaEnConstruccion = lazy(() => import('./paginas/PaginaEnConstruccion'));
-const PaginaBandeja = lazy(() => import('./bandeja/PaginaBandeja'));
 const PaginaDashboard = lazy(() => import('./dashboard/PaginaDashboard'));
 const PaginaConfiguracion = lazy(() => import('./configuracion/PaginaConfiguracion'));
 const PaginaPaar = lazy(() => import('./paar/PaginaPaar'));
@@ -54,6 +53,9 @@ export function Aplicacion() {
       <Route element={<RutaProtegida />}>
         <Route element={<Disposicion />}>
           <Route index element={<RedirigirAlInicio />} />
+          {/* «Por aprobar» y «Mis pendientes» ya no son pantallas (ADR-056): los enlaces viejos llevan al inicio. */}
+          <Route path="/por-aprobar" element={<RedirigirAlInicio />} />
+          <Route path="/mis-pendientes" element={<RedirigirAlInicio />} />
           {ELEMENTOS_NAVEGACION.map((elemento) => (
             <Route
               key={elemento.ruta}
@@ -72,8 +74,6 @@ export function Aplicacion() {
                     <PaginaReportes />
                   ) : elemento.clave === 'dashboard' ? (
                     <PaginaDashboard />
-                  ) : elemento.clave === 'porAprobar' || elemento.clave === 'misPendientes' ? (
-                    <PaginaBandeja titulo={t(`navegacion.${elemento.clave}`)} />
                   ) : (
                     <PaginaEnConstruccion titulo={t(`navegacion.${elemento.clave}`)} />
                   )}

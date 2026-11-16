@@ -18,6 +18,7 @@ import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { usePlanes, useCambioPlan, type ResumenPlan } from './api';
 import { EstadoPlan } from './EstadoPlan';
+import { PendientesDeAccion } from '../bandeja/PendientesDeAccion';
 
 /** Lista de los planes anuales y «Nuevo plan» (RF-10). */
 export default function PaginaPaar() {
@@ -84,6 +85,7 @@ export default function PaginaPaar() {
           ) : undefined
         }
       />
+      <PendientesDeAccion seccion="paar" />
       {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('paar.cargando')} /> : null}
       {consulta.isError ? (
         <EstadoVacio

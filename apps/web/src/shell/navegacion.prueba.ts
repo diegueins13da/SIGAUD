@@ -8,29 +8,22 @@ function claves(rol: ClaveRolBase): string[] {
 
 /** El menú de cada rol es el de 06 §2 "Navegación por rol". */
 describe('menú por rol', () => {
-  it('el Auditor ve Por aprobar, Dashboard, PAAR, Informes, Hallazgos y Reportes', () => {
-    expect(claves('auditor')).toEqual([
-      'porAprobar',
-      'dashboard',
-      'paar',
-      'informes',
-      'hallazgos',
-      'reportes',
-    ]);
+  it('el Auditor ve Dashboard, PAAR, Informes, Hallazgos y Reportes', () => {
+    expect(claves('auditor')).toEqual(['dashboard', 'paar', 'informes', 'hallazgos', 'reportes']);
   });
 
   it('la Jefatura de Auditoría ve lo mismo y además Configuración', () => {
     expect(claves('jefatura_auditoria')).toEqual([...claves('auditor'), 'configuracion']);
   });
 
-  it('el Auditado solo ve sus pendientes y sus hallazgos', () => {
-    expect(claves('auditado')).toEqual(['misPendientes', 'misHallazgos']);
+  it('el Auditado solo ve sus hallazgos', () => {
+    expect(claves('auditado')).toEqual(['misHallazgos']);
   });
 
   it.each(['gerencia', 'organo_aprobador'] as const)(
-    '%s ve Por aprobar, Dashboard, PAAR, Hallazgos y Reportes',
+    '%s ve Dashboard, PAAR, Informes, Hallazgos y Reportes',
     (rol) => {
-      expect(claves(rol)).toEqual(['porAprobar', 'dashboard', 'paar', 'hallazgos', 'reportes']);
+      expect(claves(rol)).toEqual(['dashboard', 'paar', 'informes', 'hallazgos', 'reportes']);
     },
   );
 
@@ -58,8 +51,8 @@ describe('menú por rol', () => {
 
 describe('rutaInicial', () => {
   it('lleva a la primera opción del menú', () => {
-    expect(rutaInicial([...PERMISOS_POR_ROL.auditor])).toBe('/por-aprobar');
-    expect(rutaInicial([...PERMISOS_POR_ROL.auditado])).toBe('/mis-pendientes');
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditor])).toBe('/dashboard');
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditado])).toBe('/mis-hallazgos');
     expect(rutaInicial([...PERMISOS_POR_ROL.administrador])).toBe('/administracion/cargos');
   });
 

@@ -133,7 +133,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Fechas de entrega de lo normativo | `normativas_a_tiempo` necesita la fecha en que se entregó cada actividad normativa al ente de control; hoy el cierre solo guarda horas reales | A decidir con el responsable del producto |
 | Contexto del plan | El contexto (pares etiqueta-valor) se muestra pero solo se edita por API; la pantalla edita objetivos y brechas | Sin tarea; se agrega a la pestaña «Resumen» cuando se pida |
 | Buscador | La barra superior (06 §2) todavía no tiene el buscador; la campana ya está (T-602) | T-304 |
-| Contador de "Por aprobar" | La barra lateral no muestra aún el contador de pendientes (06 §2); necesita el endpoint de la bandeja | T-4xx |
+| Contador de pendientes | Hecho: un contador por opción del menú (ADR-056) | — |
 | Paquete de la interfaz | El servicio busca la interfaz en `SIGAUD_DIRECTORIO_INTERFAZ` y, en el repositorio, en `apps/web/dist`; falta fijar su carpeta dentro del instalador y del tar.gz | T-701 |
 | Tamaño del paquete web | El *bundle* inicial pesa unos 540 kB (Zod, React Router, Radix y Lucide); se dividirá por rutas cuando haya módulos reales | T-701 |
 | Rotación de archivos de registro | Pino escribe en la salida estándar; falta la rotación diaria con 30 días de retención | T-701 |

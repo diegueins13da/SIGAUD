@@ -296,7 +296,9 @@ Cada cambio se guarda al salir del campo y deja registro con el valor anterior y
 
 Ver `10_DESPLIEGUE.md` §3.
 
-## 6. Bandeja "Por aprobar" (por rol)
+## 6. Pendientes por rol (antes, bandeja «Por aprobar»)
+
+> Desde ADR-056 no hay una pantalla «Por aprobar»: cada pendiente aparece arriba de la pantalla de lo que se decide —**PAAR** (solicitudes de cambio y programas por aprobar), **Informes** (emitir, acuse, devueltos, reunión de cierre) y **Hallazgos** (planes, evidencias, reprogramaciones, riesgos y, para el área auditada, la encuesta)— y el menú lleva un contador por opción. Las reglas de abajo siguen igual.
 
 | Rol | Qué aparece |
 |---|---|

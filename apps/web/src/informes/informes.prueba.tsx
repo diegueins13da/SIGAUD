@@ -200,10 +200,13 @@ describe('lista de informes', () => {
     expect(llamadasA(llamadas, `POST ${BASE}`)).toHaveLength(0);
   });
 
-  it('Gerencia no tiene el menú de informes', async () => {
+  it('Gerencia ve los informes emitidos para dar su acuse, pero no puede crearlos', async () => {
     servidor('gerencia');
     renderizarAplicacion('/informes');
-    expect((await screen.findAllByText(/no tiene acceso/i)).length).toBeGreaterThan(0);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Informes de auditoría' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Nuevo informe/ })).toBeNull();
   });
 });
 

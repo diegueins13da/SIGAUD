@@ -26,6 +26,7 @@ import { t } from '../i18n/textos';
 import { useActividades } from '../paar/api';
 import { TAMANO_PAGINA_INFORMES, useCambioInforme, useInformes, type FiltroInformes } from './api';
 import { EstadoInforme } from './EstadoInforme';
+import { PendientesDeAccion } from '../bandeja/PendientesDeAccion';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 
@@ -108,6 +109,7 @@ export default function PaginaInformes() {
           ) : undefined
         }
       />
+      <PendientesDeAccion seccion="informes" />
       <div className="informes__filtros">
         <CampoSeleccion
           etiqueta={t('informes.lista.filtroEstado')}

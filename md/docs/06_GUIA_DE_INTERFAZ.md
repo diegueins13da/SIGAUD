@@ -4,7 +4,7 @@ La referencia visual es el **prototipo navegable** (Claude Design). Esta guía f
 
 ## 1. Principios
 
-1. **Herramienta de trabajo, no de compliance.** Las pantallas responden "¿qué tengo que hacer hoy?". La bandeja **"Por aprobar"** y los estados con color son el centro.
+1. **Herramienta de trabajo, no de compliance.** Las pantallas responden "¿qué tengo que hacer hoy?". Los **pendientes de acción** (arriba de cada pantalla) y los estados con color son el centro.
 2. **Una pantalla, una tarea.** Si una vista obliga a mucho *scroll*, se divide en pestañas. Ejemplo: Cronograma y Actividades van separados.
 3. **Toda acción se puede corregir:**
    - toda eliminación pide confirmación y dice qué más se afecta;
@@ -15,7 +15,7 @@ La referencia visual es el **prototipo navegable** (Claude Design). Esta guía f
 
 ## 2. Estructura de pantalla (*app shell*)
 
-- **Barra lateral fija**, plegable a solo íconos (estado recordado por usuario), con: logo o marca, la navegación del rol y el contador de pendientes en "Por aprobar".
+- **Barra lateral fija**, plegable a solo íconos (estado recordado por usuario), con: logo o marca, la navegación del rol y un contador de pendientes en cada opción (PAAR, Informes y Hallazgos).
 - **Barra superior fija** con:
   - la ruta: cooperativa · área › página;
   - el buscador;
@@ -31,13 +31,13 @@ La referencia visual es el **prototipo navegable** (Claude Design). Esta guía f
 
 | Rol | Menú |
 |---|---|
-| Auditor | Por aprobar · Dashboard · PAAR · Informes · Hallazgos · Reportes |
+| Auditor | Dashboard · PAAR · Informes · Hallazgos · Reportes |
 | Auditoría Interna | Lo mismo + Configuración |
-| Auditado | Mis pendientes · Mis hallazgos |
-| Gerencia / Consejo | Por aprobar · Dashboard · PAAR · Hallazgos · Reportes |
+| Auditado | Mis hallazgos |
+| Gerencia / Consejo | Dashboard · PAAR · Informes · Hallazgos · Reportes |
 | Administrador | Cargos y titulares · Usuarios y roles · Correo saliente · Almacenamiento · Autenticación · Reglas de alerta · Bitácora · Sistema |
 
-El menú se decide por **permisos** (`GET /autenticacion/sesion`), no por el nombre del rol. "Informes" lo ve quien puede crear informes (Auditor y Jefatura); Gerencia y el órgano aprobador reciben los informes en "Por aprobar". "Bitácora" es del Administrador. El Auditado ve "Mis hallazgos" en lugar de "Hallazgos".
+El menú se decide por **permisos** (`GET /autenticacion/sesion`), no por el nombre del rol. "Informes" lo ve quien puede verlos (`informe.ver`): Auditor y Jefatura los elaboran; Gerencia y el órgano aprobador ven los emitidos para dar su acuse. "Bitácora" es del Administrador. El Auditado ve "Mis hallazgos" en lugar de "Hallazgos".
 
 ### Pestañas del PAAR
 

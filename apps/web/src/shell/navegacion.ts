@@ -2,11 +2,9 @@ import type { Permiso } from '@sigaud/shared';
 import {
   BarChart3,
   Building2,
-  CalendarClock,
   ClipboardList,
   FileText,
   HardDrive,
-  Inbox,
   LayoutDashboard,
   ListChecks,
   Mail,
@@ -37,23 +35,16 @@ export interface ElementoNavegacion {
  * cooperativa puede renombrar los roles (RF-96) y el menú debe seguir el comportamiento, no el texto.
  */
 export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
-  { clave: 'porAprobar', ruta: '/por-aprobar', icono: Inbox, requiere: 'tablero.ver' },
   { clave: 'dashboard', ruta: '/dashboard', icono: LayoutDashboard, requiere: 'tablero.ver' },
   { clave: 'paar', ruta: '/paar', icono: ClipboardList, requiere: 'plan.ver' },
-  // Gerencia y el órgano aprobador reciben los informes en "Por aprobar" (acuse); el menú "Informes" es de quien los elabora.
-  { clave: 'informes', ruta: '/informes', icono: FileText, requiere: 'informe.crear' },
+  // Los informes los ven quienes los elaboran y también la Gerencia y el órgano aprobador, que dan su acuse allí (ADR-056).
+  { clave: 'informes', ruta: '/informes', icono: FileText, requiere: 'informe.ver' },
   {
     clave: 'hallazgos',
     ruta: '/hallazgos',
     icono: ListChecks,
     requiere: 'hallazgo.ver',
     ocultarSiTiene: 'avance.actualizar',
-  },
-  {
-    clave: 'misPendientes',
-    ruta: '/mis-pendientes',
-    icono: CalendarClock,
-    requiere: 'avance.actualizar',
   },
   {
     clave: 'misHallazgos',
