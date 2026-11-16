@@ -619,3 +619,14 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Informes para Gerencia y órgano aprobador:** la opción «Informes» pasa a requerir `informe.ver` en lugar de `informe.crear`: ven los informes emitidos para dar su acuse, sin poder crearlos. Antes recibían el acuse solo en «Por aprobar».
   - **Pantalla de inicio:** el Dashboard (analítico, sin acciones operativas) para los roles con `tablero.ver`, y Mis hallazgos para el área auditada.
 - **Qué no cambia:** los permisos, la segregación de funciones y las reglas de qué le toca a cada rol (02 §6) las siguen aplicando el servidor y `GET /bandeja`.
+
+### ADR-057 · Paleta más viva en toda la plataforma
+
+- **Contexto:** la interfaz se veía pálida: la hoja de trabajo era casi blanca, las tarjetas blancas sobre blanco y los colores de estado muy claros; sobre todo en el dashboard.
+- **Decisión (solo tokens y acentos, sin cambiar la estructura):**
+  - **Fondo y bordes:** la hoja de trabajo pasa de `#f4f7f7` a `#e6f0f3` y los bordes se oscurecen un paso, para que las tarjetas blancas se separen del fondo.
+  - **Fondo ambiental** más presente (verde, ámbar y azul con más opacidad y una base más oscura) detrás del vidrio.
+  - **Estados con color de verdad:** fondos de las pastillas y puntos de los gráficos más saturados (vencido, por vencer, en plazo, completado, asumido y neutro, que pasa de gris a azul pizarra). El texto de cada pastilla sigue siendo oscuro y cumple AA. El verde de los gráficos (`--estado-completado-vivo`) es más vivo que el de los botones, que necesitan texto blanco legible.
+  - **Texto secundario más oscuro** (`--muted`) para que siga cumpliendo AA sobre el vidrio con el fondo más intenso (`tokens.prueba.ts` lo mide en el peor caso).
+  - **Dashboard:** tarjetas de indicadores teñidas por su estado y con la cifra en el color del estado; tarjetas con borde superior de marca y degradado suave; títulos de sección con acento; estado general con franja de color; acceso rápido en verde oscuro; y el elemento activo del menú con degradado de marca.
+- **Sin colores literales nuevos fuera de `tokens.css`:** la prueba de tokens sigue exigiéndolo.

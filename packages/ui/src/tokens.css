@@ -13,61 +13,63 @@
   --brand-900: #0b3b3c;
   --brand-700: #0b6665;
   --brand-600: #0e7c7b;
-  --brand-500: #1a9795;
-  --brand-100: #d5ebea;
-  --brand-50: #eaf5f4;
+  --brand-500: #12a6a3;
+  --brand-100: #bfe6e4;
+  --brand-50: #dcf1f0;
   --accent: #f2b544;
 
   /* ───── Neutros ───── */
   --ink: #172426;
   --ink-2: #3b4c4e;
-  --muted: #4b5d5f;
-  --line: #dde4e4;
-  --line-soft: #edf1f1;
+  --muted: #3f5254;
+  --line: #cddadd;
+  --line-soft: #dce8eb;
   /* Borde de campos y controles: 3:1 como mínimo contra el blanco (WCAG 1.4.11). */
   --borde-campo: #758587;
-  --bg: #f4f7f7;
+  --bg: #e6f0f3;
   --surface: #ffffff;
 
   /* ───── Estados: fondo, texto y punto o barra (siempre acompañados de texto o ícono) ───── */
-  --estado-vencido-fondo: #fdecea;
+  --estado-vencido-fondo: #fbd3ce;
   --estado-vencido-texto: #8f2419;
-  --estado-vencido-punto: #c0392b;
-  --estado-por-vencer-fondo: #fff3e0;
+  --estado-vencido-punto: #d8362a;
+  --estado-por-vencer-fondo: #ffe0b0;
   --estado-por-vencer-texto: #7a4a00;
-  --estado-por-vencer-punto: #b86f00;
-  --estado-en-plazo-fondo: #e8f0fa;
+  --estado-por-vencer-punto: #d07c00;
+  --estado-en-plazo-fondo: #cfe2fa;
   --estado-en-plazo-texto: #1d4f8a;
-  --estado-en-plazo-punto: #2e6fb7;
-  --estado-completado-fondo: #e7f4ec;
+  --estado-en-plazo-punto: #1f6fd0;
+  --estado-completado-fondo: #c9ecd8;
   --estado-completado-texto: #14532d;
   --estado-completado-punto: #1b7f45;
-  --estado-asumido-fondo: #f1ecf8;
+  /* Verde de gráficos y acentos: más vivo que el de los botones, que necesitan texto blanco legible. */
+  --estado-completado-vivo: #16a05a;
+  --estado-asumido-fondo: #e3d8f6;
   --estado-asumido-texto: #4a2c82;
-  --estado-asumido-punto: #7b5bb5;
-  --estado-neutro-fondo: #eef2f2;
+  --estado-asumido-punto: #8a5fd6;
+  --estado-neutro-fondo: #d6e4e7;
   --estado-neutro-texto: #3b4c4e;
-  --estado-neutro-punto: #6f7f81;
+  --estado-neutro-punto: #4f7c8a;
 
   /* ───── Severidad de los hallazgos y tonos de riesgo que elige la cooperativa ───── */
-  --riesgo-verde-fondo: #e7f4ec;
+  --riesgo-verde-fondo: #c9ecd8;
   --riesgo-verde-texto: #14532d;
   --riesgo-verde-relleno: #1b7f45;
-  --riesgo-amarillo-fondo: #fef6d6;
+  --riesgo-amarillo-fondo: #fdeaa0;
   --riesgo-amarillo-texto: #6b5300;
   --riesgo-amarillo-relleno: #b38f00;
-  --riesgo-naranja-fondo: #fff3e0;
+  --riesgo-naranja-fondo: #ffe0b0;
   --riesgo-naranja-texto: #7a4a00;
-  --riesgo-naranja-relleno: #b86f00;
-  --riesgo-rojo-fondo: #fdecea;
+  --riesgo-naranja-relleno: #d07c00;
+  --riesgo-rojo-fondo: #fbd3ce;
   --riesgo-rojo-texto: #8f2419;
-  --riesgo-rojo-relleno: #c0392b;
-  --riesgo-morado-fondo: #f1ecf8;
+  --riesgo-rojo-relleno: #d8362a;
+  --riesgo-morado-fondo: #e3d8f6;
   --riesgo-morado-texto: #4a2c82;
-  --riesgo-morado-relleno: #7b5bb5;
-  --riesgo-azul-fondo: #e8f0fa;
+  --riesgo-morado-relleno: #8a5fd6;
+  --riesgo-azul-fondo: #cfe2fa;
   --riesgo-azul-texto: #1d4f8a;
-  --riesgo-azul-relleno: #2e6fb7;
+  --riesgo-azul-relleno: #1f6fd0;
 
   /* ───── Superficies sólidas (zonas de trabajo: tablas, formularios, detalle) ───── */
   --solida-base: #ffffff;
@@ -100,17 +102,17 @@
   --capa-desenfoque: 4px;
 
   /* Fondo ambiental: solo en el shell, detrás de los vidrios. Nunca detrás de contenido denso. */
-  --ambiente-verde: rgb(14 124 123 / 0.42);
-  --ambiente-ambar: rgb(242 181 68 / 0.4);
-  --ambiente-azul: rgb(46 111 183 / 0.3);
+  --ambiente-verde: rgb(10 138 136 / 0.62);
+  --ambiente-ambar: rgb(244 170 40 / 0.55);
+  --ambiente-azul: rgb(36 110 210 / 0.48);
   --ambiente:
     radial-gradient(640px 540px at 0% 14%, var(--ambiente-verde), transparent 70%),
     radial-gradient(560px 500px at 4% 100%, var(--ambiente-azul), transparent 70%),
     radial-gradient(720px 440px at 100% 0%, var(--ambiente-ambar), transparent 66%),
     radial-gradient(540px 380px at 46% 0%, var(--ambiente-verde), transparent 70%),
-    linear-gradient(180deg, #dcebec 0%, #cfe0e5 100%);
+    linear-gradient(180deg, #c6e0e3 0%, #b0d0da 100%);
   /* Lo más oscuro a lo que llega el fondo ambiental detrás del vidrio: la prueba mide el texto contra este color. */
-  --ambiente-peor-caso: #6aa5b0;
+  --ambiente-peor-caso: #3f8fa3;
 
   /* ───── Tipografía ───── */
   --fuente: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
