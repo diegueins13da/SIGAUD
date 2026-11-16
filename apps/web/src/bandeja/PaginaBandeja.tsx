@@ -1,9 +1,11 @@
 import type { ItemBandeja, TonoItemBandeja } from '@sigaud/shared';
 import { CabeceraPagina, Esqueleto, EstadoVacio, Pildora } from '@sigaud/ui';
 import { CheckCheck } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { t } from '../i18n/textos';
 import { useBandeja } from './api';
+import { DecisionEnModal, sePuedeDecidirEnModal } from './DecisionEnModal';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 const enFecha = (fecha: string): string => formatoFecha.format(new Date(`${fecha}T00:00:00`));
@@ -28,6 +30,7 @@ const ETIQUETA_DEL_TONO: Readonly<Record<TonoItemBandeja, string>> = {
 export default function PaginaBandeja({ titulo }: { titulo: string }) {
   const consulta = useBandeja();
   const items = consulta.data?.datos ?? [];
+  const [enDecision, setEnDecision] = useState<ItemBandeja | undefined>(undefined);
 
   return (
     <>
@@ -66,15 +69,36 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
                   )}
                   {plazo ? <span>{plazo}</span> : null}
                 </div>
-                <Link className="bandeja__abrir" to={item.enlace}>
-                  {t('bandeja.abrir')}
-                  <span className="sg-solo-lectores"> {item.referencia}</span>
-                </Link>
+                {sePuedeDecidirEnModal(item) ? (
+                  <button
+                    type="button"
+                    className="bandeja__abrir"
+                    onClick={() => {
+                      setEnDecision(item);
+                    }}
+                  >
+                    {t('bandeja.revisar')}
+                    <span className="sg-solo-lectores"> {item.referencia}</span>
+                  </button>
+                ) : (
+                  <Link className="bandeja__abrir" to={item.enlace}>
+                    {t('bandeja.abrir')}
+                    <span className="sg-solo-lectores"> {item.referencia}</span>
+                  </Link>
+                )}
               </li>
             );
           })}
         </ul>
       )}
+      {enDecision ? (
+        <DecisionEnModal
+          item={enDecision}
+          alCerrar={() => {
+            setEnDecision(undefined);
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -12,15 +12,7 @@ import {
   useAvisos,
   type ColumnaTabla,
 } from '@sigaud/ui';
-import {
-  AlertCircle,
-  CheckCircle2,
-  CircleDashed,
-  Download,
-  ExternalLink,
-  Link2,
-  Upload,
-} from 'lucide-react';
+import { AlertCircle, Download, ExternalLink, Link2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ErrorApi } from '../api/cliente';
@@ -28,30 +20,10 @@ import { textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useMigas } from '../shell/migas';
 import { direccionDeArchivo, useCambioInforme, useInforme } from './api';
+import { ControlDeEmision, motivosParaEmitir } from './ControlDeEmision';
 import { DialogoEditarInforme, DialogoEnlace, DialogoReunion, DialogoTexto } from './Dialogos';
 import { EstadoInforme } from './EstadoInforme';
 import { TarjetaHallazgos } from './TarjetaHallazgos';
-
-/** Lo que falta para poder emitir, dicho con cifras («2 papeles sin visto bueno»). */
-function motivosParaEmitir(preparacion: {
-  faltantes: readonly string[];
-  papelesTotal: number;
-  papelesRevisados: number;
-  reunionCierre: boolean;
-}): string[] {
-  const motivos: string[] = [];
-  if (preparacion.faltantes.includes('papeles')) {
-    motivos.push(
-      preparacion.papelesTotal === 0
-        ? t('informes.acciones.faltaPapeles')
-        : t('informes.acciones.faltanVistosBuenos', {
-            cantidad: preparacion.papelesTotal - preparacion.papelesRevisados,
-          }),
-    );
-  }
-  if (!preparacion.reunionCierre) motivos.push(t('informes.acciones.faltaReunion'));
-  return motivos;
-}
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
 const formatoFechaHora = new Intl.DateTimeFormat('es-EC', {
@@ -412,32 +384,7 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
         </Tarjeta>
 
         <Tarjeta titulo={t('informes.control.titulo')}>
-          <p className="informes__resumen-control">
-            {preparacion.listo ? t('informes.control.listo') : t('informes.control.pendiente')}
-          </p>
-          <ul className="informes__requisitos">
-            <li>
-              {preparacion.faltantes.includes('papeles') ? (
-                <CircleDashed size={18} aria-label={t('informes.control.falta')} />
-              ) : (
-                <CheckCircle2 size={18} aria-label={t('informes.control.cumple')} />
-              )}
-              {preparacion.papelesTotal === 0
-                ? t('informes.control.papelesSin')
-                : t('informes.control.papeles', {
-                    revisados: preparacion.papelesRevisados,
-                    total: preparacion.papelesTotal,
-                  })}
-            </li>
-            <li>
-              {preparacion.reunionCierre ? (
-                <CheckCircle2 size={18} aria-label={t('informes.control.cumple')} />
-              ) : (
-                <CircleDashed size={18} aria-label={t('informes.control.falta')} />
-              )}
-              {t('informes.control.reunion')}
-            </li>
-          </ul>
+          <ControlDeEmision preparacion={preparacion} />
         </Tarjeta>
       </div>
 

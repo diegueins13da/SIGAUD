@@ -539,3 +539,14 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Consecuencias:** hasta que pase un corte (el primero se toma al desplegar) no hay variación para estos indicadores y la pantalla no la muestra. El histórico solo existe desde el despliegue: no se reconstruye hacia atrás.
 - **Conexiones (corrige las pruebas intermitentes):** las fallas al azar de la suite de integración (errores 500 distintos en cada corrida, que pasaban solas) venían de agotar `max_connections` de PostgreSQL («too many clients already»): cada suite abre dos grupos de conexiones de Prisma sin tope, y pg-boss otro de 10. Las bases de prueba usan ahora `connection_limit=4` y pg-boss `max: 4` (también en producción: una cola pequeña no necesita más). Con eso la suite completa pasó dos veces seguidas.
 - **Pendiente:** usar las fotos para el resumen trimestral al órgano (T-606), que congela sus cifras en `informes_trimestrales.instantanea`, y para una línea de evolución de cada indicador.
+
+### ADR-050 · Decidir desde «Por aprobar» con un modal, sin salir de la bandeja
+
+- **Contexto:** abrir cada pendiente llevaba a la pantalla completa del informe o del plan aunque la decisión fuera un sí o un no. Para quien aprueba varios, ir y volver es fricción sin valor.
+- **Decisión:** los pendientes que se resuelven con una decisión corta se deciden en un modal sobre la propia bandeja, con lo necesario para decidir a la vista y un enlace «Abrir el expediente completo»:
+  - `informe_por_emitir` (Jefatura): control de emisión (papeles con visto bueno y reunión de cierre), **Emitir** (deshabilitado con el motivo si falta algo) o **Devolver** con observación. Si la persona no puede emitirlo (lo elaboró), el modal lo explica.
+  - `acuse_pendiente` (Gerencia y órgano aprobador): confirmación del acuse de recibo.
+  - `solicitud_cambio_plan` (Jefatura): tipo, actividad, motivo y solicitante, con **Aprobar** o **Rechazar** (con motivo).
+- Los demás tipos (planes de acción, evidencias, reprogramaciones, riesgos, programas) siguen abriendo su pantalla, porque exigen leer el expediente. Los modales llaman a los mismos endpoints y reglas que las pantallas, así que los permisos y la segregación de funciones los siguen aplicando el servidor; el modal solo decide qué botones ofrecer a partir de `acciones` del informe.
+- **Reutilización:** el control de emisión se extrajo a `informes/ControlDeEmision.tsx`, que usan la pantalla del informe y el modal para decir lo mismo.
+- **Pendiente:** riesgo asumido (aprobar o rechazar y tomar conocimiento) y aprobación del programa de una auditoría, que caben en el mismo patrón.

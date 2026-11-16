@@ -574,6 +574,12 @@
   font-weight: 700;
   text-decoration: none;
 }
+button.bandeja__abrir {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
 .bandeja__abrir:hover {
   background: var(--brand-700);
 }

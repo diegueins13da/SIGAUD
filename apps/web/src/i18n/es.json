@@ -1676,6 +1676,20 @@
   "bandeja": {
     "resumen": "{cantidad} pendientes, los más urgentes primero",
     "abrir": "Abrir",
+    "revisar": "Revisar",
+    "decision": {
+      "error": "No pudimos cargar el detalle. Cierre esta ventana e intente de nuevo.",
+      "verCompleto": "Abrir el expediente completo",
+      "emitir": {
+        "titulo": "Revisar y emitir el informe {codigo}",
+        "hallazgos": "Hallazgos: {cantidad}",
+        "dueno": "Lo levantó {nombre}",
+        "noPuede": "Usted no puede emitir este informe: lo emite otra persona de la Jefatura, nunca quien lo elaboró."
+      },
+      "solicitud": {
+        "titulo": "Solicitud de cambio al PAAR · {referencia}"
+      }
+    },
     "error": "No pudimos cargar sus pendientes. Intente de nuevo en un momento.",
     "contador": "{cantidad} pendientes",
     "vacio": {

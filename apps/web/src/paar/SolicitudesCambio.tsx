@@ -195,7 +195,7 @@ const TONO_ESTADO: Record<RespuestaSolicitudCambio['estado'], TonoPildora> = {
 };
 
 /** Resumen de lo que pide una solicitud, en palabras de la persona. */
-function resumen(solicitud: RespuestaSolicitudCambio): string {
+export function resumen(solicitud: RespuestaSolicitudCambio): string {
   const meses = solicitud.datos.meses;
   switch (solicitud.tipo) {
     case 'agregar':
@@ -332,7 +332,7 @@ export function PanelSolicitudes({ anio }: { anio: number }) {
   );
 }
 
-function DialogoRechazo({
+export function DialogoRechazo({
   anio,
   solicitud,
   alCerrar,
