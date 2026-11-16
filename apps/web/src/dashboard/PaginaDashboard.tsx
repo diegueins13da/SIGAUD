@@ -5,7 +5,14 @@ import {
   type RespuestaTablero,
   type Semaforo,
 } from '@sigaud/shared';
-import { CabeceraPagina, CampoSeleccion, Esqueleto, EstadoVacio, Tarjeta } from '@sigaud/ui';
+import {
+  CabeceraPagina,
+  CampoSeleccion,
+  Esqueleto,
+  EstadoVacio,
+  Pestanas,
+  Tarjeta,
+} from '@sigaud/ui';
 import {
   AlertCircle,
   AlertTriangle,
@@ -17,9 +24,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { usePestanaUrl } from '../api/filtros-url';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useTablero } from './api';
+import { VistaHallazgos } from './VistaHallazgos';
 import { BarrasHorizontales, Lineas } from './graficos';
 
 const formatoMes = new Intl.DateTimeFormat('es-EC', {
@@ -396,6 +405,7 @@ function NotaDeSatisfaccion({ satisfaccion }: { satisfaccion: RespuestaTablero['
  */
 export default function PaginaDashboard() {
   const [origen, setOrigen] = useState('');
+  const [pestana, cambiarPestana] = usePestanaUrl(['resumen', 'hallazgos'] as const, 'resumen');
   const consulta = useTablero(origen);
   const sesion = useSesionActiva();
   const gestiona = sesion.permisos.includes('plan.crear');
@@ -467,7 +477,19 @@ export default function PaginaDashboard() {
           />
         }
       />
-      {contenido}
+      <Pestanas
+        descripcion={t('dashboard.pestanas.descripcion')}
+        valor={pestana}
+        alCambiar={cambiarPestana}
+        elementos={[
+          { valor: 'resumen', etiqueta: t('dashboard.pestanas.resumen'), contenido: contenido },
+          {
+            valor: 'hallazgos',
+            etiqueta: t('dashboard.pestanas.hallazgos'),
+            contenido: <VistaHallazgos origen={origen} />,
+          },
+        ]}
+      />
     </>
   );
 }

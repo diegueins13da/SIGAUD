@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { RespuestaTablero } from '@sigaud/shared';
+import type { RespuestaTablero, RespuestaVistaHallazgos } from '@sigaud/shared';
 import {
   RelojPrueba,
   iniciarEntornoHttp,
@@ -272,5 +272,48 @@ describe('seguimiento de informes (vista de informes)', () => {
       const resumen = (await tablero(conexion)).informesEnProceso;
       expect(resumen?.total).toBe(enProceso);
     }
+  });
+});
+
+describe('vista de hallazgos (H2 a H7)', () => {
+  const RUTA_VISTA = `${RUTA}/hallazgos`;
+
+  it('exige sesión y el permiso «tablero.ver»: el área auditada no la ve', async () => {
+    expect((await entorno.peticion('GET', RUTA_VISTA, nuevaConexion())).estado).toBe(401);
+    expect((await entorno.peticion('GET', RUTA_VISTA, area)).estado).toBe(403);
+    for (const conexion of [auditor, jefatura, gerencia, consejo]) {
+      expect((await entorno.peticion('GET', RUTA_VISTA, conexion)).estado).toBe(200);
+    }
+    expect((await entorno.peticion('GET', `${RUTA_VISTA}?origen=XYZ`, gerencia)).estado).toBe(400);
+  });
+
+  it('trae las cifras con sus parámetros de la configuración y la cantidad de casos de cada una', async () => {
+    const respuesta = await entorno.peticion('GET', RUTA_VISTA, gerencia);
+    const datos = respuesta.cuerpo.datos as RespuestaVistaHallazgos;
+    expect(datos.minimoDeCasos).toBe(3);
+    expect(datos.parametros.plazoDeCierre).toEqual({ alto: 90, medio: 180, bajo: 365 });
+    expect(datos.parametros.diasParaResponder).toBe(10);
+    expect(datos.parametros.metaCumplimiento).toBe(80);
+    expect(datos.cierre.map((fila) => fila.riesgo)).toEqual(['alto', 'medio', 'bajo']);
+    const hallazgos = await prisma().hallazgo.count({
+      where: { eliminadoEn: null, informe: { estado: 'emitido', eliminadoEn: null } },
+    });
+    const abiertos = datos.concentracion.reduce((suma, fila) => suma + fila.total, 0);
+    expect(abiertos).toBeLessThanOrEqual(hallazgos);
+    expect(datos.reincidencia.total).toBe(hallazgos);
+    for (const fila of datos.respuesta) expect(fila.suficiente).toBe(fila.casos >= 3);
+  });
+
+  it('el plazo de cierre y los días para responder cambian con la configuración, sin tocar el código', async () => {
+    await prisma().configuracionAuditoria.update({ where: { id: 1 }, data: { plazoDiasAlto: 30 } });
+    await prisma().reglaAlerta.update({
+      where: { clave: 'sin_plan_despues_de' },
+      data: { dias: 3 },
+    });
+    const datos = (await entorno.peticion('GET', RUTA_VISTA, gerencia)).cuerpo
+      .datos as RespuestaVistaHallazgos;
+    expect(datos.parametros.plazoDeCierre.alto).toBe(30);
+    expect(datos.parametros.diasParaResponder).toBe(3);
+    expect(datos.cierre.find((fila) => fila.riesgo === 'alto')?.plazoMaximo).toBe(30);
   });
 });

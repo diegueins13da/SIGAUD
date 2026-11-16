@@ -1974,6 +1974,45 @@
       "informes": "¿Qué informes llevan días sin salir?",
       "acuses": "¿Falta que acusen recibo de los informes?"
     },
+    "pestanas": {
+      "descripcion": "Vistas del dashboard",
+      "resumen": "Resumen",
+      "hallazgos": "Hallazgos"
+    },
+    "hallazgos": {
+      "conclusiones": "Qué conviene mirar",
+      "casos": "{casos} casos",
+      "pocosCasos": "{casos} casos: muestra insuficiente",
+      "pocosCasosCorto": "pocos casos",
+      "diasYCasos": "{dias} días · {detalle}",
+      "respuestaAyuda": "Mediana de días entre la emisión del informe y la primera respuesta del área. En rojo, más de {dias} días.",
+      "sinRespuestas": "Ninguna área ha respondido todavía.",
+      "cierreAyuda": "Mediana de días de la emisión al cierre, por nivel de riesgo, frente al plazo máximo de la cooperativa.",
+      "cumplimientoAyuda": "Compromisos exigibles (cerrados o ya vencidos) que se cumplieron a tiempo.",
+      "meta": "Meta: {meta} %.",
+      "sinExigibles": "Todavía no hay compromisos exigibles.",
+      "sinReprogramaciones": "Ningún hallazgo ha sido reprogramado.",
+      "sinAbiertos": "No hay hallazgos abiertos.",
+      "reincidencia": "Reincidencias: {reincidentes} de {total} hallazgos.",
+      "preguntas": {
+        "respuesta": "¿Qué áreas responden tarde?",
+        "cierre": "¿Cuánto tardamos en cerrar?",
+        "cumplimiento": "¿Quién cumple sus compromisos?",
+        "reprogramaciones": "¿Quién reprograma?",
+        "concentracion": "¿Dónde se concentra lo abierto?"
+      },
+      "tabla": {
+        "mediana": "Mediana (días)",
+        "plazo": "Plazo máximo (días)",
+        "fuera": "Fuera del plazo",
+        "casos": "Casos",
+        "cumplimiento": "Cumplimiento",
+        "reprogramados": "Reprogramados",
+        "veces": "Reprogramaciones",
+        "corrimiento": "Mayor corrimiento (días)",
+        "total": "Total"
+      }
+    },
     "serie": {
       "abiertos": "Hallazgos abiertos al cierre de cada mes"
     },

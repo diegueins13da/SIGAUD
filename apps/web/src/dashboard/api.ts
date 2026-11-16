@@ -1,4 +1,4 @@
-import type { RespuestaTablero } from '@sigaud/shared';
+import type { RespuestaTablero, RespuestaVistaHallazgos } from '@sigaud/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { solicitar } from '../api/cliente';
 
@@ -8,6 +8,19 @@ export function useTablero(origen: string) {
     queryKey: ['tablero', origen],
     queryFn: () =>
       solicitar<RespuestaTablero>('GET', `/api/v1/tablero${origen ? `?origen=${origen}` : ''}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Vista de hallazgos (H2 a H7): se recalcula en cada consulta con las fechas guardadas. */
+export function useVistaHallazgos(origen: string) {
+  return useQuery({
+    queryKey: ['tablero', 'hallazgos', origen],
+    queryFn: () =>
+      solicitar<RespuestaVistaHallazgos>(
+        'GET',
+        `/api/v1/tablero/hallazgos${origen ? `?origen=${origen}` : ''}`,
+      ),
     placeholderData: keepPreviousData,
   });
 }

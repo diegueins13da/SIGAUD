@@ -140,3 +140,72 @@ export const esquemaRespuestaTablero = z.object({
   }),
 });
 export type RespuestaTablero = z.infer<typeof esquemaRespuestaTablero>;
+
+/** Vista de hallazgos del dashboard (H2 a H7): tiempos, cumplimiento, reprogramaciones, reincidencia y concentración. */
+export const esquemaRespuestaVistaHallazgos = z.object({
+  generadoEn: z.string(),
+  hoy: z.string(),
+  origen: z.enum(ORIGENES_INFORME).nullable(),
+  /** Mínimo de casos para que una cifra por área o por riesgo se considere una muestra. */
+  minimoDeCasos: z.number().int(),
+  parametros: z.object({
+    diasParaResponder: z.number().int(),
+    plazoDeCierre: z.object({
+      alto: z.number().int(),
+      medio: z.number().int(),
+      bajo: z.number().int(),
+    }),
+    metaCumplimiento: z.number().nullable(),
+  }),
+  respuesta: z.array(
+    z.object({
+      nombre: z.string(),
+      casos: z.number().int(),
+      medianaDias: z.number().int(),
+      suficiente: z.boolean(),
+      fueraDeMeta: z.boolean(),
+    }),
+  ),
+  cierre: z.array(
+    z.object({
+      riesgo: z.enum(['alto', 'medio', 'bajo']),
+      casos: z.number().int(),
+      medianaDias: z.number().int().nullable(),
+      plazoMaximo: z.number().int(),
+      fueraDelPlazo: z.number().int(),
+      suficiente: z.boolean(),
+    }),
+  ),
+  cumplimiento: z.array(
+    z.object({
+      clave: z.string(),
+      nombre: z.string(),
+      riesgo: z.enum(['alto', 'medio', 'bajo']).nullable(),
+      exigibles: z.number().int(),
+      cumplen: z.number().int(),
+      porcentaje: z.number().nullable(),
+      suficiente: z.boolean(),
+    }),
+  ),
+  reprogramaciones: z.array(
+    z.object({
+      nombre: z.string(),
+      emitidos: z.number().int(),
+      reprogramados: z.number().int(),
+      veces: z.number().int(),
+      mayorCorrimientoDias: z.number().int(),
+    }),
+  ),
+  reincidencia: z.object({ reincidentes: z.number().int(), total: z.number().int() }),
+  concentracion: z.array(
+    z.object({
+      nombre: z.string(),
+      alto: z.number().int(),
+      medio: z.number().int(),
+      bajo: z.number().int(),
+      total: z.number().int(),
+    }),
+  ),
+  conclusiones: z.array(z.string()),
+});
+export type RespuestaVistaHallazgos = z.infer<typeof esquemaRespuestaVistaHallazgos>;

@@ -550,3 +550,16 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - Los demás tipos (planes de acción, evidencias, reprogramaciones, riesgos, programas) siguen abriendo su pantalla, porque exigen leer el expediente. Los modales llaman a los mismos endpoints y reglas que las pantallas, así que los permisos y la segregación de funciones los siguen aplicando el servidor; el modal solo decide qué botones ofrecer a partir de `acciones` del informe.
 - **Reutilización:** el control de emisión se extrajo a `informes/ControlDeEmision.tsx`, que usan la pantalla del informe y el modal para decir lo mismo.
 - **Panel lateral para lo que exige leer el expediente (ajuste del mismo día):** los pendientes que se resuelven en el detalle de un hallazgo (plan por aprobar, discrepancia, evidencias, reprogramaciones, verificación posterior, cierre, riesgos asumidos y los del área auditada) abren el **panel lateral del hallazgo** que ya usa la lista de hallazgos (`PanelHallazgo`, 560 px): trae las mismas secciones y acciones que la pantalla completa, así que no se duplica ninguna regla y la bandeja queda a la vista para seguir con el siguiente. Un modal sirve para un sí o un no; el panel, para leer y decidir. Siguen siendo enlace los que se completan en formularios de otra pantalla (informe devuelto, reunión de cierre, programa de una auditoría, encuesta).
+
+### ADR-051 · Vista de hallazgos en el dashboard (Fase C2)
+
+- **Contexto:** el dashboard resumía lo abierto y lo vencido, pero no respondía cuánto tardan las áreas en responder y en cerrar, quién cumple y quién reprograma (H2 a H7 de la revisión).
+- **Decisión:** una pestaña **Hallazgos** en el dashboard (`?pestana=hallazgos`, comparte el filtro por origen) y `GET /tablero/hallazgos` (`tablero.ver`), calculada por `dominio/vista-hallazgos.ts` sobre hallazgos de informes emitidos:
+  - **Tiempo de respuesta por área:** mediana de días de la emisión a la primera respuesta (plan, discrepancia o riesgo propuesto, de `eventos_hallazgo`); en rojo si pasa los días de la regla `sin_plan_despues_de`.
+  - **Tiempo de cierre por riesgo:** mediana de la emisión al cierre de los completados frente al plazo máximo configurado (`plazo_dias_alto/medio/bajo`) y cuántos lo superaron.
+  - **Cumplimiento por área y por riesgo:** la misma definición de Q-12 (solo lo exigible), con la meta del indicador `recomendaciones_en_plazo`.
+  - **Reprogramaciones por área:** hallazgos reprogramados, veces y mayor corrimiento de la fecha compromiso; **reincidencia:** hallazgos que repiten uno anterior; **concentración:** abiertos por área y riesgo.
+  - **Muestra mínima:** cada cifra trae su cantidad de casos; con menos de 3 se muestra marcada «muestra insuficiente» y no genera conclusiones. Una mediana de dos hallazgos no es una tendencia.
+  - **Conclusiones por reglas** con el dato que las sustenta (áreas lentas, cierre sobre el plazo, cumplimiento bajo la meta, 2 reprogramaciones o más, reincidencias); sin desviaciones, la vista lo dice.
+- **Sin inventar umbrales:** el doc de la revisión proponía un semáforo de reprogramaciones (10 %, ámbar con 2, rojo con 3); no existe como parámetro de la cooperativa, así que la vista muestra las cifras sin semáforo hasta que se defina.
+- **Pendiente:** la bandeja personal (B1 a B5) y exportar esta vista a Excel y PDF.

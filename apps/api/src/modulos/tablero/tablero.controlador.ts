@@ -5,11 +5,15 @@ import { ActorActual } from '../../comun/actor-actual.js';
 import { RequierePermiso } from '../../comun/permisos.js';
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { TableroServicio } from './tablero.servicio.js';
+import { VistaHallazgosServicio } from './vista-hallazgos.servicio.js';
 
 /** `GET /api/v1/tablero?origen=` (05 §4.8): las cifras del dashboard gerencial. */
 @Controller('tablero')
 export class TableroControlador {
-  constructor(private readonly tablero: TableroServicio) {}
+  constructor(
+    private readonly tablero: TableroServicio,
+    private readonly vistaHallazgos: VistaHallazgosServicio,
+  ) {}
 
   @RequierePermiso('tablero.ver')
   @Get()
@@ -18,5 +22,12 @@ export class TableroControlador {
     @Query(new TuberiaZod(esquemaConsultaTablero)) consulta: ConsultaTablero,
   ) {
     return { datos: await this.tablero.consultar(consulta, actor) };
+  }
+
+  /** `GET /api/v1/tablero/hallazgos?origen=` (05 §4.8): tiempos, cumplimiento, reprogramaciones y concentración. */
+  @RequierePermiso('tablero.ver')
+  @Get('hallazgos')
+  async hallazgos(@Query(new TuberiaZod(esquemaConsultaTablero)) consulta: ConsultaTablero) {
+    return { datos: await this.vistaHallazgos.consultar(consulta) };
   }
 }

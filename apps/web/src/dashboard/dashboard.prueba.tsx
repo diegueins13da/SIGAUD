@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { IndicadorTablero, RespuestaTablero } from '@sigaud/shared';
+import type { IndicadorTablero, RespuestaTablero, RespuestaVistaHallazgos } from '@sigaud/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   errorApi,
@@ -244,6 +244,85 @@ describe('dashboard gerencial (RF-80)', () => {
     });
     expect(within(acuses).getByText('3 de 10 sin acuse')).toBeInTheDocument();
     expect(within(acuses).getByText('El más antiguo espera hace 40 días.')).toBeInTheDocument();
+  });
+
+  it('la pestaña Hallazgos dice con cuántos casos sale cada cifra y marca la muestra insuficiente', async () => {
+    const vista: RespuestaVistaHallazgos = {
+      generadoEn: '2027-03-10T15:00:00.000Z',
+      hoy: '2027-03-10',
+      origen: null,
+      minimoDeCasos: 3,
+      parametros: {
+        diasParaResponder: 10,
+        plazoDeCierre: { alto: 90, medio: 180, bajo: 365 },
+        metaCumplimiento: 80,
+      },
+      respuesta: [
+        { nombre: 'Crédito', casos: 5, medianaDias: 18, suficiente: true, fueraDeMeta: true },
+        { nombre: 'Tesorería', casos: 1, medianaDias: 4, suficiente: false, fueraDeMeta: false },
+      ],
+      cierre: [
+        {
+          riesgo: 'alto',
+          casos: 4,
+          medianaDias: 120,
+          plazoMaximo: 90,
+          fueraDelPlazo: 3,
+          suficiente: true,
+        },
+        {
+          riesgo: 'medio',
+          casos: 0,
+          medianaDias: null,
+          plazoMaximo: 180,
+          fueraDelPlazo: 0,
+          suficiente: false,
+        },
+        {
+          riesgo: 'bajo',
+          casos: 1,
+          medianaDias: 30,
+          plazoMaximo: 365,
+          fueraDelPlazo: 0,
+          suficiente: false,
+        },
+      ],
+      cumplimiento: [
+        {
+          clave: 'area:Crédito',
+          nombre: 'Crédito',
+          riesgo: null,
+          exigibles: 4,
+          cumplen: 1,
+          porcentaje: 25,
+          suficiente: true,
+        },
+      ],
+      reprogramaciones: [
+        { nombre: 'Crédito', emitidos: 5, reprogramados: 2, veces: 3, mayorCorrimientoDias: 125 },
+      ],
+      reincidencia: { reincidentes: 1, total: 8 },
+      concentracion: [{ nombre: 'Crédito', alto: 2, medio: 1, bajo: 0, total: 3 }],
+      conclusiones: [
+        '1 área tarda más de 10 días, en mediana, en responder tras la emisión (Crédito).',
+      ],
+    };
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('gerencia')),
+      [TABLERO]: { cuerpo: { datos: tablero() } },
+      'GET /api/v1/tablero/hallazgos': { cuerpo: { datos: vista } },
+    });
+    renderizarAplicacion('/dashboard?pestana=hallazgos');
+    const respuesta = await screen.findByRole('region', { name: '¿Qué áreas responden tarde?' });
+    expect(within(respuesta).getByText('18 días · 5 casos')).toBeInTheDocument();
+    expect(
+      within(respuesta).getByText('4 días · 1 casos: muestra insuficiente'),
+    ).toBeInTheDocument();
+    const cierre = screen.getByRole('region', { name: '¿Cuánto tardamos en cerrar?' });
+    expect(within(cierre).getByText('4 casos')).toBeInTheDocument();
+    expect(within(cierre).getAllByText(/muestra insuficiente/).length).toBe(2);
+    expect(screen.getByText('Reincidencias: 1 de 8 hallazgos.')).toBeInTheDocument();
+    expect(screen.getByText(/en responder tras la emisión \(Crédito\)/)).toBeInTheDocument();
   });
 
   it('con pocas respuestas no publica la satisfacción y dice cuántas hay', async () => {
