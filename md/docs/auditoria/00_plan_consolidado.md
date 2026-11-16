@@ -93,4 +93,7 @@ Leyenda: **V** = lleva vidrio en su marco o en sus tarjetas de resumen; **S** = 
 | Ventanas modales y de confirmación | V en cabecera y pie, S en el cuerpo | ✅ |
 | Avisos | V | ✅ |
 | Impresión | Sin vidrio ni fondos | ✅ reglas; sin probar en papel |
-| Reportes y Administración | En construcción (marcados «Pronto») | — |
+| Reportes: centro, por informe, vencidos y PAAR | S (hoja imprimible) | ✅ |
+| Administración | En construcción (marcados «Pronto») | — |
+
+Informe final de la revisión: `08_informe_final.md`.
