@@ -96,6 +96,29 @@ export const esquemaRespuestaTablero = z.object({
       ejecutadasEnElAnio: z.number().int(),
     })
     .nullable(),
+  /** ¿A quién le falta acusar recibo de los informes emitidos? */
+  acuses: z.object({
+    total: z.number().int(),
+    pendientes: z.number().int(),
+    masAntiguoDias: z.number().int(),
+  }),
+  /**
+   * ¿Qué informes llevan días sin salir? Solo para quien trabaja los borradores (Auditoría y Jefatura); `null` para
+   * los demás roles, que no ven informes sin emitir.
+   */
+  informesEnProceso: z
+    .object({
+      total: z.number().int(),
+      masAntiguoDias: z.number().int(),
+      porEtapa: z.array(
+        z.object({
+          estado: z.enum(['borrador', 'en_revision', 'devuelto']),
+          cantidad: z.number().int(),
+          masAntiguoDias: z.number().int(),
+        }),
+      ),
+    })
+    .nullable(),
   /** Los hallazgos asumidos como riesgo, según en qué punto de su aprobación están. */
   riesgosAsumidos: z.object({
     pendientesDeGerencia: z.number().int(),

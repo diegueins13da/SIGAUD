@@ -208,4 +208,20 @@ export class ReportesServicio {
       actor,
     });
   }
+
+  /** La descarga de un reporte que no es de un informe: se registra con su tipo y su clave (por ejemplo, el año y el mes). */
+  async registrarDescarga(
+    actor: Actor,
+    entidad: { tipo: string; id: string },
+    archivo: string,
+    formato: 'xlsx' | 'pdf',
+  ): Promise<void> {
+    await this.bitacora.registrar({
+      accion: 'reporte.exportado',
+      entidad: entidad.tipo,
+      entidadId: entidad.id,
+      despues: { archivo, formato },
+      actor,
+    });
+  }
 }

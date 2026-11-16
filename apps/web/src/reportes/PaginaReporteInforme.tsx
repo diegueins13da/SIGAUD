@@ -16,43 +16,9 @@ import { BarrasHorizontales } from '../dashboard/graficos';
 import { AlertaDeHallazgo, RiesgoDeHallazgo, textoDeEstado } from '../hallazgos/Etiquetas';
 import { useMigas } from '../shell/migas';
 import { rutaDeDescarga, useReporteInforme } from './api';
+import { Cifra, Lista, SIMBOLO, fechaLegible, formatoMomento } from './componentes';
 
 type FilaReporte = RespuestaReporteInforme['hallazgos'][number];
-
-const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'UTC' });
-const formatoMomento = new Intl.DateTimeFormat('es-EC', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-const fechaLegible = (texto: string | null): string =>
-  texto === null
-    ? t('informes.detalle.sinDato')
-    : formatoFecha.format(new Date(`${texto}T00:00:00Z`));
-
-const SIMBOLO = { '>=': '≥', '<=': '≤' } as const;
-
-function Cifra({
-  etiqueta,
-  valor,
-  detalle,
-  atencion = false,
-}: {
-  etiqueta: string;
-  valor: string;
-  detalle?: string;
-  atencion?: boolean;
-}) {
-  return (
-    <div className={`reporte__cifra${atencion ? ' reporte__cifra--atencion' : ''}`}>
-      <dt>{etiqueta}</dt>
-      <dd>
-        <strong>{valor}</strong>
-        {detalle ? <span>{detalle}</span> : null}
-      </dd>
-    </div>
-  );
-}
 
 function Indicadores({ reporte }: { reporte: RespuestaReporteInforme }) {
   const { indicadores } = reporte;
@@ -116,18 +82,6 @@ function Indicadores({ reporte }: { reporte: RespuestaReporteInforme }) {
         atencion={indicadores.decisionesEstancadas > 0}
       />
     </dl>
-  );
-}
-
-function Lista({ textos, vacio }: { textos: readonly string[]; vacio: string }) {
-  return textos.length === 0 ? (
-    <p className="dashboard__vacio">{vacio}</p>
-  ) : (
-    <ul className="reporte__lista">
-      {textos.map((texto) => (
-        <li key={texto}>{texto}</li>
-      ))}
-    </ul>
   );
 }
 

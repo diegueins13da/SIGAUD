@@ -8,6 +8,7 @@ import {
   type RespuestaTablero,
   type RiesgoHallazgo,
 } from '@sigaud/shared';
+import type { Actor } from '../../comun/actor.js';
 import { fechaDeNegocio, formatearFechaNegocio } from '../../comun/fechas.js';
 import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
@@ -22,6 +23,7 @@ import {
   serieDeAbiertos,
   sumarDias,
 } from '../../dominio/indicadores.js';
+import { acusesPendientes, informesEnProceso } from '../../dominio/seguimiento-informes.js';
 import { calcularTablero, type HallazgoParaTablero } from '../../dominio/tablero.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { ACTIVIDAD_VIGENTE } from '../planes/planes.datos.js';
@@ -60,7 +62,7 @@ export class TableroServicio {
     return formatearFechaNegocio(fechaDeNegocio(momento, this.configuracion.zonaHoraria));
   }
 
-  async consultar(consulta: ConsultaTablero): Promise<RespuestaTablero> {
+  async consultar(consulta: ConsultaTablero, actor: Actor): Promise<RespuestaTablero> {
     const ahora = this.reloj.ahora();
     const hoy = this.dia(ahora);
     const anio = Number(hoy.slice(0, 4));
@@ -141,6 +143,21 @@ export class TableroServicio {
         enEstadoDesde: ultimo ? this.dia(ultimo) : this.dia(fila.actualizadoEn),
       };
     });
+
+    // Los borradores son trabajo interno de Auditoría (Q-10): solo ellos ven cuáles informes están detenidos.
+    const trabajaBorradores = actor.rolBase === 'auditor' || actor.rolBase === 'jefatura_auditoria';
+    const [distribuciones, enProceso] = await Promise.all([
+      this.prisma.distribucionInforme.findMany({
+        where: { informe: { estado: 'emitido', eliminadoEn: null, ...delOrigen } },
+        select: { acuseEn: true, informe: { select: { emitidoEn: true } } },
+      }),
+      trabajaBorradores
+        ? this.prisma.informeAuditoria.findMany({
+            where: { estado: { not: 'emitido' }, eliminadoEn: null, ...delOrigen },
+            select: { estado: true, creadoEn: true },
+          })
+        : Promise.resolve(null),
+    ]);
 
     const calculado = calcularTablero(hallazgos, {
       hoy,
@@ -294,6 +311,20 @@ export class TableroServicio {
             vigentes: avancePaar.vigentes,
             ejecutadasEnElAnio: avancePaar.ejecutadasEnElAnio,
           }
+        : null,
+      acuses: acusesPendientes(
+        distribuciones.flatMap((fila) =>
+          fila.informe.emitidoEn
+            ? [{ emitidoEl: this.dia(fila.informe.emitidoEn), acusado: fila.acuseEn !== null }]
+            : [],
+        ),
+        hoy,
+      ),
+      informesEnProceso: enProceso
+        ? informesEnProceso(
+            enProceso.map((fila) => ({ estado: fila.estado, creadoEl: this.dia(fila.creadoEn) })),
+            hoy,
+          )
         : null,
       riesgosAsumidos: {
         pendientesDeGerencia: conteoDeRiesgos.get('pendiente_gerencia') ?? 0,

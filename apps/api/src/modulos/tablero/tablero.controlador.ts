@@ -1,5 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { esquemaConsultaTablero, type ConsultaTablero } from '@sigaud/shared';
+import type { Actor } from '../../comun/actor.js';
+import { ActorActual } from '../../comun/actor-actual.js';
 import { RequierePermiso } from '../../comun/permisos.js';
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { TableroServicio } from './tablero.servicio.js';
@@ -11,7 +13,10 @@ export class TableroControlador {
 
   @RequierePermiso('tablero.ver')
   @Get()
-  async consultar(@Query(new TuberiaZod(esquemaConsultaTablero)) consulta: ConsultaTablero) {
-    return { datos: await this.tablero.consultar(consulta) };
+  async consultar(
+    @ActorActual() actor: Actor,
+    @Query(new TuberiaZod(esquemaConsultaTablero)) consulta: ConsultaTablero,
+  ) {
+    return { datos: await this.tablero.consultar(consulta, actor) };
   }
 }

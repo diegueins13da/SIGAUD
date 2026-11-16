@@ -291,11 +291,67 @@ function Graficos({ tablero, gestiona }: { tablero: RespuestaTablero; gestiona: 
       />
     </Tarjeta>
   );
+  const informes = tablero.informesEnProceso ? (
+    <Tarjeta key="informes" titulo={t('dashboard.preguntas.informes')}>
+      <p className="dashboard__ayuda">{t('dashboard.informes.ayuda')}</p>
+      {tablero.informesEnProceso.porEtapa.length === 0 ? (
+        <p className="dashboard__vacio">{t('dashboard.informes.ninguno')}</p>
+      ) : (
+        <BarrasHorizontales
+          barras={tablero.informesEnProceso.porEtapa.map((fila) => ({
+            clave: fila.estado,
+            etiqueta: t(`informes.estado.${fila.estado}`),
+            valor: fila.masAntiguoDias,
+            color:
+              fila.masAntiguoDias >= tablero.decisiones.umbralDias * 2
+                ? 'var(--estado-vencido-punto)'
+                : 'var(--estado-neutro-punto)',
+          }))}
+          textoDestacado={(barra) =>
+            t('dashboard.informes.detalle', {
+              cantidad:
+                tablero.informesEnProceso?.porEtapa.find((e) => e.estado === barra.clave)
+                  ?.cantidad ?? 0,
+            })
+          }
+        />
+      )}
+    </Tarjeta>
+  ) : null;
+  const acuses = (
+    <Tarjeta key="acuses" titulo={t('dashboard.preguntas.acuses')}>
+      <p className="dashboard__ayuda">{t('dashboard.acuses.ayuda')}</p>
+      {tablero.acuses.total === 0 ? (
+        <p className="dashboard__vacio">{t('dashboard.acuses.ninguno')}</p>
+      ) : tablero.acuses.pendientes === 0 ? (
+        <p className="dashboard__vacio">{t('dashboard.acuses.todos')}</p>
+      ) : (
+        <>
+          <BarrasHorizontales
+            barras={[
+              {
+                clave: 'pendientes',
+                etiqueta: t('dashboard.acuses.pendientes', {
+                  pendientes: tablero.acuses.pendientes,
+                  total: tablero.acuses.total,
+                }),
+                valor: tablero.acuses.pendientes,
+                color: 'var(--estado-por-vencer-punto)',
+              },
+            ]}
+          />
+          <p className="dashboard__ayuda">
+            {t('dashboard.acuses.masAntiguo', { dias: tablero.acuses.masAntiguoDias })}
+          </p>
+        </>
+      )}
+    </Tarjeta>
+  );
   // Quien gestiona (Jefatura, auditores) empieza por dónde se detiene el trabajo y por el PAAR; la Gerencia y el órgano
   // aprobador, por la evolución y las áreas. Son los mismos gráficos en otro orden: cada quien lee primero lo que decide.
   const orden = gestiona
-    ? [cuellos, paar, evolucion, areas, antiguedad, riesgos]
-    : [evolucion, areas, antiguedad, cuellos, riesgos, paar];
+    ? [cuellos, informes, paar, evolucion, areas, antiguedad, acuses, riesgos]
+    : [evolucion, areas, antiguedad, acuses, cuellos, riesgos, paar];
   return <div className="dashboard__graficos">{orden}</div>;
 }
 

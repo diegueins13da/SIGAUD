@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 import { Workbook } from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { InformeReportable, RespuestaReporteInforme } from '@sigaud/shared';
+import type {
+  InformeReportable,
+  RespuestaReporteInforme,
+  RespuestaReportePaar,
+  RespuestaReporteVencidos,
+} from '@sigaud/shared';
 import {
   RelojPrueba,
   iniciarEntornoHttp,
@@ -247,5 +252,140 @@ describe('exportación a Excel y PDF', () => {
     );
     expect(borrador.estado).toBe(404);
     expect(await prisma().bitacora.count({ where: { accion: 'reporte.exportado' } })).toBe(antes);
+  });
+});
+
+describe('reporte de vencidos y escalamiento (R4)', () => {
+  const RUTA_VENCIDOS = `${RUTA}/vencidos`;
+
+  beforeAll(async () => {
+    // Un hallazgo del informe emitido, vencido hace 64 días (el 2027-01-05 frente a «hoy», 2027-03-10).
+    const [primero] = await prisma().hallazgo.findMany({
+      where: { informeId: informeEmitido, riesgo: 'alto' },
+    });
+    if (!primero) throw new Error('Falta el hallazgo de riesgo alto');
+    await prisma().hallazgo.update({
+      where: { id: primero.id },
+      data: { estado: 'en_curso', fechaCompromiso: new Date('2027-01-05T00:00:00Z') },
+    });
+  });
+
+  it('exige sesión y el permiso «tablero.ver»: el área auditada no lo tiene', async () => {
+    expect((await entorno.peticion('GET', RUTA_VENCIDOS, nuevaConexion())).estado).toBe(401);
+    expect((await entorno.peticion('GET', RUTA_VENCIDOS, area)).estado).toBe(403);
+    for (const conexion of [auditor, jefatura, gerencia, consejo]) {
+      expect((await entorno.peticion('GET', RUTA_VENCIDOS, conexion)).estado).toBe(200);
+    }
+  });
+
+  it('trae el vencido con su nivel, su responsable y su siguiente acción según la regla de la cooperativa', async () => {
+    const respuesta = await entorno.peticion('GET', RUTA_VENCIDOS, gerencia);
+    const datos = respuesta.cuerpo.datos as RespuestaReporteVencidos;
+    const fila = datos.vencidos.find((candidata) => candidata.informe.startsWith('INT'));
+    expect(fila).toMatchObject({ diasVencido: 64, riesgo: 'alto', nivel: 'escalar' });
+    // Los destinatarios de la escalada salen de la regla `escalamiento_vencido`.
+    expect(fila?.accion).toMatch(/^Escalar el caso a /);
+    expect(datos.umbrales).toMatchObject({ escalamientoDias: 30, organoDias: 90 });
+    expect(datos.indicadores.vencidos).toBeGreaterThanOrEqual(1);
+    expect(datos.conclusiones.join(' ')).toContain('de riesgo alto');
+    expect(JSON.stringify(datos).toLowerCase()).not.toContain('satisfaccion');
+  });
+
+  it('la regla de escalamiento de la cooperativa cambia el nivel sin tocar el código', async () => {
+    await prisma().reglaAlerta.update({
+      where: { clave: 'escalamiento_vencido' },
+      data: { dias: 120 },
+    });
+    const datos = (await entorno.peticion('GET', RUTA_VENCIDOS, gerencia)).cuerpo
+      .datos as RespuestaReporteVencidos;
+    expect(datos.umbrales.escalamientoDias).toBe(120);
+    expect(datos.vencidos.find((fila) => fila.informe.startsWith('INT'))?.nivel).toBe('area');
+    await prisma().reglaAlerta.update({
+      where: { clave: 'escalamiento_vencido' },
+      data: { dias: 30 },
+    });
+  });
+
+  it('Excel y PDF se descargan y dejan huella en la bitácora; un formato inválido se rechaza', async () => {
+    const xlsx = await entorno.peticionCruda('GET', `${RUTA_VENCIDOS}?formato=xlsx`, jefatura);
+    expect(xlsx.estado).toBe(200);
+    expect(xlsx.cuerpo.subarray(0, 2).toString()).toBe('PK');
+    const pdf = await entorno.peticionCruda('GET', `${RUTA_VENCIDOS}?formato=pdf`, jefatura);
+    expect(pdf.estado).toBe(200);
+    expect(pdf.cuerpo.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(
+      await prisma().bitacora.count({
+        where: { accion: 'reporte.exportado', entidad: 'reporte_vencidos' },
+      }),
+    ).toBe(2);
+    expect((await entorno.peticion('GET', `${RUTA_VENCIDOS}?formato=doc`, jefatura)).estado).toBe(
+      400,
+    );
+  });
+});
+
+describe('resumen mensual del PAAR (R3)', () => {
+  const ruta = (anio: number | string, consulta = '') => `${RUTA}/paar/${String(anio)}${consulta}`;
+  let anioDelPlan: number;
+
+  beforeAll(async () => {
+    const plan = await prisma().planAuditoria.findFirstOrThrow({
+      where: { estado: { in: ['aprobado', 'enviado'] } },
+      orderBy: { anio: 'desc' },
+    });
+    anioDelPlan = plan.anio;
+  });
+
+  it('exige sesión y el permiso «plan.ver»: el área auditada y el administrador no lo tienen', async () => {
+    expect((await entorno.peticion('GET', ruta(2026), nuevaConexion())).estado).toBe(401);
+    expect((await entorno.peticion('GET', ruta(2026), area)).estado).toBe(403);
+    expect((await entorno.peticion('GET', ruta(2026), administrador)).estado).toBe(403);
+  });
+
+  it('trae avance contra lo que ya debía estar terminado, trabajos del mes, próximos y solicitudes', async () => {
+    const respuesta = await entorno.peticion('GET', ruta(anioDelPlan, '?mes=6'), gerencia);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const datos = respuesta.cuerpo.datos as RespuestaReportePaar;
+    expect(datos).toMatchObject({ anio: anioDelPlan, mes: 6 });
+    expect(datos.avance.planificadas).toBeGreaterThan(0);
+    expect(datos.avance.ejecutadas).toBeLessThanOrEqual(datos.avance.planificadas);
+    expect(datos.vigentes).toBeGreaterThan(0);
+    // La meta sale de la configuración de indicadores.
+    expect(datos.avance.meta).not.toBeNull();
+    for (const trabajo of datos.atrasadas) expect(trabajo.mesFin).toBeLessThan(6);
+    for (const trabajo of datos.proximas) {
+      expect(trabajo.mesInicio).toBeGreaterThan(6);
+      expect(trabajo.mesInicio).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('un año sin plan responde 404 y un mes fuera de rango se rechaza', async () => {
+    expect((await entorno.peticion('GET', ruta(2001), auditor)).estado).toBe(404);
+    expect((await entorno.peticion('GET', ruta(anioDelPlan, '?mes=13'), auditor)).estado).toBe(400);
+    expect((await entorno.peticion('GET', ruta('abc'), auditor)).estado).toBe(400);
+  });
+
+  it('Excel y PDF se descargan y quedan en la bitácora', async () => {
+    const xlsx = await entorno.peticionCruda(
+      'GET',
+      ruta(anioDelPlan, '?formato=xlsx&mes=6'),
+      jefatura,
+    );
+    expect(xlsx.estado).toBe(200);
+    expect(String(xlsx.cabeceras['content-disposition'])).toContain(
+      `reporte-paar-${String(anioDelPlan)}-06.xlsx`,
+    );
+    const pdf = await entorno.peticionCruda(
+      'GET',
+      ruta(anioDelPlan, '?formato=pdf&mes=6'),
+      jefatura,
+    );
+    expect(pdf.estado).toBe(200);
+    expect(pdf.cuerpo.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(
+      await prisma().bitacora.count({
+        where: { accion: 'reporte.exportado', entidad: 'reporte_paar' },
+      }),
+    ).toBe(2);
   });
 });

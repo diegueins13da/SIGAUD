@@ -24,6 +24,8 @@ const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
 const PaginaReportes = lazy(() => import('./reportes/PaginaReportes'));
 const PaginaReporteInforme = lazy(() => import('./reportes/PaginaReporteInforme'));
+const PaginaReporteVencidos = lazy(() => import('./reportes/PaginaReporteVencidos'));
+const PaginaReportePaar = lazy(() => import('./reportes/PaginaReportePaar'));
 
 function RedirigirAlInicio(): ReactNode {
   const { sesion } = useSesion();
@@ -92,6 +94,22 @@ export function Aplicacion() {
             element={
               <RequierePermiso permiso="hallazgo.ver">
                 <PaginaHallazgo />
+              </RequierePermiso>
+            }
+          />
+          <Route
+            path="/reportes/vencidos"
+            element={
+              <RequierePermiso permiso="tablero.ver">
+                <PaginaReporteVencidos />
+              </RequierePermiso>
+            }
+          />
+          <Route
+            path="/reportes/paar/:anio"
+            element={
+              <RequierePermiso permiso="plan.ver">
+                <PaginaReportePaar />
               </RequierePermiso>
             }
           />

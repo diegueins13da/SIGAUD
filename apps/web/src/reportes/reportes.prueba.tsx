@@ -110,6 +110,7 @@ describe('lista de reportes (RF-81)', () => {
     instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('gerencia')),
       [LISTA]: { cuerpo: { datos: informes } },
+      'GET /api/v1/planes': { cuerpo: { datos: [] } },
     });
     renderizarAplicacion('/reportes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Reportes' })).toBeInTheDocument();
@@ -124,6 +125,7 @@ describe('lista de reportes (RF-81)', () => {
     instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('auditor')),
       [LISTA]: { cuerpo: { datos: [] } },
+      'GET /api/v1/planes': { cuerpo: { datos: [] } },
     });
     renderizarAplicacion('/reportes');
     expect(await screen.findByText('Todavía no hay informes emitidos')).toBeInTheDocument();
@@ -142,6 +144,7 @@ describe('lista de reportes (RF-81)', () => {
     instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('gerencia')),
       [LISTA]: errorApi(500, 'ERROR_INTERNO'),
+      'GET /api/v1/planes': { cuerpo: { datos: [] } },
     });
     renderizarAplicacion('/reportes');
     expect(await screen.findByText('No se pudieron cargar los informes.')).toBeInTheDocument();

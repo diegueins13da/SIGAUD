@@ -3,7 +3,7 @@ import type { RespuestaReporteInforme } from '@sigaud/shared';
 
 /** `PaperSize.A4` es un `const enum`, que con `isolatedModules` no se puede importar: se usa su valor. */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment -- 9 es `PaperSize.A4`; el enum no se puede importar
-const PAPEL_A4 = 9 as PaperSize;
+export const PAPEL_A4 = 9 as PaperSize;
 
 const COLOR_ENCABEZADO = 'FF0B3B3C';
 const COLOR_TEXTO_ENCABEZADO = 'FFFFFFFF';
@@ -33,7 +33,7 @@ const ALERTA_TEXTO: Record<string, string> = {
 const RIESGO_TEXTO: Record<string, string> = { alto: 'Alto', medio: 'Medio', bajo: 'Bajo' };
 
 /** Un texto que empiece como una fórmula se vuelve texto plano: Excel no debe ejecutar lo que venga de los datos. */
-function textoSeguro(valor: string): string {
+export function textoSeguro(valor: string): string {
   return /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;
 }
 

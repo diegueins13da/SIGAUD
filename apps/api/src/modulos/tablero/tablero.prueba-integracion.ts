@@ -249,3 +249,28 @@ describe('satisfacción del auditado (Q-05)', () => {
     }
   });
 });
+
+describe('seguimiento de informes (vista de informes)', () => {
+  it('los acuses pendientes salen de las distribuciones de los informes emitidos', async () => {
+    const respuesta = await tablero(gerencia);
+    const distribuciones = await prisma().distribucionInforme.findMany({
+      where: { informe: { estado: 'emitido', eliminadoEn: null } },
+    });
+    expect(respuesta.acuses.total).toBe(distribuciones.length);
+    expect(respuesta.acuses.pendientes).toBe(
+      distribuciones.filter((fila) => fila.acuseEn === null).length,
+    );
+  });
+
+  it('los informes sin emitir solo los ve quien trabaja los borradores', async () => {
+    expect((await tablero(gerencia)).informesEnProceso).toBeNull();
+    expect((await tablero(consejo)).informesEnProceso).toBeNull();
+    const enProceso = await prisma().informeAuditoria.count({
+      where: { estado: { not: 'emitido' }, eliminadoEn: null },
+    });
+    for (const conexion of [auditor, jefatura]) {
+      const resumen = (await tablero(conexion)).informesEnProceso;
+      expect(resumen?.total).toBe(enProceso);
+    }
+  });
+});

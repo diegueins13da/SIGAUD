@@ -1719,6 +1719,117 @@
   "reportes": {
     "titulo": "Reportes",
     "subtitulo": "Reportes de seguimiento de los informes emitidos, con sus indicadores, desviaciones, conclusiones y recomendaciones.",
+    "gestion": {
+      "titulo": "Reportes de gestión",
+      "descripcion": "Reportes de toda la cooperativa, con conclusiones y recomendaciones que salen de reglas explícitas sobre las cifras.",
+      "vencidos": {
+        "nombre": "Vencidos y escalamiento",
+        "descripcion": "Qué está atrasado, a quién le toca actuar y qué hacer."
+      },
+      "paar": {
+        "nombre": "Resumen mensual del PAAR",
+        "descripcion": "Cómo va el plan frente a lo que ya debía estar terminado.",
+        "sinPlan": "Todavía no hay un plan que reportar."
+      },
+      "abrir": "Abrir"
+    },
+    "porInforme": {
+      "titulo": "Reporte por informe",
+      "descripcion": "Elija un informe emitido para ver cómo van sus hallazgos."
+    },
+    "vencidos": {
+      "titulo": "Vencidos y escalamiento",
+      "subtitulo": "Hallazgos de los informes emitidos, al {fecha}.",
+      "sinVencidos": "No hay hallazgos vencidos",
+      "areaDetalle": "{abiertos} abiertos · el más antiguo, {dias} días",
+      "notaReglas": "Las conclusiones y recomendaciones las producen reglas explícitas sobre las cifras de este reporte; no son opinión. Los niveles de escalamiento salen de la regla de alertas de la cooperativa.",
+      "nivel": {
+        "area": "El área",
+        "escalar": "Escalar",
+        "organo": "Al órgano"
+      },
+      "indicadores": {
+        "vencidos": "Hallazgos vencidos",
+        "deAbiertos": "de {abiertos} abiertos",
+        "escalamiento": "En escalamiento ({dias} días o más)",
+        "organo": "Para el órgano aprobador ({dias} días o más)",
+        "riesgoAlto": "Vencidos de riesgo alto",
+        "tercerNivel": "Reprogramados 3 veces o más",
+        "verificaciones": "Verificaciones posteriores vencidas"
+      },
+      "seccion": {
+        "antiguedad": "Vencidos por antigüedad",
+        "areas": "Vencidos por área",
+        "vencidos": "Hallazgos vencidos",
+        "verificaciones": "Verificaciones posteriores vencidas",
+        "enEspera": "Esperando una decisión interna"
+      },
+      "tabla": {
+        "dias": "Días vencido",
+        "reprogramaciones": "Reprog.",
+        "accion": "Siguiente acción",
+        "venciaEl": "Vencía el",
+        "diasVencida": "Días vencida",
+        "diasEsperando": "Días esperando"
+      }
+    },
+    "paar": {
+      "titulo": "Resumen mensual del PAAR {anio}",
+      "subtitulo": "Corte: {mes} (al {fecha}).",
+      "mesDelCorte": "Mes del corte",
+      "noExiste": "No encontramos ese plan",
+      "noExisteDescripcion": "El plan no existe o todavía no está a su alcance.",
+      "notaReglas": "Las conclusiones y recomendaciones las producen reglas explícitas sobre las cifras de este reporte; no son opinión. El avance se mide contra los trabajos que ya debían estar terminados al mes del corte.",
+      "mesesRango": "{desde} a {hasta}",
+      "sinAtrasados": "No hay trabajos atrasados.",
+      "sinDelMes": "No hay trabajos pendientes para este mes.",
+      "sinProximas": "No hay trabajos que empiecen en los próximos dos meses.",
+      "conJustificacion": "Con justificación",
+      "sinJustificar": "Sin justificar",
+      "indicadores": {
+        "avance": "Avance a la fecha",
+        "atrasados": "Trabajos atrasados",
+        "vigentes": "Trabajos vigentes",
+        "ejecutadas": "Ejecutados en el año: {cantidad}",
+        "solicitudes": "Solicitudes de cambio pendientes",
+        "noPlanificadas": "Trabajos no planificados"
+      },
+      "seccion": {
+        "atrasados": "Trabajos atrasados",
+        "delMes": "Trabajos de este mes",
+        "proximas": "Próximos trabajos",
+        "solicitudes": "Solicitudes de cambio pendientes",
+        "obligatorias": "Unidades obligatorias sin trabajo"
+      },
+      "tabla": {
+        "codigo": "Código",
+        "trabajo": "Trabajo",
+        "estado": "Estado",
+        "meses": "Meses",
+        "atraso": "Meses de atraso",
+        "tipo": "Tipo",
+        "motivo": "Motivo",
+        "solicitadaEl": "Solicitada el",
+        "diasEsperando": "Días esperando",
+        "unidad": "Unidad",
+        "nivel": "Nivel",
+        "justificacion": "Justificación"
+      },
+      "estado": {
+        "planificada": "Planificada",
+        "inicio_por_aprobar": "Inicio por aprobar",
+        "en_ejecucion": "En ejecución",
+        "reprogramada": "Reprogramada",
+        "ejecutada": "Ejecutada",
+        "cancelada": "Cancelada"
+      },
+      "tipoSolicitud": {
+        "agregar": "Agregar un trabajo",
+        "modificar": "Modificar un trabajo",
+        "reprogramar": "Reprogramar un trabajo",
+        "cancelar": "Cancelar un trabajo"
+      }
+    },
     "lista": {
       "tabla": "Informes emitidos",
       "hallazgos": "Hallazgos",
@@ -1843,10 +1954,24 @@
       "paar": "¿El PAAR {anio} va al día?",
       "areas": "¿Qué áreas acumulan hallazgos vencidos?",
       "antiguedad": "¿Hace cuánto vencieron?",
-      "riesgosAsumidos": "¿En qué punto están los riesgos asumidos?"
+      "riesgosAsumidos": "¿En qué punto están los riesgos asumidos?",
+      "informes": "¿Qué informes llevan días sin salir?",
+      "acuses": "¿Falta que acusen recibo de los informes?"
     },
     "serie": {
       "abiertos": "Hallazgos abiertos al cierre de cada mes"
+    },
+    "informes": {
+      "ayuda": "Informes que todavía no se emiten. La barra es la edad del más antiguo de cada etapa, desde que se creó.",
+      "ninguno": "No hay informes en proceso.",
+      "detalle": "{cantidad} informes"
+    },
+    "acuses": {
+      "ayuda": "Destinatarios de los informes emitidos que todavía no confirman que los recibieron.",
+      "ninguno": "Todavía no hay informes distribuidos.",
+      "todos": "Todos los destinatarios acusaron recibo.",
+      "pendientes": "{pendientes} de {total} sin acuse",
+      "masAntiguo": "El más antiguo espera hace {dias} días."
     },
     "cuellos": {
       "ayuda": "Hallazgos que esperan una decisión interna. La barra es la espera más larga; en rojo, los que llevan {dias} días o más.",

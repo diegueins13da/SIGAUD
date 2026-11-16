@@ -100,6 +100,12 @@ const tablero = (extra: Partial<RespuestaTablero> = {}): RespuestaTablero => ({
     vigentes: 12,
     ejecutadasEnElAnio: 5,
   },
+  acuses: { total: 10, pendientes: 3, masAntiguoDias: 40 },
+  informesEnProceso: {
+    total: 2,
+    masAntiguoDias: 53,
+    porEtapa: [{ estado: 'en_revision', cantidad: 2, masAntiguoDias: 53 }],
+  },
   riesgosAsumidos: { pendientesDeGerencia: 1, porConocer: 2, conocidos: 3 },
   satisfaccion: { respuestas: 4, minimoParaPublicar: 3, claridad: 4.5, utilidad: 4, conducta: 5 },
   ...extra,
@@ -188,6 +194,28 @@ describe('dashboard gerencial (RF-80)', () => {
     await abrir('gerencia');
     const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(titulos[0]).toBe('¿Los hallazgos abiertos suben o bajan?');
+  });
+
+  it('quien trabaja los borradores ve qué informes llevan días sin salir', async () => {
+    await abrir('jefatura_auditoria');
+    const informes = screen.getByRole('region', { name: '¿Qué informes llevan días sin salir?' });
+    expect(within(informes).getByText('2 informes')).toBeInTheDocument();
+  });
+
+  it('la Gerencia no ve los informes sin emitir', async () => {
+    await abrir('gerencia', tablero({ informesEnProceso: null }));
+    expect(
+      screen.queryByRole('heading', { level: 2, name: '¿Qué informes llevan días sin salir?' }),
+    ).toBeNull();
+  });
+
+  it('los acuses pendientes dicen cuántos faltan y desde cuándo', async () => {
+    await abrir('gerencia');
+    const acuses = screen.getByRole('region', {
+      name: '¿Falta que acusen recibo de los informes?',
+    });
+    expect(within(acuses).getByText('3 de 10 sin acuse')).toBeInTheDocument();
+    expect(within(acuses).getByText('El más antiguo espera hace 40 días.')).toBeInTheDocument();
   });
 
   it('con pocas respuestas no publica la satisfacción y dice cuántas hay', async () => {

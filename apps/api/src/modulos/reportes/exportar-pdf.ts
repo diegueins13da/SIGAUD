@@ -6,9 +6,9 @@ import type { RespuestaReporteInforme } from '@sigaud/shared';
  * `pdfmake` no trae tipos y no se agrega `@types/pdfmake` (ADR-047): se describe aquí solo lo que se usa. Un nodo del
  * documento es un texto o un objeto; el generador valida la estructura al armar el PDF.
  */
-type Content = Record<string, unknown>;
-type TableCell = Content;
-interface TDocumentDefinitions extends Record<string, unknown> {
+export type Content = Record<string, unknown>;
+export type TableCell = Content;
+export interface TDocumentDefinitions extends Record<string, unknown> {
   header?: () => Content;
   footer?: (pagina: number, paginas: number) => Content;
 }
@@ -42,10 +42,10 @@ pdfmake.setLocalAccessPolicy((ruta) =>
   path.resolve(ruta).startsWith(path.resolve(CARPETA_FUENTES)),
 );
 
-const COLOR_MARCA = '#0b3b3c';
-const COLOR_SUAVE = '#566769';
-const COLOR_LINEA = '#c6d2d3';
-const COLOR_VENCIDO = '#fdecea';
+export const COLOR_MARCA = '#0b3b3c';
+export const COLOR_SUAVE = '#566769';
+export const COLOR_LINEA = '#c6d2d3';
+export const COLOR_VENCIDO = '#fdecea';
 
 const ESTADO_TEXTO: Record<string, string> = {
   esperando_respuesta: 'Esperando respuesta',
@@ -70,7 +70,7 @@ const ALERTA_TEXTO: Record<string, string> = {
 };
 const RIESGO_TEXTO: Record<string, string> = { alto: 'Alto', medio: 'Medio', bajo: 'Bajo' };
 
-const fecha = (texto: string | null): string =>
+export const fecha = (texto: string | null): string =>
   texto === null ? '—' : texto.split('-').reverse().join('/');
 
 function seccion(titulo: string): Content {
@@ -263,6 +263,11 @@ export async function reporteAPdf(reporte: RespuestaReporteInforme): Promise<Buf
       },
     ],
   };
+  return generarPdf(documento);
+}
+
+/** Arma el PDF de una definición de documento de pdfmake. */
+export async function generarPdf(documento: TDocumentDefinitions): Promise<Buffer> {
   const bytes = await pdfmake.createPdf(documento).getBuffer();
   return Buffer.from(bytes);
 }
