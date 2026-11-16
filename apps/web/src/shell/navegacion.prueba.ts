@@ -12,8 +12,12 @@ describe('menú por rol', () => {
     expect(claves('auditor')).toEqual(['dashboard', 'paar', 'informes', 'hallazgos', 'reportes']);
   });
 
-  it('la Jefatura de Auditoría ve lo mismo y además Configuración', () => {
-    expect(claves('jefatura_auditoria')).toEqual([...claves('auditor'), 'configuracion']);
+  it('la Jefatura de Auditoría ve lo mismo y además Configuración y la Bitácora', () => {
+    expect(claves('jefatura_auditoria')).toEqual([
+      ...claves('auditor'),
+      'configuracion',
+      'bitacora',
+    ]);
   });
 
   it('el Auditado solo ve sus hallazgos', () => {

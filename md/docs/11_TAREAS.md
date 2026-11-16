@@ -53,7 +53,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-305 | Roles: renombrar y crear a partir de un rol base | P1 | RF-96, CA-13.3 | ⬜ |
 | T-306 | Administración: usuarios (SoD-1), SMTP con prueba, almacenamiento con prueba, autenticación y reglas de alerta | P0 | RF-100–104 | ⬜ |
 | T-307 | Cargos, cambio de titular con traspaso y enlace de confirmación, y suplencias | P0 | RF-60–63, F-09, F-10 | ⬜ |
-| T-308 | Bitácora del sistema con filtros, exportación y verificación de la cadena | P0 | RF-105, 08 §7 | ⬜ |
+| T-308 | Bitácora del sistema con filtros, exportación y verificación de la cadena | P0 | RF-105, 08 §7 | ✅ (ADR-058; filtros por acción, persona y día, exportación a CSV con constancia, verificación de la cadena de hashes) |
 
 ## Hito 4 · PAAR
 

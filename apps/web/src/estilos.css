@@ -1750,6 +1750,47 @@ a.reporte__atajo:focus-visible {
   }
 }
 
+/* ───── Bitácora ───── */
+.bitacora__detalle {
+  display: grid;
+  gap: var(--esp-3);
+  margin-top: var(--esp-3);
+  text-align: left;
+}
+.bitacora__valores-titulo {
+  margin: 0 0 var(--esp-1);
+  color: var(--muted);
+  font-size: var(--texto-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.bitacora__valores pre {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-3);
+  overflow-x: auto;
+  border-radius: var(--radio-campo);
+  background: var(--line-soft);
+  font-family: var(--fuente-codigo);
+  font-size: var(--texto-xs);
+}
+.bitacora__verificacion {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-panel);
+  font-weight: 600;
+}
+.bitacora__verificacion--bien {
+  background: var(--estado-completado-fondo);
+  color: var(--estado-completado-texto);
+}
+.bitacora__verificacion--mal {
+  background: var(--estado-vencido-fondo);
+  color: var(--estado-vencido-texto);
+}
+
 /* ───── Asistente de instalación ───── */
 .asistente {
   width: min(760px, 100%);

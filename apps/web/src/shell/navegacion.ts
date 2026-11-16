@@ -110,8 +110,7 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     clave: 'bitacora',
     ruta: '/administracion/bitacora',
     icono: ScrollText,
-    requiere: 'sistema.administrar',
-    proximamente: true,
+    requiere: 'bitacora_sistema.ver',
   },
   {
     clave: 'sistema',

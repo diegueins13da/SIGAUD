@@ -21,6 +21,7 @@ const PaginaHallazgo = lazy(() => import('./hallazgos/PaginaHallazgo'));
 const PaginaInformes = lazy(() => import('./informes/PaginaInformes'));
 const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
+const PaginaBitacora = lazy(() => import('./administracion/PaginaBitacora'));
 const PaginaReportes = lazy(() => import('./reportes/PaginaReportes'));
 const PaginaReporteInforme = lazy(() => import('./reportes/PaginaReporteInforme'));
 const PaginaReporteVencidos = lazy(() => import('./reportes/PaginaReporteVencidos'));
@@ -70,6 +71,8 @@ export function Aplicacion() {
                     <PaginaInformes />
                   ) : elemento.clave === 'hallazgos' || elemento.clave === 'misHallazgos' ? (
                     <PaginaHallazgos />
+                  ) : elemento.clave === 'bitacora' ? (
+                    <PaginaBitacora />
                   ) : elemento.clave === 'reportes' ? (
                     <PaginaReportes />
                   ) : elemento.clave === 'dashboard' ? (

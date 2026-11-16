@@ -244,6 +244,14 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `GET /traspaso/:token` · `POST /traspaso/:token/confirmar` | Enlace público firmado, de un solo uso, con vencimiento de 15 días |
 | `POST /cargos/:id/suplencias` · `DELETE /suplencias/:id` | `{nombre, correo, desde, hasta}` |
 
+### 4.10 Bitácora del sistema
+
+| Método y ruta | Permiso | Descripción |
+|---|---|---|
+| `GET /bitacora?accion=&actor=&entidad=&desde=&hasta=&pagina=&tamanoPagina=&formato=json\|csv` | bitacora_sistema.ver | Registros del más reciente al más antiguo, con filtros (la acción y la persona por coincidencia parcial; `desde` y `hasta` son días de negocio inclusivos). `csv` descarga todo lo filtrado (hasta 50 000 filas) y registra `bitacora.exportada`. Fecha inválida → `400` |
+| `GET /bitacora/acciones` | bitacora_sistema.ver | Las acciones distintas que existen, para el filtro |
+| `GET /bitacora/verificar` | bitacora_sistema.ver | Recorre la cadena de hashes: `{valida, revisadas, idRoto}` |
+
 ### 4.8 Tablero y reportes
 
 | Método y ruta | Descripción |

@@ -1760,6 +1760,35 @@
       "encuesta_pendiente": "Contestar la encuesta del informe"
     }
   },
+  "bitacora": {
+    "titulo": "Bitácora del sistema",
+    "subtitulo": "Quién hizo qué y cuándo. Solo se lee: nada de lo que se registra se puede cambiar ni borrar.",
+    "sistema": "El sistema",
+    "verificar": "Verificar la cadena",
+    "exportar": "Exportar a CSV",
+    "ver": "Ver el detalle",
+    "ocultar": "Ocultar",
+    "antes": "Antes",
+    "despues": "Después",
+    "cadenaValida": "La cadena de registros está íntegra: se revisaron {revisadas} registros y ninguno fue alterado.",
+    "cadenaRota": "La cadena de registros no coincide a partir del registro {id}: alguien modificó la base de datos directamente. Avise al responsable de seguridad.",
+    "vacio": "Todavía no hay registros",
+    "vacioFiltro": "Ningún registro coincide con el filtro.",
+    "error": "No se pudo cargar la bitácora.",
+    "filtros": {
+      "accion": "Acción",
+      "accionAyuda": "Por ejemplo: informe., hallazgo.emitido",
+      "actor": "Persona",
+      "desde": "Desde",
+      "hasta": "Hasta"
+    },
+    "tabla": {
+      "cuando": "Cuándo",
+      "quien": "Quién",
+      "accion": "Acción",
+      "entidad": "Sobre"
+    }
+  },
   "reportes": {
     "titulo": "Reportes",
     "subtitulo": "Reportes de seguimiento de los informes emitidos, con sus indicadores, desviaciones, conclusiones y recomendaciones.",

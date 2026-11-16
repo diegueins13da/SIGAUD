@@ -619,3 +619,8 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Informes para Gerencia y órgano aprobador:** la opción «Informes» pasa a requerir `informe.ver` en lugar de `informe.crear`: ven los informes emitidos para dar su acuse, sin poder crearlos. Antes recibían el acuse solo en «Por aprobar».
   - **Pantalla de inicio:** el Dashboard (analítico, sin acciones operativas) para los roles con `tablero.ver`, y Mis hallazgos para el área auditada.
 - **Qué no cambia:** los permisos, la segregación de funciones y las reglas de qué le toca a cada rol (02 §6) las siguen aplicando el servidor y `GET /bandeja`.
+
+### ADR-058 · Bitácora del sistema de solo lectura con verificación de la cadena (T-308)
+
+- **Decisión:** `GET /bitacora` (Administrador y Jefatura de Auditoría) con filtros por acción, persona, entidad y día, paginada y exportable a CSV; cada exportación queda en la propia bitácora. `GET /bitacora/verificar` recorre la cadena de hashes que calcula la base de datos y dice con palabras si alguien la alteró. La pantalla `/administracion/bitacora` muestra el antes y el después de cada cambio sin secretos (ya se ocultan al registrar). Los días se interpretan en la zona horaria de la cooperativa.
+- **La paleta más viva** pedida antes (commit `269ea8e`) se revirtió a pedido; se puede reaplicar con `git revert 40ca651`.
