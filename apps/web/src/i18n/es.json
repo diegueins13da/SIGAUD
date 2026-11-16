@@ -1676,6 +1676,35 @@
   "bandeja": {
     "resumen": "{cantidad} pendientes, los más urgentes primero",
     "abrir": "Abrir",
+    "personal": {
+      "urgencia": "Para empezar: {vencidos} vencidos y {porVencer} por vencer.",
+      "hallazgos": {
+        "titulo": "Mis hallazgos",
+        "ayuda": "Los que usted levantó y siguen abiertos, por estado. La barra es el número de hallazgos.",
+        "ninguno": "No tiene hallazgos abiertos.",
+        "antiguo": "el más antiguo, {dias} días en ese estado"
+      },
+      "compromisos": {
+        "titulo": "Mis compromisos",
+        "ninguno": "No tiene compromisos en curso.",
+        "plazo": "Plazo",
+        "reprogramaciones": "Reprogramaciones",
+        "vencido": "Venció hace {dias} días",
+        "hoy": "Vence hoy",
+        "restan": "Faltan {dias} días",
+        "siguiente": "{cantidad} aprobadas · la siguiente la decide {quien}"
+      },
+      "cumplimiento": {
+        "titulo": "Mi cumplimiento",
+        "ayuda": "De los compromisos exigibles (cerrados o ya vencidos), los que se cumplieron a tiempo.",
+        "ninguno": "Todavía no hay compromisos exigibles."
+      },
+      "nivel": {
+        "auditor": "el auditor",
+        "jefatura": "la Jefatura de Auditoría",
+        "gerencia": "la Gerencia"
+      }
+    },
     "revisar": "Revisar",
     "decision": {
       "error": "No pudimos cargar el detalle. Cierre esta ventana e intente de nuevo.",

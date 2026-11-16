@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ESTADOS_HALLAZGO } from '../enumeraciones.js';
 
 /**
  * Lo que espera una acción de la persona (RF-72, 02 §6). La interfaz traduce cada tipo a su texto y a su botón;
@@ -57,3 +58,44 @@ export const esquemaRespuestaBandeja = z.object({
   total: z.number().int().min(0),
 });
 export type RespuestaBandeja = z.infer<typeof esquemaRespuestaBandeja>;
+
+/**
+ * `GET /bandeja/resumen`: lo propio de quien consulta. El auditor ve sus hallazgos por estado; el área auditada, sus
+ * compromisos y su cumplimiento histórico; los demás roles no tienen resumen personal.
+ */
+export const esquemaResumenPersonal = z.object({
+  hoy: z.string(),
+  auditor: z
+    .object({
+      total: z.number().int(),
+      porEstado: z.array(
+        z.object({
+          estado: z.enum(ESTADOS_HALLAZGO),
+          cantidad: z.number().int(),
+          masAntiguoDias: z.number().int(),
+        }),
+      ),
+    })
+    .nullable(),
+  area: z
+    .object({
+      compromisos: z.array(
+        z.object({
+          id: z.string(),
+          codigo: z.string(),
+          titulo: z.string(),
+          fechaCompromiso: z.string(),
+          diasRestantes: z.number().int(),
+          reprogramaciones: z.number().int(),
+          siguienteAprueba: z.enum(['auditor', 'jefatura', 'gerencia']),
+        }),
+      ),
+      cumplimiento: z.object({
+        cumplen: z.number().int(),
+        exigibles: z.number().int(),
+        porcentaje: z.number().nullable(),
+      }),
+    })
+    .nullable(),
+});
+export type ResumenPersonal = z.infer<typeof esquemaResumenPersonal>;

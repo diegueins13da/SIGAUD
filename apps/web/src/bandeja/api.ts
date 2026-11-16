@@ -1,4 +1,4 @@
-import type { RespuestaBandeja } from '@sigaud/shared';
+import type { RespuestaBandeja, ResumenPersonal } from '@sigaud/shared';
 import { useQuery } from '@tanstack/react-query';
 import { solicitar } from '../api/cliente';
 
@@ -12,5 +12,13 @@ export function useBandeja() {
     queryFn: () => solicitar<RespuestaBandeja>('GET', '/api/v1/bandeja', { cuerpoCompleto: true }),
     refetchInterval: REFRESCO_MS,
     refetchOnWindowFocus: true,
+  });
+}
+
+/** Lo propio de quien abre la bandeja; cuelga de `['bandeja']`, así que se recarga con cualquier cambio. */
+export function useResumenPersonal() {
+  return useQuery({
+    queryKey: [...CLAVE_BANDEJA, 'resumen'],
+    queryFn: () => solicitar<ResumenPersonal>('GET', '/api/v1/bandeja/resumen'),
   });
 }

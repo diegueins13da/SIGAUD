@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { t } from '../i18n/textos';
 import { useBandeja } from './api';
 import { PanelHallazgo } from '../hallazgos/PanelHallazgo';
+import { ResumenPersonal } from './ResumenPersonal';
 import { DecisionEnModal, idDeHallazgo, sePuedeDecidirEnModal } from './DecisionEnModal';
 
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
@@ -44,6 +45,7 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
             : t('comun.cargando')
         }
       />
+      <ResumenPersonal items={items} />
       {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('comun.cargando')} /> : null}
       {consulta.isError ? (
         <p role="alert">{t('bandeja.error')}</p>

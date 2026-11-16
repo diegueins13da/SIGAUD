@@ -563,3 +563,15 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - **Conclusiones por reglas** con el dato que las sustenta (áreas lentas, cierre sobre el plazo, cumplimiento bajo la meta, 2 reprogramaciones o más, reincidencias); sin desviaciones, la vista lo dice.
 - **Sin inventar umbrales:** el doc de la revisión proponía un semáforo de reprogramaciones (10 %, ámbar con 2, rojo con 3); no existe como parámetro de la cooperativa, así que la vista muestra las cifras sin semáforo hasta que se defina.
 - **Pendiente:** la bandeja personal (B1 a B5) y exportar esta vista a Excel y PDF.
+
+### ADR-052 · Resumen personal en la bandeja (B1, B2, B4 y B5)
+
+- **Contexto:** la bandeja listaba pendientes pero no le decía a cada persona cómo está lo suyo.
+- **Decisión:** `GET /bandeja/resumen` (cualquier persona con sesión) y un bloque sobre la lista de «Por aprobar» / «Mis pendientes», con `dominio/resumen-personal.ts`:
+  - **B1 · Urgencias** (en el navegador, con los pendientes ya cargados): cuántos están vencidos y cuántos por vencer.
+  - **B2 · Mis hallazgos** (auditor y Jefatura): los que levantó la persona y siguen abiertos, por estado, con los días del más antiguo en ese estado (último movimiento de `eventos_hallazgo`).
+  - **B4 · Mis compromisos** (área auditada, por los cargos de los que es titular o suplente vigente): los hallazgos en curso con los días que faltan (negativos si ya venció), las reprogramaciones aprobadas y **quién decidiría la siguiente** (auditor, Jefatura o Gerencia, RF-48).
+  - **B5 · Mi cumplimiento** (área auditada): la misma definición de Q-12 (solo lo exigible) sobre sus cargos.
+- **Lo que no se hizo, y por qué:** B3 (horas planificadas contra reales por persona): las horas reales se guardan por trabajo, no por persona, así que la comparación individual no se puede calcular sin inventarla. Y la hoja de ruta hablaba de «reprogramaciones usadas (de 3)»: no hay un tope de 3; lo que existe es que la tercera la decide la Gerencia, y eso es lo que se muestra.
+- **Sin comparar personas:** el resumen es solo de lo propio; la Gerencia, el órgano y el Administrador no lo tienen (responde vacío). Cada quien ve únicamente sus hallazgos o los de sus cargos.
+- **Pendiente:** B3, si se decide registrar horas reales por persona; exportar la vista de hallazgos del dashboard a Excel y PDF.

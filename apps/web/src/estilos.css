@@ -563,6 +563,15 @@
   color: var(--muted);
   font-size: var(--texto-sm);
 }
+.bandeja__personal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-4);
+}
+.bandeja__personal:empty {
+  display: none;
+}
 .bandeja__abrir {
   display: inline-flex;
   align-items: center;
