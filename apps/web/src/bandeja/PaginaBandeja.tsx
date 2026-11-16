@@ -1,5 +1,5 @@
 import type { ItemBandeja, TonoItemBandeja } from '@sigaud/shared';
-import { CabeceraPagina, EstadoVacio, Pildora } from '@sigaud/ui';
+import { CabeceraPagina, Esqueleto, EstadoVacio, Pildora } from '@sigaud/ui';
 import { CheckCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { t } from '../i18n/textos';
@@ -39,6 +39,7 @@ export default function PaginaBandeja({ titulo }: { titulo: string }) {
             : t('comun.cargando')
         }
       />
+      {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('comun.cargando')} /> : null}
       {consulta.isError ? (
         <p role="alert">{t('bandeja.error')}</p>
       ) : consulta.isSuccess && items.length === 0 ? (

@@ -33,9 +33,13 @@ describe('estructura de pantalla', () => {
     const barra = screen.getByRole('banner');
     expect(within(barra).getByText('Rosa Paredes')).toBeInTheDocument();
     expect(within(barra).getByText('Rol auditor')).toBeInTheDocument();
-    expect(within(barra).getByRole('navigation', { name: 'Cooperativa' })).toHaveTextContent(
-      'Horizonte Andino › Hallazgos',
-    );
+    const ruta = within(barra).getByRole('navigation', { name: 'Ruta de navegación' });
+    expect(
+      within(ruta)
+        .getAllByRole('listitem')
+        .map((tramo) => tramo.textContent),
+    ).toEqual(['Horizonte Andino', 'Hallazgos']);
+    expect(within(ruta).getByText('Hallazgos')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
   });
 

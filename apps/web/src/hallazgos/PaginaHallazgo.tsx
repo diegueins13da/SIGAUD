@@ -1,5 +1,6 @@
 import type { RespuestaDetalleHallazgo } from '@sigaud/shared';
 import {
+  Esqueleto,
   Boton,
   CabeceraPagina,
   DialogoConfirmacion,
@@ -13,6 +14,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { DialogoTexto } from '../informes/Dialogos';
 import { t } from '../i18n/textos';
+import { useMigas } from '../shell/migas';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { useAccesosEvidencias, useCambioHallazgo, useHallazgo } from './api';
 import { DialogoResponder } from './DialogoResponder';
@@ -110,13 +112,10 @@ function AccesosAEvidencias({ hallazgoId }: { hallazgoId: string }) {
 export default function PaginaHallazgo() {
   const { id = '' } = useParams();
   const consulta = useHallazgo(id, true);
+  useMigas(consulta.data ? [{ texto: consulta.data.codigo }] : []);
 
   if (consulta.isPending) {
-    return (
-      <p role="status" className="pantalla-carga">
-        {t('hallazgos.detalle.cargando')}
-      </p>
-    );
+    return <Esqueleto forma="lineas" etiqueta={t('hallazgos.detalle.cargando')} />;
   }
   if (consulta.isError) {
     return (

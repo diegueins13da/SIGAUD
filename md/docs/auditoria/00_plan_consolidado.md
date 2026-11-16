@@ -73,3 +73,24 @@ SEC-02 `trustProxy`, SEC-03 reautenticación sin aplicar, SEC-05 inscripción de
 2. **Metas de los indicadores** (semáforos): las propuestas del informe 07 deben confirmarlas la Jefatura o la Gerencia; hasta entonces van como parámetros editables con valores por defecto, nunca como constantes.
 3. **Q-12:** definición de «recomendaciones en plazo».
 4. **Fuente tipográfica:** Public Sans (ya empaquetada) o mantener la del sistema.
+
+## 6. Rediseño de vidrio ligero: lista de pantallas (16/11/2026)
+
+Leyenda: **V** = lleva vidrio en su marco o en sus tarjetas de resumen; **S** = zona de trabajo sobre superficie sólida. ✅ = rediseñada con los tokens y componentes nuevos y revisada.
+
+| Pantalla | Tratamiento | Estado |
+|---|---|---|
+| Ingreso y doble factor | V (tarjeta sobre fondo ambiental) | ✅ |
+| Asistente de instalación | V (misma tarjeta de ingreso) | ✅ por herencia |
+| Shell: barra lateral, barra superior, migas, campana | V | ✅ |
+| Por aprobar / Mis pendientes | S (lista de tarjetas sólidas) | ✅ |
+| Dashboard | V en las tarjetas de resumen, S en los gráficos | ✅ (el rediseño analítico es la Fase C) |
+| PAAR: lista de planes | S | ✅ |
+| PAAR: plan (resumen, matriz, cronograma, actividades, recursos, indicadores, cambios) | S | ✅ componentes; la distribución propia se conserva |
+| Informes: lista, detalle, papeles, encuesta | S | ✅ |
+| Hallazgos: lista, detalle, panel lateral | S (el marco del panel, V) | ✅ |
+| Configuración (cinco pestañas) | S | ✅ |
+| Ventanas modales y de confirmación | V en cabecera y pie, S en el cuerpo | ✅ |
+| Avisos | V | ✅ |
+| Impresión | Sin vidrio ni fondos | ✅ reglas; sin probar en papel |
+| Reportes y Administración | En construcción (marcados «Pronto») | — |

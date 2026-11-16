@@ -4,7 +4,7 @@ import {
   type RespuestaTablero,
   type RiesgoHallazgo,
 } from '@sigaud/shared';
-import { CabeceraPagina, CampoSeleccion, EstadoVacio, Tarjeta } from '@sigaud/ui';
+import { CabeceraPagina, CampoSeleccion, Esqueleto, EstadoVacio, Tarjeta } from '@sigaud/ui';
 import { AlertCircle, BarChart3 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n/textos';
@@ -234,7 +234,7 @@ export default function PaginaDashboard() {
       />
     );
   } else if (!tablero) {
-    contenido = <p>{t('comun.cargando')}</p>;
+    contenido = <Esqueleto forma="tarjetas" cantidad={9} etiqueta={t('comun.cargando')} />;
   } else if (
     tablero.indicadores.abiertos +
       tablero.indicadores.completados +

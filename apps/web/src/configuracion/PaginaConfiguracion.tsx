@@ -1,4 +1,4 @@
-import { Boton, CabeceraPagina, EstadoVacio, Pestanas } from '@sigaud/ui';
+import { Boton, CabeceraPagina, EstadoVacio, Pestanas, Esqueleto } from '@sigaud/ui';
 import { AlertCircle } from 'lucide-react';
 import { usePestanaUrl } from '../api/filtros-url';
 import { t } from '../i18n/textos';
@@ -24,9 +24,7 @@ export default function PaginaConfiguracion() {
         subtitulo={t('configuracion.subtitulo')}
       />
       {consulta.isPending ? (
-        <p role="status" className="pantalla-carga">
-          {t('configuracion.cargando')}
-        </p>
+        <Esqueleto forma="lineas" etiqueta={t('configuracion.cargando')} />
       ) : null}
       {consulta.isError ? (
         <EstadoVacio

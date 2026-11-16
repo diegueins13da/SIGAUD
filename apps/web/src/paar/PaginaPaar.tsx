@@ -1,5 +1,6 @@
 import { esquemaCrearPlan } from '@sigaud/shared';
 import {
+  Esqueleto,
   Boton,
   CabeceraPagina,
   CampoSeleccion,
@@ -83,11 +84,7 @@ export default function PaginaPaar() {
           ) : undefined
         }
       />
-      {consulta.isPending ? (
-        <p role="status" className="pantalla-carga">
-          {t('paar.cargando')}
-        </p>
-      ) : null}
+      {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('paar.cargando')} /> : null}
       {consulta.isError ? (
         <EstadoVacio
           icono={<AlertCircle size={32} />}

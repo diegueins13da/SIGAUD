@@ -1,3 +1,4 @@
+import { Esqueleto } from '@sigaud/ui';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useSesionActiva, useSesion } from '../autenticacion/sesion';
@@ -5,6 +6,7 @@ import { t } from '../i18n/textos';
 import { BarraLateral } from './BarraLateral';
 import { BarraSuperior } from './BarraSuperior';
 import { LimiteDeErrores } from './LimiteDeErrores';
+import { MigasProveedor, useMigasExtra, type Miga } from './migas';
 import { elementosVisibles } from './navegacion';
 
 /** La preferencia de plegado se recuerda por usuario en este navegador (06 §2). */
@@ -33,6 +35,14 @@ function guardarPlegada(usuarioId: string, plegada: boolean): void {
  * contenido se desplaza. En el celular la barra lateral es un menú desplegable.
  */
 export function Disposicion() {
+  return (
+    <MigasProveedor>
+      <DisposicionInterna />
+    </MigasProveedor>
+  );
+}
+
+function DisposicionInterna() {
   const sesion = useSesionActiva();
   const { salir } = useSesion();
   const ubicacion = useLocation();
@@ -52,6 +62,20 @@ export function Disposicion() {
   const primeraRuta = useRef(true);
   const marca = sesion.organizacion.nombreCorto ?? sesion.organizacion.nombre;
   const paginaActual = actual ? t(`navegacion.${actual.clave}`) : undefined;
+  const extra = useMigasExtra();
+  // Cooperativa › sección › (detalle…). La sección es un enlace solo si hay un detalle debajo de ella.
+  const migas: Miga[] = [
+    { texto: marca },
+    ...(actual
+      ? [
+          {
+            texto: t(`navegacion.${actual.clave}`),
+            ...(extra.length > 0 ? { ruta: actual.ruta } : {}),
+          },
+        ]
+      : []),
+    ...extra,
+  ];
 
   // Al cambiar de pantalla: el contenido vuelve arriba, el foco pasa a él (para el teclado y los lectores de
   // pantalla) y el título de la pestaña dice dónde está la persona. Cambiar solo los filtros no lo mueve.
@@ -115,8 +139,7 @@ export function Disposicion() {
       ) : null}
       <div className="shell__principal">
         <BarraSuperior
-          cooperativa={marca}
-          pagina={paginaActual}
+          migas={migas}
           nombreUsuario={sesion.usuario.nombreCompleto}
           nombreRol={sesion.nombreRol}
           alAbrirMenu={() => {
@@ -128,13 +151,7 @@ export function Disposicion() {
         />
         <main id="contenido" ref={contenido} className="shell__contenido" tabIndex={-1}>
           <LimiteDeErrores key={ubicacion.pathname}>
-            <Suspense
-              fallback={
-                <p role="status" className="pantalla-carga">
-                  {t('comun.cargando')}
-                </p>
-              }
-            >
+            <Suspense fallback={<Esqueleto forma="lineas" etiqueta={t('comun.cargando')} />}>
               <Outlet />
             </Suspense>
           </LimiteDeErrores>

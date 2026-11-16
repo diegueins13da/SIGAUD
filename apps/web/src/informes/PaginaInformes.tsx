@@ -5,6 +5,7 @@ import {
   type RespuestaResumenInforme,
 } from '@sigaud/shared';
 import {
+  Esqueleto,
   Boton,
   CabeceraPagina,
   CampoSeleccion,
@@ -50,8 +51,8 @@ export default function PaginaInformes() {
       clave: 'codigo',
       titulo: t('informes.lista.codigo'),
       celda: (fila) => (
-        <Link to={`/informes/${fila.id}`}>
-          <strong>{fila.codigo}</strong>
+        <Link className="sg-codigo sg-codigo--enlace" to={`/informes/${fila.id}`}>
+          {fila.codigo}
         </Link>
       ),
     },
@@ -137,11 +138,7 @@ export default function PaginaInformes() {
           }}
         />
       </div>
-      {consulta.isPending ? (
-        <p role="status" className="pantalla-carga">
-          {t('informes.cargando')}
-        </p>
-      ) : null}
+      {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('informes.cargando')} /> : null}
       {consulta.isError ? (
         <EstadoVacio
           icono={<AlertCircle size={32} />}

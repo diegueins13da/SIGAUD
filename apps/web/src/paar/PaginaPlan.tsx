@@ -1,9 +1,10 @@
-import { Boton, CabeceraPagina, EstadoVacio, Pasos, Pestanas } from '@sigaud/ui';
+import { Boton, CabeceraPagina, EstadoVacio, Pasos, Pestanas, Esqueleto } from '@sigaud/ui';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { ErrorApi } from '../api/cliente';
 import { usePestanaUrl } from '../api/filtros-url';
 import { t } from '../i18n/textos';
+import { useMigas } from '../shell/migas';
 import { AccionesPlan } from './AccionesPlan';
 import { usePlan } from './api';
 import { PestanaActividades } from './PestanaActividades';
@@ -31,6 +32,7 @@ export default function PaginaPlan() {
   const { anio: textoAnio } = useParams();
   const anio = Number(textoAnio);
   const consulta = usePlan(anio);
+  useMigas(Number.isNaN(anio) ? [] : [{ texto: t('paar.migaPlan', { anio }) }]);
   const [pestana, setPestana] = usePestanaUrl(PESTANAS, 'resumen');
 
   const volver = (
@@ -40,11 +42,7 @@ export default function PaginaPlan() {
   );
 
   if (consulta.isPending) {
-    return (
-      <p role="status" className="pantalla-carga">
-        {t('paar.cargando')}
-      </p>
-    );
+    return <Esqueleto forma="lineas" etiqueta={t('paar.cargando')} />;
   }
   if (consulta.isError) {
     const noExiste = consulta.error instanceof ErrorApi && consulta.error.estado === 404;

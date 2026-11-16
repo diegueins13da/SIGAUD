@@ -6,6 +6,7 @@ import {
   type RespuestaResumenHallazgo,
 } from '@sigaud/shared';
 import {
+  Esqueleto,
   Boton,
   CabeceraPagina,
   CampoSeleccion,
@@ -62,8 +63,8 @@ export default function PaginaHallazgos() {
       clave: 'codigo',
       titulo: t('hallazgos.lista.codigo'),
       celda: (fila) => (
-        <Link to={`/hallazgos/${fila.id}`}>
-          <strong>{fila.codigo}</strong>
+        <Link className="sg-codigo sg-codigo--enlace" to={`/hallazgos/${fila.id}`}>
+          {fila.codigo}
         </Link>
       ),
     },
@@ -105,12 +106,19 @@ export default function PaginaHallazgos() {
           : '—',
     },
     {
+      clave: 'avance',
+      titulo: t('hallazgos.lista.avance'),
+      alineacion: 'derecha',
+      celda: (fila) => `${String(fila.porcentajeAvance)} %`,
+    },
+    {
       clave: 'detalle',
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (
         <Boton
           variante="secundario"
+          tamano="tabla"
           aria-label={`${t('hallazgos.lista.verDetalle')}: ${fila.codigo}`}
           onClick={() => {
             setAbierto(fila.id);
@@ -119,12 +127,6 @@ export default function PaginaHallazgos() {
           {t('hallazgos.lista.verDetalle')}
         </Boton>
       ),
-    },
-    {
-      clave: 'avance',
-      titulo: t('hallazgos.lista.avance'),
-      alineacion: 'derecha',
-      celda: (fila) => `${String(fila.porcentajeAvance)} %`,
     },
   ];
 
@@ -177,11 +179,7 @@ export default function PaginaHallazgos() {
           }}
         />
       </div>
-      {consulta.isPending ? (
-        <p role="status" className="pantalla-carga">
-          {t('hallazgos.cargando')}
-        </p>
-      ) : null}
+      {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('hallazgos.cargando')} /> : null}
       {consulta.isError ? (
         <EstadoVacio
           icono={<AlertCircle size={32} />}

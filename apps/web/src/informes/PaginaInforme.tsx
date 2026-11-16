@@ -1,6 +1,7 @@
 /* eslint-disable security/detect-object-injection -- las claves son uniones de texto tipadas del propio código, nunca datos externos */
 import type { RespuestaDetalleInforme, RespuestaPapelTrabajo } from '@sigaud/shared';
 import {
+  Esqueleto,
   Boton,
   CabeceraPagina,
   DialogoConfirmacion,
@@ -25,6 +26,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ErrorApi } from '../api/cliente';
 import { textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
+import { useMigas } from '../shell/migas';
 import { direccionDeArchivo, useCambioInforme, useInforme } from './api';
 import { DialogoEditarInforme, DialogoEnlace, DialogoReunion, DialogoTexto } from './Dialogos';
 import { EstadoInforme } from './EstadoInforme';
@@ -83,13 +85,10 @@ function textoDeSubida(error: unknown): string {
 export default function PaginaInforme() {
   const { id = '' } = useParams();
   const consulta = useInforme(id);
+  useMigas(consulta.data ? [{ texto: consulta.data.codigo }] : []);
 
   if (consulta.isPending) {
-    return (
-      <p role="status" className="pantalla-carga">
-        {t('informes.detalle.cargando')}
-      </p>
-    );
+    return <Esqueleto forma="lineas" etiqueta={t('informes.detalle.cargando')} />;
   }
   if (consulta.isError) {
     return (

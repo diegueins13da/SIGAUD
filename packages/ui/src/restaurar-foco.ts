@@ -12,7 +12,12 @@ export function useRestaurarFoco(abierto: boolean): (evento: Event) => void {
   const anterior = useRef<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
-    if (abierto && document.activeElement instanceof HTMLElement) {
+    // Si nada tenía el foco (queda en <body>), no hay a qué volver: al cerrar pasa al contenido principal.
+    if (
+      abierto &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
+    ) {
       anterior.current = document.activeElement;
     }
   }, [abierto]);

@@ -1,5 +1,5 @@
 import type { Permiso } from '@sigaud/shared';
-import { CabeceraPagina, EstadoVacio } from '@sigaud/ui';
+import { CabeceraPagina, EstadoVacio, Esqueleto } from '@sigaud/ui';
 import { Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet } from 'react-router';
@@ -10,11 +10,7 @@ import { useSesion } from './sesion';
 export function RutaProtegida() {
   const { estado } = useSesion();
   if (estado === 'cargando') {
-    return (
-      <p className="pantalla-carga" role="status">
-        {t('comun.cargando')}
-      </p>
-    );
+    return <Esqueleto forma="lineas" etiqueta={t('comun.cargando')} />;
   }
   if (estado !== 'activa') return <Navigate to="/ingreso" replace />;
   return <Outlet />;

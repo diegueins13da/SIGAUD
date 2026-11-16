@@ -11,6 +11,7 @@ export {
   type PropiedadesDialogoConfirmacion,
 } from './componentes/DialogoConfirmacion';
 export { Cronograma, type FilaCronograma } from './componentes/Cronograma';
+export { Esqueleto, type PropiedadesEsqueleto } from './componentes/Esqueleto';
 export { EstadoVacio } from './componentes/EstadoVacio';
 export { useRestaurarFoco } from './restaurar-foco';
 export { MapaCalor, type ColorNivel, type NivelParaMapa } from './componentes/MapaCalor';

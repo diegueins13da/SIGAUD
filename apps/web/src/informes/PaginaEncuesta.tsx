@@ -1,6 +1,7 @@
 /* eslint-disable security/detect-object-injection -- las claves son uniones de texto tipadas del propio código, nunca datos externos */
 import { esquemaResponderEncuesta, type RespuestaEncuestaDelArea } from '@sigaud/shared';
 import {
+  Esqueleto,
   Boton,
   CabeceraPagina,
   CampoAreaTexto,
@@ -15,6 +16,7 @@ import { useParams } from 'react-router';
 import { solicitar } from '../api/cliente';
 import { textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
+import { useMigas } from '../shell/migas';
 import { useCambioInforme } from './api';
 
 const NOTAS = ['1', '2', '3', '4', '5'] as const;
@@ -27,6 +29,11 @@ export default function PaginaEncuesta() {
     queryKey: ['informes', 'encuesta', id],
     queryFn: () => solicitar<RespuestaEncuestaDelArea[]>('GET', `/api/v1/informes/${id}/encuesta`),
   });
+  // Informes › INF2027-1 › Encuesta: la persona vuelve al informe desde la ruta.
+  useMigas([
+    { texto: t('informes.encuesta.pagina.migaInforme'), ruta: `/informes/${id}` },
+    { texto: t('informes.encuesta.pagina.titulo') },
+  ]);
 
   return (
     <>
@@ -35,9 +42,7 @@ export default function PaginaEncuesta() {
         subtitulo={t('informes.encuesta.pagina.subtitulo')}
       />
       {consulta.isPending ? (
-        <p role="status" className="pantalla-carga">
-          {t('informes.encuesta.pagina.cargando')}
-        </p>
+        <Esqueleto forma="lineas" etiqueta={t('informes.encuesta.pagina.cargando')} />
       ) : null}
       {consulta.isError ? (
         <EstadoVacio

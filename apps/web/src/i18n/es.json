@@ -163,7 +163,8 @@
     },
     "tituloDocumento": "{pagina} · {cooperativa}",
     "pronto": "Pronto",
-    "proximamente": "próximamente"
+    "proximamente": "próximamente",
+    "rutaNavegacion": "Ruta de navegación"
   },
   "navegacion": {
     "porAprobar": "Por aprobar",
@@ -721,7 +722,8 @@
         "enviar": "Enviar respuestas",
         "enviada": "Gracias, sus respuestas quedaron registradas.",
         "yaRespondida": "Esta encuesta ya fue respondida.",
-        "volver": "Volver"
+        "volver": "Volver",
+        "migaInforme": "Informe"
       },
       "escala": {
         "1": "1 · Muy mala",
@@ -1659,7 +1661,8 @@
       "registrarDescripcion": "La meta es {meta}.",
       "valorInvalido": "Escriba el valor como un número entero, 0 o más.",
       "vacio": "No hay indicadores activos"
-    }
+    },
+    "migaPlan": "Plan {anio}"
   },
   "notificaciones": {
     "titulo": "Notificaciones",

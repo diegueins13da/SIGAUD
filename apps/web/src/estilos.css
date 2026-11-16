@@ -202,6 +202,32 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.migas {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.migas__tramo {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.migas__tramo a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.migas__tramo a:hover {
+  color: var(--brand-700);
+  text-decoration: underline;
+}
+.migas__separador {
+  flex: none;
+  margin: 0 var(--esp-1);
+  color: var(--muted);
+}
 .barra-superior__ruta strong {
   color: var(--ink);
 }
@@ -221,7 +247,7 @@
 }
 .barra-superior__rol {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--texto-xs);
 }
 
 /* ───── Dashboard gerencial (RF-80) ───── */
@@ -256,7 +282,7 @@
 .dashboard__indicador-etiqueta {
   margin: 0;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--texto-sm);
 }
 .dashboard__indicador-valor {
   margin: 4px 0 0;
@@ -267,7 +293,7 @@
 .dashboard__indicador-detalle {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--texto-xs);
 }
 .dashboard__graficos {
   display: grid;
@@ -294,7 +320,7 @@
 }
 .grafico-barras__etiqueta {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--texto-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -317,7 +343,7 @@
 }
 .grafico-barras__valor {
   min-width: 32px;
-  font-size: 13px;
+  font-size: var(--texto-sm);
   text-align: right;
   white-space: nowrap;
 }
@@ -343,7 +369,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--texto-sm);
 }
 .grafico-dona .grafico-leyenda {
   flex-direction: column;
@@ -372,7 +398,7 @@
   border-radius: 11px;
   background: var(--accent);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--texto-xs);
   font-weight: 700;
   line-height: 22px;
   text-align: center;
@@ -424,7 +450,7 @@
   align-items: flex-end;
   gap: 4px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--texto-sm);
 }
 .bandeja__abrir {
   display: inline-flex;
@@ -531,7 +557,7 @@
 }
 .campana__cabecera h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--texto-lg);
 }
 .campana__vacio {
   margin: 0;
@@ -573,7 +599,7 @@
   border-radius: 4px;
   background: var(--estado-en-plazo-texto);
   color: var(--surface);
-  font-size: 12px;
+  font-size: var(--texto-xs);
 }
 .campana__item-cuerpo {
   color: var(--ink-2);
@@ -584,7 +610,7 @@
 }
 .campana__item-fecha {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--texto-xs);
 }
 
 /* ───── Tableta: barra lateral plegada a íconos ───── */
@@ -608,6 +634,9 @@
     padding: 0;
   }
   .barra-lateral__plegar {
+    display: none;
+  }
+  .shell .barra-lateral__enlace[data-proximamente]::after {
     display: none;
   }
 }
@@ -657,6 +686,36 @@
     border-left: 0;
     border-top-left-radius: 0;
   }
+  /* En el celular la ruta muestra solo dónde está la persona: el resto no cabe sin amontonarse. */
+  .migas__tramo:not(:last-child),
+  .migas__separador {
+    display: none;
+  }
+  .migas__tramo:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .migas__tramo:last-child strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Áreas táctiles de 44 px como mínimo (WCAG 2.5.8 con margen). */
+  .barra-lateral__enlace,
+  .barra-lateral__plegar,
+  .campana__boton,
+  .sg-boton,
+  .sg-boton-icono,
+  .sg-entrada {
+    min-height: 44px;
+  }
+  .campana__boton,
+  .sg-boton-icono {
+    width: 44px;
+  }
+  .informes__filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ───── Ingreso ───── */
@@ -696,7 +755,7 @@
 }
 .ingreso__formulario h2,
 .ingreso__panel h2 {
-  font-size: 18px;
+  font-size: var(--texto-xl);
 }
 .ingreso__error {
   margin: 0;
@@ -730,7 +789,7 @@
   padding: 6px 10px;
   border-radius: var(--radio-campo);
   background: var(--bg);
-  font-size: 14px;
+  font-size: var(--texto-md);
   letter-spacing: 0.04em;
 }
 
@@ -772,7 +831,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--texto-xs);
 }
 .asistente__contador {
   margin: 8px 0 24px;
@@ -809,7 +868,7 @@
 .asistente__detalle {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--texto-xs);
   overflow-wrap: anywhere;
 }
 .asistente__resultado {
@@ -949,7 +1008,7 @@
 }
 .paar__datos dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--texto-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1003,7 +1062,7 @@
   padding: 0;
   margin-bottom: 6px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: var(--texto-md);
   font-weight: 600;
 }
 .paar__meses-rejilla {
@@ -1055,7 +1114,7 @@
 }
 .informes__migas {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--texto-md);
 }
 .informes__acciones {
   display: flex;
@@ -1067,7 +1126,7 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--estado-por-vencer-texto);
-  font-size: 14px;
+  font-size: var(--texto-md);
   text-align: right;
 }
 .informes__acciones-fila {

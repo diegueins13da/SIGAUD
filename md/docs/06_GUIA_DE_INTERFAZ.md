@@ -178,3 +178,40 @@ Margen lateral mínimo de 16 px. Sin *scroll* horizontal de la página.
 
 - Los reportes se generan en el servidor (pdfmake) con: el logo y el nombre de la cooperativa, la fecha de generación, el usuario, la numeración de páginas y la leyenda "Documento generado por SIGAUD".
 - La vista "Imprimir" del navegador oculta la barra lateral, la barra superior y los botones.
+
+## 10. Lenguaje visual: vidrio ligero (solo modo claro)
+
+Todo valor visual sale de `packages/ui/src/tokens.css`; `tokens.prueba.ts` comprueba los contrastes y el uso del vidrio. **No hay modo oscuro.**
+
+### 10.1 Dónde va vidrio y dónde va superficie sólida
+
+| Con vidrio (translúcido, desenfoque, borde de 1 px, brillo interior) | Sólido (blanco opaco, sin desenfoque, borde definido, sombra mínima) |
+|---|---|
+| Barra lateral y barra superior | Tablas, listas, matrices y bitácoras |
+| Marco de modales y paneles laterales (cabecera y pie) | Cuerpo de modales y paneles (donde se lee y se escribe) |
+| Panel de la campana, menús y sugerencias | Formularios y campos |
+| Avisos (toasts) | Detalles, evidencias y documentos |
+| Tarjetas de resumen del dashboard | Tarjetas de contenido y gráficos |
+| Ingreso y asistente de instalación | Impresión y exportación a PDF |
+
+Reglas: máximo dos capas de vidrio superpuestas; nunca vidrio sobre vidrio en zonas de lectura; el fondo ambiental (`--ambiente`) solo está en el shell y detrás de las tarjetas de resumen, nunca detrás de contenido denso; no se anima el desenfoque ni las sombras de listas largas; cada efecto responde a una razón de uso (jerarquía, profundidad o separar lo que flota).
+
+### 10.2 Tokens
+
+- **Superficies:** vidrio en tres niveles (`--vidrio-base-*`, `--vidrio-elevado-*`, `--vidrio-overlay-*`, de 0,70 a 0,93 de opacidad: cuanto más cerca de la lectura, más opaco) y sólidas en dos (`--solida-base`, `--solida-elevada`). Cada elemento de vidrio elige su nivel con `--v-fondo` y `--v-desenfoque`.
+- **Respaldos:** sin soporte de `backdrop-filter`, con `prefers-reduced-transparency` o `prefers-contrast: more`, el vidrio pasa a blanco opaco con borde más fuerte. En impresión no hay vidrio, ni sombras, ni fondo ambiental: negro sobre blanco.
+- **Tipografía:** Public Sans (empaquetada); escala `--texto-xs` a `--texto-3xl` (12, 13, 14, 16, 18, 24 y 30 px); números tabulares en tablas; los códigos (`.sg-codigo`) usan la pila monoespaciada del sistema. **Espacio:** escala de 4 px (`--esp-1` a `--esp-10`). **Radios:** `--radio-sm`, `-campo`, `-panel`, `-lg`, `-pildora`. **Sombras:** `--sombra-0` a `--sombra-flotante`. **Capas:** `--z-*`. **Movimiento:** 150 a 250 ms con `--mov-curva`; solo `transform` y `opacity` en ventanas y listas; `prefers-reduced-motion` lo apaga.
+- **Estados interactivos:** todo control tiene reposo, hover, `:focus-visible` (anillo de 2 px de marca), activo y deshabilitado; los botones suben 1 px al pasar el cursor.
+- **Color:** estados (vencido, por vencer, en plazo, completado, asumido, neutro) y tonos de riesgo con fondo, texto y punto; los textos sobre su fondo cumplen 4,5:1 y los elementos gráficos, 3:1 sobre blanco (la prueba lo verifica). Ningún estado depende solo del color: lleva texto, ícono o forma (las píldoras llevan su nombre; los avisos, un ícono; las tarjetas con tono, un borde grueso).
+
+### 10.3 Componentes nuevos o unificados en `@sigaud/ui`
+
+`Paginador` («Página 2 de 5 · 87 resultados»), `Esqueleto` (carga con la forma del contenido: líneas, tabla o tarjetas), `useRestaurarFoco` (foco al cerrar ventanas) y la clase `.sg-vidrio` con sus variantes. En la aplicación: `useFiltrosUrl` y `usePestanaUrl` (estado en la dirección), `LimiteDeErrores` y las migas jerárquicas (`useMigas`).
+
+### 10.4 Responsive
+
+| Ancho | Comportamiento |
+|---|---|
+| ≥ 1200 px | Barra lateral expandida; tablas completas con encabezado fijo |
+| 768 a 1199 px | Barra lateral plegada a íconos; la tabla se desplaza dentro de su marco (ancho mínimo 920 px) |
+| < 768 px | Menú lateral como cajón; tablas como tarjetas; la ruta muestra solo el tramo actual; áreas táctiles de 44 px; filtros en una columna |
