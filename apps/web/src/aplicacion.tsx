@@ -22,6 +22,8 @@ const PaginaInformes = lazy(() => import('./informes/PaginaInformes'));
 const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
 const PaginaBitacora = lazy(() => import('./administracion/PaginaBitacora'));
+const PaginaCargos = lazy(() => import('./administracion/PaginaCargos'));
+const PaginaTraspaso = lazy(() => import('./administracion/PaginaTraspaso'));
 const PaginaReportes = lazy(() => import('./reportes/PaginaReportes'));
 const PaginaReporteInforme = lazy(() => import('./reportes/PaginaReporteInforme'));
 const PaginaReporteVencidos = lazy(() => import('./reportes/PaginaReporteVencidos'));
@@ -51,6 +53,8 @@ export function Aplicacion() {
     <Routes>
       <Route path="/ingreso" element={<PaginaIngreso />} />
       <Route path="/instalacion" element={<PaginaInstalacion />} />
+      {/* Enlace del correo de traspaso: público, sin sesión (F-09). */}
+      <Route path="/traspaso/:token" element={<PaginaTraspaso />} />
       <Route element={<RutaProtegida />}>
         <Route element={<Disposicion />}>
           <Route index element={<RedirigirAlInicio />} />
@@ -73,6 +77,8 @@ export function Aplicacion() {
                     <PaginaHallazgos />
                   ) : elemento.clave === 'bitacora' ? (
                     <PaginaBitacora />
+                  ) : elemento.clave === 'cargos' ? (
+                    <PaginaCargos />
                   ) : elemento.clave === 'reportes' ? (
                     <PaginaReportes />
                   ) : elemento.clave === 'dashboard' ? (

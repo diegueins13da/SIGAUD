@@ -624,3 +624,11 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 
 - **Decisión:** `GET /bitacora` (Administrador y Jefatura de Auditoría) con filtros por acción, persona, entidad y día, paginada y exportable a CSV; cada exportación queda en la propia bitácora. `GET /bitacora/verificar` recorre la cadena de hashes que calcula la base de datos y dice con palabras si alguien la alteró. La pantalla `/administracion/bitacora` muestra el antes y el después de cada cambio sin secretos (ya se ocultan al registrar). Los días se interpretan en la zona horaria de la cooperativa.
 - **La paleta más viva** pedida antes (commit `269ea8e`) se revirtió a pedido; se puede reaplicar con `git revert 40ca651`.
+
+### ADR-059 · Cargos, titulares y suplencias con traspaso confirmado por enlace (T-307)
+
+- **Decisión:** los hallazgos pertenecen al cargo y no a la persona. Cambiar el titular cierra al anterior el día previo, deja el evento `titular_cambiado` en cada hallazgo abierto, encola un correo al nuevo titular con copia a la Jefatura, los auditores y el jefe del cargo, y lo registra en la bitácora; todo en una sola transacción. La pantalla pide primero los datos y luego **muestra el aviso que se enviará** (revisión en dos pasos).
+- **Enlace de confirmación:** token aleatorio de 32 bytes (base64url); en la base solo se guarda su `sha256`, igual que en la recuperación de contraseña. Vence a los 15 días (`vence_traspaso_en`), es público y no inicia sesión; un enlace inexistente o vencido responde siempre `404` para no revelar nada. Confirmar de nuevo no cambia el estado ni duplica la bitácora.
+- **Suplencias:** un cargo tiene un suplente por periodo (sin solape, bordes incluidos). Terminar una suplencia pone `terminada_en`, no la borra.
+- **Baja:** un cargo con cualquier hallazgo no se elimina (`CARGO_CON_HALLAZGOS`); crear de nuevo un área eliminada la reactiva.
+- **Lo que no cubre:** si el titular nuevo no confirma, el sistema no reenvía solo el correo ni escala; el Administrador ve «Falta confirmar» en la lista. Un recordatorio automático queda como mejora.

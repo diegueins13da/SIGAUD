@@ -12,6 +12,7 @@ import { AlcanceModulo } from './modulos/alcance/alcance.modulo.js';
 import { ArchivosModulo } from './modulos/archivos/archivos.modulo.js';
 import { BandejaModulo } from './modulos/bandeja/bandeja.modulo.js';
 import { AutenticacionModulo } from './modulos/autenticacion/autenticacion.modulo.js';
+import { CargosModulo } from './modulos/cargos/cargos.modulo.js';
 import { ConfiguracionModulo } from './modulos/configuracion/configuracion.modulo.js';
 import { BitacoraModulo } from './modulos/bitacora/bitacora.modulo.js';
 import { HallazgosModulo } from './modulos/hallazgos/hallazgos.modulo.js';
@@ -56,6 +57,7 @@ export class AplicacionModulo {
           HallazgosModulo,
           InformesModulo,
           PlanesModulo,
+          CargosModulo,
           ConfiguracionModulo,
         ]
       : [];

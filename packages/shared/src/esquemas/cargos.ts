@@ -1,0 +1,110 @@
+import { z } from 'zod';
+import { esquemaFecha } from '../comunes.js';
+
+const texto = (maximo: number) => z.string().trim().min(1).max(maximo);
+
+/** Persona que ocupa un cargo: nombre, correo y, si ya tiene cuenta, su usuario. */
+const esquemaPersona = z.object({
+  nombre: texto(120),
+  correo: z.email().max(200),
+  usuarioId: z.uuid().optional(),
+});
+
+export const esquemaCrearCargo = z.object({
+  area: texto(120),
+  denominacion: z.string().trim().max(200).default(''),
+  aliasCorreo: z.email().max(200).optional(),
+  nombreJefe: texto(120).optional(),
+  correoJefe: z.email().max(200).optional(),
+  /** Si se indica, la persona queda como titular desde esa fecha. */
+  titular: esquemaPersona.extend({ desde: esquemaFecha }).optional(),
+});
+export type EntradaCrearCargo = z.infer<typeof esquemaCrearCargo>;
+
+export const esquemaActualizarCargo = z.object({
+  area: texto(120).optional(),
+  denominacion: z.string().trim().max(200).optional(),
+  aliasCorreo: z.email().max(200).nullable().optional(),
+  nombreJefe: texto(120).nullable().optional(),
+  correoJefe: z.email().max(200).nullable().optional(),
+  version: z.number().int(),
+});
+export type EntradaActualizarCargo = z.infer<typeof esquemaActualizarCargo>;
+
+export const esquemaEliminarCargo = z.object({ motivo: texto(500) });
+export type EntradaEliminarCargo = z.infer<typeof esquemaEliminarCargo>;
+
+export const esquemaCambioDeTitular = esquemaPersona.extend({ desde: esquemaFecha });
+export type EntradaCambioDeTitular = z.infer<typeof esquemaCambioDeTitular>;
+
+export const esquemaSuplencia = esquemaPersona.extend({ desde: esquemaFecha, hasta: esquemaFecha });
+export type EntradaSuplencia = z.infer<typeof esquemaSuplencia>;
+
+export const esquemaRespuestaCargo = z.object({
+  id: z.string(),
+  area: z.string(),
+  denominacion: z.string(),
+  aliasCorreo: z.string().nullable(),
+  nombreJefe: z.string().nullable(),
+  correoJefe: z.string().nullable(),
+  version: z.number().int(),
+  titular: z
+    .object({
+      id: z.string(),
+      nombre: z.string(),
+      correo: z.string(),
+      desde: z.string(),
+      /** El nuevo titular ya confirmó el traspaso con su enlace. */
+      confirmado: z.boolean(),
+      /** `null` si el titular nunca recibió un traspaso (es el primero del cargo). */
+      venceTraspasoEn: z.string().nullable(),
+    })
+    .nullable(),
+  suplencias: z.array(
+    z.object({
+      id: z.string(),
+      nombre: z.string(),
+      correo: z.string(),
+      desde: z.string(),
+      hasta: z.string(),
+      estado: z.enum(['vigente', 'proxima', 'vencida']),
+    }),
+  ),
+  hallazgosAbiertos: z.number().int(),
+  hallazgosTotales: z.number().int(),
+});
+export type RespuestaCargo = z.infer<typeof esquemaRespuestaCargo>;
+
+/** Lo que se le avisa al nuevo titular, para que quien registra el cambio lo revise antes de enviarlo. */
+export const esquemaPrevisualizacionTraspaso = z.object({
+  asunto: z.string(),
+  destinatarios: z.array(z.string()),
+  conCopia: z.array(z.string()),
+  hallazgos: z.array(
+    z.object({
+      codigo: z.string(),
+      titulo: z.string(),
+      estado: z.string(),
+      fechaCompromiso: z.string().nullable(),
+    }),
+  ),
+});
+export type PrevisualizacionTraspaso = z.infer<typeof esquemaPrevisualizacionTraspaso>;
+
+/** Lo que ve quien abre el enlace de traspaso (público, de un solo uso y con vencimiento). */
+export const esquemaDatosDelTraspaso = z.object({
+  cargo: z.string(),
+  titular: z.string(),
+  desde: z.string(),
+  vence: z.string(),
+  confirmado: z.boolean(),
+  hallazgos: z.array(
+    z.object({
+      codigo: z.string(),
+      titulo: z.string(),
+      estado: z.string(),
+      fechaCompromiso: z.string().nullable(),
+    }),
+  ),
+});
+export type DatosDelTraspaso = z.infer<typeof esquemaDatosDelTraspaso>;

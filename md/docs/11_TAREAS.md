@@ -52,7 +52,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-304 | Catálogo normativo, indicadores, aprobación y plazos, y codificación de informes | P0 | RF-93–95 | ✅ (catálogo normativo, indicadores automáticos y manuales, y aprobación y plazos) |
 | T-305 | Roles: renombrar y crear a partir de un rol base | P1 | RF-96, CA-13.3 | ⬜ |
 | T-306 | Administración: usuarios (SoD-1), SMTP con prueba, almacenamiento con prueba, autenticación y reglas de alerta | P0 | RF-100–104 | ⬜ |
-| T-307 | Cargos, cambio de titular con traspaso y enlace de confirmación, y suplencias | P0 | RF-60–63, F-09, F-10 | ⬜ |
+| T-307 | Cargos, cambio de titular con traspaso y enlace de confirmación, y suplencias | P0 | RF-60–63, F-09, F-10 | ✅ (ADR-059; `/administracion/cargos` con ventanas de alta, edición, cambio de titular en dos pasos con revisión del aviso, suplencias y baja; enlace público `/traspaso/:token`. El suplente aún no puede actuar sobre los hallazgos del cargo desde la interfaz más allá de lo que ya resuelve el alcance por cargo) |
 | T-308 | Bitácora del sistema con filtros, exportación y verificación de la cadena | P0 | RF-105, 08 §7 | ✅ (ADR-058; filtros por acción, persona y día, exportación a CSV con constancia, verificación de la cadena de hashes) |
 
 ## Hito 4 · PAAR

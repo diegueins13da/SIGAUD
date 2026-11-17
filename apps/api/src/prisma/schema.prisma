@@ -311,6 +311,8 @@ model TitularCargo {
   hasta                  DateTime? @db.Date
   confirmacionTraspasoEn DateTime? @map("confirmacion_traspaso_en") @db.Timestamptz(6)
   hashTokenTraspaso      String?   @map("hash_token_traspaso")
+  /// Hasta cuándo sirve el enlace de confirmación del traspaso (15 días).
+  venceTraspasoEn        DateTime? @map("vence_traspaso_en") @db.Timestamptz(6)
   cargo                  Cargo     @relation(fields: [cargoId], references: [id])
 
   @@index([cargoId])

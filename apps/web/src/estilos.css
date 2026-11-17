@@ -1791,6 +1791,57 @@ a.reporte__atajo:focus-visible {
   color: var(--estado-vencido-texto);
 }
 
+/* ───── Cargos, titulares y suplencias ───── */
+.cargos__area,
+.cargos__persona {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.cargos__area svg,
+.cargos__persona svg {
+  flex: none;
+  color: var(--brand-600);
+}
+.cargos__area > span,
+.cargos__persona > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+.cargos__subtitulo {
+  margin: var(--esp-3) 0 0;
+  font-size: 1rem;
+}
+.cargos__revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.cargos__hallazgos,
+.cargos__suplencias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-4);
+  padding: 0;
+  list-style: none;
+}
+.cargos__hallazgos li,
+.cargos__suplencias li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--radio-panel);
+  background: var(--vidrio-hover);
+}
+.cargos__suplencias li > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 /* ───── Asistente de instalación ───── */
 .asistente {
   width: min(760px, 100%);

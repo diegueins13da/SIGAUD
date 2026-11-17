@@ -69,7 +69,6 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     ruta: '/administracion/cargos',
     icono: Building2,
     requiere: 'sistema.administrar',
-    proximamente: true,
   },
   {
     clave: 'usuarios',

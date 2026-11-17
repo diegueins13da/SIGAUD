@@ -63,6 +63,10 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'REPROGRAMACION_PENDIENTE',
   'INTEGRANTE_CON_HORAS',
   'CARGO_CON_HALLAZGOS',
+  /** La fecha final de la suplencia es anterior a la inicial. */
+  'PERIODO_INVALIDO',
+  /** El cargo ya tiene un suplente en parte de ese periodo (RF-62). */
+  'SUPLENCIA_SOLAPADA',
   'NIVELES_RIESGO_INVALIDOS',
   'UN_ROL_POR_PERSONA',
   'TIPO_ARCHIVO_NO_PERMITIDO',

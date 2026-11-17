@@ -20,3 +20,4 @@ export * from './esquemas/tablero.js';
 export * from './esquemas/reportes.js';
 export * from './reglas-hallazgo.js';
 export * from './esquemas/bitacora.js';
+export * from './esquemas/cargos.js';

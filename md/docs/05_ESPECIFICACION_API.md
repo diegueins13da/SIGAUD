@@ -234,15 +234,21 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `POST /hallazgos/:id/verificacion` | verificacion.registrar | `{resultado: 'confirmada'\|'reincidente', nota?}` → `200 {hallazgoNuevo: {id, codigo} \| null}`. Solo el auditor dueño, con el hallazgo `completado` y una verificación programada sin resultado (`409 TRANSICION_INVALIDA` si no); se puede registrar antes del vencimiento. `reincidente` exige `nota` con lo encontrado (`422 MOTIVO_REQUERIDO`) y crea el hallazgo `<código>-R` (`-R2`, `-R3`… si ya existía): mismo informe y área, riesgo alto, `esperando_respuesta`, vinculado al original (`reincidenciaDe`), y avisa por correo al responsable. El detalle del hallazgo trae `verificacionPosterior` con `vencida`, `resultado`, `nota` y `hallazgoNuevo` |
 | `POST /hallazgos/:id/reabrir` | hallazgo.reabrir | `{motivo}` → `204`. Solo el auditor dueño, con el hallazgo `completado` y sin verificación posterior ya registrada (`409 TRANSICION_INVALIDA`). Vuelve a `en_curso`, el entregable queda `devuelto` con el motivo y se descarta la verificación programada |
 
-### 4.7 Cargos
+### 4.7 Cargos, titulares y suplencias
 
-| Método y ruta | Permiso |
+Todas las rutas cuelgan de `/administracion` y exigen `sistema.administrar`, salvo el enlace de traspaso, que es público.
+
+| Método y ruta | Descripción |
 |---|---|
-| `GET /cargos` · `POST` · `PATCH /cargos/:id` · `DELETE` | sistema.administrar |
-| `POST /cargos/:id/cambio-titular/previsualizar` | sistema.administrar (devuelve el correo de traspaso) |
-| `POST /cargos/:id/cambio-titular` | `{nombre, correo, desde, usuarioId?}` |
-| `GET /traspaso/:token` · `POST /traspaso/:token/confirmar` | Enlace público firmado, de un solo uso, con vencimiento de 15 días |
-| `POST /cargos/:id/suplencias` · `DELETE /suplencias/:id` | `{nombre, correo, desde, hasta}` |
+| `GET /administracion/cargos` | `[{id, area, denominacion, aliasCorreo, nombreJefe, correoJefe, version, titular{id, nombre, correo, desde, confirmado, venceTraspasoEn}, suplencias[{id, nombre, correo, desde, hasta, estado}], hallazgosAbiertos, hallazgosTotales}]`. `suplencias` trae las vigentes y las próximas; `confirmado` es `false` mientras el nuevo titular no use su enlace |
+| `POST /administracion/cargos` | `{area, denominacion?, aliasCorreo?, nombreJefe?, correoJefe?, titular?{nombre, correo, desde, usuarioId?}}` → `201 {id}`. `409 DUPLICADO` si el área ya existe; si existía eliminada, se reactiva |
+| `PATCH /administracion/cargos/:id` | Campos del alta más `version` → `204`. `409 CONFLICTO_VERSION` |
+| `DELETE /administracion/cargos/:id` | `{motivo}` → `204`. `422 CARGO_CON_HALLAZGOS` si alguna vez tuvo hallazgos |
+| `POST /administracion/cargos/:id/cambio-titular/previsualizar` | `{nombre, correo, desde, usuarioId?}` → asunto, destinatarios, copia y hallazgos abiertos que se traspasan. No cambia nada |
+| `POST /administracion/cargos/:id/cambio-titular` | Mismo cuerpo → `204`. El titular anterior queda hasta el día previo, cada hallazgo abierto recibe el evento `titular_cambiado`, se encola el correo con el enlace de confirmación (Jefatura, auditores y jefe del cargo van en copia) y se registra `cargo.titular_cambiado` |
+| `POST /administracion/cargos/:id/suplencias` | `{nombre, correo, desde, hasta, usuarioId?}` → `201 {id}`. `422 PERIODO_INVALIDO` si `hasta < desde`; `422 SUPLENCIA_SOLAPADA` si comparte algún día con otra vigente |
+| `DELETE /administracion/suplencias/:id` | → `204`. Termina la suplencia sin borrarla (queda el historial); `404` si ya terminó |
+| `GET /traspaso/:token` · `POST /traspaso/:token/confirmar` | Públicos, sin sesión. El token es aleatorio de 32 bytes, solo se guarda su hash, vence a los 15 días y confirmar dos veces no cambia nada. Un token inexistente o vencido responde siempre `404` |
 
 ### 4.10 Bitácora del sistema
 

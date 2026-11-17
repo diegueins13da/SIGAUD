@@ -1,0 +1,524 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import {
+  ESTADOS_HALLAZGO_CERRADO,
+  type EntradaActualizarCargo,
+  type EntradaCambioDeTitular,
+  type EntradaCrearCargo,
+  type EntradaEliminarCargo,
+  type EntradaSuplencia,
+  type DatosDelTraspaso,
+  type PrevisualizacionTraspaso,
+  type RespuestaCargo,
+} from '@sigaud/shared';
+import type { Actor } from '../../comun/actor.js';
+import {
+  ErrorDeConflicto,
+  ErrorDeNegocio,
+  ErrorNoEncontrado,
+  conflictoDeVersion,
+} from '../../comun/errores.js';
+import { fechaDeNegocio, formatearFechaNegocio } from '../../comun/fechas.js';
+import { Reloj } from '../../comun/reloj.js';
+import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
+import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
+import {
+  DIAS_DE_VIGENCIA_DEL_TRASPASO,
+  estadoDeLaSuplencia,
+  hastaDelTitularAnterior,
+  periodoEsValido,
+  periodosSeSolapan,
+  puedeEliminarseElCargo,
+} from '../../dominio/cargo.js';
+import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
+import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { BandejaSalidaServicio } from '../notificaciones/bandeja-salida.servicio.js';
+import { armarCorreoHtml } from '../notificaciones/plantilla-correo.js';
+
+const hashDeToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+const dia = (fecha: Date): string => formatearFechaNegocio(fecha);
+const alDia = (texto: string): Date => new Date(`${texto}T00:00:00.000Z`);
+
+const SIN_CERRAR = { estado: { notIn: [...ESTADOS_HALLAZGO_CERRADO] as string[] } };
+
+/**
+ * Cargos, titulares y suplencias (RF-60 a RF-63, F-09 y F-10). Los hallazgos se asignan a un cargo y no a una
+ * persona: cambiar el titular no mueve ningún hallazgo, solo cambia quién responde por ellos, y deja constancia en cada
+ * hallazgo abierto, en la bitácora y en un correo al nuevo titular con el detalle y un enlace para confirmar la recepción.
+ */
+@Injectable()
+export class CargosServicio {
+  constructor(
+    private readonly prisma: PrismaServicio,
+    private readonly bitacora: BitacoraServicio,
+    private readonly bandeja: BandejaSalidaServicio,
+    private readonly reloj: Reloj,
+    @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
+  ) {}
+
+  private hoy(): string {
+    return dia(fechaDeNegocio(this.reloj.ahora(), this.configuracion.zonaHoraria));
+  }
+
+  // ───── Consulta ─────
+
+  async listar(): Promise<RespuestaCargo[]> {
+    const hoy = this.hoy();
+    const filas = await this.prisma.cargo.findMany({
+      where: { eliminadoEn: null },
+      orderBy: { area: 'asc' },
+      include: {
+        titulares: { where: { hasta: null }, orderBy: { desde: 'desc' }, take: 1 },
+        suplencias: {
+          where: { terminadaEn: null, hasta: { gte: alDia(hoy) } },
+          orderBy: { desde: 'asc' },
+        },
+        _count: { select: { hallazgos: { where: { eliminadoEn: null } } } },
+      },
+    });
+    const abiertos = await this.prisma.hallazgo.groupBy({
+      by: ['cargoId'],
+      where: { eliminadoEn: null, ...SIN_CERRAR },
+      _count: { id: true },
+    });
+    const abiertosPorCargo = new Map(abiertos.map((fila) => [fila.cargoId, fila._count.id]));
+    return filas.map((cargo) => this.presentar(cargo, hoy, abiertosPorCargo.get(cargo.id) ?? 0));
+  }
+
+  private presentar(
+    cargo: Prisma.CargoGetPayload<{
+      include: { titulares: true; suplencias: true; _count: { select: { hallazgos: true } } };
+    }>,
+    hoy: string,
+    abiertos: number,
+  ): RespuestaCargo {
+    const titular = cargo.titulares[0];
+    return {
+      id: cargo.id,
+      area: cargo.area,
+      denominacion: cargo.denominacion,
+      aliasCorreo: cargo.aliasCorreo,
+      nombreJefe: cargo.nombreJefe,
+      correoJefe: cargo.correoJefe,
+      version: cargo.version,
+      titular: titular
+        ? {
+            id: titular.id,
+            nombre: titular.nombreTitular,
+            correo: titular.correoTitular,
+            desde: dia(titular.desde),
+            confirmado:
+              titular.hashTokenTraspaso === null || titular.confirmacionTraspasoEn !== null,
+            venceTraspasoEn: titular.venceTraspasoEn?.toISOString() ?? null,
+          }
+        : null,
+      suplencias: cargo.suplencias.map((suplente) => ({
+        id: suplente.id,
+        nombre: suplente.nombre,
+        correo: suplente.correo,
+        desde: dia(suplente.desde),
+        hasta: dia(suplente.hasta),
+        estado: estadoDeLaSuplencia(
+          { desde: dia(suplente.desde), hasta: dia(suplente.hasta) },
+          hoy,
+        ),
+      })),
+      hallazgosAbiertos: abiertos,
+      hallazgosTotales: cargo._count.hallazgos,
+    };
+  }
+
+  private async cargoVigente(id: string, cliente: ClienteBaseDatos = this.prisma) {
+    const cargo = await cliente.cargo.findFirst({ where: { id, eliminadoEn: null } });
+    if (!cargo) throw new ErrorNoEncontrado('El cargo no existe');
+    return cargo;
+  }
+
+  // ───── Alta, edición y baja ─────
+
+  async crear(entrada: EntradaCrearCargo, actor: Actor): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      const existente = await tx.cargo.findUnique({ where: { area: entrada.area } });
+      if (existente?.eliminadoEn === null) {
+        throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
+      }
+      const cargo = existente
+        ? await tx.cargo.update({
+            where: { id: existente.id },
+            data: {
+              eliminadoEn: null,
+              denominacion: entrada.denominacion,
+              aliasCorreo: entrada.aliasCorreo ?? null,
+              nombreJefe: entrada.nombreJefe ?? null,
+              correoJefe: entrada.correoJefe ?? null,
+              version: { increment: 1 },
+            },
+          })
+        : await tx.cargo.create({
+            data: {
+              area: entrada.area,
+              denominacion: entrada.denominacion,
+              aliasCorreo: entrada.aliasCorreo ?? null,
+              nombreJefe: entrada.nombreJefe ?? null,
+              correoJefe: entrada.correoJefe ?? null,
+            },
+          });
+      if (entrada.titular) {
+        await tx.titularCargo.create({
+          data: {
+            cargoId: cargo.id,
+            nombreTitular: entrada.titular.nombre,
+            correoTitular: entrada.titular.correo,
+            usuarioId: entrada.titular.usuarioId ?? null,
+            desde: alDia(entrada.titular.desde),
+          },
+        });
+      }
+      await this.bitacora.registrar(
+        {
+          accion: 'cargo.creado',
+          entidad: 'cargos',
+          entidadId: cargo.id,
+          despues: { area: cargo.area, titular: entrada.titular?.nombre ?? null },
+          actor,
+        },
+        tx,
+      );
+      return cargo.id;
+    });
+  }
+
+  async actualizar(
+    id: string,
+    { version, ...cambios }: EntradaActualizarCargo,
+    actor: Actor,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const antes = await this.cargoVigente(id, tx);
+      if (cambios.area && cambios.area !== antes.area) {
+        const otro = await tx.cargo.findUnique({ where: { area: cambios.area } });
+        if (otro)
+          throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
+      }
+      const resultado = await tx.cargo.updateMany({
+        where: { id, version },
+        data: {
+          ...(cambios.area !== undefined && { area: cambios.area }),
+          ...(cambios.denominacion !== undefined && { denominacion: cambios.denominacion }),
+          ...(cambios.aliasCorreo !== undefined && { aliasCorreo: cambios.aliasCorreo }),
+          ...(cambios.nombreJefe !== undefined && { nombreJefe: cambios.nombreJefe }),
+          ...(cambios.correoJefe !== undefined && { correoJefe: cambios.correoJefe }),
+          version: { increment: 1 },
+        },
+      });
+      if (resultado.count === 0) throw conflictoDeVersion(antes.version);
+      await this.bitacora.registrar(
+        {
+          accion: 'cargo.actualizado',
+          entidad: 'cargos',
+          entidadId: id,
+          antes: { area: antes.area, denominacion: antes.denominacion, jefe: antes.nombreJefe },
+          despues: cambios,
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  /** Un cargo con hallazgos no se elimina (RF-63): se edita o se le cambia el titular. */
+  async eliminar(id: string, { motivo }: EntradaEliminarCargo, actor: Actor): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const cargo = await this.cargoVigente(id, tx);
+      const hallazgos = await tx.hallazgo.count({ where: { cargoId: id } });
+      if (!puedeEliminarseElCargo(hallazgos)) {
+        throw new ErrorDeNegocio(
+          'CARGO_CON_HALLAZGOS',
+          'El cargo tiene hallazgos: edítelo o cámbiele el titular',
+          { hallazgos },
+        );
+      }
+      await tx.cargo.update({
+        where: { id },
+        data: { eliminadoEn: this.reloj.ahora(), version: { increment: 1 } },
+      });
+      await this.bitacora.registrar(
+        {
+          accion: 'cargo.eliminado',
+          entidad: 'cargos',
+          entidadId: id,
+          antes: { area: cargo.area },
+          despues: { motivo },
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  // ───── Cambio de titular (F-09) ─────
+
+  private async hallazgosAbiertosDelCargo(
+    cargoId: string,
+    cliente: ClienteBaseDatos = this.prisma,
+  ) {
+    return cliente.hallazgo.findMany({
+      where: { cargoId, eliminadoEn: null, ...SIN_CERRAR },
+      select: { id: true, codigo: true, titulo: true, estado: true, fechaCompromiso: true },
+      orderBy: { codigo: 'asc' },
+    });
+  }
+
+  /** Quiénes reciben copia del traspaso: la Jefatura y el equipo de auditoría con correo, y el jefe del cargo. */
+  private async copiasDelTraspaso(cargoCorreoJefe: string | null): Promise<string[]> {
+    const usuarios = await this.prisma.usuario.findMany({
+      where: {
+        activo: true,
+        correo: { not: null },
+        rolUsuario: {
+          is: {
+            rol: {
+              OR: [
+                { clave: { in: ['auditor', 'jefatura_auditoria'] } },
+                { claveRolBase: { in: ['auditor', 'jefatura_auditoria'] } },
+              ],
+            },
+          },
+        },
+      },
+      select: { correo: true },
+    });
+    return [
+      ...new Set(
+        [...usuarios.map((u) => u.correo ?? ''), cargoCorreoJefe ?? ''].filter((c) => c !== ''),
+      ),
+    ];
+  }
+
+  async previsualizarTraspaso(
+    id: string,
+    entrada: EntradaCambioDeTitular,
+  ): Promise<PrevisualizacionTraspaso> {
+    const cargo = await this.cargoVigente(id);
+    const hallazgos = await this.hallazgosAbiertosDelCargo(id);
+    return {
+      asunto: `Traspaso de hallazgos del cargo ${cargo.area}`,
+      destinatarios: [entrada.correo],
+      conCopia: await this.copiasDelTraspaso(cargo.correoJefe),
+      hallazgos: hallazgos.map((h) => ({
+        codigo: h.codigo,
+        titulo: h.titulo,
+        estado: h.estado,
+        fechaCompromiso: h.fechaCompromiso ? dia(h.fechaCompromiso) : null,
+      })),
+    };
+  }
+
+  /**
+   * Registra al nuevo titular: el anterior queda hasta el día previo, cada hallazgo abierto deja constancia del
+   * cambio, se envía el correo con el detalle y el enlace de confirmación (15 días) y todo queda en la bitácora.
+   */
+  async cambiarTitular(id: string, entrada: EntradaCambioDeTitular, actor: Actor): Promise<void> {
+    const ahora = this.reloj.ahora();
+    const token = randomBytes(32).toString('base64url');
+    const organizacion = await this.prisma.organizacion.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { nombre: true },
+    });
+    await this.prisma.$transaction(async (tx) => {
+      const cargo = await this.cargoVigente(id, tx);
+      const anterior = await tx.titularCargo.findFirst({
+        where: { cargoId: id, hasta: null },
+        orderBy: { desde: 'desc' },
+      });
+      if (anterior) {
+        await tx.titularCargo.update({
+          where: { id: anterior.id },
+          data: { hasta: alDia(hastaDelTitularAnterior(entrada.desde, dia(anterior.desde))) },
+        });
+      }
+      await tx.titularCargo.create({
+        data: {
+          cargoId: id,
+          nombreTitular: entrada.nombre,
+          correoTitular: entrada.correo,
+          usuarioId: entrada.usuarioId ?? null,
+          desde: alDia(entrada.desde),
+          hashTokenTraspaso: hashDeToken(token),
+          venceTraspasoEn: new Date(ahora.getTime() + DIAS_DE_VIGENCIA_DEL_TRASPASO * 86_400_000),
+        },
+      });
+      const hallazgos = await this.hallazgosAbiertosDelCargo(id, tx);
+      if (hallazgos.length > 0) {
+        await tx.eventoHallazgo.createMany({
+          data: hallazgos.map((hallazgo) => ({
+            hallazgoId: hallazgo.id,
+            actorId: actor.usuarioId,
+            nombreActor: actor.nombreCompleto,
+            tipo: 'titular_cambiado',
+            datos: {
+              cargo: cargo.area,
+              anterior: anterior?.nombreTitular ?? null,
+              nuevo: entrada.nombre,
+            },
+          })),
+        });
+      }
+      await this.bandeja.encolar(
+        {
+          destinatarios: [entrada.correo],
+          conCopia: await this.copiasDelTraspaso(cargo.correoJefe),
+          asunto: `Traspaso de hallazgos del cargo ${cargo.area}`,
+          html: armarCorreoHtml({
+            organizacion: organizacion.nombre,
+            titulo: `Traspaso de hallazgos del cargo ${cargo.area}`,
+            parrafos: [
+              `Hola ${entrada.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${cargo.area}.`,
+              hallazgos.length === 0
+                ? 'Por ahora el cargo no tiene hallazgos abiertos.'
+                : `Se le traspasan ${String(hallazgos.length)} hallazgos abiertos: ${hallazgos.map((h) => h.codigo).join(', ')}.`,
+              `Confirme que recibió el traspaso con el enlace de abajo; sirve durante ${String(DIAS_DE_VIGENCIA_DEL_TRASPASO)} días.`,
+            ],
+            enlace: {
+              texto: 'Confirmar la recepción',
+              url: `${this.configuracion.urlPublica}/traspaso/${token}`,
+            },
+          }),
+        },
+        tx,
+      );
+      await this.bitacora.registrar(
+        {
+          accion: 'cargo.titular_cambiado',
+          entidad: 'cargos',
+          entidadId: id,
+          antes: { titular: anterior?.nombreTitular ?? null },
+          despues: {
+            titular: entrada.nombre,
+            desde: entrada.desde,
+            hallazgosTraspasados: hallazgos.length,
+          },
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  // ───── Suplencias (F-10) ─────
+
+  async agregarSuplencia(id: string, entrada: EntradaSuplencia, actor: Actor): Promise<string> {
+    if (!periodoEsValido(entrada)) {
+      throw new ErrorDeNegocio(
+        'PERIODO_INVALIDO',
+        'La fecha final no puede ser anterior a la inicial',
+      );
+    }
+    return this.prisma.$transaction(async (tx) => {
+      await this.cargoVigente(id, tx);
+      const vigentes = await tx.suplencia.findMany({ where: { cargoId: id, terminadaEn: null } });
+      if (
+        vigentes.some((s) =>
+          periodosSeSolapan(entrada, { desde: dia(s.desde), hasta: dia(s.hasta) }),
+        )
+      ) {
+        throw new ErrorDeNegocio(
+          'SUPLENCIA_SOLAPADA',
+          'El cargo ya tiene un suplente en esas fechas',
+        );
+      }
+      const suplencia = await tx.suplencia.create({
+        data: {
+          cargoId: id,
+          nombre: entrada.nombre,
+          correo: entrada.correo,
+          usuarioId: entrada.usuarioId ?? null,
+          desde: alDia(entrada.desde),
+          hasta: alDia(entrada.hasta),
+        },
+      });
+      await this.bitacora.registrar(
+        {
+          accion: 'cargo.suplencia_agregada',
+          entidad: 'cargos',
+          entidadId: id,
+          despues: { suplente: entrada.nombre, desde: entrada.desde, hasta: entrada.hasta },
+          actor,
+        },
+        tx,
+      );
+      return suplencia.id;
+    });
+  }
+
+  /** Termina una suplencia sin borrarla: queda el historial de quién cubrió el cargo. */
+  async terminarSuplencia(id: string, actor: Actor): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const suplencia = await tx.suplencia.findUnique({ where: { id } });
+      if (suplencia?.terminadaEn !== null) throw new ErrorNoEncontrado('La suplencia no existe');
+      await tx.suplencia.update({ where: { id }, data: { terminadaEn: this.reloj.ahora() } });
+      await this.bitacora.registrar(
+        {
+          accion: 'cargo.suplencia_terminada',
+          entidad: 'cargos',
+          entidadId: suplencia.cargoId,
+          antes: { suplente: suplencia.nombre },
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  // ───── Enlace de traspaso (público, de un solo uso, con vencimiento) ─────
+
+  private async titularPorToken(token: string) {
+    const titular = await this.prisma.titularCargo.findFirst({
+      where: { hashTokenTraspaso: hashDeToken(token), venceTraspasoEn: { gt: this.reloj.ahora() } },
+      include: { cargo: true },
+    });
+    // Un enlace inexistente, vencido o de un cargo eliminado responde siempre lo mismo.
+    if (titular?.cargo.eliminadoEn !== null) throw new ErrorNoEncontrado('El enlace no es válido');
+    return titular;
+  }
+
+  async verTraspaso(token: string): Promise<DatosDelTraspaso> {
+    const titular = await this.titularPorToken(token);
+    const hallazgos = await this.hallazgosAbiertosDelCargo(titular.cargoId);
+    return {
+      cargo: titular.cargo.area,
+      titular: titular.nombreTitular,
+      desde: dia(titular.desde),
+      vence: titular.venceTraspasoEn?.toISOString() ?? '',
+      confirmado: titular.confirmacionTraspasoEn !== null,
+      hallazgos: hallazgos.map((h) => ({
+        codigo: h.codigo,
+        titulo: h.titulo,
+        estado: h.estado,
+        fechaCompromiso: h.fechaCompromiso ? dia(h.fechaCompromiso) : null,
+      })),
+    };
+  }
+
+  /** Confirma la recepción. Repetirlo no cambia nada. */
+  async confirmarTraspaso(token: string): Promise<void> {
+    const titular = await this.titularPorToken(token);
+    if (titular.confirmacionTraspasoEn !== null) return;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.titularCargo.update({
+        where: { id: titular.id },
+        data: { confirmacionTraspasoEn: this.reloj.ahora() },
+      });
+      await this.bitacora.registrar(
+        {
+          accion: 'cargo.traspaso_confirmado',
+          entidad: 'cargos',
+          entidadId: titular.cargoId,
+          despues: { titular: titular.nombreTitular },
+        },
+        tx,
+      );
+    });
+  }
+}
