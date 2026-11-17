@@ -20,7 +20,7 @@ Element.prototype.scrollIntoView = () => undefined;
 
 // Con toda la suite corriendo en paralelo el equipo se carga y una pantalla tarda más de un segundo en dibujarse: la
 // espera por defecto (1 s) hacía fallar pruebas correctas de forma intermitente.
-configure({ asyncUtilTimeout: 4000 });
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();

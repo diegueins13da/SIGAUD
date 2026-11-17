@@ -16,5 +16,8 @@ export default defineConfig({
     include: ['src/**/*.prueba.{ts,tsx}'],
     setupFiles: ['./src/soporte-pruebas/configuracion.ts'],
     css: false,
+    // Escribir con `userEvent` en una máquina cargada (o con todo el repositorio probándose a la vez) tarda más de 5 s.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
   },
 });
