@@ -42,6 +42,44 @@ function configuracionBase(): RespuestaConfiguracionAuditoria {
       referenciaAgencias: null,
       tieneLogo: false,
     },
+    roles: [
+      {
+        clave: 'auditor',
+        nombre: 'Auditor',
+        descripcion: '',
+        claveBase: 'auditor',
+        personalizado: false,
+        usuarios: 3,
+        version: 1,
+      },
+      {
+        clave: 'jefatura_auditoria',
+        nombre: 'Jefatura de Auditoría',
+        descripcion: '',
+        claveBase: 'jefatura_auditoria',
+        personalizado: false,
+        usuarios: 1,
+        version: 1,
+      },
+      {
+        clave: 'personalizado_1',
+        nombre: 'Auditor junior',
+        descripcion: 'Apoya a los auditores',
+        claveBase: 'auditor',
+        personalizado: true,
+        usuarios: 0,
+        version: 1,
+      },
+      {
+        clave: 'personalizado_2',
+        nombre: 'Auditor externo',
+        descripcion: '',
+        claveBase: 'auditor',
+        personalizado: true,
+        usuarios: 2,
+        version: 1,
+      },
+    ],
     equipo: [
       {
         id: 'i-ja',
@@ -159,7 +197,7 @@ describe('acceso', () => {
     expect(llamadas.some((llamada) => llamada.clave === CONFIGURACION)).toBe(false);
   });
 
-  it('muestra las cinco secciones de la configuración', async () => {
+  it('muestra las seis secciones de la configuración', async () => {
     servidor();
     await abrir();
     expect(screen.getAllByRole('tab').map((pestana) => pestana.textContent)).toEqual([
@@ -168,6 +206,7 @@ describe('acceso', () => {
       'Metodología de riesgo',
       'Normativas e indicadores',
       'Aprobación y plazos',
+      'Roles',
     ]);
   });
 
@@ -511,5 +550,64 @@ describe('aprobación y plazos', () => {
       'INF{aaaa}-{n}',
     );
     expect(screen.getAllByText(/Use \{aaaa\} para el año y \{n\} para el número/)).toHaveLength(2);
+  });
+});
+
+describe('roles (RF-96)', () => {
+  it('lista los roles base y los creados, y crea uno a partir de un rol base', async () => {
+    const { llamadas } = servidor({
+      'POST /api/v1/configuracion/roles': {
+        estado: 201,
+        cuerpo: { datos: { clave: 'personalizado_3' } },
+      },
+    });
+    await abrir('Roles');
+    expect(await screen.findByText('Auditor junior')).toBeInTheDocument();
+    expect(screen.getAllByText('Como Auditor')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre'), 'Auditor de campo');
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Con los permisos de'), 'auditor');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => {
+      expect(llamadas.some((l) => l.clave === 'POST /api/v1/configuracion/roles')).toBe(true);
+    });
+    expect(
+      llamadas.find((l) => l.clave === 'POST /api/v1/configuracion/roles')?.cuerpo,
+    ).toMatchObject({
+      nombre: 'Auditor de campo',
+      claveRolBase: 'auditor',
+    });
+  });
+
+  it('renombra un rol enviando la versión y solo deja eliminar los creados', async () => {
+    const { llamadas } = servidor({ 'PATCH /api/v1/configuracion/roles/auditor': { estado: 204 } });
+    await abrir('Roles');
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Auditor' }));
+    const dialogo = await screen.findByRole('dialog');
+    const nombre = within(dialogo).getByLabelText('Nombre');
+    await userEvent.clear(nombre);
+    await userEvent.type(nombre, 'Auditor interno');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => {
+      expect(llamadas.some((l) => l.clave === 'PATCH /api/v1/configuracion/roles/auditor')).toBe(
+        true,
+      );
+    });
+    expect(
+      llamadas.find((l) => l.clave === 'PATCH /api/v1/configuracion/roles/auditor')?.cuerpo,
+    ).toMatchObject({
+      nombre: 'Auditor interno',
+      version: 1,
+    });
+    expect(screen.queryByRole('button', { name: 'Eliminar Auditor' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Eliminar Auditor junior' })).toBeInTheDocument();
+  });
+
+  it('un rol con personas explica por qué no se elimina', async () => {
+    servidor();
+    await abrir('Roles');
+    await userEvent.click(await screen.findByRole('button', { name: 'Eliminar Auditor externo' }));
+    expect(await screen.findByText(/2 personas tienen este rol/)).toBeInTheDocument();
   });
 });

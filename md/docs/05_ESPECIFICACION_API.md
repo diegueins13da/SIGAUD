@@ -280,7 +280,7 @@ Solo la Jefatura de Auditoría lee y modifica (`configuracion_auditoria.administ
 
 | Método y ruta | Cuerpo y respuesta |
 |---|---|
-| `GET /configuracion/auditoria` | Organización, equipo (con `conHoras`), escala, niveles, catálogo normativo, indicadores y aprobación y plazos. Los roles llegan con T-305 |
+| `GET /configuracion/auditoria` | Organización, roles (con cuántas personas los usan), equipo (con `conHoras`), escala, niveles, catálogo normativo, indicadores y aprobación y plazos |
 | `PATCH /configuracion/organizacion` | Nombre, nombre corto, RUC (13 dígitos), ciudad, segmento, ente de control y cifras de referencia. No usa `version` |
 | `POST` · `DELETE /configuracion/organizacion/logo` | `{nombreArchivo, tipoMime, contenidoBase64}` con PNG, JPG o SVG de hasta 400 KB (el contenido va en base64 dentro del JSON, no en *multipart*). Se valida la firma del archivo y se rechaza el SVG con scripts: `422 TIPO_ARCHIVO_NO_PERMITIDO` / `ARCHIVO_MUY_GRANDE`. Se guarda en `archivos` (`almacenamiento = 'bd'`) y el logo anterior se borra |
 | `GET /configuracion/organizacion/logo` | Cualquier persona con sesión. Entrega la imagen con `ETag` y la política `default-src 'none'; sandbox`; `404` si no hay logo |
@@ -290,7 +290,7 @@ Solo la Jefatura de Auditoría lee y modifica (`configuracion_auditoria.administ
 | `POST` · `PATCH`/`DELETE /configuracion/actividades-normativas[/:id]` | `{nombre, periodicidad?, horasSugeridas?, integranteResponsableId?}`; `PATCH` también `activa` |
 | `POST` · `PATCH`/`DELETE /configuracion/indicadores[/:id]` | El alta crea un indicador manual con clave `personalizado_<n>`. En los automáticos solo se cambian nombre, criterio, meta y `activo` (su `operador` es fijo: `400 operador: NO_EDITABLE`); `DELETE` solo en los manuales (`409` en los automáticos) |
 | `PATCH /configuracion/aprobacion` | Órgano, firmas, fecha límite (`dd/mm` real; `''` la deja vacía), plazos por riesgo, días por vencer y de verificación, patrones de código de informe (`{aaaa}` y `{n}` obligatorio; los dos tipos no pueden repetir patrón: `PATRON_REPETIDO`) y años de retención |
-| `PATCH /configuracion/roles/:clave` · `POST /configuracion/roles` · `DELETE /configuracion/roles/:clave` | Renombrar y crear roles a partir de `claveRolBase` (T-305, pendiente) |
+| `PATCH /configuracion/roles/:clave` · `POST /configuracion/roles` · `DELETE /configuracion/roles/:clave` | `POST {nombre, descripcion?, claveRolBase}` → `201 {clave}` (la clave es `personalizado_<n>`; no se puede basar en `administrador`). `PATCH {nombre?, descripcion?, version}` → `204` (solo cambia el texto, nunca los permisos). `DELETE` → `204`; `422 ROL_BASE_NO_ELIMINABLE` en los seis roles base y `422 ROL_EN_USO` si tiene personas o es copia de una regla de alerta. `409 DUPLICADO` si el nombre ya existe |
 
 Cada cambio corre en una transacción y registra `configuracion.actualizada` en `bitacora` (entidad y `entidad_id`) con **solo los campos que cambiaron**, su valor anterior y el nuevo.
 

@@ -641,3 +641,9 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Correo saliente:** el transporte lee el SMTP de `configuracion_sistema` en cada envío (copia en memoria de 30 s que se invalida al guardar). Sin SMTP los mensajes esperan sin gastar intentos. La contraseña va cifrada con la clave maestra y no se devuelve nunca; vacía conserva la guardada. Se prueba antes de guardar, con correo de prueba opcional.
 - **Reautenticación:** cambiar SMTP, almacenamiento o autenticación, restablecer el doble factor y eliminar una cuenta exigen haber confirmado la identidad en los últimos 10 minutos. La interfaz lo resuelve sola con una ventana (`useAccionSensible`) y repite la acción.
 - **Fuera de alcance por ahora:** las credenciales de la cuenta de servicio del NAS (RF-103) no se guardan: el servicio corre con esa cuenta del sistema operativo. LDAP y Entra ID siguen en T-205 y T-206; en la pantalla figuran como «Próximamente».
+
+### ADR-061 · Roles renombrables y derivados de un rol base (T-305)
+
+- **Decisión:** la Jefatura de Auditoría puede renombrar cualquiera de los seis roles base y crear roles adicionales que heredan los permisos de uno base (`personalizado_<n>`). Cierra Q-01: no hay matriz de permisos editable; los permisos siguen en el código y en `02 §2`, así que renombrar o crear un rol no puede abrir un acceso nuevo.
+- **Límites que protegen la segregación de funciones:** no se crea un rol basado en `administrador` (la Jefatura no puede otorgar permisos de Administrador); los roles base no se eliminan; un rol con personas asignadas, o usado como copia en una regla de alerta, tampoco. Dos roles no pueden llamarse igual.
+- **Consecuencia:** el texto del rol que ve cada persona (ingreso, barra superior, listas) sale de `roles.nombre`, por lo que el cambio rige de inmediato sin tocar permisos (CA-13.3).

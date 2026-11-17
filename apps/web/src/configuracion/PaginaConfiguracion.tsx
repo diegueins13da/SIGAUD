@@ -8,9 +8,17 @@ import { PestanaCooperativa } from './PestanaCooperativa';
 import { PestanaEquipo } from './PestanaEquipo';
 import { PestanaMetodologia } from './PestanaMetodologia';
 import { PestanaNormativas } from './PestanaNormativas';
+import { PestanaRoles } from './PestanaRoles';
 
 /** Pantalla «Configuración» de la Jefatura de Auditoría (Hito 3, RF-90 a RF-97). */
-const PESTANAS = ['cooperativa', 'equipo', 'metodologia', 'normativas', 'aprobacion'] as const;
+const PESTANAS = [
+  'cooperativa',
+  'equipo',
+  'metodologia',
+  'normativas',
+  'aprobacion',
+  'roles',
+] as const;
 
 export default function PaginaConfiguracion() {
   const consulta = useConfiguracion();
@@ -79,6 +87,11 @@ export default function PaginaConfiguracion() {
               valor: 'aprobacion',
               etiqueta: t('configuracion.pestana.aprobacion'),
               contenido: <PestanaAprobacion aprobacion={configuracion.aprobacion} />,
+            },
+            {
+              valor: 'roles',
+              etiqueta: t('configuracion.pestana.roles'),
+              contenido: <PestanaRoles roles={configuracion.roles} />,
             },
           ]}
         />

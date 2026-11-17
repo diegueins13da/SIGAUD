@@ -50,7 +50,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-302 | Equipo de auditoría (columnas dinámicas de horas) | P0 | RF-91, CA-13.2 | ✅ (alta, edición, activar/desactivar y baja con `INTEGRANTE_CON_HORAS`) |
 | T-303 | Metodología de riesgo: escala, criterios y niveles con validaciones y vista previa | P0 | RF-92, CA-13.1 | ✅ (escala 3×3 a 5×5, niveles con validaciones, vista previa del mapa de calor y ajuste de los borradores) |
 | T-304 | Catálogo normativo, indicadores, aprobación y plazos, y codificación de informes | P0 | RF-93–95 | ✅ (catálogo normativo, indicadores automáticos y manuales, y aprobación y plazos) |
-| T-305 | Roles: renombrar y crear a partir de un rol base | P1 | RF-96, CA-13.3 | ⬜ |
+| T-305 | Roles: renombrar y crear a partir de un rol base | P1 | RF-96, CA-13.3 | ✅ (ADR-061; pestaña «Roles» en Configuración; los roles creados se eliminan solo si nadie los usa) |
 | T-306 | Administración: usuarios (SoD-1), SMTP con prueba, almacenamiento con prueba, autenticación y reglas de alerta | P0 | RF-100–104 | ✅ (ADR-060; pantallas de usuarios, correo, almacenamiento, autenticación, reglas de alerta y estado del sistema; el correo ya sale por el SMTP guardado; las acciones sensibles piden confirmar identidad. Pendiente: LDAP y Entra ID (T-205/T-206) y la revisión trimestral de accesos (T-607)) |
 | T-307 | Cargos, cambio de titular con traspaso y enlace de confirmación, y suplencias | P0 | RF-60–63, F-09, F-10 | ✅ (ADR-059; `/administracion/cargos` con ventanas de alta, edición, cambio de titular en dos pasos con revisión del aviso, suplencias y baja; enlace público `/traspaso/:token`. El suplente aún no puede actuar sobre los hallazgos del cargo desde la interfaz más allá de lo que ya resuelve el alcance por cargo) |
 | T-308 | Bitácora del sistema con filtros, exportación y verificación de la cadena | P0 | RF-105, 08 §7 | ✅ (ADR-058; filtros por acción, persona y día, exportación a CSV con constancia, verificación de la cadena de hashes) |
@@ -124,7 +124,6 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | Lista de contraseñas comprometidas | 08 §1 pide una lista local de 100 000 entradas. Hoy la política (`dominio/politica-contrasena.ts`) usa una lista corta de palabras comunes más reglas (secuencias, repeticiones, datos personales). Falta incorporar la lista completa con una licencia compatible | Endurecimiento de seguridad (T-707) |
 | Escucha HTTPS directa | El servicio escucha en HTTP; 10 §3.1 prevé un certificado TLS (PFX o PEM, o uno autofirmado que genera el asistente) y 08 pide cookies `Secure`. Hoy el asistente fija `cookiesSeguras` según el protocolo de la dirección pública, por lo que con HTTPS hace falta un proxy inverso delante. Falta la escucha TLS propia y el paso del certificado | T-701 |
 | `.env` de desarrollo | `@prisma/client` carga `apps/api/.env` al importarse y esas variables ganan sobre `sigaud.configuracion.json`. Es cómodo en desarrollo y no afecta a producción (no hay `.env`), pero para probar el modo instalación en desarrollo hay que vaciar `SIGAUD_URL_BASE_DATOS=` en la línea de comandos | Documentado en 03 §9 |
-| Roles en la configuración | `GET /configuracion/auditoria` no devuelve aún los roles ni la pestaña de configuración los muestra; llegan con el renombrado y la creación de roles | T-305 |
 | Logo en barra y reportes | El logo ya se guarda y se sirve (`GET /configuracion/organizacion/logo`), pero la barra lateral aún no lo usa; el PDF del reporte lo usará cuando se guarde (T-109) | T-109 |
 | Aviso «listo para revisión» | `POST /planes/:anio/listo` (F-01, paso 6) no existe todavía: la plantilla y la bandeja ya están (T-601, T-603), falta la ruta | T-603 |
 | Pestañas del PAAR | Resumen, Matriz de riesgos, Cronograma, Actividades, Recursos, Indicadores y Cambios: completas | — |
@@ -142,7 +141,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 | ID | Pregunta | Afecta |
 |---|---|---|
-| Q-01 | ¿Se necesita una matriz de permisos editable por función, o basta con roles base + roles derivados? (decisión actual: roles derivados, ADR-012) | T-305 |
+| Q-01 | ¿Se necesita una matriz de permisos editable por función, o basta con roles base + roles derivados? (decisión actual: roles derivados, ADR-012) | ✅ Resuelta en T-305 (ADR-061): solo roles derivados |
 | Q-02 | ¿El informe trimestral debe incluir también los hallazgos de otras auditorías (externa o del ente de control)? | T-606 |
 | Q-03 | ¿Se importarán los hallazgos históricos desde la matriz Excel actual? Si es así, hay que definir el mapeo de columnas | Nuevo T-514 |
 | Q-04 | Licencia y modelo de distribución del producto (ADR-015) | Publicación |

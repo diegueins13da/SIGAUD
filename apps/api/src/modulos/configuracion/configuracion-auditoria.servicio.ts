@@ -11,9 +11,11 @@ import {
   type EntradaActualizarIndicador,
   type EntradaActualizarIntegrante,
   type EntradaActualizarOrganizacion,
+  type EntradaActualizarRol,
   type EntradaCrearActividadNormativa,
   type EntradaCrearIndicador,
   type EntradaCrearIntegrante,
+  type EntradaCrearRol,
   type EntradaNivelRiesgo,
   type EntradaSubirLogo,
   type RespuestaConfiguracionAuditoria,
@@ -81,6 +83,7 @@ export class ConfiguracionAuditoriaServicio {
       normativas,
       indicadores,
       configuracion,
+      roles,
     ] = await Promise.all([
       this.prisma.organizacion.findUniqueOrThrow({ where: { id: 1 } }),
       this.prisma.integranteEquipoAuditoria.findMany({ orderBy: { creadoEn: 'asc' } }),
@@ -90,6 +93,10 @@ export class ConfiguracionAuditoriaServicio {
       this.prisma.actividadNormativa.findMany({ orderBy: { nombre: 'asc' } }),
       this.prisma.definicionIndicador.findMany({ orderBy: [{ tipo: 'asc' }, { nombre: 'asc' }] }),
       this.prisma.configuracionAuditoria.findUniqueOrThrow({ where: { id: 1 } }),
+      this.prisma.rol.findMany({
+        orderBy: { nombre: 'asc' },
+        include: { _count: { select: { usuarios: true } } },
+      }),
     ]);
 
     const eje = (nombreEje: 'impacto' | 'probabilidad') =>
@@ -113,6 +120,15 @@ export class ConfiguracionAuditoriaServicio {
         referenciaAgencias: organizacion.referenciaAgencias,
         tieneLogo: organizacion.archivoLogoId !== null,
       },
+      roles: roles.map((rol) => ({
+        clave: rol.clave,
+        nombre: rol.nombre,
+        descripcion: rol.descripcion,
+        claveBase: rol.claveRolBase ?? rol.clave,
+        personalizado: rol.claveRolBase !== null,
+        usuarios: rol._count.usuarios,
+        version: rol.version,
+      })),
       equipo: equipo.map((integrante) => ({
         id: integrante.id,
         codigo: integrante.codigo,
@@ -633,6 +649,119 @@ export class ConfiguracionAuditoriaServicio {
         diferencia(antes, despues, Object.keys(datos)),
       );
     });
+  }
+
+  // ───────────── Roles ─────────────
+
+  /** Crea un rol con los permisos de un rol base (RF-96): su clave es `personalizado_<n>`. */
+  async crearRol(entrada: EntradaCrearRol, actor: Actor): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      const existentes = await tx.rol.findMany({ select: { clave: true, nombre: true } });
+      this.exigirNombreLibre(existentes, entrada.nombre, undefined);
+      const siguiente =
+        Math.max(
+          0,
+          ...existentes.map((rol) => Number(/^personalizado_(\d+)$/.exec(rol.clave)?.[1] ?? 0)),
+        ) + 1;
+      const rol = await tx.rol.create({
+        data: {
+          clave: `personalizado_${String(siguiente)}`,
+          nombre: entrada.nombre,
+          descripcion: entrada.descripcion,
+          claveRolBase: entrada.claveRolBase,
+        },
+      });
+      await this.bitacora.registrar(
+        {
+          accion: 'rol.creado',
+          entidad: 'roles',
+          entidadId: rol.clave,
+          despues: { nombre: rol.nombre, claveBase: entrada.claveRolBase },
+          actor,
+        },
+        tx,
+      );
+      return rol.clave;
+    });
+  }
+
+  /** Renombra un rol y cambia su descripción: los permisos no cambian (CA-13.3). */
+  async actualizarRol(
+    clave: string,
+    { version, ...cambios }: EntradaActualizarRol,
+    actor: Actor,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const antes = await tx.rol.findUnique({ where: { clave } });
+      if (!antes) throw new ErrorNoEncontrado('El rol no existe');
+      if (cambios.nombre !== undefined) {
+        const otros = await tx.rol.findMany({ select: { clave: true, nombre: true } });
+        this.exigirNombreLibre(otros, cambios.nombre, clave);
+      }
+      const datos = quitarIndefinidos(cambios);
+      const resultado = await tx.rol.updateMany({
+        where: { clave, version },
+        data: { ...datos, version: { increment: 1 } },
+      });
+      if (resultado.count === 0) throw conflictoDeVersion(antes.version);
+      const despues = await tx.rol.findUniqueOrThrow({ where: { clave } });
+      await this.registrar(
+        tx,
+        actor,
+        'roles',
+        clave,
+        diferencia(antes, despues, Object.keys(datos)),
+      );
+    });
+  }
+
+  /** Solo se elimina un rol creado por la cooperativa que nadie usa. */
+  async eliminarRol(clave: string, actor: Actor): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const rol = await tx.rol.findUnique({
+        where: { clave },
+        include: { _count: { select: { usuarios: true } } },
+      });
+      if (!rol) throw new ErrorNoEncontrado('El rol no existe');
+      if (rol.claveRolBase === null) {
+        throw new ErrorDeNegocio(
+          'ROL_BASE_NO_ELIMINABLE',
+          'Los roles base no se eliminan: renómbrelos',
+        );
+      }
+      const enReglas = await tx.reglaAlerta.count({ where: { rolesCopia: { has: clave } } });
+      if (rol._count.usuarios > 0 || enReglas > 0) {
+        throw new ErrorDeNegocio(
+          'ROL_EN_USO',
+          'El rol tiene personas asignadas o se usa en una regla de alerta',
+          { usuarios: rol._count.usuarios, reglas: enReglas },
+        );
+      }
+      await tx.rol.delete({ where: { clave } });
+      await this.bitacora.registrar(
+        {
+          accion: 'rol.eliminado',
+          entidad: 'roles',
+          entidadId: clave,
+          antes: { nombre: rol.nombre, claveBase: rol.claveRolBase },
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  /** Dos roles con el mismo nombre confundirían a quien asigna (se compara sin mayúsculas). */
+  private exigirNombreLibre(
+    roles: readonly { clave: string; nombre: string }[],
+    nombre: string,
+    excluirClave: string | undefined,
+  ): void {
+    const buscado = nombre.trim().toLowerCase();
+    const repetido = roles.some(
+      (rol) => rol.clave !== excluirClave && rol.nombre.trim().toLowerCase() === buscado,
+    );
+    if (repetido) throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un rol con ese nombre');
   }
 
   // ───────────── Bitácora ─────────────

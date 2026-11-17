@@ -20,9 +20,11 @@ import {
   esquemaActualizarIntegrante,
   esquemaActualizarNiveles,
   esquemaActualizarOrganizacion,
+  esquemaActualizarRol,
   esquemaCrearActividadNormativa,
   esquemaCrearIndicador,
   esquemaCrearIntegrante,
+  esquemaCrearRol,
   esquemaIdentificador,
   esquemaSubirLogo,
   type EntradaActualizarActividadNormativa,
@@ -31,9 +33,11 @@ import {
   type EntradaActualizarIndicador,
   type EntradaActualizarIntegrante,
   type EntradaActualizarOrganizacion,
+  type EntradaActualizarRol,
   type EntradaCrearActividadNormativa,
   type EntradaCrearIndicador,
   type EntradaCrearIntegrante,
+  type EntradaCrearRol,
   type EntradaNivelRiesgo,
   type EntradaSubirLogo,
 } from '@sigaud/shared';
@@ -216,6 +220,35 @@ export class ConfiguracionAuditoriaControlador {
     @ActorActual() actor: Actor,
   ): Promise<void> {
     await this.configuracion.eliminarIndicador(id, actor);
+  }
+
+  // ───── Roles (RF-96) ─────
+
+  @RequierePermiso('configuracion_auditoria.administrar')
+  @Post('roles')
+  async crearRol(
+    @Body(new TuberiaZod(esquemaCrearRol)) entrada: EntradaCrearRol,
+    @ActorActual() actor: Actor,
+  ) {
+    return { datos: { clave: await this.configuracion.crearRol(entrada, actor) } };
+  }
+
+  @RequierePermiso('configuracion_auditoria.administrar')
+  @Patch('roles/:clave')
+  @HttpCode(204)
+  async actualizarRol(
+    @Param('clave') clave: string,
+    @Body(new TuberiaZod(esquemaActualizarRol)) entrada: EntradaActualizarRol,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.configuracion.actualizarRol(clave, entrada, actor);
+  }
+
+  @RequierePermiso('configuracion_auditoria.administrar')
+  @Delete('roles/:clave')
+  @HttpCode(204)
+  async eliminarRol(@Param('clave') clave: string, @ActorActual() actor: Actor): Promise<void> {
+    await this.configuracion.eliminarRol(clave, actor);
   }
 
   // ───── Aprobación y plazos ─────

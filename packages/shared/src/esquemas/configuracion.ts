@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { esquemaIdentificador } from '../comunes.js';
-import { COLORES_NIVEL_RIESGO, OPERADORES_INDICADOR, TIPOS_INDICADOR } from '../enumeraciones.js';
+import {
+  CLAVES_ROL_BASE,
+  COLORES_NIVEL_RIESGO,
+  OPERADORES_INDICADOR,
+  TIPOS_INDICADOR,
+} from '../enumeraciones.js';
 
 /**
  * Entradas y respuestas de la configuración de auditoría (05 §4.9, RF-90 a RF-97). En los `PATCH`
@@ -251,6 +256,24 @@ export type EntradaActualizarAprobacion = z.infer<typeof esquemaActualizarAproba
 
 // ───────────── Respuesta de `GET /configuracion/auditoria` ─────────────
 
+/** Roles que se pueden usar como base de uno nuevo: el Administrador no, porque la Jefatura no puede darse sus permisos. */
+export const ROLES_BASE_PARA_NUEVOS = CLAVES_ROL_BASE.filter((clave) => clave !== 'administrador');
+
+export const esquemaCrearRol = z.object({
+  nombre: z.string().trim().min(2).max(80),
+  descripcion: z.string().trim().max(300).default(''),
+  /** Los permisos del rol nuevo son los de este rol base. */
+  claveRolBase: z.enum(ROLES_BASE_PARA_NUEVOS as [string, ...string[]]),
+});
+export type EntradaCrearRol = z.infer<typeof esquemaCrearRol>;
+
+export const esquemaActualizarRol = z.object({
+  nombre: z.string().trim().min(2).max(80).optional(),
+  descripcion: z.string().trim().max(300).optional(),
+  version: z.number().int(),
+});
+export type EntradaActualizarRol = z.infer<typeof esquemaActualizarRol>;
+
 export const esquemaRespuestaConfiguracionAuditoria = z.object({
   organizacion: z.object({
     nombre: z.string(),
@@ -267,6 +290,19 @@ export const esquemaRespuestaConfiguracionAuditoria = z.object({
     referenciaAgencias: z.string().nullable(),
     tieneLogo: z.boolean(),
   }),
+  roles: z.array(
+    z.object({
+      clave: z.string(),
+      nombre: z.string(),
+      descripcion: z.string(),
+      /** Rol del que toma los permisos; en los seis roles base es él mismo. */
+      claveBase: z.string(),
+      /** Creado por la cooperativa: se puede eliminar si nadie lo usa. */
+      personalizado: z.boolean(),
+      usuarios: z.number().int(),
+      version: z.number().int(),
+    }),
+  ),
   equipo: z.array(
     z.object({
       id: z.string(),

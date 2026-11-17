@@ -71,6 +71,10 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'USUARIO_CON_HISTORIAL',
   /** El rol indicado no existe. */
   'ROL_NO_EXISTE',
+  /** Los seis roles base no se eliminan: solo se renombran. */
+  'ROL_BASE_NO_ELIMINABLE',
+  /** El rol tiene personas asignadas o es copia de una regla de alerta. */
+  'ROL_EN_USO',
   /** La cuenta es de un directorio externo: su contraseña no se gestiona aquí. */
   'CUENTA_NO_LOCAL',
   /** Dejar sin cuentas locales ni autenticación externa habilitada bloquearía a todos. */

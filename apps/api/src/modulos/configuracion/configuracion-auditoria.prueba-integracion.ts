@@ -656,6 +656,140 @@ describe('aprobación y plazos (RF-95)', () => {
   });
 });
 
+describe('roles (RF-96, CA-13.3)', () => {
+  const rolDe = async (clave: string) =>
+    (await leerConfiguracion()).roles.find((rol) => rol.clave === clave);
+
+  it('lista los seis roles base con cuántas personas los usan', async () => {
+    const roles = (await leerConfiguracion()).roles;
+    expect(
+      roles
+        .filter((rol) => !rol.personalizado)
+        .map((rol) => rol.clave)
+        .sort(),
+    ).toEqual([
+      'administrador',
+      'auditado',
+      'auditor',
+      'gerencia',
+      'jefatura_auditoria',
+      'organo_aprobador',
+    ]);
+    expect((await rolDe('auditor'))?.usuarios).toBeGreaterThan(0);
+  });
+
+  it('renombrar un rol cambia el texto de la sesión y no sus permisos', async () => {
+    const organo = await entorno.ingresar('mcastillo');
+    const antes = (await entorno.peticion('GET', '/api/v1/autenticacion/sesion', organo)).cuerpo
+      .datos as { rol: string; nombreRol: string; permisos: string[] };
+    const rol = await rolDe(antes.rol);
+    if (!rol) throw new Error('Falta el rol de la persona');
+    const respuesta = await entorno.peticion('PATCH', `${BASE}/roles/${rol.clave}`, jefatura, {
+      nombre: 'Comité de Auditoría',
+      descripcion: 'Aprueba el PAAR',
+      version: rol.version,
+    });
+    expect(respuesta.estado).toBe(204);
+    const despues = (await entorno.peticion('GET', '/api/v1/autenticacion/sesion', organo)).cuerpo
+      .datos as { nombreRol: string; permisos: string[] };
+    expect(despues.nombreRol).toBe('Comité de Auditoría');
+    expect(despues.permisos).toEqual(antes.permisos);
+    const registro = await ultimaBitacora('roles', rol.clave);
+    expect(registro.despues).toMatchObject({ nombre: 'Comité de Auditoría' });
+  });
+
+  it('exige la versión y rechaza dos roles con el mismo nombre', async () => {
+    const rol = await rolDe('gerencia');
+    if (!rol) throw new Error('Falta gerencia');
+    const viejo = await entorno.peticion('PATCH', `${BASE}/roles/gerencia`, jefatura, {
+      nombre: 'Dirección General',
+      version: rol.version + 5,
+    });
+    expect(viejo.estado).toBe(409);
+    const repetido = await entorno.peticion('PATCH', `${BASE}/roles/gerencia`, jefatura, {
+      nombre: 'comité de auditoría',
+      version: rol.version,
+    });
+    expect(repetido.estado).toBe(409);
+    expect(
+      (
+        await entorno.peticion('PATCH', `${BASE}/roles/no_existe`, jefatura, {
+          nombre: 'Otro',
+          version: 1,
+        })
+      ).estado,
+    ).toBe(404);
+  });
+
+  it('crea un rol con los permisos de un rol base y lo elimina si nadie lo usa', async () => {
+    const creado = await entorno.peticion('POST', `${BASE}/roles`, jefatura, {
+      nombre: 'Auditor junior',
+      descripcion: 'Apoya a los auditores',
+      claveRolBase: 'auditor',
+    });
+    expect(creado.estado).toBe(201);
+    const clave = (creado.cuerpo.datos as { clave: string }).clave;
+    expect(clave).toMatch(/^personalizado_\d+$/);
+    expect(await rolDe(clave)).toMatchObject({
+      claveBase: 'auditor',
+      personalizado: true,
+      usuarios: 0,
+    });
+    expect((await entorno.peticion('DELETE', `${BASE}/roles/${clave}`, jefatura)).estado).toBe(204);
+    expect(await rolDe(clave)).toBeUndefined();
+  });
+
+  it('no se crea un rol a partir del Administrador ni se elimina un rol base o uno en uso', async () => {
+    const admin = await entorno.peticion('POST', `${BASE}/roles`, jefatura, {
+      nombre: 'Súper',
+      claveRolBase: 'administrador',
+    });
+    expect(admin.estado).toBe(400);
+    const base = await entorno.peticion('DELETE', `${BASE}/roles/auditor`, jefatura);
+    expect(codigo(base.cuerpo)).toBe('ROL_BASE_NO_ELIMINABLE');
+
+    const creado = await entorno.peticion('POST', `${BASE}/roles`, jefatura, {
+      nombre: 'Auditor externo',
+      claveRolBase: 'auditor',
+    });
+    const clave = (creado.cuerpo.datos as { clave: string }).clave;
+    const rol = await entorno.baseDatos.prisma.rol.findUniqueOrThrow({ where: { clave } });
+    const persona = await entorno.baseDatos.prisma.usuario.create({
+      data: {
+        nombreUsuario: 'externo1',
+        nombreCompleto: 'Persona Externa',
+        rolUsuario: { create: { rolId: rol.id } },
+      },
+    });
+    const enUso = await entorno.peticion('DELETE', `${BASE}/roles/${clave}`, jefatura);
+    expect(enUso.estado).toBe(422);
+    expect(codigo(enUso.cuerpo)).toBe('ROL_EN_USO');
+    await entorno.baseDatos.prisma.rolUsuario.delete({ where: { usuarioId: persona.id } });
+    await entorno.baseDatos.prisma.usuario.delete({ where: { id: persona.id } });
+    expect((await entorno.peticion('DELETE', `${BASE}/roles/${clave}`, jefatura)).estado).toBe(204);
+  });
+
+  it('solo la Jefatura de Auditoría administra los roles', async () => {
+    const auditor = await entorno.ingresar('amolina');
+    expect(
+      (
+        await entorno.peticion('POST', `${BASE}/roles`, auditor, {
+          nombre: 'X1',
+          claveRolBase: 'auditor',
+        })
+      ).estado,
+    ).toBe(403);
+    expect(
+      (
+        await entorno.peticion('POST', `${BASE}/roles`, nuevaConexion(), {
+          nombre: 'X1',
+          claveRolBase: 'auditor',
+        })
+      ).estado,
+    ).toBe(401);
+  });
+});
+
 describe('integridad', () => {
   it('todos los cambios dejaron la cadena de la bitácora íntegra', async () => {
     const [verificacion] = await entorno.baseDatos.prisma.$queryRaw<
