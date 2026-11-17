@@ -3,6 +3,10 @@ import { SearchX } from 'lucide-react';
 import { lazy, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { PaginaIngreso } from './autenticacion/PaginaIngreso';
+import {
+  PaginaOlvidoContrasena,
+  PaginaRestablecerContrasena,
+} from './autenticacion/PaginasContrasena';
 import { PaginaSinAcceso, RequierePermiso, RutaProtegida } from './autenticacion/RutaProtegida';
 import { useSesion } from './autenticacion/sesion';
 import { t } from './i18n/textos';
@@ -23,6 +27,12 @@ const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
 const PaginaBitacora = lazy(() => import('./administracion/PaginaBitacora'));
 const PaginaCargos = lazy(() => import('./administracion/PaginaCargos'));
+const PaginaUsuarios = lazy(() => import('./administracion/PaginaUsuarios'));
+const PaginaCorreo = lazy(() => import('./administracion/PaginaCorreo'));
+const PaginaAlmacenamiento = lazy(() => import('./administracion/PaginaAlmacenamiento'));
+const PaginaAutenticacion = lazy(() => import('./administracion/PaginaAutenticacion'));
+const PaginaReglasAlerta = lazy(() => import('./administracion/PaginaReglasAlerta'));
+const PaginaSistema = lazy(() => import('./administracion/PaginaSistema'));
 const PaginaTraspaso = lazy(() => import('./administracion/PaginaTraspaso'));
 const PaginaReportes = lazy(() => import('./reportes/PaginaReportes'));
 const PaginaReporteInforme = lazy(() => import('./reportes/PaginaReporteInforme'));
@@ -52,6 +62,8 @@ export function Aplicacion() {
   return (
     <Routes>
       <Route path="/ingreso" element={<PaginaIngreso />} />
+      <Route path="/olvido-contrasena" element={<PaginaOlvidoContrasena />} />
+      <Route path="/restablecer-contrasena" element={<PaginaRestablecerContrasena />} />
       <Route path="/instalacion" element={<PaginaInstalacion />} />
       {/* Enlace del correo de traspaso: público, sin sesión (F-09). */}
       <Route path="/traspaso/:token" element={<PaginaTraspaso />} />
@@ -79,6 +91,18 @@ export function Aplicacion() {
                     <PaginaBitacora />
                   ) : elemento.clave === 'cargos' ? (
                     <PaginaCargos />
+                  ) : elemento.clave === 'usuarios' ? (
+                    <PaginaUsuarios />
+                  ) : elemento.clave === 'correo' ? (
+                    <PaginaCorreo />
+                  ) : elemento.clave === 'almacenamiento' ? (
+                    <PaginaAlmacenamiento />
+                  ) : elemento.clave === 'autenticacion' ? (
+                    <PaginaAutenticacion />
+                  ) : elemento.clave === 'reglasAlerta' ? (
+                    <PaginaReglasAlerta />
+                  ) : elemento.clave === 'sistema' ? (
+                    <PaginaSistema />
                   ) : elemento.clave === 'reportes' ? (
                     <PaginaReportes />
                   ) : elemento.clave === 'dashboard' ? (

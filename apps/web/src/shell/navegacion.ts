@@ -75,35 +75,30 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     ruta: '/administracion/usuarios',
     icono: Users,
     requiere: 'sistema.administrar',
-    proximamente: true,
   },
   {
     clave: 'correo',
     ruta: '/administracion/correo',
     icono: Mail,
     requiere: 'sistema.administrar',
-    proximamente: true,
   },
   {
     clave: 'almacenamiento',
     ruta: '/administracion/almacenamiento',
     icono: HardDrive,
     requiere: 'sistema.administrar',
-    proximamente: true,
   },
   {
     clave: 'autenticacion',
     ruta: '/administracion/autenticacion',
     icono: ShieldCheck,
     requiere: 'sistema.administrar',
-    proximamente: true,
   },
   {
     clave: 'reglasAlerta',
     ruta: '/administracion/reglas-alerta',
     icono: Bell,
     requiere: 'sistema.administrar',
-    proximamente: true,
   },
   {
     clave: 'bitacora',
@@ -116,7 +111,6 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     ruta: '/administracion/sistema',
     icono: Server,
     requiere: 'sistema.administrar',
-    proximamente: true,
   },
 ];
 

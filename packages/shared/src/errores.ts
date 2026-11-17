@@ -63,6 +63,20 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'REPROGRAMACION_PENDIENTE',
   'INTEGRANTE_CON_HORAS',
   'CARGO_CON_HALLAZGOS',
+  /** Quien administra no puede desactivarse ni cambiarse el rol a sí mismo: se quedaría sin acceso. */
+  'ACCION_SOBRE_SI_MISMO',
+  /** Siempre debe quedar al menos un Administrador activo. */
+  'ULTIMO_ADMINISTRADOR',
+  /** La persona ya ingresó o dejó registros: se desactiva, no se elimina. */
+  'USUARIO_CON_HISTORIAL',
+  /** El rol indicado no existe. */
+  'ROL_NO_EXISTE',
+  /** La cuenta es de un directorio externo: su contraseña no se gestiona aquí. */
+  'CUENTA_NO_LOCAL',
+  /** Dejar sin cuentas locales ni autenticación externa habilitada bloquearía a todos. */
+  'AUTENTICACION_SIN_METODO',
+  /** El nombre del rol de copia de una regla de alerta no existe. */
+  'ROL_COPIA_INVALIDO',
   /** La fecha final de la suplencia es anterior a la inicial. */
   'PERIODO_INVALIDO',
   /** El cargo ya tiene un suplente en parte de ese periodo (RF-62). */

@@ -71,6 +71,13 @@
     "NIVELES_RIESGO_INVALIDOS": "Los niveles de riesgo no son válidos.",
     "INTEGRANTE_CON_HORAS": "Esa persona tiene horas asignadas en el plan. Desactívela en lugar de quitarla.",
     "CARGO_CON_HALLAZGOS": "El cargo tiene hallazgos y no se puede eliminar: edítelo o cámbiele el titular.",
+    "ACCION_SOBRE_SI_MISMO": "No puede hacer esto con su propia cuenta: se quedaría sin acceso.",
+    "ULTIMO_ADMINISTRADOR": "Debe quedar al menos un Administrador activo.",
+    "USUARIO_CON_HISTORIAL": "La persona ya ingresó o dejó registros: desactívela en lugar de eliminarla.",
+    "ROL_NO_EXISTE": "El rol elegido no existe.",
+    "CUENTA_NO_LOCAL": "La contraseña de esta cuenta no se gestiona aquí.",
+    "AUTENTICACION_SIN_METODO": "Debe quedar habilitado al menos un método de ingreso.",
+    "ROL_COPIA_INVALIDO": "Alguno de los roles con copia no existe.",
     "PERIODO_INVALIDO": "La fecha final no puede ser anterior a la inicial.",
     "SUPLENCIA_SOLAPADA": "El cargo ya tiene un suplente en esas fechas.",
     "ARCHIVO_MUY_GRANDE": "El archivo pesa más de lo permitido (400 KB para el logo).",
@@ -1761,6 +1768,291 @@
       "plan_devuelto": "Corregir el plan de acción",
       "evidencias_devueltas": "Corregir las evidencias devueltas",
       "encuesta_pendiente": "Contestar la encuesta del informe"
+    }
+  },
+  "reautenticacion": {
+    "titulo": "Confirme su identidad",
+    "descripcion": "Esta acción cambia el acceso o la seguridad del sistema. Vuelva a escribir su contraseña para continuar.",
+    "contrasena": "Su contraseña",
+    "codigo": "Código de su aplicación autenticadora",
+    "usarCodigo": "Usar un código del doble factor",
+    "usarContrasena": "Usar mi contraseña",
+    "confirmar": "Confirmar"
+  },
+  "contrasena": {
+    "volverAlIngreso": "Volver al ingreso",
+    "olvido": {
+      "enlace": "¿Olvidó su contraseña?",
+      "titulo": "Recuperar la contraseña",
+      "descripcion": "Escriba su usuario o su correo. Si existe una cuenta, le enviaremos un enlace para definir una contraseña nueva.",
+      "identificador": "Usuario o correo",
+      "enviar": "Enviar el enlace",
+      "enviado": "Si existe una cuenta con esos datos, le enviamos un enlace. Revise su correo: sirve 30 minutos."
+    },
+    "restablecer": {
+      "titulo": "Defina su contraseña",
+      "descripcion": "Escriba la contraseña nueva. Use una frase larga que solo usted conozca.",
+      "nueva": "Contraseña nueva",
+      "repetir": "Repita la contraseña",
+      "guardar": "Guardar la contraseña",
+      "noCoinciden": "Las dos contraseñas no coinciden.",
+      "listo": "Su contraseña quedó guardada. Ya puede ingresar.",
+      "ingresar": "Ir al ingreso",
+      "sinEnlace": "Falta el enlace. Abra el mensaje que recibió por correo y use el botón de ese mensaje."
+    }
+  },
+  "usuarios": {
+    "titulo": "Usuarios y roles",
+    "subtitulo": "Una cuenta por persona y un solo rol por cuenta. Nadie puede aprobar su propio trabajo.",
+    "nuevo": "Nueva persona",
+    "buscar": "Buscar por nombre, usuario o rol",
+    "vacio": "Todavía no hay personas registradas.",
+    "vacioBusqueda": "Nadie coincide con la búsqueda.",
+    "error": "No se pudo cargar la lista de personas.",
+    "nuncaIngreso": "Nunca ingresó",
+    "motivo": "Motivo",
+    "tabla": {
+      "persona": "Persona",
+      "rol": "Rol",
+      "estado": "Estado",
+      "dobleFactor": "Doble factor",
+      "ultimoIngreso": "Último ingreso"
+    },
+    "estado": {
+      "activo": "Activo",
+      "desactivado": "Desactivado",
+      "bloqueado": "Bloqueado",
+      "invitado": "Invitación pendiente"
+    },
+    "doble": {
+      "activo": "Activo",
+      "pendiente": "Falta registrarlo",
+      "no": "No exigido"
+    },
+    "origen": { "local": "Cuenta de SIGAUD" },
+    "campos": {
+      "nombreCompleto": "Nombre completo",
+      "nombreUsuario": "Usuario",
+      "nombreUsuarioAyuda": "Con este nombre ingresa. Use letras, números, punto, guion o guion bajo.",
+      "correo": "Correo",
+      "rol": "Rol",
+      "rolAyuda": "Define lo que la persona puede ver y hacer. Solo puede tener uno.",
+      "elegirRol": "Elija un rol…",
+      "exigirDoble": "Exigir doble factor",
+      "exigirDobleAyuda": "Además de lo que pida la política general, a esta persona se le exigirá siempre."
+    },
+    "alta": {
+      "titulo": "Nueva persona",
+      "descripcion": "Le llegará un correo con un enlace para que defina su propia contraseña. Usted nunca la conoce.",
+      "crear": "Crear y enviar invitación"
+    },
+    "edicion": {
+      "titulo": "Editar a {nombre}",
+      "avisoRol": "Al cambiar el rol se cierran las sesiones abiertas de la persona: volverá a ingresar con sus permisos nuevos.",
+      "guardar": "Guardar cambios"
+    },
+    "acciones": {
+      "editar": "Editar datos y rol",
+      "editarAyuda": "Nombre, correo, rol y si se le exige el doble factor.",
+      "reenviarInvitacion": "Reenviar la invitación",
+      "enlaceContrasena": "Enviar enlace de contraseña",
+      "enlaceAyuda": "Le llega un enlace de 72 horas para definir una contraseña nueva.",
+      "cerrarSesiones": "Cerrar sus sesiones",
+      "cerrarSesionesAyuda": "Saca a la persona de todos sus dispositivos; tendrá que ingresar de nuevo.",
+      "restablecerDoble": "Restablecer el doble factor",
+      "restablecerDobleAyuda": "Para quien perdió su teléfono y sus códigos de recuperación. Lo registrará de nuevo al ingresar.",
+      "deshabilitar": "Desactivar la cuenta",
+      "deshabilitarAyuda": "Deja de ingresar, pero su historial se conserva.",
+      "habilitar": "Reactivar la cuenta",
+      "habilitarAyuda": "Vuelve a poder ingresar con su contraseña.",
+      "eliminar": "Eliminar la cuenta",
+      "eliminarAyuda": "Solo si nunca ingresó ni dejó registros; si no, se desactiva."
+    },
+    "deshabilitar": {
+      "titulo": "Desactivar a {nombre}",
+      "descripcion": "Se cierran sus sesiones y deja de poder ingresar. Su historial queda intacto y puede reactivarla cuando quiera.",
+      "confirmar": "Desactivar"
+    },
+    "eliminar": {
+      "titulo": "Eliminar a {nombre}",
+      "descripcion": "La cuenta se elimina para siempre. Solo es posible si la persona nunca ingresó ni dejó registros.",
+      "confirmar": "Eliminar"
+    },
+    "confirmar": {
+      "doble_factor": {
+        "titulo": "Restablecer el doble factor de {nombre}",
+        "descripcion": "Se borra su aplicación autenticadora y se cierran sus sesiones. Antes de entregarle acceso, confirme que es realmente la persona.",
+        "confirmar": "Restablecer"
+      },
+      "sesiones": {
+        "titulo": "Cerrar las sesiones de {nombre}",
+        "descripcion": "La persona saldrá de todos sus dispositivos y tendrá que ingresar de nuevo.",
+        "confirmar": "Cerrar sesiones"
+      },
+      "enlace": {
+        "titulo": "Enviar el enlace de contraseña a {nombre}",
+        "descripcion": "Recibirá un correo con un enlace que sirve 72 horas y una sola vez. Los enlaces anteriores dejan de servir.",
+        "confirmar": "Enviar enlace"
+      }
+    },
+    "avisos": {
+      "creado": "Persona creada. Se envió la invitación a {correo}.",
+      "actualizado": "Cambios guardados.",
+      "habilitado": "Cuenta reactivada.",
+      "deshabilitado": "Cuenta desactivada.",
+      "eliminado": "Cuenta eliminada.",
+      "doble_factor": "Doble factor restablecido.",
+      "sesiones": "Sesiones cerradas.",
+      "enlace": "Enlace enviado."
+    }
+  },
+  "correo": {
+    "titulo": "Correo saliente",
+    "subtitulo": "El servidor que usa SIGAUD para enviar los avisos. Mientras no esté configurado, los correos esperan en la bandeja de salida.",
+    "servidor": "Servidor SMTP",
+    "error": "No se pudo cargar la configuración del correo.",
+    "sinConfigurar": "Todavía no hay un servidor configurado: los avisos se acumulan y salen en cuanto lo guarde.",
+    "campos": {
+      "servidor": "Servidor",
+      "servidorAyuda": "Por ejemplo, smtp.cooperativa.fin.ec",
+      "puerto": "Puerto",
+      "tls": "Conexión cifrada desde el inicio (TLS)",
+      "tlsAyuda": "Actívela con el puerto 465. Con el 587 déjela apagada: la conexión se cifra después.",
+      "usuario": "Usuario",
+      "usuarioAyuda": "Déjelo vacío si el servidor no pide autenticación.",
+      "contrasena": "Contraseña",
+      "contrasenaGuardada": "Ya hay una guardada. Déjelo vacío para conservarla.",
+      "remitente": "Remitente",
+      "remitenteAyuda": "Quién aparece como emisor, por ejemplo: SIGAUD <avisos@cooperativa.fin.ec>",
+      "correoPrueba": "Enviar una prueba a",
+      "correoPruebaAyuda": "Opcional. Sin dirección solo se verifica la conexión."
+    },
+    "probar": "Probar la conexión",
+    "enviarPrueba": "Enviar correo de prueba",
+    "guardar": "Guardar",
+    "guardado": "Configuración del correo guardada."
+  },
+  "almacenamiento": {
+    "titulo": "Almacenamiento",
+    "subtitulo": "Dónde guarda SIGAUD los informes firmados, los papeles de trabajo y las evidencias.",
+    "carpeta": "Carpeta de archivos",
+    "error": "No se pudo cargar la configuración del almacenamiento.",
+    "sinConfigurar": "Todavía no hay una carpeta configurada: no se podrán subir archivos hasta que la indique.",
+    "campos": {
+      "raiz": "Ruta de la carpeta",
+      "raizAyuda": "Ruta completa, por ejemplo \\\\NAS01\\Auditoria o /mnt/auditoria. El servicio de SIGAUD debe poder escribir en ella.",
+      "tamano": "Tamaño máximo por archivo (MB)",
+      "extensiones": "Tipos de archivo permitidos",
+      "extensionesAyuda": "Separados por coma. Vacío usa la lista por defecto.",
+      "dominios": "Dominios permitidos para enlaces de SharePoint",
+      "dominiosAyuda": "Separados por coma, por ejemplo: sharepoint.com"
+    },
+    "probar": "Probar la carpeta",
+    "guardar": "Guardar",
+    "guardado": "Configuración del almacenamiento guardada."
+  },
+  "autenticacion": {
+    "titulo": "Autenticación",
+    "subtitulo": "Cómo ingresan las personas y qué tan segura debe ser la sesión.",
+    "error": "No se pudo cargar la configuración de autenticación.",
+    "metodos": "Métodos de ingreso",
+    "locales": "Cuentas de SIGAUD",
+    "localesAyuda": "Usuario y contraseña propios del sistema. Debe quedar al menos un método habilitado.",
+    "ldap": "Directorio activo (LDAP)",
+    "ldapAyuda": "Ingreso con las cuentas del dominio de la cooperativa.",
+    "entra": "Microsoft Entra ID",
+    "entraAyuda": "Ingreso con la cuenta de Microsoft 365 de la cooperativa.",
+    "proximamente": "Próximamente",
+    "seguridad": "Seguridad de la sesión",
+    "politicaDoble": "Quién debe usar el doble factor",
+    "politicaDobleAyuda": "Un código de su teléfono además de la contraseña.",
+    "politicas": {
+      "roles_auditoria_y_administrador": "Auditoría y Administrador",
+      "todos": "Todas las personas",
+      "opcional": "Solo quien lo pida"
+    },
+    "inactividad": "Minutos sin actividad antes de cerrar la sesión",
+    "inactividadAyuda": "Entre 5 y 480.",
+    "guardar": "Guardar",
+    "guardado": "Configuración de autenticación guardada."
+  },
+  "reglasAlerta": {
+    "titulo": "Reglas de alerta",
+    "subtitulo": "Cuándo avisa SIGAUD por correo, a quién copia y qué dice el mensaje.",
+    "error": "No se pudieron cargar las reglas.",
+    "activa": "Activa",
+    "inactiva": "Apagada",
+    "habilitada": "Enviar este aviso",
+    "dias": "Días",
+    "copia": "Con copia a",
+    "asunto": "Asunto",
+    "cuerpo": "Mensaje",
+    "marcadores": "Puede usar {codigo} para el código del hallazgo o informe y {dias} para los días de la regla.",
+    "guardar": "Guardar la regla",
+    "guardado": "Regla guardada.",
+    "claves": {
+      "informe_emitido": {
+        "nombre": "Informe emitido",
+        "cuando": "Al emitir un informe, se avisa a cada área con hallazgos."
+      },
+      "sin_plan_despues_de": {
+        "nombre": "Sin plan de acción",
+        "cuando": "Cuando pasan los días indicados desde la emisión y el hallazgo sigue sin plan."
+      },
+      "por_vencer": {
+        "nombre": "Por vencer",
+        "cuando": "Los días indicados antes de la fecha compromiso."
+      },
+      "vencido": {
+        "nombre": "Vencido",
+        "cuando": "El día en que vence la fecha compromiso sin cumplirse."
+      },
+      "escalamiento_vencido": {
+        "nombre": "Escalamiento",
+        "cuando": "Cuando el vencimiento supera los días indicados, se informa a la Gerencia y a Auditoría."
+      },
+      "cambio_titular": {
+        "nombre": "Cambio de titular",
+        "cuando": "Al cambiar el titular de un cargo con hallazgos."
+      },
+      "solicitud_aprobacion": {
+        "nombre": "Solicitud de aprobación",
+        "cuando": "Cuando hay una decisión que espera a alguien."
+      },
+      "resumen_semanal": {
+        "nombre": "Resumen semanal",
+        "cuando": "Cada semana, con lo pendiente de cada persona."
+      }
+    }
+  },
+  "sistema": {
+    "titulo": "Estado del sistema",
+    "subtitulo": "Un vistazo a lo que necesita un Administrador para detectar un problema a tiempo.",
+    "error": "No se pudo cargar el estado del sistema.",
+    "aplicacion": "Aplicación",
+    "zona": "Zona horaria: {zona}",
+    "baseDatos": "Base de datos",
+    "enLinea": "En línea",
+    "migraciones": "{cantidad} migraciones aplicadas",
+    "sesiones": "Sesiones abiertas",
+    "sesionesAyuda": "Personas con una sesión vigente en este momento.",
+    "seguridad": "Doble factor",
+    "seguridadAyuda": "Política vigente de verificación en dos pasos.",
+    "correo": {
+      "titulo": "Correo saliente",
+      "sinConfigurar": "Sin configurar",
+      "conFallos": "Con fallos",
+      "bien": "Funcionando",
+      "cifras": "{pendientes} por enviar · {fallidos} fallidos · {enviados} enviados en 24 horas",
+      "reintentar": "Reintentar los fallidos",
+      "reintentados": "Se devolvieron {cantidad} correos a la cola."
+    },
+    "archivos": {
+      "titulo": "Archivos",
+      "sinConfigurar": "Sin carpeta",
+      "bien": "Escribiendo bien",
+      "sinAcceso": "Sin acceso",
+      "espacio": "{libre} GB libres de {total} GB"
     }
   },
   "cargos": {

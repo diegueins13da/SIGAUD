@@ -6,11 +6,12 @@ import { NotificacionesAppServicio } from './notificaciones-app.servicio.js';
 import { BandejaSalidaServicio } from './bandeja-salida.servicio.js';
 import { DestinatariosServicio } from './destinatarios.servicio.js';
 import { DespachoCorreoServicio } from './despacho-correo.servicio.js';
-import { TOKEN_TRANSPORTE_CORREO, TransporteNoConfigurado } from './transporte-correo.js';
+import { ConfiguracionCorreoServicio } from './configuracion-correo.servicio.js';
+import { TOKEN_TRANSPORTE_CORREO, TransporteConfigurado } from './transporte-correo.js';
 
 /**
- * Notificaciones por correo (bandeja de salida y despacho). El transporte real, que lee el SMTP
- * guardado por el Administrador, se enlaza en T-306; mientras tanto los mensajes esperan en la bandeja.
+ * Notificaciones por correo (bandeja de salida y despacho). El transporte lee el SMTP que guarda el
+ * Administrador (T-306); mientras no haya uno, los mensajes esperan en la bandeja.
  */
 @Global()
 @Module({
@@ -22,7 +23,13 @@ import { TOKEN_TRANSPORTE_CORREO, TransporteNoConfigurado } from './transporte-c
     AvisosServicio,
     AlertasServicio,
     DespachoCorreoServicio,
-    { provide: TOKEN_TRANSPORTE_CORREO, useClass: TransporteNoConfigurado },
+    ConfiguracionCorreoServicio,
+    {
+      provide: TOKEN_TRANSPORTE_CORREO,
+      useFactory: (configuracion: ConfiguracionCorreoServicio) =>
+        new TransporteConfigurado(() => configuracion.obtener()),
+      inject: [ConfiguracionCorreoServicio],
+    },
   ],
   exports: [
     BandejaSalidaServicio,
@@ -30,6 +37,7 @@ import { TOKEN_TRANSPORTE_CORREO, TransporteNoConfigurado } from './transporte-c
     AvisosServicio,
     AlertasServicio,
     NotificacionesAppServicio,
+    ConfiguracionCorreoServicio,
   ],
 })
 export class NotificacionesModulo {}

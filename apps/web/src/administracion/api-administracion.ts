@@ -1,0 +1,186 @@
+import type {
+  ConfiguracionAutenticacion,
+  EntradaActualizarReglaAlerta,
+  EntradaActualizarUsuario,
+  EntradaAlmacenamientoAdministracion,
+  EntradaCrearUsuario,
+  EntradaProbarSmtp,
+  EntradaSmtpAdministracion,
+  RespuestaAlmacenamiento,
+  RespuestaReglaAlerta,
+  RespuestaRolAdministracion,
+  RespuestaSistema,
+  RespuestaSmtp,
+  RespuestaUsuario,
+  ResultadoPruebaAdministracion,
+} from '@sigaud/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { solicitar } from '../api/cliente';
+
+const BASE = '/api/v1/administracion';
+
+// ───── Usuarios ─────
+
+const CLAVE_USUARIOS = ['administracion', 'usuarios'] as const;
+
+export const useUsuarios = () =>
+  useQuery({
+    queryKey: CLAVE_USUARIOS,
+    queryFn: () => solicitar<RespuestaUsuario[]>('GET', `${BASE}/usuarios`),
+  });
+
+export const useRolesAdministracion = () =>
+  useQuery({
+    queryKey: ['administracion', 'roles'],
+    queryFn: () => solicitar<RespuestaRolAdministracion[]>('GET', `${BASE}/roles`),
+  });
+
+/** Un cambio sobre los usuarios recarga la lista completa. */
+function useCambioUsuarios<Entrada, Salida = unknown>(
+  accion: (entrada: Entrada) => Promise<Salida>,
+) {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: accion,
+    onSettled: async () => {
+      await cliente.invalidateQueries({ queryKey: CLAVE_USUARIOS });
+    },
+  });
+}
+
+export const useCrearUsuario = () =>
+  useCambioUsuarios((cuerpo: EntradaCrearUsuario) =>
+    solicitar<{ id: string }>('POST', `${BASE}/usuarios`, { cuerpo }),
+  );
+
+export const useActualizarUsuario = () =>
+  useCambioUsuarios(({ id, ...cuerpo }: { id: string } & EntradaActualizarUsuario) =>
+    solicitar('PATCH', `${BASE}/usuarios/${id}`, { cuerpo }),
+  );
+
+export const useDeshabilitarUsuario = () =>
+  useCambioUsuarios(({ id, motivo }: { id: string; motivo: string }) =>
+    solicitar('POST', `${BASE}/usuarios/${id}/deshabilitar`, { cuerpo: { motivo } }),
+  );
+
+export const useHabilitarUsuario = () =>
+  useCambioUsuarios((id: string) => solicitar('POST', `${BASE}/usuarios/${id}/habilitar`));
+
+export const useCerrarSesiones = () =>
+  useCambioUsuarios((id: string) =>
+    solicitar<{ cerradas: number }>('POST', `${BASE}/usuarios/${id}/cerrar-sesiones`),
+  );
+
+export const useRestablecerDobleFactor = () =>
+  useCambioUsuarios((id: string) =>
+    solicitar('POST', `${BASE}/usuarios/${id}/restablecer-doble-factor`),
+  );
+
+export const useEnviarEnlaceContrasena = () =>
+  useCambioUsuarios((id: string) =>
+    solicitar('POST', `${BASE}/usuarios/${id}/enviar-enlace-contrasena`),
+  );
+
+export const useEliminarUsuario = () =>
+  useCambioUsuarios(({ id, motivo }: { id: string; motivo: string }) =>
+    solicitar('DELETE', `${BASE}/usuarios/${id}`, { cuerpo: { motivo } }),
+  );
+
+// ───── Correo, almacenamiento y autenticación ─────
+
+export const useSmtp = () =>
+  useQuery({
+    queryKey: ['administracion', 'smtp'],
+    queryFn: () => solicitar<RespuestaSmtp>('GET', `${BASE}/configuracion/smtp`),
+  });
+
+export function useGuardarSmtp() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (cuerpo: EntradaSmtpAdministracion) =>
+      solicitar('PUT', `${BASE}/configuracion/smtp`, { cuerpo }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion'] }),
+  });
+}
+
+export const useProbarSmtp = () =>
+  useMutation({
+    mutationFn: (cuerpo: EntradaProbarSmtp) =>
+      solicitar<ResultadoPruebaAdministracion>('POST', `${BASE}/configuracion/smtp/probar`, {
+        cuerpo,
+      }),
+  });
+
+export const useAlmacenamiento = () =>
+  useQuery({
+    queryKey: ['administracion', 'almacenamiento'],
+    queryFn: () =>
+      solicitar<RespuestaAlmacenamiento>('GET', `${BASE}/configuracion/almacenamiento`),
+  });
+
+export function useGuardarAlmacenamiento() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (cuerpo: EntradaAlmacenamientoAdministracion) =>
+      solicitar('PUT', `${BASE}/configuracion/almacenamiento`, { cuerpo }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion'] }),
+  });
+}
+
+export const useProbarAlmacenamiento = () =>
+  useMutation({
+    mutationFn: (raiz: string) =>
+      solicitar<ResultadoPruebaAdministracion>(
+        'POST',
+        `${BASE}/configuracion/almacenamiento/probar`,
+        { cuerpo: { raiz } },
+      ),
+  });
+
+export const useAutenticacion = () =>
+  useQuery({
+    queryKey: ['administracion', 'autenticacion'],
+    queryFn: () =>
+      solicitar<ConfiguracionAutenticacion>('GET', `${BASE}/configuracion/autenticacion`),
+  });
+
+export function useGuardarAutenticacion() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (cuerpo: ConfiguracionAutenticacion) =>
+      solicitar('PUT', `${BASE}/configuracion/autenticacion`, { cuerpo }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion'] }),
+  });
+}
+
+// ───── Reglas de alerta y estado del sistema ─────
+
+export const useReglasAlerta = () =>
+  useQuery({
+    queryKey: ['administracion', 'reglas-alerta'],
+    queryFn: () => solicitar<RespuestaReglaAlerta[]>('GET', `${BASE}/reglas-alerta`),
+  });
+
+export function useGuardarReglaAlerta() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: ({ clave, ...cuerpo }: { clave: string } & EntradaActualizarReglaAlerta) =>
+      solicitar('PUT', `${BASE}/reglas-alerta/${clave}`, { cuerpo }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion', 'reglas-alerta'] }),
+  });
+}
+
+export const useEstadoSistema = () =>
+  useQuery({
+    queryKey: ['administracion', 'sistema'],
+    queryFn: () => solicitar<RespuestaSistema>('GET', `${BASE}/sistema`),
+  });
+
+export function useReintentarCorreos() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      solicitar<{ reencolados: number }>('POST', `${BASE}/sistema/correo/reintentar`),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion', 'sistema'] }),
+  });
+}

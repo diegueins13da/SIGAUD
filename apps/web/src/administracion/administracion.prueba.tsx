@@ -1,0 +1,329 @@
+import type {
+  RespuestaReglaAlerta,
+  RespuestaSistema,
+  RespuestaSmtp,
+  RespuestaUsuario,
+} from '@sigaud/shared';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  errorApi,
+  instalarServidorFalso,
+  reiniciarEntorno,
+  renderizarAplicacion,
+  respuestaSesion,
+  sesionDe,
+} from '../soporte-pruebas/entorno';
+
+afterEach(reiniciarEntorno);
+
+const SESION = 'GET /api/v1/autenticacion/sesion';
+const BASE = '/api/v1/administracion';
+
+const usuario = (extra: Partial<RespuestaUsuario> = {}): RespuestaUsuario => ({
+  id: 'u1',
+  nombreUsuario: 'crios',
+  nombreCompleto: 'Carolina Ríos',
+  correo: 'carolina@ejemplo.test',
+  origenAutenticacion: 'local',
+  rol: { clave: 'auditado', nombre: 'Área auditada', claveBase: 'auditado' },
+  activo: true,
+  bloqueado: false,
+  dobleFactorInscrito: false,
+  requiereDobleFactor: false,
+  sinContrasena: false,
+  ultimoIngresoEn: '2027-03-01T15:00:00.000Z',
+  version: 1,
+  ...extra,
+});
+
+const ROLES = {
+  cuerpo: {
+    datos: [
+      { clave: 'auditor', nombre: 'Auditor', claveBase: 'auditor' },
+      { clave: 'auditado', nombre: 'Área auditada', claveBase: 'auditado' },
+    ],
+  },
+};
+
+describe('usuarios (RF-100)', () => {
+  it('lista a las personas con su estado y abre el panel con sus acciones', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: {
+        cuerpo: {
+          datos: [
+            usuario(),
+            usuario({
+              id: 'u2',
+              nombreUsuario: 'nuevo',
+              nombreCompleto: 'Persona Nueva',
+              sinContrasena: true,
+              ultimoIngresoEn: null,
+            }),
+            usuario({
+              id: 'u3',
+              nombreUsuario: 'baja',
+              nombreCompleto: 'Persona Baja',
+              activo: false,
+            }),
+          ],
+        },
+      },
+      [`GET ${BASE}/roles`]: ROLES,
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Usuarios y roles' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Carolina Ríos')).toBeInTheDocument();
+    expect(screen.getByText('Invitación pendiente')).toBeInTheDocument();
+    expect(screen.getByText('Desactivado')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Carolina Ríos/ }));
+    const panel = await screen.findByRole('dialog');
+    expect(within(panel).getByRole('button', { name: 'Editar datos y rol' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Desactivar la cuenta' })).toBeInTheDocument();
+    // Sin doble factor registrado no hay nada que restablecer.
+    expect(
+      within(panel).queryByRole('button', { name: 'Restablecer el doble factor' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('crea a una persona con un solo rol y avisa que se envió la invitación', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`POST ${BASE}/usuarios`]: { estado: 201, cuerpo: { datos: { id: 'nuevo' } } },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva persona' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Lucía Cóndor');
+    await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'lcondor');
+    await userEvent.type(within(dialogo).getByLabelText('Correo'), 'lucia@ejemplo.test');
+    await userEvent.selectOptions(await within(dialogo).findByLabelText('Rol'), 'auditado');
+    await userEvent.click(
+      within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
+    );
+    expect(
+      await screen.findByText(/Se envió la invitación a lucia@ejemplo.test/),
+    ).toBeInTheDocument();
+    const envio = llamadas.find((l) => l.clave === `POST ${BASE}/usuarios`);
+    expect(envio?.cuerpo).toMatchObject({ nombreUsuario: 'lcondor', rol: 'auditado' });
+  });
+
+  it('SoD-1: dice con palabras que la persona ya tiene una cuenta con otro rol', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`POST ${BASE}/usuarios`]: errorApi(422, 'UN_ROL_POR_PERSONA'),
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva persona' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Lucía Cóndor');
+    await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'lcondor');
+    await userEvent.type(within(dialogo).getByLabelText('Correo'), 'lucia@ejemplo.test');
+    await userEvent.selectOptions(await within(dialogo).findByLabelText('Rol'), 'auditor');
+    await userEvent.click(
+      within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
+    );
+    expect(await within(dialogo).findByText(/no puede tener los dos roles/i)).toBeInTheDocument();
+  });
+
+  it('una acción sensible pide confirmar la identidad y se repite al confirmarla', async () => {
+    let intentos = 0;
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [usuario({ dobleFactorInscrito: true })] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`POST ${BASE}/usuarios/u1/restablecer-doble-factor`]: () => {
+        intentos += 1;
+        return intentos === 1 ? errorApi(403, 'REAUTENTICACION_REQUERIDA') : { estado: 204 };
+      },
+      'POST /api/v1/autenticacion/reautenticar': { estado: 204 },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: /Carolina Ríos/ }));
+    const panel = await screen.findByRole('dialog');
+    await userEvent.click(
+      within(panel).getByRole('button', { name: 'Restablecer el doble factor' }),
+    );
+    const confirmar = (await screen.findAllByRole('dialog')).at(-1);
+    if (!confirmar) throw new Error('Falta la ventana de confirmación');
+    await userEvent.click(within(confirmar).getByRole('button', { name: 'Restablecer' }));
+    const identidad = await screen.findByRole('dialog', { name: 'Confirme su identidad' });
+    await userEvent.type(within(identidad).getByLabelText('Su contraseña'), 'demo');
+    await userEvent.click(within(identidad).getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('Doble factor restablecido.')).toBeInTheDocument();
+    expect(intentos).toBe(2);
+    expect(llamadas.some((l) => l.clave === 'POST /api/v1/autenticacion/reautenticar')).toBe(true);
+  });
+
+  it('quien no administra el sistema no entra', async () => {
+    instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('jefatura_auditoria')) });
+    renderizarAplicacion('/administracion/usuarios');
+    expect(
+      await screen.findByText('No tiene acceso a esta sección', { selector: 'p' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('correo saliente (RF-102)', () => {
+  const smtp: RespuestaSmtp = {
+    configurado: true,
+    servidor: 'smtp.ejemplo.test',
+    puerto: 587,
+    tls: false,
+    usuario: 'avisos',
+    tieneContrasena: true,
+    remitente: 'SIGAUD <avisos@ejemplo.test>',
+  };
+
+  it('nunca muestra la contraseña y la prueba dice con palabras si funcionó', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/configuracion/smtp`]: { cuerpo: { datos: smtp } },
+      [`POST ${BASE}/configuracion/smtp/probar`]: {
+        cuerpo: { datos: { ok: false, mensaje: 'connect ECONNREFUSED 127.0.0.1:587' } },
+      },
+    });
+    renderizarAplicacion('/administracion/correo');
+    expect(await screen.findByDisplayValue('smtp.ejemplo.test')).toBeInTheDocument();
+    expect(screen.getByLabelText('Contraseña')).toHaveValue('');
+    expect(screen.getByText(/Ya hay una guardada/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Probar la conexión' }));
+    expect(await screen.findByText(/ECONNREFUSED/)).toBeInTheDocument();
+  });
+});
+
+describe('reglas de alerta, autenticación y sistema', () => {
+  it('muestra cada regla con lo que hace y permite guardarla', async () => {
+    const regla: RespuestaReglaAlerta = {
+      clave: 'por_vencer',
+      habilitada: true,
+      dias: 15,
+      rolesCopia: [],
+      asuntoPlantilla: 'Hallazgo {codigo}: vence en {dias} días',
+      cuerpoPlantilla: 'Vence pronto.',
+      version: 1,
+    };
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/reglas-alerta`]: { cuerpo: { datos: [regla] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`PUT ${BASE}/reglas-alerta/por_vencer`]: { estado: 204 },
+    });
+    renderizarAplicacion('/administracion/reglas-alerta');
+    expect(
+      await screen.findByText('Los días indicados antes de la fecha compromiso.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar la regla' }));
+    expect(await screen.findByText('Regla guardada.')).toBeInTheDocument();
+    expect(
+      llamadas.find((l) => l.clave === `PUT ${BASE}/reglas-alerta/por_vencer`)?.cuerpo,
+    ).toMatchObject({
+      dias: 15,
+      version: 1,
+    });
+  });
+
+  it('la autenticación deja LDAP y Entra como próximamente', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/configuracion/autenticacion`]: {
+        cuerpo: {
+          datos: {
+            cuentasLocales: true,
+            ldap: { habilitado: false },
+            entra: { habilitado: false },
+            politicaDobleFactor: 'roles_auditoria_y_administrador',
+            inactividadMinutos: 30,
+          },
+        },
+      },
+    });
+    renderizarAplicacion('/administracion/autenticacion');
+    expect(await screen.findByText('Directorio activo (LDAP)')).toBeInTheDocument();
+    expect(screen.getAllByText('Próximamente')).toHaveLength(2);
+  });
+
+  it('el estado del sistema resume la versión, el correo y los archivos', async () => {
+    const estado: RespuestaSistema = {
+      version: '1.2.3',
+      zonaHoraria: 'America/Guayaquil',
+      urlPublica: 'https://auditoria.ejemplo.test',
+      baseDatos: { migracionesAplicadas: 42 },
+      correo: {
+        configurado: true,
+        pendientes: 1,
+        fallidos: 2,
+        enviados24h: 30,
+        ultimoError: 'connect ETIMEDOUT',
+      },
+      almacenamiento: { configurado: true, escribible: true, libreMb: 20480, totalMb: 102400 },
+      sesionesActivas: 4,
+      politicaDobleFactor: 'roles_auditoria_y_administrador',
+    };
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/sistema`]: { cuerpo: { datos: estado } },
+    });
+    renderizarAplicacion('/administracion/sistema');
+    expect(await screen.findByText('v1.2.3')).toBeInTheDocument();
+    expect(screen.getByText('Con fallos')).toBeInTheDocument();
+    expect(screen.getByText(/20 GB libres de 100 GB/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar los fallidos' })).toBeInTheDocument();
+  });
+});
+
+describe('contraseña por enlace', () => {
+  it('define la contraseña con el enlace del correo', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: errorApi(401, 'NO_AUTENTICADO'),
+      'POST /api/v1/autenticacion/contrasena/restablecer': {
+        cuerpo: { datos: { restablecida: true } },
+      },
+    });
+    renderizarAplicacion('/restablecer-contrasena?token=abcdefghijklmnopqrstuvwxyz');
+    await userEvent.type(await screen.findByLabelText('Contraseña nueva'), 'Clave-Segura-2027-xyz');
+    await userEvent.type(screen.getByLabelText('Repita la contraseña'), 'otra-distinta');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar la contraseña' }));
+    expect(await screen.findByText('Las dos contraseñas no coinciden.')).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText('Repita la contraseña'));
+    await userEvent.type(screen.getByLabelText('Repita la contraseña'), 'Clave-Segura-2027-xyz');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar la contraseña' }));
+    expect(await screen.findByText(/Ya puede ingresar/)).toBeInTheDocument();
+    expect(
+      llamadas.find((l) => l.clave === 'POST /api/v1/autenticacion/contrasena/restablecer')?.cuerpo,
+    ).toMatchObject({ token: 'abcdefghijklmnopqrstuvwxyz' });
+  });
+
+  it('sin enlace explica qué hacer; el olvido responde siempre lo mismo', async () => {
+    instalarServidorFalso({
+      [SESION]: errorApi(401, 'NO_AUTENTICADO'),
+      'POST /api/v1/autenticacion/contrasena/olvido': {
+        estado: 202,
+        cuerpo: { datos: { solicitado: true } },
+      },
+    });
+    renderizarAplicacion('/restablecer-contrasena');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Falta el enlace/);
+    reiniciarEntorno();
+    instalarServidorFalso({
+      [SESION]: errorApi(401, 'NO_AUTENTICADO'),
+      'POST /api/v1/autenticacion/contrasena/olvido': {
+        estado: 202,
+        cuerpo: { datos: { solicitado: true } },
+      },
+    });
+    renderizarAplicacion('/olvido-contrasena');
+    await userEvent.type(await screen.findByLabelText('Usuario o correo'), 'crios');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar el enlace' }));
+    expect(await screen.findByText(/Si existe una cuenta con esos datos/)).toBeInTheDocument();
+  });
+});

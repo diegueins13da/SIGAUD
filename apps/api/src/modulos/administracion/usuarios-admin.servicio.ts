@@ -1,0 +1,513 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type {
+  EntradaActualizarUsuario,
+  EntradaCrearUsuario,
+  RespuestaRolAdministracion,
+  RespuestaUsuario,
+} from '@sigaud/shared';
+import type { Actor } from '../../comun/actor.js';
+import {
+  ErrorDeConflicto,
+  ErrorDeNegocio,
+  ErrorNoEncontrado,
+  conflictoDeVersion,
+} from '../../comun/errores.js';
+import { Reloj } from '../../comun/reloj.js';
+import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
+import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
+import {
+  HORAS_DE_VIGENCIA_DEL_ENLACE_DE_CONTRASENA,
+  dejaSinAdministrador,
+  normalizarNombrePersona,
+} from '../../dominio/usuario.js';
+import { DobleFactorServicio } from '../autenticacion/doble-factor.servicio.js';
+import { SesionesServicio } from '../autenticacion/sesiones.servicio.js';
+import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
+import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { BandejaSalidaServicio } from '../notificaciones/bandeja-salida.servicio.js';
+import { armarCorreoHtml } from '../notificaciones/plantilla-correo.js';
+
+const hashDeToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+const CLAVE_ADMINISTRADOR = 'administrador';
+
+const incluirRol = { rolUsuario: { include: { rol: true } }, secretoDobleFactor: true } as const;
+type UsuarioConRol = Prisma.UsuarioGetPayload<{ include: typeof incluirRol }>;
+
+/**
+ * Administración de usuarios (RF-100, SoD-1): alta con invitación por correo, edición, activación, cierre de
+ * sesiones, restablecimiento del doble factor y baja de las cuentas sin historial. Cada persona tiene un solo rol.
+ */
+@Injectable()
+export class UsuariosAdminServicio {
+  constructor(
+    private readonly prisma: PrismaServicio,
+    private readonly bitacora: BitacoraServicio,
+    private readonly bandeja: BandejaSalidaServicio,
+    private readonly sesiones: SesionesServicio,
+    private readonly dobleFactor: DobleFactorServicio,
+    private readonly reloj: Reloj,
+    @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
+  ) {}
+
+  // ───── Consulta ─────
+
+  async listar(): Promise<RespuestaUsuario[]> {
+    const usuarios = await this.prisma.usuario.findMany({
+      orderBy: { nombreCompleto: 'asc' },
+      include: incluirRol,
+    });
+    return usuarios.map((usuario) => this.presentar(usuario));
+  }
+
+  async roles(): Promise<RespuestaRolAdministracion[]> {
+    const roles = await this.prisma.rol.findMany({ orderBy: { nombre: 'asc' } });
+    return roles.map((rol) => ({
+      clave: rol.clave,
+      nombre: rol.nombre,
+      claveBase: rol.claveRolBase,
+    }));
+  }
+
+  private presentar(usuario: UsuarioConRol): RespuestaUsuario {
+    const rol = usuario.rolUsuario?.rol;
+    const ahora = this.reloj.ahora();
+    return {
+      id: usuario.id,
+      nombreUsuario: usuario.nombreUsuario,
+      nombreCompleto: usuario.nombreCompleto,
+      correo: usuario.correo,
+      origenAutenticacion: usuario.origenAutenticacion,
+      rol: {
+        clave: rol?.clave ?? '',
+        nombre: rol?.nombre ?? '',
+        claveBase: rol?.claveRolBase ?? rol?.clave ?? null,
+      },
+      activo: usuario.activo,
+      bloqueado: usuario.bloqueadoHasta !== null && usuario.bloqueadoHasta > ahora,
+      dobleFactorInscrito: usuario.secretoDobleFactor?.confirmadoEn != null,
+      requiereDobleFactor: usuario.requiereDobleFactor,
+      sinContrasena: usuario.origenAutenticacion === 'local' && usuario.hashContrasena === null,
+      ultimoIngresoEn: usuario.ultimoIngresoEn?.toISOString() ?? null,
+      version: usuario.version,
+    };
+  }
+
+  private async cargar(
+    id: string,
+    cliente: ClienteBaseDatos = this.prisma,
+  ): Promise<UsuarioConRol> {
+    const usuario = await cliente.usuario.findUnique({ where: { id }, include: incluirRol });
+    if (!usuario) throw new ErrorNoEncontrado('La persona no existe');
+    return usuario;
+  }
+
+  private esAdministrador(usuario: UsuarioConRol): boolean {
+    const rol = usuario.rolUsuario?.rol;
+    return rol?.clave === CLAVE_ADMINISTRADOR || rol?.claveRolBase === CLAVE_ADMINISTRADOR;
+  }
+
+  private async administradoresActivos(cliente: ClienteBaseDatos): Promise<number> {
+    return cliente.usuario.count({
+      where: {
+        activo: true,
+        rolUsuario: {
+          is: {
+            rol: {
+              OR: [{ clave: CLAVE_ADMINISTRADOR }, { claveRolBase: CLAVE_ADMINISTRADOR }],
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /** Quien administra no puede quitarse el acceso a sí mismo, y siempre queda un Administrador activo. */
+  private async protegerAcceso(
+    actor: Actor,
+    objetivo: UsuarioConRol,
+    cliente: ClienteBaseDatos,
+  ): Promise<void> {
+    if (objetivo.id === actor.usuarioId) {
+      throw new ErrorDeNegocio(
+        'ACCION_SOBRE_SI_MISMO',
+        'No puede hacerse esto a su propia cuenta: se quedaría sin acceso',
+      );
+    }
+    const afecta = this.esAdministrador(objetivo) && objetivo.activo;
+    if (dejaSinAdministrador(await this.administradoresActivos(cliente), afecta)) {
+      throw new ErrorDeNegocio(
+        'ULTIMO_ADMINISTRADOR',
+        'Debe quedar al menos un Administrador activo',
+      );
+    }
+  }
+
+  /**
+   * SoD-1: la misma persona no puede tener dos cuentas, porque con dos roles podría aprobar su propio trabajo. Se
+   * compara el nombre sin tildes ni mayúsculas, incluidas las cuentas desactivadas.
+   */
+  private async verificarPersonaUnica(
+    nombreCompleto: string,
+    rolClave: string,
+    excluirId: string | undefined,
+    cliente: ClienteBaseDatos,
+  ): Promise<void> {
+    const buscado = normalizarNombrePersona(nombreCompleto);
+    const otros = await cliente.usuario.findMany({
+      where: excluirId ? { id: { not: excluirId } } : {},
+      include: { rolUsuario: { include: { rol: true } } },
+    });
+    const repetido = otros.find((o) => normalizarNombrePersona(o.nombreCompleto) === buscado);
+    if (!repetido) return;
+    if (repetido.rolUsuario?.rol.clave !== rolClave) {
+      throw new ErrorDeNegocio(
+        'UN_ROL_POR_PERSONA',
+        'Esa persona ya tiene una cuenta con otro rol: cada persona tiene un solo rol',
+        { usuario: repetido.nombreUsuario },
+      );
+    }
+    throw new ErrorDeConflicto('DUPLICADO', 'Esa persona ya tiene una cuenta', {
+      usuario: repetido.nombreUsuario,
+    });
+  }
+
+  private async verificarCorreoLibre(
+    correo: string,
+    excluirId: string | undefined,
+    cliente: ClienteBaseDatos,
+  ): Promise<void> {
+    const repetido = await cliente.usuario.findFirst({
+      where: {
+        correo: { equals: correo, mode: 'insensitive' },
+        ...(excluirId ? { id: { not: excluirId } } : {}),
+      },
+    });
+    if (repetido) throw new ErrorDeConflicto('DUPLICADO', 'Ese correo ya lo usa otra cuenta');
+  }
+
+  private async rolPorClave(clave: string, cliente: ClienteBaseDatos) {
+    const rol = await cliente.rol.findUnique({ where: { clave } });
+    if (!rol) throw new ErrorDeNegocio('ROL_NO_EXISTE', 'El rol indicado no existe');
+    return rol;
+  }
+
+  // ───── Alta y edición ─────
+
+  async crear(entrada: EntradaCrearUsuario, actor: Actor): Promise<string> {
+    const token = randomBytes(32).toString('base64url');
+    const organizacion = await this.prisma.organizacion.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { nombre: true },
+    });
+    return this.prisma.$transaction(async (tx) => {
+      const rol = await this.rolPorClave(entrada.rol, tx);
+      const existente = await tx.usuario.findFirst({
+        where: { nombreUsuario: { equals: entrada.nombreUsuario, mode: 'insensitive' } },
+      });
+      if (existente) throw new ErrorDeConflicto('DUPLICADO', 'Ese nombre de usuario ya existe');
+      await this.verificarCorreoLibre(entrada.correo, undefined, tx);
+      await this.verificarPersonaUnica(entrada.nombreCompleto, rol.clave, undefined, tx);
+
+      const usuario = await tx.usuario.create({
+        data: {
+          nombreUsuario: entrada.nombreUsuario,
+          nombreCompleto: entrada.nombreCompleto,
+          correo: entrada.correo,
+          requiereDobleFactor: entrada.requiereDobleFactor ?? false,
+          creadoPor: actor.usuarioId,
+          rolUsuario: { create: { rolId: rol.id } },
+        },
+      });
+      await this.emitirEnlaceDeContrasena(tx, usuario, token, organizacion.nombre, 'invitacion');
+      await this.bitacora.registrar(
+        {
+          accion: 'usuario.creado',
+          entidad: 'usuarios',
+          entidadId: usuario.id,
+          despues: { nombreUsuario: usuario.nombreUsuario, rol: rol.clave },
+          actor,
+        },
+        tx,
+      );
+      return usuario.id;
+    });
+  }
+
+  async actualizar(
+    id: string,
+    { version, ...cambios }: EntradaActualizarUsuario,
+    actor: Actor,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const antes = await this.cargar(id, tx);
+      if (antes.version !== version) throw conflictoDeVersion(antes.version);
+
+      const rolNuevo =
+        cambios.rol !== undefined && cambios.rol !== antes.rolUsuario?.rol.clave
+          ? await this.rolPorClave(cambios.rol, tx)
+          : undefined;
+      if (rolNuevo) {
+        // Cambiar el propio rol o dejar sin Administrador cierra el acceso de quien administra.
+        await this.protegerAcceso(actor, antes, tx);
+      }
+      const rolFinal = rolNuevo?.clave ?? antes.rolUsuario?.rol.clave ?? '';
+      if (cambios.nombreCompleto !== undefined || rolNuevo) {
+        await this.verificarPersonaUnica(
+          cambios.nombreCompleto ?? antes.nombreCompleto,
+          rolFinal,
+          id,
+          tx,
+        );
+      }
+      if (cambios.correo !== undefined) await this.verificarCorreoLibre(cambios.correo, id, tx);
+
+      const { count } = await tx.usuario.updateMany({
+        where: { id, version },
+        data: {
+          ...(cambios.nombreCompleto !== undefined && { nombreCompleto: cambios.nombreCompleto }),
+          ...(cambios.correo !== undefined && { correo: cambios.correo }),
+          ...(cambios.requiereDobleFactor !== undefined && {
+            requiereDobleFactor: cambios.requiereDobleFactor,
+          }),
+          actualizadoPor: actor.usuarioId,
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) throw conflictoDeVersion(antes.version);
+      if (rolNuevo) {
+        await tx.rolUsuario.update({ where: { usuarioId: id }, data: { rolId: rolNuevo.id } });
+        // Los permisos cambian: la sesión abierta debe volver a leerlos.
+        await tx.sesion.deleteMany({ where: { usuarioId: id } });
+      }
+      await this.bitacora.registrar(
+        {
+          accion: 'usuario.actualizado',
+          entidad: 'usuarios',
+          entidadId: id,
+          antes: {
+            nombreCompleto: antes.nombreCompleto,
+            correo: antes.correo,
+            rol: antes.rolUsuario?.rol.clave,
+            requiereDobleFactor: antes.requiereDobleFactor,
+          },
+          despues: { ...cambios, ...(rolNuevo ? { rol: rolNuevo.clave } : {}) },
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  // ───── Activación y sesiones ─────
+
+  async deshabilitar(id: string, motivo: string, actor: Actor): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const usuario = await this.cargar(id, tx);
+      if (!usuario.activo) return;
+      await this.protegerAcceso(actor, usuario, tx);
+      await tx.usuario.update({
+        where: { id },
+        data: { activo: false, actualizadoPor: actor.usuarioId, version: { increment: 1 } },
+      });
+      await tx.sesion.deleteMany({ where: { usuarioId: id } });
+      await this.bitacora.registrar(
+        {
+          accion: 'usuario.deshabilitado',
+          entidad: 'usuarios',
+          entidadId: id,
+          antes: { activo: true },
+          despues: { activo: false, motivo },
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  async habilitar(id: string, actor: Actor): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const usuario = await this.cargar(id, tx);
+      if (usuario.activo) return;
+      await tx.usuario.update({
+        where: { id },
+        data: {
+          activo: true,
+          intentosFallidos: 0,
+          bloqueadoHasta: null,
+          actualizadoPor: actor.usuarioId,
+          version: { increment: 1 },
+        },
+      });
+      await this.bitacora.registrar(
+        {
+          accion: 'usuario.habilitado',
+          entidad: 'usuarios',
+          entidadId: id,
+          antes: { activo: false },
+          despues: { activo: true },
+          actor,
+        },
+        tx,
+      );
+    });
+  }
+
+  async cerrarSesiones(id: string, actor: Actor): Promise<number> {
+    await this.cargar(id);
+    const cerradas = await this.sesiones.revocarTodasDe(id);
+    await this.bitacora.registrar({
+      accion: 'usuario.sesiones_cerradas',
+      entidad: 'usuarios',
+      entidadId: id,
+      despues: { sesiones: cerradas },
+      actor,
+    });
+    return cerradas;
+  }
+
+  /** Quien perdió su teléfono y sus códigos de recuperación vuelve a registrar el doble factor al ingresar. */
+  async restablecerDobleFactor(id: string, actor: Actor): Promise<void> {
+    await this.cargar(id);
+    await this.dobleFactor.restablecer(id);
+    await this.sesiones.revocarTodasDe(id);
+    await this.bitacora.registrar({
+      accion: 'usuario.doble_factor_restablecido',
+      entidad: 'usuarios',
+      entidadId: id,
+      actor,
+    });
+  }
+
+  // ───── Contraseña ─────
+
+  /** Envía un enlace para definir la contraseña (cuenta nueva o restablecimiento hecho por el Administrador). */
+  async enviarEnlaceDeContrasena(id: string, actor: Actor): Promise<void> {
+    const token = randomBytes(32).toString('base64url');
+    const organizacion = await this.prisma.organizacion.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { nombre: true },
+    });
+    await this.prisma.$transaction(async (tx) => {
+      const usuario = await this.cargar(id, tx);
+      if (usuario.origenAutenticacion !== 'local') {
+        throw new ErrorDeNegocio(
+          'CUENTA_NO_LOCAL',
+          'La contraseña de esta cuenta no se gestiona aquí',
+        );
+      }
+      await this.emitirEnlaceDeContrasena(
+        tx,
+        usuario,
+        token,
+        organizacion.nombre,
+        usuario.hashContrasena === null ? 'invitacion' : 'restablecimiento',
+      );
+      await this.bitacora.registrar(
+        { accion: 'usuario.enlace_contrasena_enviado', entidad: 'usuarios', entidadId: id, actor },
+        tx,
+      );
+    });
+  }
+
+  private async emitirEnlaceDeContrasena(
+    tx: ClienteBaseDatos,
+    usuario: { id: string; nombreCompleto: string; nombreUsuario: string; correo: string | null },
+    token: string,
+    organizacion: string,
+    motivo: 'invitacion' | 'restablecimiento',
+  ): Promise<void> {
+    if (usuario.correo === null) {
+      throw new ErrorDeNegocio(
+        'CUENTA_NO_LOCAL',
+        'La cuenta no tiene un correo al que enviar el enlace',
+      );
+    }
+    const ahora = this.reloj.ahora();
+    // Un enlace nuevo anula los anteriores que no se usaron.
+    await tx.tokenRecuperacionContrasena.updateMany({
+      where: { usuarioId: usuario.id, usadoEn: null },
+      data: { usadoEn: ahora },
+    });
+    await tx.tokenRecuperacionContrasena.create({
+      data: {
+        usuarioId: usuario.id,
+        hashToken: hashDeToken(token),
+        expiraEn: new Date(
+          ahora.getTime() + HORAS_DE_VIGENCIA_DEL_ENLACE_DE_CONTRASENA * 3_600_000,
+        ),
+      },
+    });
+    const titulo =
+      motivo === 'invitacion'
+        ? `Su cuenta de SIGAUD en ${organizacion}`
+        : 'Restablezca su contraseña de SIGAUD';
+    await this.bandeja.encolar(
+      {
+        destinatarios: [usuario.correo],
+        asunto: titulo,
+        html: armarCorreoHtml({
+          organizacion,
+          titulo,
+          parrafos: [
+            `Hola ${usuario.nombreCompleto}:`,
+            motivo === 'invitacion'
+              ? `Se creó su cuenta de SIGAUD con el usuario «${usuario.nombreUsuario}». Defina su contraseña con el botón de abajo.`
+              : 'El Administrador pidió que defina una contraseña nueva para su cuenta de SIGAUD.',
+            `El enlace sirve ${String(HORAS_DE_VIGENCIA_DEL_ENLACE_DE_CONTRASENA)} horas y una sola vez.`,
+          ],
+          enlace: {
+            texto: 'Definir mi contraseña',
+            url: `${this.configuracion.urlPublica}/restablecer-contrasena?token=${token}`,
+          },
+        }),
+      },
+      tx,
+    );
+  }
+
+  // ───── Baja ─────
+
+  /** Solo se elimina una cuenta que nunca ingresó ni dejó registros: las demás se desactivan (RF-100). */
+  async eliminar(id: string, motivo: string, actor: Actor): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const usuario = await this.cargar(id, tx);
+        await this.protegerAcceso(actor, usuario, tx);
+        const huellas = await tx.bitacora.count({ where: { actorId: id } });
+        if (usuario.ultimoIngresoEn !== null || huellas > 0) {
+          throw new ErrorDeNegocio(
+            'USUARIO_CON_HISTORIAL',
+            'La persona ya ingresó o dejó registros: desactívela en lugar de eliminarla',
+          );
+        }
+        await tx.tokenRecuperacionContrasena.deleteMany({ where: { usuarioId: id } });
+        await tx.secretoDobleFactor.deleteMany({ where: { usuarioId: id } });
+        await tx.sesion.deleteMany({ where: { usuarioId: id } });
+        await tx.rolUsuario.deleteMany({ where: { usuarioId: id } });
+        await tx.usuario.delete({ where: { id } });
+        await this.bitacora.registrar(
+          {
+            accion: 'usuario.eliminado',
+            entidad: 'usuarios',
+            entidadId: id,
+            antes: { nombreUsuario: usuario.nombreUsuario, rol: usuario.rolUsuario?.rol.clave },
+            despues: { motivo },
+            actor,
+          },
+          tx,
+        );
+      });
+    } catch (error) {
+      // Una referencia de otra tabla (integrante del equipo, notificaciones…) también es historial.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new ErrorDeNegocio(
+          'USUARIO_CON_HISTORIAL',
+          'La persona ya ingresó o dejó registros: desactívela en lugar de eliminarla',
+        );
+      }
+      throw error;
+    }
+  }
+}

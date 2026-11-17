@@ -632,3 +632,12 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Suplencias:** un cargo tiene un suplente por periodo (sin solape, bordes incluidos). Terminar una suplencia pone `terminada_en`, no la borra.
 - **Baja:** un cargo con cualquier hallazgo no se elimina (`CARGO_CON_HALLAZGOS`); crear de nuevo un área eliminada la reactiva.
 - **Lo que no cubre:** si el titular nuevo no confirma, el sistema no reenvía solo el correo ni escala; el Administrador ve «Falta confirmar» en la lista. Un recordatorio automático queda como mejora.
+
+### ADR-060 · Administración del sistema: invitación por correo, SMTP guardado y reautenticación (T-306)
+
+- **Usuarios:** el Administrador crea a la persona con su rol y SIGAUD le envía un enlace de 72 horas para que defina su propia contraseña (se reutiliza el mecanismo de recuperación: token aleatorio, solo se guarda su hash, un solo uso). Se agregan las páginas públicas `/olvido-contrasena` y `/restablecer-contrasena`, que faltaban para la recuperación (RF-04).
+- **SoD-1 en el servidor:** se compara el nombre sin tildes ni mayúsculas contra todas las cuentas, incluso las desactivadas, para que cambiar de rol sea editar la cuenta existente y no crear otra. Nadie puede desactivarse, eliminarse ni cambiarse el rol a sí mismo, y siempre queda un Administrador activo.
+- **Eliminar solo sin historial:** una cuenta que ingresó o dejó registros (bitácora, equipo, notificaciones…) se desactiva; la base de datos lo hace cumplir con sus llaves foráneas.
+- **Correo saliente:** el transporte lee el SMTP de `configuracion_sistema` en cada envío (copia en memoria de 30 s que se invalida al guardar). Sin SMTP los mensajes esperan sin gastar intentos. La contraseña va cifrada con la clave maestra y no se devuelve nunca; vacía conserva la guardada. Se prueba antes de guardar, con correo de prueba opcional.
+- **Reautenticación:** cambiar SMTP, almacenamiento o autenticación, restablecer el doble factor y eliminar una cuenta exigen haber confirmado la identidad en los últimos 10 minutos. La interfaz lo resuelve sola con una ventana (`useAccionSensible`) y repite la acción.
+- **Fuera de alcance por ahora:** las credenciales de la cuenta de servicio del NAS (RF-103) no se guardan: el servicio corre con esa cuenta del sistema operativo. LDAP y Entra ID siguen en T-205 y T-206; en la pantalla figuran como «Próximamente».

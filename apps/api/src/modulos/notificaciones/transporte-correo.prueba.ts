@@ -2,6 +2,7 @@ import type { Transporter } from 'nodemailer';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ErrorSmtpNoConfigurado,
+  TransporteConfigurado,
   TransporteNoConfigurado,
   TransporteNodemailer,
 } from './transporte-correo.js';
@@ -53,5 +54,28 @@ describe('TransporteNoConfigurado', () => {
     await expect(new TransporteNoConfigurado().enviar()).rejects.toBeInstanceOf(
       ErrorSmtpNoConfigurado,
     );
+  });
+});
+
+describe('TransporteConfigurado', () => {
+  const mensaje = {
+    id: '1',
+    destinatarios: ['a@coac.test'],
+    conCopia: [],
+    asunto: 'Hola',
+    html: '<p>Hola</p>',
+  };
+
+  it('sin SMTP guardado el mensaje espera en la bandeja', async () => {
+    const transporte = new TransporteConfigurado(() => Promise.resolve(undefined));
+    await expect(transporte.enviar(mensaje)).rejects.toBeInstanceOf(ErrorSmtpNoConfigurado);
+  });
+
+  it('lee la configuración vigente en cada envío', async () => {
+    const leer = vi.fn().mockResolvedValue(undefined);
+    const transporte = new TransporteConfigurado(leer);
+    await expect(transporte.enviar(mensaje)).rejects.toBeInstanceOf(ErrorSmtpNoConfigurado);
+    await expect(transporte.enviar(mensaje)).rejects.toBeInstanceOf(ErrorSmtpNoConfigurado);
+    expect(leer).toHaveBeenCalledTimes(2);
   });
 });

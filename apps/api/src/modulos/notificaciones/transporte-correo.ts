@@ -74,3 +74,28 @@ export function crearTransporteSmtp(opciones: OpcionesSmtp): TransporteNodemaile
   });
   return new TransporteNodemailer(transporte, opciones.remitente);
 }
+
+/**
+ * Transporte que lee el SMTP guardado por el Administrador (RF-102). Cada mensaje usa la configuración vigente:
+ * si el Administrador la cambia, rige de inmediato; si no hay ninguna, el mensaje espera en la bandeja
+ * (`ErrorSmtpNoConfigurado`) sin gastar intentos.
+ */
+export class TransporteConfigurado implements TransporteCorreo {
+  private actual: { huella: string; transporte: TransporteNodemailer } | undefined;
+
+  constructor(
+    private readonly leer: () => Promise<{ opciones: OpcionesSmtp; huella: string } | undefined>,
+  ) {}
+
+  async enviar(mensaje: MensajeParaEnviar): Promise<void> {
+    const configuracion = await this.leer();
+    if (!configuracion) throw new ErrorSmtpNoConfigurado();
+    if (this.actual?.huella !== configuracion.huella) {
+      this.actual = {
+        huella: configuracion.huella,
+        transporte: crearTransporteSmtp(configuracion.opciones),
+      };
+    }
+    await this.actual.transporte.enviar(mensaje);
+  }
+}

@@ -1,0 +1,172 @@
+import { z } from 'zod';
+import { POLITICAS_DOBLE_FACTOR } from './autenticacion.js';
+
+const texto = (maximo: number) => z.string().trim().min(1).max(maximo);
+
+// ───── Usuarios (RF-100, SoD-1) ─────
+
+export const esquemaCrearUsuario = z.object({
+  nombreUsuario: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-z0-9._-]{3,50}$/i,
+      'Use letras, números, punto, guion o guion bajo (3 a 50 caracteres)',
+    ),
+  nombreCompleto: z.string().trim().min(3).max(150),
+  correo: z.email().max(200),
+  /** Clave del rol: un rol base o uno derivado. Cada persona tiene un solo rol (SoD-1). */
+  rol: texto(60),
+  requiereDobleFactor: z.boolean().optional(),
+});
+export type EntradaCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
+
+export const esquemaActualizarUsuario = z.object({
+  nombreCompleto: z.string().trim().min(3).max(150).optional(),
+  correo: z.email().max(200).optional(),
+  rol: texto(60).optional(),
+  requiereDobleFactor: z.boolean().optional(),
+  version: z.number().int(),
+});
+export type EntradaActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;
+
+export const esquemaMotivoAdministracion = z.object({ motivo: texto(500) });
+export type EntradaMotivoAdministracion = z.infer<typeof esquemaMotivoAdministracion>;
+
+export const esquemaRespuestaUsuario = z.object({
+  id: z.string(),
+  nombreUsuario: z.string(),
+  nombreCompleto: z.string(),
+  correo: z.string().nullable(),
+  origenAutenticacion: z.string(),
+  rol: z.object({ clave: z.string(), nombre: z.string(), claveBase: z.string().nullable() }),
+  activo: z.boolean(),
+  bloqueado: z.boolean(),
+  /** La persona ya registró su aplicación de códigos. */
+  dobleFactorInscrito: z.boolean(),
+  requiereDobleFactor: z.boolean(),
+  /** Todavía no definió su contraseña: el enlace de invitación sigue pendiente. */
+  sinContrasena: z.boolean(),
+  ultimoIngresoEn: z.string().nullable(),
+  version: z.number().int(),
+});
+export type RespuestaUsuario = z.infer<typeof esquemaRespuestaUsuario>;
+
+export const esquemaRespuestaRolAdministracion = z.object({
+  clave: z.string(),
+  nombre: z.string(),
+  claveBase: z.string().nullable(),
+});
+export type RespuestaRolAdministracion = z.infer<typeof esquemaRespuestaRolAdministracion>;
+
+// ───── Correo saliente (RF-102) ─────
+
+export const esquemaSmtpAdministracion = z.object({
+  servidor: texto(255),
+  puerto: z.number().int().min(1).max(65535),
+  /** `true` usa TLS desde el inicio de la conexión (normalmente el puerto 465). */
+  tls: z.boolean().default(false),
+  /** `null` quita la autenticación (y la contraseña guardada). */
+  usuario: z.string().trim().max(200).nullable().optional(),
+  /** Sin este campo se conserva la contraseña guardada: nunca se devuelve. */
+  contrasena: z.string().max(256).optional(),
+  remitente: texto(200),
+});
+export type EntradaSmtpAdministracion = z.infer<typeof esquemaSmtpAdministracion>;
+
+export const esquemaProbarSmtp = esquemaSmtpAdministracion.extend({
+  /** Si se indica, se envía un correo de prueba a esta dirección; si no, solo se verifica la conexión. */
+  correoPrueba: z.email().optional(),
+});
+export type EntradaProbarSmtp = z.infer<typeof esquemaProbarSmtp>;
+
+export const esquemaRespuestaSmtp = z.object({
+  configurado: z.boolean(),
+  servidor: z.string(),
+  puerto: z.number().int(),
+  tls: z.boolean(),
+  usuario: z.string().nullable(),
+  tieneContrasena: z.boolean(),
+  remitente: z.string(),
+});
+export type RespuestaSmtp = z.infer<typeof esquemaRespuestaSmtp>;
+
+export const esquemaResultadoPruebaAdministracion = z.object({
+  ok: z.boolean(),
+  mensaje: z.string(),
+});
+export type ResultadoPruebaAdministracion = z.infer<typeof esquemaResultadoPruebaAdministracion>;
+
+// ───── Almacenamiento (RF-103) ─────
+
+export const esquemaAlmacenamientoAdministracion = z.object({
+  /** Ruta raíz de los archivos: UNC en Windows (`\\NAS01\Auditoria`) o punto de montaje en Linux. */
+  raiz: texto(500),
+  tamanoMaximoMb: z.number().positive().max(1024).optional(),
+  extensiones: z.array(texto(10)).max(50).optional(),
+  dominiosSharePoint: z.array(texto(200)).max(20).optional(),
+});
+export type EntradaAlmacenamientoAdministracion = z.infer<
+  typeof esquemaAlmacenamientoAdministracion
+>;
+
+export const esquemaProbarAlmacenamiento = z.object({ raiz: texto(500) });
+
+export const esquemaRespuestaAlmacenamiento = z.object({
+  configurado: z.boolean(),
+  raiz: z.string(),
+  tamanoMaximoMb: z.number(),
+  extensiones: z.array(z.string()),
+  dominiosSharePoint: z.array(z.string()),
+});
+export type RespuestaAlmacenamiento = z.infer<typeof esquemaRespuestaAlmacenamiento>;
+
+// ───── Reglas de alerta (RF-70) ─────
+
+export const esquemaActualizarReglaAlerta = z.object({
+  habilitada: z.boolean(),
+  /** Días de la regla (por ejemplo, cuántos antes del vencimiento); `null` si la regla no usa días. */
+  dias: z.number().int().min(1).max(365).nullable(),
+  /** Claves de los roles que reciben copia. */
+  rolesCopia: z.array(texto(60)).max(20),
+  asuntoPlantilla: texto(200),
+  cuerpoPlantilla: texto(2000),
+  version: z.number().int(),
+});
+export type EntradaActualizarReglaAlerta = z.infer<typeof esquemaActualizarReglaAlerta>;
+
+export const esquemaRespuestaReglaAlerta = z.object({
+  clave: z.string(),
+  habilitada: z.boolean(),
+  dias: z.number().int().nullable(),
+  rolesCopia: z.array(z.string()),
+  asuntoPlantilla: z.string(),
+  cuerpoPlantilla: z.string(),
+  version: z.number().int(),
+});
+export type RespuestaReglaAlerta = z.infer<typeof esquemaRespuestaReglaAlerta>;
+
+// ───── Estado del sistema ─────
+
+export const esquemaRespuestaSistema = z.object({
+  version: z.string(),
+  zonaHoraria: z.string(),
+  urlPublica: z.string(),
+  baseDatos: z.object({ migracionesAplicadas: z.number().int() }),
+  correo: z.object({
+    configurado: z.boolean(),
+    pendientes: z.number().int(),
+    fallidos: z.number().int(),
+    enviados24h: z.number().int(),
+    ultimoError: z.string().nullable(),
+  }),
+  almacenamiento: z.object({
+    configurado: z.boolean(),
+    escribible: z.boolean().nullable(),
+    libreMb: z.number().nullable(),
+    totalMb: z.number().nullable(),
+  }),
+  sesionesActivas: z.number().int(),
+  politicaDobleFactor: z.enum(POLITICAS_DOBLE_FACTOR),
+});
+export type RespuestaSistema = z.infer<typeof esquemaRespuestaSistema>;

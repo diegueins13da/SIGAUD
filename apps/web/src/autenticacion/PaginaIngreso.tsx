@@ -4,7 +4,7 @@ import { Boton, CampoTexto } from '@sigaud/ui';
 import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { ErrorApi } from '../api/cliente';
 import { mensajeDeError, t } from '../i18n/textos';
 import { useSesion, type InscripcionDobleFactor } from './sesion';
@@ -168,6 +168,9 @@ function FormularioCredenciales({
       <Boton type="submit" cargando={isSubmitting}>
         {t('ingreso.ingresar')}
       </Boton>
+      <p className="ingreso__ayuda">
+        <Link to="/olvido-contrasena">{t('contrasena.olvido.enlace')}</Link>
+      </p>
     </form>
   );
 }

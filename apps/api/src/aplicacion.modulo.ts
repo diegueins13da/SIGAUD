@@ -8,6 +8,7 @@ import { Reloj, RelojSistema } from './comun/reloj.js';
 import type { ConfiguracionAplicacion } from './configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from './configuracion/token-configuracion.js';
 import { BaseDatosModulo } from './modulos/base-datos/base-datos.modulo.js';
+import { AdministracionModulo } from './modulos/administracion/administracion.modulo.js';
 import { AlcanceModulo } from './modulos/alcance/alcance.modulo.js';
 import { ArchivosModulo } from './modulos/archivos/archivos.modulo.js';
 import { BandejaModulo } from './modulos/bandeja/bandeja.modulo.js';
@@ -58,6 +59,7 @@ export class AplicacionModulo {
           InformesModulo,
           PlanesModulo,
           CargosModulo,
+          AdministracionModulo,
           ConfiguracionModulo,
         ]
       : [];

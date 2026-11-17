@@ -296,17 +296,29 @@ Cada cambio corre en una transacción y registra `configuracion.actualizada` en 
 
 ### 4.10 Administración del sistema (`sistema.administrar`)
 
+Las rutas marcadas con **(R)** exigen reautenticación reciente (`403 REAUTENTICACION_REQUERIDA`; se confirma con `POST /autenticacion/reautenticar`, que vale 10 minutos).
+
 | Método y ruta | Notas |
 |---|---|
-| `GET/POST/PATCH /administracion/usuarios[/:id]` · `POST /administracion/usuarios/:id/deshabilitar` · `/habilitar` · `/restablecer-doble-factor` · `DELETE` (solo sin historial) | SoD-1 |
-| `GET/PUT /administracion/configuracion/smtp` · `POST /administracion/configuracion/smtp/probar` | La contraseña no se devuelve nunca (`tieneContrasena: true`) |
-| `GET/PUT /administracion/configuracion/almacenamiento` · `POST /administracion/configuracion/almacenamiento/probar` | Escribe y borra un archivo de prueba |
-| `GET/PUT /administracion/configuracion/autenticacion` · `POST /administracion/configuracion/autenticacion/ldap/probar` | |
-| `GET/PUT /administracion/reglas-alerta[/:clave]` | |
-| `GET /administracion/bitacora?desde&hasta&actor&accion&entidad` · `?formato=xlsx` | También `bitacora_sistema.ver` |
-| `GET /administracion/bitacora/verificar` | Verifica la cadena de hashes |
-| `GET /administracion/sistema` | Versión, migraciones, trabajos, bandeja de salida y disco |
-| `GET /revisiones-acceso` · `POST /revisiones-acceso` | revision_acceso.certificar (Jefatura): `{detalles:[{usuarioId, decision}]}` |
+| `GET /administracion/usuarios` · `GET /administracion/roles` | Lista de personas `{id, nombreUsuario, nombreCompleto, correo, origenAutenticacion, rol{clave,nombre,claveBase}, activo, bloqueado, dobleFactorInscrito, requiereDobleFactor, sinContrasena, ultimoIngresoEn, version}` y roles disponibles |
+| `POST /administracion/usuarios` | `{nombreUsuario, nombreCompleto, correo, rol, requiereDobleFactor?}` → `201 {id}`. La persona recibe un correo con un enlace de 72 horas para definir su contraseña; el Administrador nunca la conoce. `422 UN_ROL_POR_PERSONA` si el mismo nombre (sin tildes ni mayúsculas) ya tiene otro rol (SoD-1); `409 DUPLICADO` por usuario, correo o persona repetidos; `422 ROL_NO_EXISTE` |
+| `PATCH /administracion/usuarios/:id` | `{nombreCompleto?, correo?, rol?, requiereDobleFactor?, version}` → `204`. Cambiar el rol cierra las sesiones de la persona |
+| `POST …/:id/deshabilitar` · `POST …/:id/habilitar` | `{motivo}` / sin cuerpo → `204`. Deshabilitar cierra las sesiones. `422 ACCION_SOBRE_SI_MISMO` y `422 ULTIMO_ADMINISTRADOR` impiden quedarse sin acceso |
+| `POST …/:id/cerrar-sesiones` | → `200 {cerradas}` |
+| `POST …/:id/restablecer-doble-factor` **(R)** | → `204`; la persona vuelve a registrar la aplicación al ingresar |
+| `POST …/:id/enviar-enlace-contrasena` | → `204`; `422 CUENTA_NO_LOCAL` si la cuenta es de un directorio externo |
+| `DELETE …/:id` **(R)** | `{motivo}` → `204`. Solo cuentas que nunca ingresaron ni dejaron registros; si no, `422 USUARIO_CON_HISTORIAL` |
+| `GET/PUT /administracion/configuracion/smtp` | `PUT` **(R)** `{servidor, puerto, tls, usuario?\|null, contrasena?, remitente}`; sin `contrasena` se conserva la guardada, `usuario: null` quita la autenticación. La contraseña se guarda cifrada y no se devuelve nunca (`tieneContrasena`). El cambio rige de inmediato |
+| `POST /administracion/configuracion/smtp/probar` | Mismo cuerpo más `correoPrueba?` → `{ok, mensaje}`; no guarda nada |
+| `GET/PUT /administracion/configuracion/almacenamiento` | `PUT` **(R)** `{raiz, tamanoMaximoMb?, extensiones?, dominiosSharePoint?}`; la raíz debe ser una ruta completa |
+| `POST /administracion/configuracion/almacenamiento/probar` | `{raiz}` → `{ok, mensaje}`: escribe, lee y borra un archivo de prueba |
+| `GET/PUT /administracion/configuracion/autenticacion` | `PUT` **(R)**; `422 AUTENTICACION_SIN_METODO` si no queda ningún método de ingreso. LDAP y Entra se agregan con T-205 y T-206 |
+| `GET /administracion/reglas-alerta` · `PUT …/:clave` | `{habilitada, dias\|null, rolesCopia[], asuntoPlantilla, cuerpoPlantilla, version}` → `204`; `422 ROL_COPIA_INVALIDO` |
+| `GET /administracion/sistema` | Versión, zona horaria, migraciones, bandeja de salida (pendientes, fallidos, enviados en 24 h, último error), almacenamiento (acceso y espacio) y sesiones abiertas |
+| `POST /administracion/sistema/correo/reintentar` | Devuelve a la cola los correos fallidos → `{reencolados}` |
+| `GET /revisiones-acceso` · `POST /revisiones-acceso` | revision_acceso.certificar (Jefatura): `{detalles:[{usuarioId, decision}]}` (T-607) |
+
+La bitácora tiene su propia sección (§4.11 / T-308).
 
 ## 5. Ejemplo: responder un hallazgo
 
