@@ -356,6 +356,35 @@ describe('lista de planes', () => {
     expect(within(tabla).getByText('CV-061-2025')).toBeInTheDocument();
   });
 
+  it('«Eliminar» aparece solo en los borradores y solo para quien puede eliminarlos', async () => {
+    servidor('auditor');
+    const { unmount } = renderizarAplicacion('/paar');
+    const tabla = await screen.findByRole('table', { name: 'Planes anuales de auditoría' });
+    expect(within(tabla).getAllByRole('button', { name: /Eliminar el plan/ })).toHaveLength(1);
+    expect(
+      within(tabla).getByRole('button', { name: 'Eliminar el plan 2027' }),
+    ).toBeInTheDocument();
+    unmount();
+    reiniciarEntorno();
+    servidor('gerencia');
+    renderizarAplicacion('/paar');
+    const tablaGerencia = await screen.findByRole('table', { name: 'Planes anuales de auditoría' });
+    expect(within(tablaGerencia).queryByRole('button', { name: /Eliminar el plan/ })).toBeNull();
+  });
+
+  it('elimina un borrador desde la lista tras confirmar', async () => {
+    const { llamadas } = servidor('jefatura_auditoria', {
+      [`DELETE ${BASE}/2027`]: { estado: 204 },
+    });
+    renderizarAplicacion('/paar');
+    await userEvent.click(await screen.findByRole('button', { name: 'Eliminar el plan 2027' }));
+    expect(await screen.findByText('Eliminar el plan 2027')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar plan' }));
+    await waitFor(() => {
+      expect(llamadasA(llamadas, `DELETE ${BASE}/2027`)).toHaveLength(1);
+    });
+  });
+
   it('«Nuevo plan» lo ve quien puede crear planes, no Gerencia', async () => {
     servidor('jefatura_auditoria');
     const { unmount } = renderizarAplicacion('/paar');

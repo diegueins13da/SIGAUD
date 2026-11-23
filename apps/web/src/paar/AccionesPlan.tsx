@@ -283,7 +283,14 @@ function DialogoEnvio({ plan, alCerrar }: PropiedadesDialogo) {
   );
 }
 
-function DialogoEliminar({ plan, alCerrar }: PropiedadesDialogo) {
+/** Confirmación para eliminar un borrador; la usan la ficha del plan y la lista de planes. */
+export function DialogoEliminar({
+  plan,
+  alCerrar,
+}: {
+  plan: { anio: number };
+  alCerrar: () => void;
+}) {
   const { ejecutarConAviso, ejecutando } = useCambioPlan();
   const navegar = useNavigate();
 

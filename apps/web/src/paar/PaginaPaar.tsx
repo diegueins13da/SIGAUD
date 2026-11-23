@@ -10,13 +10,14 @@ import {
   Tabla,
   type ColumnaTabla,
 } from '@sigaud/ui';
-import { AlertCircle, ClipboardList, FolderOpen, Plus } from 'lucide-react';
+import { AlertCircle, ClipboardList, FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { textoDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { usePlanes, useCambioPlan, type ResumenPlan } from './api';
+import { DialogoEliminar } from './AccionesPlan';
 import { EstadoPlan } from './EstadoPlan';
 import { ImportarPlan } from './ImportarPlan';
 import { PendientesDeAccion } from '../bandeja/PendientesDeAccion';
@@ -26,7 +27,9 @@ export default function PaginaPaar() {
   const consulta = usePlanes();
   const sesion = useSesionActiva();
   const puedeCrear = sesion.permisos.includes('plan.crear');
+  const puedeEliminar = sesion.permisos.includes('plan.eliminar_borrador');
   const [creando, setCreando] = useState(false);
+  const [eliminando, setEliminando] = useState<number | undefined>(undefined);
 
   const columnas: ColumnaTabla<ResumenPlan>[] = [
     {
@@ -58,12 +61,27 @@ export default function PaginaPaar() {
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (
-        <Link
-          className="sg-boton sg-boton--secundario sg-boton--tabla asistente__enlace"
-          to={`/paar/${String(fila.anio)}`}
-        >
-          <FolderOpen size={16} aria-hidden="true" /> {t('paar.lista.abrir')}
-        </Link>
+        <span className="paar__acciones-fila">
+          <Link
+            className="sg-boton sg-boton--secundario sg-boton--tabla asistente__enlace"
+            to={`/paar/${String(fila.anio)}`}
+          >
+            <FolderOpen size={16} aria-hidden="true" /> {t('paar.lista.abrir')}
+          </Link>
+          {fila.estado === 'borrador' && puedeEliminar ? (
+            <Boton
+              variante="peligro"
+              tamano="tabla"
+              icono={<Trash2 size={16} />}
+              aria-label={t('paar.lista.eliminarPlan', { anio: fila.anio })}
+              onClick={() => {
+                setEliminando(fila.anio);
+              }}
+            >
+              {t('paar.lista.eliminar')}
+            </Boton>
+          ) : null}
+        </span>
       ),
     },
   ];
@@ -118,6 +136,14 @@ export default function PaginaPaar() {
               }
             />
           }
+        />
+      ) : null}
+      {eliminando !== undefined ? (
+        <DialogoEliminar
+          plan={{ anio: eliminando }}
+          alCerrar={() => {
+            setEliminando(undefined);
+          }}
         />
       ) : null}
       {puedeCrear ? (

@@ -1243,6 +1243,8 @@
     "lista": {
       "titulo": "Planes anuales",
       "nuevo": "Nuevo plan",
+      "eliminar": "Eliminar",
+      "eliminarPlan": "Eliminar el plan {anio}",
       "tabla": "Planes anuales de auditoría",
       "anio": "Año",
       "estado": "Estado",
