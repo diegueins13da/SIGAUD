@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { iconoAutomatico } from './iconos-de-accion';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'exito' | 'peligro' | 'peligro-solido';
 
@@ -6,7 +7,10 @@ export interface PropiedadesBoton extends ComponentProps<'button'> {
   variante?: VarianteBoton;
   /** `tabla` mide 36 px de alto, para las acciones dentro de filas. */
   tamano?: 'normal' | 'tabla';
-  /** Ícono a la izquierda del texto. */
+  /**
+   * Ícono a la izquierda del texto. Sin él, el botón toma el que corresponde a su texto («Guardar», «Cancelar»…);
+   * `null` lo quita.
+   */
   icono?: ReactNode;
   /** Muestra un indicador de giro y bloquea el botón mientras la acción está en curso. */
   cargando?: boolean;
@@ -40,7 +44,13 @@ export function Boton({
       aria-busy={cargando || undefined}
       {...resto}
     >
-      {cargando ? <span className="sg-boton__giro" aria-hidden="true" /> : icono}
+      {cargando ? (
+        <span className="sg-boton__giro" aria-hidden="true" />
+      ) : icono === undefined ? (
+        iconoAutomatico(children)
+      ) : (
+        icono
+      )}
       {children}
     </button>
   );
