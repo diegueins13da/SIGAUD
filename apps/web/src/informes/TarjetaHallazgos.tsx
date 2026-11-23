@@ -8,6 +8,8 @@ import { AlertaDeHallazgo, RiesgoDeHallazgo, textoDeEstado } from '../hallazgos/
 import { DialogoTexto } from './Dialogos';
 import { t } from '../i18n/textos';
 
+const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' });
+
 type Dialogo =
   | { tipo: 'nuevo' }
   | { tipo: 'editar'; hallazgo: RespuestaResumenHallazgo }
@@ -35,6 +37,14 @@ export function TarjetaHallazgos({ informe }: { informe: RespuestaDetalleInforme
       celda: (fila) => <RiesgoDeHallazgo riesgo={fila.riesgo} />,
     },
     { clave: 'area', titulo: t('hallazgos.lista.area'), celda: (fila) => fila.cargo.area },
+    {
+      clave: 'fecha',
+      titulo: t('hallazgos.lista.fecha'),
+      celda: (fila) =>
+        fila.fechaCompromiso
+          ? formatoFecha.format(new Date(`${fila.fechaCompromiso}T00:00:00`))
+          : t('hallazgos.tarjeta.fechaPorDefinir'),
+    },
     {
       clave: 'estado',
       titulo: t('hallazgos.lista.estado'),

@@ -863,6 +863,7 @@
       "titulo": "Hallazgos del informe",
       "tabla": "Hallazgos del informe",
       "agregar": "Agregar hallazgo",
+      "fechaPorDefinir": "Por definir (la fija el plan de acción)",
       "vacio": "Todavía no hay hallazgos en este informe.",
       "editar": "Editar",
       "eliminar": "Eliminar"
