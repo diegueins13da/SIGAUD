@@ -373,7 +373,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Tres meses sin revisión')).toBeInTheDocument();
     expect(screen.getByText('Conciliaciones firmadas')).toBeInTheDocument();
-    expect(screen.getByText(/90 días · hasta el/)).toBeInTheDocument();
+    expect(screen.getByText(/90 días desde hoy · hasta el/)).toBeInTheDocument();
     expect(screen.getByText('El área todavía no respondió.')).toBeInTheDocument();
     expect(screen.getByText('Hallazgo creado')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Responder al hallazgo' })).not.toBeInTheDocument();
