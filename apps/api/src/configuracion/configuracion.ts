@@ -51,6 +51,11 @@ export interface ConfiguracionAplicacion {
   nivelRegistro: (typeof NIVELES_REGISTRO)[number];
   zonaHoraria: string;
   urlBaseDatos: string | undefined;
+  /**
+   * Conexión del rol propietario, que lee todas las tablas: solo la usan los respaldos (`pg_dump`). `undefined` si la
+   * instalación no creó ese rol; entonces se respalda con la conexión de la aplicación.
+   */
+  urlRespaldos: string | undefined;
   /** Clave de cifrado de los secretos; obligatoria en modo normal. */
   claveMaestra: Buffer | undefined;
   /** Dirección pública de SIGAUD, sin barra final. */
@@ -120,6 +125,7 @@ export function resolverConfiguracion(
     nivelRegistro,
     zonaHoraria: entorno.SIGAUD_ZONA_HORARIA ?? archivo.zonaHoraria ?? 'America/Guayaquil',
     urlBaseDatos,
+    urlRespaldos: archivo.baseDatos?.urlMigraciones,
     claveMaestra: claveBase64 ? decodificarClaveMaestra(claveBase64) : undefined,
     urlPublica,
     origenesPermitidos: [

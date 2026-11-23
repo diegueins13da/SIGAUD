@@ -131,7 +131,10 @@ export interface EntornoHttp {
  * Entorno completo para pruebas HTTP: base temporal con la demostración, la aplicación real y un
  * reloj controlado. Se comporta como un navegador: guarda la cookie y envía el token CSRF.
  */
-export async function iniciarEntornoHttp(reloj: RelojPrueba): Promise<EntornoHttp> {
+export async function iniciarEntornoHttp(
+  reloj: RelojPrueba,
+  opciones: { directorioDatos?: string } = {},
+): Promise<EntornoHttp> {
   const baseDatos = await crearBaseDatosPrueba();
   await sembrarDemostracion(baseDatos.prisma, reloj.ahora());
   const configuracion = resolverConfiguracion(
@@ -141,7 +144,7 @@ export async function iniciarEntornoHttp(reloj: RelojPrueba): Promise<EntornoHtt
       SIGAUD_URL_PUBLICA: ORIGEN_PERMITIDO,
     },
     undefined,
-    '/tmp',
+    opciones.directorioDatos ?? '/tmp',
   );
   const aplicacion = await crearAplicacion(configuracion, pino({ level: 'silent' }), reloj);
   await aplicacion.init();

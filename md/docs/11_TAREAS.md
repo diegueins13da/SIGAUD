@@ -110,7 +110,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-701 | *Build* de producción (esbuild + Vite) y servicio estático de la interfaz desde la API | P0 | 03 | ⬜ |
 | T-702 | Instalador de Windows (Inno Setup + WinSW + Node portable + opción PostgreSQL) firmado | P0 | RNF-01, 10 §3.2 | ⬜ |
 | T-703 | Paquete de Linux (tar.gz + `install.sh` + systemd) | P0 | 10 §3.3 | ⬜ |
-| T-704 | Respaldos programados, restauración y verificación de huellas | P0 | RNF-04, 10 §6 | ⬜ |
+| T-704 | Respaldos programados, restauración y verificación de huellas. **Hecho en el servidor:** `pg_dump` diario con verificación, cifrado con frase, huella SHA-256, retención, API `/administracion/respaldos` y `npm run bd:restaurar`. **Falta:** la pantalla «Respaldos» (menú, i18n, pruebas web), y documentar en 05, 10 §6 y un ADR | P0 | RNF-04, 10 §6 | 🟡 |
 | T-705 | Actualización con respaldo previo, modo actualización y vuelta atrás | P0 | RNF-09, 10 §7 | ⬜ |
 | T-706 | Pruebas de instalación en VM limpias (Windows Server 2022 y Ubuntu 24.04) | P0 | 09 §1 | ⬜ |
 | T-707 | Pruebas de rendimiento (k6) y de seguridad (ZAP), y corrección de hallazgos | P0 | RNF-03, RNF-05 | ⬜ |

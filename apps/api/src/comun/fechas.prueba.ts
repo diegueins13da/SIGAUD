@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fechaDeNegocio, formatearFechaNegocio } from './fechas.js';
+import { fechaDeNegocio, formatearFechaNegocio, horaDeNegocio } from './fechas.js';
 
 describe('fechaDeNegocio (07 §3.8)', () => {
   const ZONA = 'America/Guayaquil'; // UTC-5, sin horario de verano
@@ -27,5 +27,13 @@ describe('fechaDeNegocio (07 §3.8)', () => {
     expect(
       formatearFechaNegocio(fechaDeNegocio(new Date('2026-11-10T20:00:00Z'), 'Asia/Tokyo')),
     ).toBe('2026-11-11');
+  });
+});
+
+describe('horaDeNegocio', () => {
+  it('da la hora local de la cooperativa en 24 horas', () => {
+    expect(horaDeNegocio(new Date('2026-11-10T06:05:00Z'), 'America/Guayaquil')).toBe('01:05');
+    expect(horaDeNegocio(new Date('2026-11-10T05:00:00Z'), 'America/Guayaquil')).toBe('00:00');
+    expect(horaDeNegocio(new Date('2026-11-10T20:30:00Z'), 'Asia/Tokyo')).toBe('05:30');
   });
 });

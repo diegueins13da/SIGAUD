@@ -927,6 +927,31 @@ model Importacion {
   @@map("importaciones")
 }
 
+/// Copia de seguridad de la base de datos (RF-100, 10 §6): quién la pidió, dónde quedó y su huella.
+model Respaldo {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  iniciadoEn           DateTime  @default(now()) @map("iniciado_en") @db.Timestamptz(6)
+  terminadoEn          DateTime? @map("terminado_en") @db.Timestamptz(6)
+  /// `automatico` (el trabajo diario) o `manual` (lo pidió el Administrador).
+  origen               String
+  /// `en_curso`, `correcto` o `fallido`.
+  estado               String    @default("en_curso")
+  /// Nombre del archivo dentro de la carpeta de respaldos.
+  archivo              String?
+  tamanoBytes          BigInt?   @map("tamano_bytes")
+  sha256               String?   @db.Char(64)
+  cifrado              Boolean   @default(false)
+  /// Junto a la base se guardó una copia (cifrada) del archivo de configuración con la clave maestra.
+  incluyeConfiguracion Boolean   @default(false) @map("incluye_configuracion")
+  error                String?
+  solicitadoPor        String?   @map("solicitado_por") @db.Uuid
+  /// Lo borró la retención: el archivo ya no existe, el registro queda.
+  eliminadoEn          DateTime? @map("eliminado_en") @db.Timestamptz(6)
+
+  @@index([iniciadoEn(sort: Desc)])
+  @@map("respaldos")
+}
+
 /// Bitácora del sistema (solo inserción, con cadena de hashes calculada por trigger).
 model Bitacora {
   id           BigInt   @id @default(autoincrement())

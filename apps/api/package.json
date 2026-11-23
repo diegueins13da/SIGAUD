@@ -11,6 +11,7 @@
     "test": "vitest run --passWithNoTests",
     "bd:migrar:desarrollo": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate dev",
     "bd:migrar:aplicar": "node --env-file-if-exists=.env ../../node_modules/prisma/build/index.js migrate deploy",
+    "bd:restaurar": "node --env-file-if-exists=.env dist/herramientas/restaurar.js",
     "bd:generar": "node ../../node_modules/prisma/build/index.js generate",
     "bd:sembrar:demo": "tsc -b tsconfig.build.json && node --env-file-if-exists=.env dist/prisma/semilla-demo.js"
   },

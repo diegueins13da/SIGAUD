@@ -24,3 +24,4 @@ export * from './esquemas/cargos.js';
 export * from './esquemas/administracion.js';
 export * from './esquemas/importacion-plan.js';
 export * from './esquemas/trimestral.js';
+export * from './esquemas/respaldos.js';

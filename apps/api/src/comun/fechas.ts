@@ -23,3 +23,16 @@ export function fechaDeNegocio(momento: Date, zonaHoraria: string): Date {
 export function formatearFechaNegocio(fecha: Date): string {
   return fecha.toISOString().slice(0, 10);
 }
+
+/** Hora del día (`HH:MM`, 24 h) de `momento` en la zona horaria indicada. */
+export function horaDeNegocio(momento: Date, zonaHoraria: string): string {
+  const partes = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zonaHoraria,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(momento);
+  const valor = (tipo: 'hour' | 'minute'): string =>
+    partes.find((parte) => parte.type === tipo)?.value ?? '00';
+  return `${valor('hour')}:${valor('minute')}`;
+}

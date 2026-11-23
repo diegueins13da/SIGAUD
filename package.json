@@ -27,6 +27,7 @@
     "bd:migrar:desarrollo": "npm run bd:migrar:desarrollo -w @sigaud/api --",
     "bd:migrar:aplicar": "npm run bd:migrar:aplicar -w @sigaud/api --",
     "bd:generar": "npm run bd:generar -w @sigaud/api",
+    "bd:restaurar": "npm run bd:restaurar -w @sigaud/api --",
     "bd:sembrar:demo": "npm run bd:sembrar:demo -w @sigaud/api"
   },
   "devDependencies": {

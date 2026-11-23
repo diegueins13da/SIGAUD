@@ -73,6 +73,16 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'ROL_NO_EXISTE',
   /** El método de ingreso de la cuenta (directorio activo o Entra) no está habilitado. */
   'METODO_NO_HABILITADO',
+  /** Ya hay un respaldo en curso. */
+  'RESPALDO_EN_CURSO',
+  /** No se encontró `pg_dump` o `pg_restore` en el servidor. */
+  'RESPALDO_HERRAMIENTA_NO_ENCONTRADA',
+  /** El respaldo no se pudo completar o no pasó la verificación. */
+  'RESPALDO_FALLIDO',
+  /** El archivo del respaldo ya no existe (lo borró la retención o alguien más). */
+  'RESPALDO_NO_DISPONIBLE',
+  /** Para cifrar los respaldos hace falta una frase de paso. */
+  'RESPALDO_SIN_FRASE',
   /** La revisión de accesos debe decidir sobre todas las cuentas activas. */
   'REVISION_INCOMPLETA',
   /** Ya se certificó la revisión de accesos de este trimestre. */
