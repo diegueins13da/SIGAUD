@@ -114,7 +114,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-705 | Actualización con respaldo previo, modo actualización y vuelta atrás | P0 | RNF-09, 10 §7 | ⬜ |
 | T-706 | Pruebas de instalación en VM limpias (Windows Server 2022 y Ubuntu 24.04) | P0 | 09 §1 | ⬜ |
 | T-707 | Pruebas de rendimiento (k6) y de seguridad (ZAP), y corrección de hallazgos | P0 | RNF-03, RNF-05 | ⬜ |
-| T-708 | Manuales: instalación (TI), Administrador, Auditoría y Auditado (con capturas) | P1 | — | ⬜ |
+| T-708 | Manuales: instalación (TI), Administrador, Auditoría y Auditado (con capturas). **Hecho:** el manual de usuario (`md/manual/`, 10 capítulos con capturas reales, guía por rol y versión HTML imprimible; `npm run manual:capturas` y `npm run manual`). **Falta:** el manual de instalación para TI con capturas del instalador (depende de T-702 y T-703) | P1 | — | 🟡 |
 
 ## Pendientes técnicos registrados
 

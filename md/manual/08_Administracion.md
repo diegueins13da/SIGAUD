@@ -1,0 +1,347 @@
+# Capítulo 8 · Administración del sistema
+
+> **Para quién es:** el **Administrador** (normalmente de Tecnología). Es el único rol que ve estas opciones; **no ve informes, hallazgos ni el PAAR**.
+> **Qué aprenderá:** a dar de alta cargos y personas, configurar el correo, el almacenamiento, la autenticación, las alertas y los respaldos, y a revisar la bitácora y el estado del sistema.
+
+> ⚠️ **Acciones sensibles.** Cambiar el correo, el almacenamiento, la autenticación o los respaldos, o restablecer el doble factor de otra persona, le pedirá **«Confirmar su identidad»** (su contraseña o un código del doble factor). La confirmación vale unos 10 minutos. Ver el capítulo 1, sección 1.10.
+
+Su menú tiene nueve opciones. Al ingresar, SIGAUD lo lleva a la primera: **Cargos y titulares**.
+
+---
+
+## 8.1 Cargos y titulares
+
+Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuando cambia la persona, los hallazgos siguen en el cargo y el nuevo titular responde por ellos.
+
+![Cargos y titulares](img/08-01-cargos.webp)
+
+| Columna | Significado |
+|---|---|
+| **Área** | El nombre del área o cargo (por ejemplo «Jefatura de TI») |
+| **Titular** | La persona que hoy responde por el cargo, y **desde cuándo** |
+| **Confirmación** | *Recibido* o *Falta confirmar* (ver «Cambiar el titular») |
+| **Suplente** | Quien lo suple ahora, o próximamente (con fechas) |
+| **Acciones** | Editar · Cambiar el titular · Suplencias · Eliminar |
+
+### Crear un cargo
+
+1. Pulse **Nuevo cargo**.
+
+![Nuevo cargo](img/08-02-cargo-nuevo.webp)
+
+2. Complete:
+
+| Campo | Qué poner |
+|---|---|
+| **Nombre del área** | El área responsable que recibirá los hallazgos |
+| **Denominación del puesto** | El nombre del puesto |
+| **Correo del área** | Opcional. Si existe, los avisos del área llegan **también** a este correo |
+| **Jefe del área** / **Correo del jefe** | Quién dirige el área |
+| **Titular actual** — *Nombre*, *Correo*, *Titular desde* | La persona que hoy responde por el cargo |
+
+3. Pulse **Guardar**.
+
+> 💡 **Cargo, titular y usuario son cosas distintas.** El *titular* es quien responde por el cargo; para que pueda **ingresar a SIGAUD** además necesita una cuenta en *Usuarios y roles* (8.2) con rol **Auditado** y el **mismo correo**. Sin cuenta, recibe los correos pero no puede actuar en el sistema.
+
+### Cambiar el titular de un cargo
+
+Úselo cuando una persona deja el puesto y llega otra.
+
+1. En la fila del cargo, pulse **Cambiar el titular de…**
+
+![Cambiar el titular](img/08-03-cargo-cambiar-titular.webp)
+
+2. Escriba el **Nombre**, el **Correo** y **Es titular desde** (la fecha desde la que asume).
+3. Pulse **Revisar el aviso**: verá **exactamente lo que se enviará** (*Para*, *Con copia*) y la lista de **hallazgos abiertos que se traspasan** (o *«El cargo no tiene hallazgos abiertos: el nuevo titular empieza sin pendientes»*).
+4. Si está bien, pulse **Confirmar el cambio** (o **Volver** para corregir). Aparece *«Titular cambiado. Se avisó a …»*.
+
+**Qué pasa:** los hallazgos abiertos pasan al nuevo titular, que recibe un **correo con la lista y un enlace**. Debe **confirmar** que recibió el traspaso: mientras no lo haga, el cargo muestra **«Falta confirmar»**; cuando lo haga, **«Recibido»**.
+
+> ℹ️ **Lo que ve el nuevo titular.** El enlace del correo abre la página **«Traspaso de hallazgos»**: *«Desde el … usted es titular del cargo …»*, la lista de **hallazgos abiertos que ahora son suyos** y el botón **Confirmo que recibí el traspaso**. El enlace tiene vencimiento (*«Este enlace sirve hasta el …»*); si venció, pida que lo reenvíen.
+
+### Suplencias
+
+Una **suplencia** permite que otra persona reciba los avisos y **actúe sobre los hallazgos** del cargo durante un periodo, **sin cambiar al titular** (vacaciones, licencias).
+
+1. Pulse **Suplencias de…**
+
+![Suplencias](img/08-04-cargo-suplencias.webp)
+
+2. Escriba el **Nombre** y el **Correo del suplente**, y las fechas **Desde** y **Hasta**.
+3. Pulse **Agregar suplencia**: *«Suplencia registrada»*.
+
+Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes de tiempo, pulse **Terminar la suplencia de…**. Al llegar la fecha final, la persona **pierde el acceso** automáticamente.
+
+### Eliminar un cargo
+
+![Eliminar un cargo](img/08-05-cargo-eliminar.webp)
+
+*«El cargo deja de aparecer, pero queda constancia en la bitácora. **Solo se puede eliminar si nunca tuvo hallazgos.**»* Escriba el **Motivo** y pulse **Eliminar el cargo**.
+
+---
+
+## 8.2 Usuarios y roles
+
+*«Una cuenta por persona y un solo rol por cuenta. Nadie puede aprobar su propio trabajo.»*
+
+![Usuarios y roles](img/08-06-usuarios.webp)
+
+- **Buscar por nombre, usuario o rol:** escriba y la lista se filtra.
+- Cada persona muestra su **estado** (*Activo*, *Desactivado*, *Bloqueado*, *Invitación pendiente*), su **rol**, su **doble factor** (*Activo*, *Falta registrarlo*, *No exigido*) y cuándo ingresó por última vez (*«Nunca ingresó»*).
+
+### Crear una persona
+
+1. Pulse **Nueva persona**.
+
+![Nueva persona](img/08-07-usuario-nuevo.webp)
+
+2. Complete:
+
+| Campo | Qué poner |
+|---|---|
+| **Nombre completo** | El nombre de la persona |
+| **Usuario** | Con él ingresa. Use letras, números, punto, guion o guion bajo (de 3 a 50 caracteres) |
+| **Correo** | Donde recibirá las invitaciones y los avisos |
+| **Rol** | *Define lo que la persona puede ver y hacer. Solo puede tener uno.* |
+| **Tipo de cuenta** | **Cuenta de SIGAUD** (contraseña propia), **Directorio activo** (la contraseña del dominio) o **Microsoft Entra ID** (cuenta de Microsoft). Con las dos últimas, SIGAUD **nunca** conoce la contraseña |
+| **Exigir doble factor** | Además de lo que pida la política general, a esta persona se le exigirá siempre |
+
+3. Pulse **Crear y enviar invitación**. *«Persona creada. Se envió la invitación a …»*. Con una cuenta de SIGAUD le llega un correo con un enlace para **definir su propia contraseña**: usted nunca la conoce.
+
+> ⚠️ **Para que la invitación llegue**, el correo saliente (8.3) debe estar configurado. Si no lo está, la invitación espera en la bandeja de salida.
+
+### Acciones sobre una persona
+
+Pulse el nombre de la persona: se abre un **panel** con cada acción y su explicación.
+
+![Panel de una persona](img/08-08-usuario-panel.webp)
+
+| Acción | Qué hace |
+|---|---|
+| **Editar datos y rol** | Nombre, correo, rol y si se le exige el doble factor. *Al cambiar el rol se cierran sus sesiones abiertas* |
+| **Reenviar la invitación** | Si la persona aún no definió su contraseña |
+| **Enviar enlace de contraseña** | Le llega un enlace de **72 horas** y de **un solo uso**; los anteriores dejan de servir. No aplica a cuentas de directorio |
+| **Cerrar sus sesiones** | La saca de todos sus dispositivos |
+| **Restablecer el doble factor** | Para quien perdió su teléfono y sus códigos. **Pide confirmar su identidad.** Antes de hacerlo, confirme que es realmente esa persona |
+| **Desactivar la cuenta** | Deja de ingresar, pero **su historial se conserva**. Se puede **reactivar** |
+| **Eliminar la cuenta** | **Solo** si nunca ingresó ni dejó registros; si no, desactívela |
+
+**Protecciones del sistema:**
+
+- No puede **desactivarse a sí mismo** ni cambiarse el rol: se quedaría sin acceso.
+- **Siempre debe quedar al menos un Administrador activo.**
+- Una persona con **historial** no se elimina: se desactiva.
+
+---
+
+## 8.3 Correo saliente
+
+SIGAUD envía los avisos por correo a través del servidor SMTP de la cooperativa. *«Mientras no esté configurado, los correos esperan en la bandeja de salida.»* Salen en cuanto lo guarde.
+
+![Correo saliente](img/08-09-correo.webp)
+
+| Campo | Qué poner |
+|---|---|
+| **Servidor** | Por ejemplo `smtp.cooperativa.fin.ec` |
+| **Puerto** | 587 (lo más común) o 465 |
+| **Conexión cifrada desde el inicio (TLS)** | Actívela con el **puerto 465**. Con el **587** déjela apagada (la conexión se cifra después) |
+| **Usuario** / **Contraseña** | Déjelos vacíos si el servidor no pide autenticación. Si ya hay una contraseña guardada, *«déjelo vacío para conservarla»*. **Nunca se vuelve a mostrar** |
+| **Remitente** | Quién aparece como emisor, por ejemplo `SIGAUD <avisos@cooperativa.fin.ec>` |
+| **Enviar una prueba a** | Opcional. Sin dirección solo se verifica la conexión |
+
+**Botones:**
+
+| Botón | Qué hace |
+|---|---|
+| **Probar la conexión** | Verifica la conexión con los datos de la pantalla, **sin guardar** |
+| **Enviar correo de prueba** | Envía un mensaje real a la dirección indicada |
+| **Guardar** | Guarda (pide confirmar identidad) |
+
+> 💡 **Recomendación.** Pruebe siempre **antes** de guardar. Si el mensaje de prueba no llega, revise el puerto, el TLS y el usuario.
+
+---
+
+## 8.4 Almacenamiento
+
+Dónde guarda SIGAUD **los informes firmados, los papeles de trabajo y las evidencias**.
+
+![Almacenamiento](img/08-10-almacenamiento.webp)
+
+| Campo | Qué poner |
+|---|---|
+| **Ruta de la carpeta** | Ruta completa, por ejemplo `\\NAS01\Auditoria` o `/mnt/auditoria`. **El servicio de SIGAUD debe poder escribir en ella** |
+| **Tamaño máximo por archivo (MB)** | El límite para cada archivo que suban |
+| **Tipos de archivo permitidos** | Extensiones separadas por coma. Vacío usa la lista por defecto |
+| **Dominios permitidos para enlaces de SharePoint** | Separados por coma, por ejemplo `sharepoint.com`. Solo se aceptan enlaces https de esos dominios |
+
+**Probar la carpeta** crea, lee y borra un archivo de prueba para comprobar que SIGAUD puede escribir. Después pulse **Guardar**.
+
+> ⚠️ **Sin carpeta configurada nadie puede subir papeles de trabajo ni evidencias.** Es lo primero que debe verificar si alguien reporta que «no sube archivos».
+
+---
+
+## 8.5 Respaldos
+
+Las **copias de seguridad de la base de datos**: cuándo se hacen, cuántas se conservan y si están completas.
+
+![Respaldos](img/08-11-respaldos.webp)
+
+### Configuración
+
+| Campo | Qué poner |
+|---|---|
+| **Hacer el respaldo automático cada día** | Márquelo (recomendado) |
+| **Hora del respaldo** | Por ejemplo 01:00. *Si el servidor está apagado a esa hora, el respaldo se hace en cuanto vuelva* |
+| **Días recientes que se conservan** | Por defecto 30: se conserva el último respaldo de cada uno de esos días |
+| **Meses anteriores que se conservan** | Por defecto 12: además, el último respaldo de cada mes |
+| **Carpeta de los respaldos** | Ruta completa. Vacío usa la carpeta por defecto que se muestra debajo. **Conviene una unidad distinta de la del servidor** |
+| **Cifrar los respaldos** | Los cifra con AES-256 y una frase |
+| **Frase de paso** | Mínimo 12 caracteres |
+
+> ⚠️ **La frase de paso no se puede recuperar.** *«Sin ella no se pueden restaurar.»* Guárdela **aparte** (en la caja fuerte de la cooperativa, no en el mismo servidor).
+> Si los respaldos **no están cifrados**, la pantalla lo advierte: quien tenga acceso a la carpeta puede leer todos los datos.
+> Si falta `pg_dump` en el servidor, verá *«No se encontró pg_dump en el servidor»* y el botón **Hacer un respaldo ahora** estará desactivado: pida a TI que instale las herramientas cliente de PostgreSQL.
+
+### Hacer un respaldo ahora y verificarlo
+
+![Historial de respaldos](img/08-12-respaldos-historial.webp)
+
+- **Hacer un respaldo ahora:** lo hace al momento (puede tardar según el tamaño de la base).
+- El **Historial** muestra cada respaldo: **Fecha · Estado** (*Correcto*, *Fallido*, *En curso*) **· Origen** (*Automático* o la persona que lo pidió) **· Tamaño · Huella SHA-256**. Si falló, en vez de la huella verá el **motivo**.
+- **Verificar:** comprueba que el archivo siga igual (la huella coincide) y que se pueda leer, **sin restaurar nada**.
+- Los respaldos que la retención ya borró dicen **«Retirado por antigüedad»**.
+
+**Si falla el respaldo automático**, el sistema reintenta hasta 3 veces en el día y, si no lo logra, **avisa por correo a los Administradores**.
+
+### Restaurar
+
+Restaurar **no se hace desde la aplicación** (para que nadie sobrescriba la base en uso por error). Lo hace TI desde el servidor con una herramienta de línea de comandos que restaura **en una base nueva**, sin tocar la actual. Los pasos están en la guía de despliegue (`10_DESPLIEGUE.md`, sección «Respaldos y recuperación»).
+
+> 💡 **Recomendación.** Haga una **prueba de restauración cada trimestre**: un respaldo que nunca se probó no es una garantía.
+
+---
+
+## 8.6 Autenticación
+
+Cómo ingresan las personas y qué tan segura debe ser la sesión.
+
+![Autenticación](img/08-13-autenticacion.webp)
+
+### Métodos de ingreso
+
+| Método | Qué es |
+|---|---|
+| **Cuentas de SIGAUD** | Usuario y contraseña propios del sistema |
+| **Directorio activo (LDAP)** | Ingreso con la cuenta del dominio de la cooperativa |
+| **Microsoft Entra ID** | Ingreso con la cuenta de Microsoft 365 de la cooperativa |
+
+> ⚠️ **Debe quedar al menos un método habilitado**, o nadie podría ingresar.
+
+**Directorio activo — campos:**
+
+| Campo | Qué poner |
+|---|---|
+| **Servidor** | `ldaps://dc.cooperativa.local:636` (cifrado desde el inicio) o `ldap://dc.cooperativa.local:389` con StartTLS |
+| **Base de búsqueda** | Por ejemplo `DC=cooperativa,DC=local` |
+| **Filtro de búsqueda** | `{usuario}` se reemplaza por lo que escribe la persona. En Active Directory: `(sAMAccountName={usuario})` |
+| **Cuenta de servicio (DN)** y **Contraseña** | Una cuenta **de solo lectura** con la que SIGAUD busca a las personas |
+| **Verificar el certificado del servidor** | **Déjelo activado.** Desactívelo solo en una prueba |
+| **Buscar a esta persona** | Opcional: comprueba el filtro sin pedir su contraseña |
+
+**Microsoft Entra ID — campos:** *Inquilino (tenant)*, *Id. de aplicación (cliente)* y *Secreto del cliente*. Solo ingresan cuentas de ese inquilino. **El rol lo asigna siempre SIGAUD**: cree la cuenta en *Usuarios y roles* con el tipo «Microsoft Entra ID» y el **mismo correo** que usa en Microsoft.
+
+Use **Probar la conexión** / **Probar el inquilino** antes de guardar.
+
+### Seguridad de la sesión
+
+![Seguridad de la sesión](img/08-14-autenticacion-seguridad.webp)
+
+| Campo | Qué controla |
+|---|---|
+| **Quién debe usar el doble factor** | *Auditoría y Administrador* (recomendado) · *Todas las personas* · *Solo quien lo pida* |
+| **Minutos sin actividad antes de cerrar la sesión** | De 5 a 480. Una sesión inactiva se cierra sola |
+
+> ⚠️ Cambiar la autenticación pide confirmar su identidad y **queda en la bitácora**. Las contraseñas y secretos **nunca se muestran** después de guardados.
+
+---
+
+## 8.7 Reglas de alerta
+
+*«Cuándo avisa SIGAUD por correo, a quién copia y qué dice el mensaje.»*
+
+![Reglas de alerta](img/08-15-reglas-alerta.webp)
+
+Hay **una tarjeta por regla**. Cada una tiene:
+
+| Elemento | Qué hace |
+|---|---|
+| **Activa / Apagada** | El estado actual |
+| **Enviar este aviso** | Casilla para encender o apagar la regla |
+| **Días** | Cuándo se dispara (según la regla) |
+| **Con copia a** | Los roles que reciben copia del aviso |
+| **Asunto** y **Mensaje** | El texto del correo. Puede usar `{codigo}` (código del hallazgo o informe) y `{dias}` |
+| **Guardar la regla** | Guarda los cambios |
+
+**Las ocho reglas:**
+
+| Regla | Cuándo avisa |
+|---|---|
+| **Informe emitido** | Al emitir un informe, a cada área con hallazgos |
+| **Sin plan de acción** | Pasados los días indicados desde la emisión sin plan |
+| **Por vencer** | Los días indicados antes de la fecha compromiso |
+| **Vencido** | El día en que vence sin cumplirse |
+| **Escalamiento** | Cuando el vencimiento supera los días indicados: se informa a Gerencia y a Auditoría |
+| **Cambio de titular** | Al cambiar el titular de un cargo con hallazgos |
+| **Solicitud de aprobación** | Cuando una decisión espera a alguien |
+| **Resumen semanal** | Cada semana, lo pendiente de cada persona |
+
+> ℹ️ Además de estas ocho reglas, SIGAUD envía **avisos fijos** (por ejemplo, plan aprobado o devuelto, programa aprobado, informe devuelto). Esos no se editan aquí. La lista completa está en el capítulo 9.
+
+---
+
+## 8.8 Bitácora del sistema
+
+*«Quién hizo qué y cuándo. Solo se lee: nada de lo que se registra se puede cambiar ni borrar.»*
+
+![Bitácora del sistema](img/08-16-bitacora.webp)
+
+Cada fila es una acción: **cuándo**, **quién** (o *El sistema* para las acciones automáticas), **qué acción** (por ejemplo `informe.emitido`, `plan.aprobado`, `usuario.creado`) y sobre qué.
+
+**Filtros:** **Acción** (*por ejemplo: informe., hallazgo.emitido*), **Persona**, **Desde** y **Hasta**.
+
+| Botón | Qué hace |
+|---|---|
+| **Ver el detalle / Ocultar** | Muestra el contenido **Antes** y **Después** de un cambio (los secretos aparecen ocultos) |
+| **Exportar a CSV** | Descarga los registros filtrados |
+| **Verificar la cadena** | Comprueba que **ningún registro fue alterado** |
+
+![Verificar la cadena de registros](img/08-17-bitacora-verificar.webp)
+
+**Verificar la cadena:** cada registro está encadenado con el anterior mediante una huella. Si todo está bien: *«La cadena de registros está íntegra: se revisaron n registros y ninguno fue alterado.»* Si alguien modificó la base de datos directamente: *«La cadena de registros no coincide a partir del registro n… Avise al responsable de seguridad.»*
+
+> 💡 **Recomendación.** Verifique la cadena periódicamente (por ejemplo, cada mes) y deje constancia.
+
+---
+
+## 8.9 Estado del sistema
+
+*«Un vistazo a lo que necesita un Administrador para detectar un problema a tiempo.»*
+
+![Estado del sistema](img/08-18-sistema.webp)
+
+| Tarjeta | Qué muestra | Cuándo preocuparse |
+|---|---|---|
+| **Aplicación** | La versión y la zona horaria | — |
+| **Base de datos** | *En línea* y cuántas migraciones aplicó | Si no dice «En línea» |
+| **Sesiones abiertas** | Personas con sesión vigente ahora | Un número muy alto sin razón |
+| **Doble factor** | La política vigente | Si no es la que se acordó |
+| **Correo saliente** | *Sin configurar*, *Con fallos* o *Funcionando*, y las cifras: *n por enviar · n fallidos · n enviados en 24 horas* | **Con fallos** o muchos *por enviar* |
+| **Archivos** | *Sin carpeta*, *Sin acceso* o *Escribiendo bien*, y el espacio libre | **Sin acceso** o poco espacio libre |
+
+- **Reintentar los fallidos:** devuelve a la cola los correos que fallaron (*«Se devolvieron n correos a la cola»*). Úselo después de corregir la configuración del correo.
+
+> 💡 **Rutina sugerida.** Cada semana: revisar *Estado del sistema*, confirmar que el último respaldo es **Correcto** y que el espacio libre no baja de lo razonable.
+
+---
+
+**Capítulo anterior:** [7 · Configuración de auditoría](07_Configuracion_de_auditoria.md) · **Siguiente:** [9 · Notificaciones](09_Notificaciones.md)
