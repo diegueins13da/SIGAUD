@@ -13,6 +13,7 @@ import {
   puedeTomarseConocimiento,
   type ResultadoRiesgo,
 } from '../../dominio/riesgo-asumido.js';
+import { AvisoEventoHallazgoServicio } from './aviso-evento.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 
@@ -46,6 +47,7 @@ export class RiesgoAsumidoServicio {
   constructor(
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
+    private readonly avisosEvento: AvisoEventoHallazgoServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
@@ -172,14 +174,14 @@ export class RiesgoAsumidoServicio {
     }
   }
 
-  private evento(
+  private async evento(
     tx: Transaccion,
     hallazgoId: string,
     actor: Actor,
     tipo: string,
     datos: Prisma.InputJsonObject,
   ) {
-    return tx.eventoHallazgo.create({
+    const evento = await tx.eventoHallazgo.create({
       data: {
         hallazgoId,
         actorId: actor.usuarioId,
@@ -188,6 +190,9 @@ export class RiesgoAsumidoServicio {
         datos,
       },
     });
+    // Las decisiones que vuelven al área se le avisan en la misma transacción.
+    await this.avisosEvento.alRegistrar(tx, hallazgoId, tipo, actor);
+    return evento;
   }
 
   private auditar(

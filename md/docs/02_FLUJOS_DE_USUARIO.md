@@ -311,6 +311,39 @@ Ver `10_DESPLIEGUE.md` §3.
 
 La bandeja no guarda nada: cada consulta arma la lista con el estado actual de los casos, así que un pendiente desaparece en cuanto se resuelve. Se ordena de lo más urgente a lo menos y la barra lateral muestra cuántos hay.
 
+### 6.1 Notificaciones: qué se avisa y a quién
+
+Cada aviso sale por correo (bandeja de salida con reintentos) y se repite en la campana. Se escribe dentro de la misma transacción que el cambio: si el cambio se deshace, el aviso no sale. **Nunca llega a quien ejecutó la acción.** Las reglas de alerta del §RF-70 se pueden deshabilitar y sus textos se editan en Administración; los demás avisos tienen texto fijo.
+
+| Evento | Quién recibe | Origen en el código |
+|---|---|---|
+| Plan de acción enviado, discrepancia o riesgo asumido propuesto | Auditor dueño (o Jefatura / Gerencia según el caso) | `AvisoAprobacionServicio` (regla `solicitud_aprobacion`) |
+| Plan aprobado, devuelto; hallazgo mantenido; descargo aceptado; evidencias devueltas | El área responsable (titular y suplente) | `AvisoEventoHallazgoServicio` |
+| Riesgo asumido aprobado o rechazado; reprogramación aprobada o rechazada; hallazgo reabierto o cerrado | El área y el auditor dueño | `AvisoEventoHallazgoServicio` |
+| Hallazgo editado o eliminado con el informe emitido; verificación posterior | El área responsable | `AvisoResponsableServicio` |
+| Informe enviado a revisión | Jefatura | regla `solicitud_aprobacion` |
+| Informe devuelto | Auditor dueño | `InformesServicio` |
+| Informe retirado de revisión | Jefatura | `InformesServicio` |
+| Informe emitido | Cada área con hallazgos (regla `informe_emitido`); Gerencia y órgano aprobador (acuse de recibo) | `InformesServicio` |
+| Emisión revertida | Áreas con hallazgos, Gerencia, órgano aprobador y auditor dueño | `InformesServicio` |
+| PAAR aprobado | Auditores, Jefatura, Gerencia y órgano aprobador; y a cada persona del equipo, los trabajos y horas que le asignó | `AvisoPlanServicio` |
+| Aprobación del PAAR anulada | Los mismos; y quienes tenían una solicitud de cambio pendiente (queda rechazada) | `AvisoPlanServicio` |
+| PAAR enviado al ente de control | Auditores, Jefatura, Gerencia y órgano aprobador | `AvisoPlanServicio` |
+| Solicitud de cambio al plan creada, aprobada o rechazada | Jefatura (al crear); quien la pidió (al resolver) | `SolicitudesCambioServicio` |
+| Trabajo iniciado por un Auditor (programa por aprobar) | Jefatura | `AvisoPlanServicio` |
+| Programa aprobado | Auditor que lo inició y el área auditada (inicio del trabajo) | `AvisoPlanServicio` |
+| Programa devuelto | Auditor que lo inició, con la observación | `AvisoPlanServicio` |
+| Trabajo cerrado | Jefatura | `AvisoPlanServicio` |
+| Hallazgo sin plan a los N días, por vencer, vencido, escalado (alertas diarias 07:00) | El área; con copia a Auditoría (y a Gerencia al escalar) | `AlertasServicio` |
+| Resumen semanal (lunes 07:30) | Cada área con hallazgos abiertos | `AlertasServicio` |
+| Trabajo del PAAR por empezar, que debería estar en curso o atrasado | Quienes tienen horas asignadas y la Jefatura | `AlertasServicio.ejecutarPaar` |
+| Envío del PAAR al ente de control por vencer o vencido | Jefatura | `AlertasServicio.ejecutarPaar` |
+| Cambio de titular de un cargo | Nuevo titular, con la lista de hallazgos | regla `cambio_titular` |
+| Informe trimestral, revisión de accesos, acuses | Ver F-11 y F-12 | `TrimestralServicio` |
+| Respaldo fallido (tras 3 intentos) | Administradores | `RespaldosServicio` |
+
+**Sin aviso a propósito:** avances de porcentaje y subida de evidencias sueltas (el área envía todas juntas y ahí se avisa al auditor), y las ediciones del plan en borrador (nadie depende de ellas todavía).
+
 ## 7. Corrección de errores (en lugar de "deshacer")
 
 El prototipo tiene un botón genérico "Deshacer". En el sistema real **no existe un deshacer genérico**, porque rompería la trazabilidad. Cada error se corrige con una acción explícita que queda registrada:

@@ -27,6 +27,7 @@ import {
 } from '../../dominio/ejecucion.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
+import { AvisoPlanServicio } from './aviso-plan.servicio.js';
 import { HistorialPlanServicio, type EntradaHistorialPlan } from './historial-plan.servicio.js';
 import { comoEstadoActividad, comoEstadoPlan } from './planes.datos.js';
 
@@ -81,6 +82,7 @@ export class EjecucionServicio {
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
     private readonly historial: HistorialPlanServicio,
+    private readonly avisosPlan: AvisoPlanServicio,
   ) {}
 
   /** Las áreas a las que se puede notificar el inicio de un trabajo. */
@@ -149,6 +151,12 @@ export class EjecucionServicio {
         estado: nuevo,
         areaNotificada: cargo.area,
       });
+      // Si el programa espera aprobación se avisa a la Jefatura; si ya inició, al área auditada (F-02).
+      if (nuevo === 'inicio_por_aprobar') {
+        await this.avisosPlan.programaPorAprobar(tx, anio, actividad, actor);
+      } else {
+        await this.avisosPlan.areaNotificada(tx, anio, actividad, cargo.id);
+      }
       return { estado: nuevo };
     });
   }
@@ -183,6 +191,14 @@ export class EjecucionServicio {
         anio,
         codigo: actividad.codigo,
       });
+      await this.avisosPlan.programaAprobado(
+        tx,
+        anio,
+        actividad,
+        inicio.independenciaDeclaradaPor,
+        inicio.cargoNotificadoId,
+        actor,
+      );
     });
   }
 
@@ -213,6 +229,14 @@ export class EjecucionServicio {
         codigo: actividad.codigo,
         nota,
       });
+      await this.avisosPlan.programaDevuelto(
+        tx,
+        anio,
+        actividad,
+        actividad.inicio.independenciaDeclaradaPor,
+        nota,
+        actor,
+      );
     });
   }
 
@@ -251,6 +275,7 @@ export class EjecucionServicio {
         codigo: actividad.codigo,
         horasReales: entrada.horasReales,
       });
+      await this.avisosPlan.trabajoCerrado(tx, anio, actividad, entrada.horasReales, actor);
     });
   }
 

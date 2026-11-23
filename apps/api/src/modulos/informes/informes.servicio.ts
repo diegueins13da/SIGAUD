@@ -294,6 +294,17 @@ export class InformesServicio {
           estado: 'borrador',
         },
       );
+      await this.avisos.avisarDirecto(
+        {
+          asunto: `Informe ${informe.codigo}: retirado de revisión`,
+          parrafos: [
+            `${actor.nombreCompleto} retiró el informe ${informe.codigo} de la revisión y lo vuelve a preparar. Ya no necesita su revisión hasta que lo envíe de nuevo.`,
+          ],
+          para: { roles: ['jefatura_auditoria'], excluirUsuarioIds: [actor.usuarioId] },
+          enlace: { texto: 'Ver el informe', ruta: `/informes/${id}` },
+        },
+        tx,
+      );
     });
   }
 
@@ -318,6 +329,19 @@ export class InformesServicio {
           estado: 'devuelto',
           nota,
         },
+      );
+      await this.avisos.avisarDirecto(
+        {
+          asunto: `Informe ${informe.codigo}: devuelto con observaciones`,
+          parrafos: [
+            `${actor.nombreCompleto} devolvió el informe ${informe.codigo}.`,
+            `Observación: ${nota.trim()}`,
+            'Corríjalo y vuelva a enviarlo a revisión.',
+          ],
+          para: { usuarioIds: [informe.creadoPor], excluirUsuarioIds: [actor.usuarioId] },
+          enlace: { texto: 'Abrir el informe', ruta: `/informes/${id}` },
+        },
+        tx,
       );
     });
   }
@@ -442,6 +466,35 @@ export class InformesServicio {
           estado: 'borrador',
           motivo,
         },
+      );
+      // Quienes recibieron el informe emitido deben saber que se retiró y por qué.
+      const areas = await tx.hallazgo.findMany({
+        where: { informeId: id, eliminadoEn: null },
+        select: { cargoId: true },
+        distinct: ['cargoId'],
+      });
+      const aviso = {
+        asunto: `Informe ${informe.codigo}: se revirtió su emisión`,
+        parrafos: [
+          `${actor.nombreCompleto} revirtió la emisión del informe ${informe.codigo}; vuelve a borrador.`,
+          `Motivo: ${motivo.trim()}`,
+          'Los plazos para responder quedan sin efecto hasta que se emita de nuevo.',
+        ],
+        enlace: { texto: 'Ver el informe', ruta: `/informes/${id}` },
+      };
+      for (const area of areas) {
+        await this.avisos.avisarDirecto({ ...aviso, para: { cargoId: area.cargoId } }, tx);
+      }
+      await this.avisos.avisarDirecto(
+        {
+          ...aviso,
+          para: {
+            roles: ['gerencia', 'organo_aprobador'],
+            usuarioIds: [informe.creadoPor],
+            excluirUsuarioIds: [actor.usuarioId],
+          },
+        },
+        tx,
       );
     });
   }

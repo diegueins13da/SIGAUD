@@ -433,6 +433,11 @@ describe('revisión y emisión controlada (F-04, RF-34, CA-04.1)', () => {
     expect((await accion(id, 'retirar', otroAuditor)).estado).toBe(403);
     expect((await accion(id, 'retirar', auditor)).estado).toBe(204);
     expect((await detalle(id)).estado).toBe('borrador');
+    expect(
+      await prisma().mensajeSalida.count({
+        where: { asunto: { contains: 'retirado de revisión' } },
+      }),
+    ).toBeGreaterThanOrEqual(1);
     expect((await accion(id, 'retirar', auditor)).estado).toBe(409);
   });
 
@@ -444,6 +449,16 @@ describe('revisión y emisión controlada (F-04, RF-34, CA-04.1)', () => {
     const devuelto = await detalle(id);
     expect(devuelto).toMatchObject({ estado: 'devuelto', notaDevolucion: 'Falta el acta' });
     expect(devuelto.acciones).toMatchObject({ editar: true, enviarRevision: true });
+    // El auditor dueño recibe la observación; quien devolvió no se avisa a sí mismo.
+    const aviso = await prisma().mensajeSalida.findFirst({
+      where: {
+        asunto: { contains: 'devuelto con observaciones' },
+        html: { contains: 'Falta el acta' },
+      },
+      orderBy: { creadoEn: 'desc' },
+    });
+    expect(aviso?.destinatarios).toHaveLength(1);
+    expect(aviso?.destinatarios[0]).toContain('@');
     expect((await accion(id, 'enviar-revision', auditor)).estado).toBe(204);
   });
 
@@ -545,6 +560,14 @@ describe('revisión y emisión controlada (F-04, RF-34, CA-04.1)', () => {
     ).toBe(204);
     const revertido = await detalle(id);
     expect(revertido).toMatchObject({ estado: 'borrador', emitidoEn: null, distribuciones: [] });
+    // Las áreas, la Gerencia y el órgano aprobador se enteran de que se retiró y por qué.
+    const avisos = await prisma().mensajeSalida.findMany({
+      where: {
+        asunto: { contains: 'se revirtió su emisión' },
+        html: { contains: 'Faltaba un anexo' },
+      },
+    });
+    expect(avisos.length).toBeGreaterThanOrEqual(1);
     const rastro = await prisma().bitacora.findFirst({
       where: { accion: 'informe.emision_revertida', entidadId: id },
     });

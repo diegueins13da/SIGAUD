@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AvisoEventoHallazgoServicio } from './aviso-evento.servicio.js';
 import { AvisoAprobacionServicio } from './aviso-aprobacion.servicio.js';
 import { AvisoResponsableServicio } from './aviso-responsable.servicio.js';
 import { VerificacionPosteriorServicio } from './verificacion-posterior.servicio.js';
@@ -26,6 +27,7 @@ import { RiesgoAsumidoServicio } from './riesgo-asumido.servicio.js';
     VerificacionPosteriorServicio,
     AvisoResponsableServicio,
     AvisoAprobacionServicio,
+    AvisoEventoHallazgoServicio,
   ],
   exports: [HallazgosRepositorio],
 })

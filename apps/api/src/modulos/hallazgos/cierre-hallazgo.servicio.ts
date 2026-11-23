@@ -18,6 +18,7 @@ import {
 import { esDueno } from '../../dominio/propiedad.js';
 import { fechaLimiteDelPlazo } from '../../dominio/respuesta-hallazgo.js';
 import { AlcanceDatosServicio } from '../alcance/alcance.servicio.js';
+import { AvisoEventoHallazgoServicio } from './aviso-evento.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { AvisoAprobacionServicio } from './aviso-aprobacion.servicio.js';
@@ -53,6 +54,7 @@ export class CierreHallazgoServicio {
     private readonly bitacora: BitacoraServicio,
     private readonly avisosAprobacion: AvisoAprobacionServicio,
     private readonly alcance: AlcanceDatosServicio,
+    private readonly avisosEvento: AvisoEventoHallazgoServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
@@ -275,14 +277,14 @@ export class CierreHallazgoServicio {
     }
   }
 
-  private evento(
+  private async evento(
     tx: Transaccion,
     hallazgoId: string,
     actor: Actor,
     tipo: string,
     datos: Prisma.InputJsonObject,
   ) {
-    return tx.eventoHallazgo.create({
+    const evento = await tx.eventoHallazgo.create({
       data: {
         hallazgoId,
         actorId: actor.usuarioId,
@@ -291,6 +293,9 @@ export class CierreHallazgoServicio {
         datos,
       },
     });
+    // Las decisiones que vuelven al área se le avisan en la misma transacción.
+    await this.avisosEvento.alRegistrar(tx, hallazgoId, tipo, actor);
+    return evento;
   }
 
   private auditar(

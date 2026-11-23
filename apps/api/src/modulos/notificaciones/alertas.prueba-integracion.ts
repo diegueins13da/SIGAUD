@@ -93,8 +93,9 @@ afterAll(async () => {
 describe('alertas diarias (RF-70)', () => {
   it('no avisa de lo que todavía no corresponde', async () => {
     await alertas.ejecutarDiarias();
-    expect(await mensajes(sinPlan.codigo)).toHaveLength(0);
-    expect(await mensajes(conPlan.codigo)).toHaveLength(0);
+    // Las alertas llevan «Hallazgo <código>:» en el asunto; los avisos de decisiones (plan aprobado…) son otros.
+    expect(await mensajes(`Hallazgo ${sinPlan.codigo}:`)).toHaveLength(0);
+    expect(await mensajes(`Hallazgo ${conPlan.codigo}:`)).toHaveLength(0);
   });
 
   it('avisa del hallazgo sin plan a los 10 días de la emisión, una sola vez', async () => {

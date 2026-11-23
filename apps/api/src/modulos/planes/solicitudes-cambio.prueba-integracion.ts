@@ -631,6 +631,13 @@ describe('anular la aprobación', () => {
     const vigentes = await actividadesDe();
     expect(vigentes.map((a) => a.nombre)).not.toContain('Alta que se pierde');
     expect(vigentes.every((a) => a.cambioPendiente === null)).toBe(true);
+    // Quien las pidió se entera de que quedaron sin efecto.
+    const avisos = await entorno.baseDatos.prisma.mensajeSalida.findMany({
+      where: {
+        asunto: { contains: `Su solicitud de cambio al PAAR ${String(ANIO)} quedó sin efecto` },
+      },
+    });
+    expect(avisos.length).toBeGreaterThanOrEqual(2);
   });
 });
 

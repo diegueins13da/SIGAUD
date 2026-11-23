@@ -389,3 +389,67 @@ describe('el área propone asumir el riesgo (RF-41, RF-44)', () => {
     expect((await accion(id, 'plan-accion/aprobar', auditor)).estado).toBe(409);
   });
 });
+
+describe('avisos de las decisiones que vuelven al área', () => {
+  /** Los correos que salieron con ese asunto para ese hallazgo. */
+  async function correos(id: string, asunto: string) {
+    const { codigo } = await prisma().hallazgo.findUniqueOrThrow({
+      where: { id },
+      select: { codigo: true },
+    });
+    return prisma().mensajeSalida.findMany({
+      where: { asunto: `${asunto}: ${codigo}` },
+      select: { destinatarios: true, html: true },
+    });
+  }
+  const correoDelArea = async () =>
+    (await prisma().usuario.findUniqueOrThrow({ where: { nombreUsuario: 'crios' } })).correo;
+
+  it('al aprobar el plan, el área recibe la fecha compromiso y quien aprobó no se avisa a sí mismo', async () => {
+    const { id } = await hallazgoEmitido(auditor);
+    await aceptar(id, area, '2027-05-01');
+    expect((await accion(id, 'plan-accion/aprobar', auditor)).estado).toBe(204);
+    const enviados = await correos(id, 'Plan de acción aprobado');
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0]?.destinatarios).toContain(await correoDelArea());
+    expect(enviados[0]?.html).toContain('2027-05-01');
+    const auditorCorreo = (
+      await prisma().usuario.findUniqueOrThrow({ where: { nombreUsuario: 'amolina' } })
+    ).correo;
+    expect(enviados[0]?.destinatarios).not.toContain(auditorCorreo);
+  });
+
+  it('al devolver el plan, el área recibe el aviso para corregirlo', async () => {
+    const { id } = await hallazgoEmitido(auditor);
+    await aceptar(id, area, '2027-05-01');
+    await accion(id, 'plan-accion/devolver', auditor, { nota: 'Falta precisar el responsable' });
+    const enviados = await correos(id, 'Plan de acción devuelto');
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0]?.destinatarios).toContain(await correoDelArea());
+  });
+
+  it('ante una discrepancia, el área sabe si se mantiene el hallazgo o se acepta su descargo', async () => {
+    const discrepar = (hallazgoId: string) =>
+      entorno.peticion('POST', `${BASE}/${hallazgoId}/respuesta`, area, {
+        postura: 'discrepa',
+        argumento: 'Las conciliaciones se revisan, falta el archivo del acta',
+      });
+    const mantenido = (await hallazgoEmitido(auditor)).id;
+    await discrepar(mantenido);
+    await accion(mantenido, 'discrepancia/mantener', auditor, { nota: 'Falta evidencia' });
+    expect(await correos(mantenido, 'Se mantiene el hallazgo')).toHaveLength(1);
+
+    const aceptado = (await hallazgoEmitido(auditor)).id;
+    await discrepar(aceptado);
+    await accion(aceptado, 'discrepancia/aceptar', auditor);
+    expect(await correos(aceptado, 'Descargo aceptado')).toHaveLength(1);
+  });
+
+  it('una decisión que no prospera no deja aviso', async () => {
+    const { id } = await hallazgoEmitido(auditor);
+    await aceptar(id, area, '2027-05-01');
+    // Otro auditor no puede aprobar: el cambio se rechaza y el correo no sale.
+    expect((await accion(id, 'plan-accion/aprobar', otroAuditor)).estado).toBe(403);
+    expect(await correos(id, 'Plan de acción aprobado')).toHaveLength(0);
+  });
+});

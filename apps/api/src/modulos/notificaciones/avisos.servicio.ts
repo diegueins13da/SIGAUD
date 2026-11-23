@@ -13,6 +13,8 @@ export interface DestinoAviso {
   readonly cargoId?: string;
   readonly roles?: readonly string[];
   readonly usuarioIds?: readonly (string | null | undefined)[];
+  /** Personas que no reciben el aviso aunque estén en el destino, por ejemplo quien ejecutó la acción. */
+  readonly excluirUsuarioIds?: readonly (string | null | undefined)[];
 }
 
 export interface EnlaceAviso {
@@ -125,16 +127,20 @@ export class AvisosServicio {
     destino: DestinoAviso,
     cliente: ClienteBaseDatos,
   ): Promise<{ para: string[]; copia: string[] }> {
-    const [deCargo, deRoles, deUsuarios] = await Promise.all([
+    const [deCargo, deRoles, deUsuarios, excluidos] = await Promise.all([
       destino.cargoId
         ? this.destinatarios.responsablesDeCargo(destino.cargoId, cliente)
         : { para: [], copia: [] },
       this.destinatarios.porRoles(destino.roles ?? [], cliente),
       this.destinatarios.deUsuarios(destino.usuarioIds ?? [], cliente),
+      this.destinatarios.deUsuarios(destino.excluirUsuarioIds ?? [], cliente),
     ]);
+    const fuera = new Set(excluidos.map((correo) => correo.toLowerCase()));
+    const sinExcluidos = (correos: readonly string[]): string[] =>
+      correos.filter((correo) => !fuera.has(correo.toLowerCase()));
     return {
-      para: sinRepetidos([...deCargo.para, ...deRoles, ...deUsuarios]),
-      copia: deCargo.copia,
+      para: sinExcluidos(sinRepetidos([...deCargo.para, ...deRoles, ...deUsuarios])),
+      copia: sinExcluidos(deCargo.copia),
     };
   }
 

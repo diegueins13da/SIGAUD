@@ -29,6 +29,7 @@ import {
   puedeRegistrarseEnvio,
 } from '../../dominio/plan.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { AvisoPlanServicio } from './aviso-plan.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import {
   HistorialPlanServicio,
@@ -108,6 +109,7 @@ export class PlanesServicio {
     private readonly prisma: PrismaServicio,
     private readonly bitacora: BitacoraServicio,
     private readonly historial: HistorialPlanServicio,
+    private readonly avisosPlan: AvisoPlanServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
@@ -620,6 +622,11 @@ export class PlanesServicio {
         },
         tx,
       );
+      await this.avisosPlan.planAprobado(
+        tx,
+        { id: plan.id, anio: plan.anio, acta: actaLimpia },
+        actor,
+      );
     });
   }
 
@@ -641,7 +648,7 @@ export class PlanesServicio {
         },
       });
       if (resultado.count === 0) throw conflictoDeVersion(plan.version);
-      await this.cerrarSolicitudesPendientes(tx, actor, plan.id);
+      await this.cerrarSolicitudesPendientes(tx, actor, plan.id, plan.anio);
 
       await this.historial.registrar(tx, actor, plan.id, [
         {
@@ -664,6 +671,7 @@ export class PlanesServicio {
         },
         tx,
       );
+      await this.avisosPlan.planAnulado(tx, { anio: plan.anio }, motivo, actor);
     });
   }
 
@@ -675,6 +683,7 @@ export class PlanesServicio {
     tx: Prisma.TransactionClient,
     actor: Actor,
     planId: string,
+    anio: number,
   ): Promise<void> {
     const pendientes = await tx.solicitudCambioPlan.findMany({
       where: { planId, estado: 'pendiente' },
@@ -700,6 +709,12 @@ export class PlanesServicio {
           },
         });
       }
+      await this.avisosPlan.solicitudRechazadaPorAnulacion(
+        tx,
+        anio,
+        solicitud.solicitadoPor,
+        actor,
+      );
     }
     await this.historial.registrar(
       tx,
@@ -764,6 +779,7 @@ export class PlanesServicio {
         },
         tx,
       );
+      await this.avisosPlan.planEnviado(tx, { anio: plan.anio }, enviadoEl, fueraDePlazo, actor);
       return { fueraDePlazo };
     });
   }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ActividadesServicio } from './actividades.servicio.js';
+import { AvisoPlanServicio } from './aviso-plan.servicio.js';
 import { CargosControlador } from './cargos.controlador.js';
 import { EjecucionServicio } from './ejecucion.servicio.js';
 import { ExportacionPlanServicio } from './exportacion-plan.servicio.js';
@@ -27,6 +28,7 @@ import { UnidadesServicio } from './unidades.servicio.js';
     IndicadoresServicio,
     PlanesAnalisisServicio,
     HistorialPlanServicio,
+    AvisoPlanServicio,
     ExportacionPlanServicio,
     ImportacionesServicio,
   ],

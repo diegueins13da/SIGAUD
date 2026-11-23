@@ -10,6 +10,8 @@ import { fechaDeNegocio, formatearFechaNegocio } from '../../comun/fechas.js';
 import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
+import { alertaDeEnvioDelPlan, alertaDeTrabajo } from '../../dominio/alertas-plan.js';
+import { fechaLimiteDeEnvio } from '../../dominio/plan.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import { TrabajosServicio } from '../trabajos/trabajos.servicio.js';
 import { AvisosServicio } from './avisos.servicio.js';
@@ -61,6 +63,8 @@ export class AlertasServicio implements OnModuleInit {
       manejador: async () => {
         const resumen = await this.ejecutarDiarias();
         this.registro.log(`Alertas diarias: ${JSON.stringify(resumen)}`);
+        const plan = await this.ejecutarPaar();
+        this.registro.log(`Alertas del PAAR: ${JSON.stringify(plan)}`);
       },
     });
     this.trabajos.registrar({
@@ -200,6 +204,119 @@ export class AlertasServicio implements OnModuleInit {
       }
     }
     return Object.fromEntries(conteo);
+  }
+
+  /**
+   * Alertas de fechas del PAAR: los trabajos del plan del año que están por empezar, debían estar en curso o se
+   * atrasaron (a quienes tienen horas asignadas y a la Jefatura), y el envío del plan al ente de control cuando su
+   * fecha límite se acerca o pasó (a la Jefatura). Cada aviso se manda una sola vez.
+   */
+  async ejecutarPaar(): Promise<{ trabajos: number; envios: number }> {
+    const hoy = this.diaDe(this.reloj.ahora());
+    const anioActual = Number(hoy.slice(0, 4));
+    const configuracion = await this.prisma.configuracionAuditoria.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { diasPorVencer: true, fechaLimiteEnvio: true },
+    });
+    let trabajos = 0;
+    let envios = 0;
+
+    const actividades = await this.prisma.actividadPlan.findMany({
+      where: {
+        eliminadoEn: null,
+        solicitudPendienteId: null,
+        plan: { eliminadoEn: null, estado: { in: ['aprobado', 'enviado'] }, anio: anioActual },
+      },
+      orderBy: { codigo: 'asc' },
+      select: {
+        id: true,
+        codigo: true,
+        nombre: true,
+        estado: true,
+        meses: true,
+        plan: { select: { anio: true } },
+        horas: {
+          where: { horas: { gt: 0 }, integrante: { usuarioId: { not: null }, activo: true } },
+          select: { integrante: { select: { usuarioId: true } } },
+        },
+      },
+    });
+    for (const actividad of actividades) {
+      const resultado = alertaDeTrabajo({
+        anio: actividad.plan.anio,
+        meses: actividad.meses,
+        estado: actividad.estado,
+        hoy,
+        diasPorVencer: configuracion.diasPorVencer,
+      });
+      if (!resultado) continue;
+      const trabajo = `${actividad.codigo} · ${actividad.nombre}`;
+      const texto = {
+        por_iniciar: {
+          asunto: `Trabajo por iniciar: ${actividad.codigo}`,
+          detalle: `El trabajo ${trabajo} del PAAR ${String(actividad.plan.anio)} debe empezar en ${String(resultado.dias)} días.`,
+        },
+        debe_estar_en_curso: {
+          asunto: `Trabajo que debería estar en curso: ${actividad.codigo}`,
+          detalle: `El trabajo ${trabajo} del PAAR ${String(actividad.plan.anio)} ya está en su periodo de ejecución y todavía no se inició.`,
+        },
+        atrasado: {
+          asunto: `Trabajo atrasado: ${actividad.codigo}`,
+          detalle: `El trabajo ${trabajo} del PAAR ${String(actividad.plan.anio)} terminó su periodo planificado hace ${String(resultado.dias)} días y no se inició. Inícielo o pida reprogramarlo.`,
+        },
+      }[resultado.alerta];
+      const enviado = await this.avisos.avisarDirecto({
+        asunto: texto.asunto,
+        parrafos: [texto.detalle],
+        para: {
+          roles: ['jefatura_auditoria'],
+          usuarioIds: actividad.horas.map((fila) => fila.integrante.usuarioId),
+        },
+        enlace: { texto: 'Abrir el plan', ruta: `/paar/${String(actividad.plan.anio)}` },
+        claveDeduplicacion: `paar:trabajo:${actividad.id}:${resultado.alerta}:${String(resultado.mes)}`,
+      });
+      if (enviado) trabajos += 1;
+    }
+
+    const planes = await this.prisma.planAuditoria.findMany({
+      where: {
+        eliminadoEn: null,
+        estado: { in: ['borrador', 'aprobado'] },
+        anio: { in: [anioActual, anioActual + 1] },
+      },
+      select: { id: true, anio: true, estado: true },
+    });
+    for (const plan of planes) {
+      const limite = fechaLimiteDeEnvio(plan.anio, configuracion.fechaLimiteEnvio);
+      const resultado = alertaDeEnvioDelPlan({
+        estado: plan.estado,
+        fechaLimite: limite?.toISOString().slice(0, 10),
+        hoy,
+        diasPorVencer: configuracion.diasPorVencer,
+      });
+      if (!resultado) continue;
+      const situacion =
+        plan.estado === 'borrador'
+          ? 'Todavía está en borrador: falta aprobarlo y enviarlo.'
+          : 'Está aprobado: falta registrar su envío.';
+      const enviado = await this.avisos.avisarDirecto({
+        asunto:
+          resultado.alerta === 'vencido'
+            ? `El envío del PAAR ${String(plan.anio)} al ente de control está vencido`
+            : `El envío del PAAR ${String(plan.anio)} al ente de control vence pronto`,
+        parrafos: [
+          resultado.alerta === 'vencido'
+            ? `La fecha límite para enviar el plan anual ${String(plan.anio)} al ente de control pasó hace ${String(resultado.dias)} días.`
+            : `Faltan ${String(resultado.dias)} días para la fecha límite de envío del plan anual ${String(plan.anio)} al ente de control.`,
+          situacion,
+        ],
+        para: { roles: ['jefatura_auditoria'] },
+        enlace: { texto: 'Abrir el plan', ruta: `/paar/${String(plan.anio)}` },
+        claveDeduplicacion: `paar:envio:${plan.id}:${resultado.alerta}`,
+      });
+      if (enviado) envios += 1;
+    }
+    return { trabajos, envios };
   }
 
   /** Resumen del lunes: a cada área, sus hallazgos abiertos con el estado de su plazo. */
