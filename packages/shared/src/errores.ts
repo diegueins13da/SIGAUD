@@ -71,6 +71,8 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'USUARIO_CON_HISTORIAL',
   /** El rol indicado no existe. */
   'ROL_NO_EXISTE',
+  /** El método de ingreso de la cuenta (directorio activo o Entra) no está habilitado. */
+  'METODO_NO_HABILITADO',
   /** La revisión de accesos debe decidir sobre todas las cuentas activas. */
   'REVISION_INCOMPLETA',
   /** Ya se certificó la revisión de accesos de este trimestre. */

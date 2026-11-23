@@ -1,5 +1,8 @@
 import type {
-  ConfiguracionAutenticacion,
+  EntradaGuardarAutenticacion,
+  EntradaProbarEntra,
+  EntradaProbarLdap,
+  RespuestaAutenticacion,
   EntradaActualizarReglaAlerta,
   EntradaActualizarUsuario,
   EntradaAlmacenamientoAdministracion,
@@ -140,18 +143,40 @@ export const useProbarAlmacenamiento = () =>
 export const useAutenticacion = () =>
   useQuery({
     queryKey: ['administracion', 'autenticacion'],
-    queryFn: () =>
-      solicitar<ConfiguracionAutenticacion>('GET', `${BASE}/configuracion/autenticacion`),
+    queryFn: () => solicitar<RespuestaAutenticacion>('GET', `${BASE}/configuracion/autenticacion`),
   });
 
 export function useGuardarAutenticacion() {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: (cuerpo: ConfiguracionAutenticacion) =>
+    mutationFn: (cuerpo: EntradaGuardarAutenticacion) =>
       solicitar('PUT', `${BASE}/configuracion/autenticacion`, { cuerpo }),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion'] }),
+    onSettled: async () => {
+      await cliente.invalidateQueries({ queryKey: ['administracion'] });
+      await cliente.invalidateQueries({ queryKey: ['autenticacion', 'proveedores'] });
+    },
   });
 }
+
+export const useProbarLdap = () =>
+  useMutation({
+    mutationFn: (cuerpo: EntradaProbarLdap) =>
+      solicitar<ResultadoPruebaAdministracion>(
+        'POST',
+        `${BASE}/configuracion/autenticacion/ldap/probar`,
+        { cuerpo },
+      ),
+  });
+
+export const useProbarEntra = () =>
+  useMutation({
+    mutationFn: (cuerpo: EntradaProbarEntra) =>
+      solicitar<ResultadoPruebaAdministracion>(
+        'POST',
+        `${BASE}/configuracion/autenticacion/entra/probar`,
+        { cuerpo },
+      ),
+  });
 
 // ───── Reglas de alerta y estado del sistema ─────
 

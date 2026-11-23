@@ -18,6 +18,14 @@
     "contrasena": "Contraseña",
     "ingresar": "Ingresar",
     "campoObligatorio": "Este dato es obligatorio.",
+    "entra": {
+      "o": "o",
+      "boton": "Ingresar con Microsoft",
+      "cancelado": "Canceló el ingreso con Microsoft. Puede intentarlo de nuevo.",
+      "invalido": "No se pudo completar el ingreso con Microsoft. Intente de nuevo; si sigue igual, avise al Administrador.",
+      "no_disponible": "El ingreso con Microsoft no está disponible en este momento.",
+      "sin_cuenta": "Su cuenta de Microsoft no está registrada en SIGAUD. Pida al Administrador que la dé de alta."
+    },
     "sesionTerminada": "Su sesión terminó. Ingrese de nuevo para continuar.",
     "verificacion": {
       "titulo": "Verificación en dos pasos",
@@ -81,6 +89,7 @@
     "REVISION_INCOMPLETA": "Decida sobre todas las cuentas activas, una sola vez cada una.",
     "REVISION_YA_CERTIFICADA": "La revisión de este trimestre ya se certificó.",
     "TRIMESTRAL_NO_DISPONIBLE": "El trimestre todavía no termina: el informe se genera después de su cierre.",
+    "METODO_NO_HABILITADO": "Ese método de ingreso no está habilitado: habilítelo primero en Autenticación.",
     "ROL_NO_EXISTE": "El rol elegido no existe.",
     "CUENTA_NO_LOCAL": "La contraseña de esta cuenta no se gestiona aquí.",
     "AUTENTICACION_SIN_METODO": "Debe quedar habilitado al menos un método de ingreso.",
@@ -2077,7 +2086,11 @@
       "pendiente": "Falta registrarlo",
       "no": "No exigido"
     },
-    "origen": { "local": "Cuenta de SIGAUD" },
+    "origen": {
+      "local": "Cuenta de SIGAUD",
+      "ldap": "Directorio activo",
+      "entra": "Microsoft Entra ID"
+    },
     "campos": {
       "nombreCompleto": "Nombre completo",
       "nombreUsuario": "Usuario",
@@ -2086,12 +2099,17 @@
       "rol": "Rol",
       "rolAyuda": "Define lo que la persona puede ver y hacer. Solo puede tener uno.",
       "elegirRol": "Elija un rol…",
+      "origen": "Tipo de cuenta",
+      "origenAyuda": "Dónde se valida la contraseña. Con el directorio o con Microsoft, SIGAUD nunca la conoce.",
+      "origenLocal": "Cuenta de SIGAUD (contraseña propia)",
+      "origenLdap": "Directorio activo (la contraseña del dominio)",
+      "origenEntra": "Microsoft Entra ID (cuenta de Microsoft)",
       "exigirDoble": "Exigir doble factor",
       "exigirDobleAyuda": "Además de lo que pida la política general, a esta persona se le exigirá siempre."
     },
     "alta": {
       "titulo": "Nueva persona",
-      "descripcion": "Le llegará un correo con un enlace para que defina su propia contraseña. Usted nunca la conoce.",
+      "descripcion": "Con una cuenta de SIGAUD, le llega un correo con un enlace para que defina su propia contraseña: usted nunca la conoce.",
       "crear": "Crear y enviar invitación"
     },
     "edicion": {
@@ -2207,10 +2225,40 @@
     "locales": "Cuentas de SIGAUD",
     "localesAyuda": "Usuario y contraseña propios del sistema. Debe quedar al menos un método habilitado.",
     "ldap": "Directorio activo (LDAP)",
-    "ldapAyuda": "Ingreso con las cuentas del dominio de la cooperativa.",
+    "ldapAyuda": "Ingreso con las cuentas del dominio de la cooperativa. Las cuentas se crean en Usuarios, con el tipo «Directorio activo».",
     "entra": "Microsoft Entra ID",
     "entraAyuda": "Ingreso con la cuenta de Microsoft 365 de la cooperativa.",
-    "proximamente": "Próximamente",
+    "ldapForm": {
+      "habilitar": "Habilitar el ingreso con el directorio activo",
+      "url": "Servidor",
+      "urlAyuda": "ldaps://dc.cooperativa.local:636 (cifrado desde el inicio) o ldap://dc.cooperativa.local:389 con StartTLS.",
+      "starttls": "Cifrar con StartTLS",
+      "starttlsAyuda": "Solo para direcciones ldap://. Con ldaps:// la conexión ya va cifrada.",
+      "base": "Base de búsqueda",
+      "baseAyuda": "Desde dónde se buscan las personas, por ejemplo DC=cooperativa,DC=local.",
+      "filtro": "Filtro de búsqueda",
+      "filtroAyuda": "{usuario} se reemplaza por lo que escribe la persona. En Active Directory: (sAMAccountName={usuario}).",
+      "cuenta": "Cuenta de servicio (DN)",
+      "cuentaAyuda": "La cuenta de solo lectura con la que SIGAUD busca a las personas.",
+      "contrasena": "Contraseña de la cuenta de servicio",
+      "contrasenaGuardada": "Ya hay una guardada. Déjelo vacío para conservarla.",
+      "certificado": "Verificar el certificado del servidor",
+      "certificadoAyuda": "Desactívelo solo en una prueba: sin él, cualquiera podría hacerse pasar por el servidor.",
+      "usuarioPrueba": "Buscar a esta persona",
+      "usuarioPruebaAyuda": "Opcional. Comprueba el filtro sin pedir su contraseña.",
+      "probar": "Probar la conexión"
+    },
+    "entraForm": {
+      "habilitar": "Habilitar el ingreso con Microsoft Entra ID",
+      "tenant": "Inquilino (tenant)",
+      "tenantAyuda": "El identificador o el dominio del inquilino de su organización. Solo ingresan cuentas de ese inquilino.",
+      "cliente": "Id. de aplicación (cliente)",
+      "secreto": "Secreto del cliente",
+      "secretoGuardado": "Ya hay uno guardado. Déjelo vacío para conservarlo.",
+      "rol": "El rol lo asigna siempre SIGAUD: cree la cuenta en Usuarios con el tipo «Microsoft Entra ID» y el mismo correo que usa en Microsoft.",
+      "probar": "Probar el inquilino"
+    },
+    "ldapActivo": "Directorio activo (LDAP)",
     "seguridad": "Seguridad de la sesión",
     "politicaDoble": "Quién debe usar el doble factor",
     "politicaDobleAyuda": "Un código de su teléfono además de la contraseña.",

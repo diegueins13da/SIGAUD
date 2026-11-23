@@ -91,9 +91,12 @@ export class GuardiaPermisos implements CanActivate {
     const actor = solicitud.actor;
     if (!actor) {
       if (solicitud.sesion?.estado === 'parcial') {
+        // Quien tiene la cookie de la sesión parcial puede conocer su token CSRF: lo necesita para enviar el código
+        // cuando llegó sin pasar por el formulario de ingreso (por ejemplo, desde Microsoft Entra ID).
         throw new ErrorAplicacion(
           'DOBLE_FACTOR_REQUERIDO',
           'Falta confirmar el código del doble factor',
+          { tokenCsrf: solicitud.sesion.tokenCsrf },
         );
       }
       throw new ErrorNoAutenticado();

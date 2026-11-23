@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { POLITICAS_DOBLE_FACTOR } from './autenticacion.js';
+import {
+  POLITICAS_DOBLE_FACTOR,
+  esquemaConfiguracionAutenticacion,
+  esquemaConfiguracionLdap,
+} from './autenticacion.js';
 
 const texto = (maximo: number) => z.string().trim().min(1).max(maximo);
 
@@ -18,6 +22,11 @@ export const esquemaCrearUsuario = z.object({
   /** Clave del rol: un rol base o uno derivado. Cada persona tiene un solo rol (SoD-1). */
   rol: texto(60),
   requiereDobleFactor: z.boolean().optional(),
+  /**
+   * Dónde se valida su contraseña: en SIGAUD (`local`, la persona la define con un enlace), en el directorio activo
+   * (`ldap`, con su mismo nombre de usuario) o en Microsoft Entra ID (`entra`, se reconoce por su correo).
+   */
+  origen: z.enum(['local', 'ldap', 'entra']).default('local'),
 });
 export type EntradaCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 
@@ -96,6 +105,37 @@ export const esquemaResultadoPruebaAdministracion = z.object({
   mensaje: z.string(),
 });
 export type ResultadoPruebaAdministracion = z.infer<typeof esquemaResultadoPruebaAdministracion>;
+
+// ───── Autenticación externa (RF-102, RF-103) ─────
+
+/** Lo que se guarda: la configuración y, aparte y cifrados, los secretos. Un secreto ausente conserva el guardado. */
+export const esquemaGuardarAutenticacion = esquemaConfiguracionAutenticacion.extend({
+  ldapContrasenaServicio: z.string().max(256).optional(),
+  entraSecretoCliente: z.string().max(512).optional(),
+});
+export type EntradaGuardarAutenticacion = z.infer<typeof esquemaGuardarAutenticacion>;
+
+/** Lo que se devuelve: la configuración y si hay secretos guardados; nunca los secretos. */
+export const esquemaRespuestaAutenticacion = esquemaConfiguracionAutenticacion.extend({
+  ldapTieneContrasena: z.boolean(),
+  entraTieneSecreto: z.boolean(),
+});
+export type RespuestaAutenticacion = z.infer<typeof esquemaRespuestaAutenticacion>;
+
+export const esquemaProbarLdap = z.object({
+  ldap: esquemaConfiguracionLdap,
+  /** Sin contraseña se usa la guardada. */
+  contrasenaServicio: z.string().max(256).optional(),
+  /** Si se indica, además se busca a esa persona (sin probar su contraseña) y se dice qué se encontró. */
+  usuarioPrueba: z.string().trim().max(100).optional(),
+});
+export type EntradaProbarLdap = z.infer<typeof esquemaProbarLdap>;
+
+export const esquemaProbarEntra = z.object({
+  tenantId: z.string().trim().min(1).max(100),
+  clientId: z.string().trim().min(1).max(100),
+});
+export type EntradaProbarEntra = z.infer<typeof esquemaProbarEntra>;
 
 // ───── Almacenamiento (RF-103) ─────
 

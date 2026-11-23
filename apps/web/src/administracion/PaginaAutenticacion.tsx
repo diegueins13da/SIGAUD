@@ -1,4 +1,4 @@
-import type { ConfiguracionAutenticacion } from '@sigaud/shared';
+import type { RespuestaAutenticacion, ResultadoPruebaAdministracion } from '@sigaud/shared';
 import {
   Boton,
   CabeceraPagina,
@@ -7,20 +7,26 @@ import {
   CasillaVerificacion,
   EstadoVacio,
   Esqueleto,
-  Pildora,
   Tarjeta,
   useAvisos,
 } from '@sigaud/ui';
-import { AlertCircle, Cloud, KeyRound, Network, Save } from 'lucide-react';
+import { AlertCircle, Cloud, KeyRound, Network, PlugZap, Save } from 'lucide-react';
 import { useState } from 'react';
 import { textoDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { t } from '../i18n/textos';
-import { useAutenticacion, useGuardarAutenticacion } from './api-administracion';
+import {
+  useAutenticacion,
+  useGuardarAutenticacion,
+  useProbarEntra,
+  useProbarLdap,
+} from './api-administracion';
+import { ResultadoPrueba } from './ResultadoPrueba';
 
 /**
- * Autenticación (RF-104): quién puede ingresar y cómo. Las cuentas locales, la política del doble factor y el tiempo
- * de inactividad se configuran aquí; el directorio activo (LDAP) y Entra ID llegan con T-205 y T-206.
+ * Autenticación (RF-104): quién puede ingresar y cómo. Las cuentas de SIGAUD, el directorio activo (LDAP/LDAPS) y
+ * Microsoft Entra ID se habilitan y se configuran aquí; la política del doble factor y el tiempo de inactividad valen
+ * para todos. Los secretos se guardan cifrados y nunca se vuelven a mostrar: dejarlos vacíos conserva los guardados.
  */
 export default function PaginaAutenticacion() {
   const consulta = useAutenticacion();
@@ -36,11 +42,24 @@ export default function PaginaAutenticacion() {
   );
 }
 
-function Formulario({ inicial }: { inicial: ConfiguracionAutenticacion }) {
+function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
   const avisos = useAvisos();
   const guardar = useGuardarAutenticacion();
+  const probarLdap = useProbarLdap();
+  const probarEntra = useProbarEntra();
   const { ejecutar, dialogo } = useAccionSensible();
   const [locales, setLocales] = useState(inicial.cuentasLocales);
+  const [ldap, setLdap] = useState(inicial.ldap);
+  const [ldapContrasena, setLdapContrasena] = useState('');
+  const [usuarioPrueba, setUsuarioPrueba] = useState('');
+  const [resultadoLdap, setResultadoLdap] = useState<ResultadoPruebaAdministracion | undefined>(
+    undefined,
+  );
+  const [entra, setEntra] = useState(inicial.entra);
+  const [entraSecreto, setEntraSecreto] = useState('');
+  const [resultadoEntra, setResultadoEntra] = useState<ResultadoPruebaAdministracion | undefined>(
+    undefined,
+  );
   const [politica, setPolitica] = useState(inicial.politicaDobleFactor);
   const [inactividad, setInactividad] = useState(String(inicial.inactividadMinutos));
   const [error, setError] = useState<string | undefined>(undefined);
@@ -52,16 +71,48 @@ function Formulario({ inicial }: { inicial: ConfiguracionAutenticacion }) {
         guardar
           .mutateAsync({
             cuentasLocales: locales,
-            ldap: inicial.ldap,
-            entra: inicial.entra,
+            ldap,
+            entra,
             politicaDobleFactor: politica,
             inactividadMinutos: Number(inactividad),
+            ...(ldapContrasena !== '' ? { ldapContrasenaServicio: ldapContrasena } : {}),
+            ...(entraSecreto !== '' ? { entraSecretoCliente: entraSecreto } : {}),
           })
           .then(() => true),
       );
-      if (hecho) avisos.mostrar(t('autenticacion.guardado'));
+      if (hecho) {
+        setLdapContrasena('');
+        setEntraSecreto('');
+        avisos.mostrar(t('autenticacion.guardado'));
+      }
     } catch (fallo) {
       setError(textoDeFallo(fallo));
+    }
+  }
+
+  async function probarDirectorio(): Promise<void> {
+    setResultadoLdap(undefined);
+    try {
+      setResultadoLdap(
+        await probarLdap.mutateAsync({
+          ldap,
+          ...(ldapContrasena !== '' ? { contrasenaServicio: ldapContrasena } : {}),
+          ...(usuarioPrueba.trim() !== '' ? { usuarioPrueba: usuarioPrueba.trim() } : {}),
+        }),
+      );
+    } catch (fallo) {
+      setResultadoLdap({ ok: false, mensaje: textoDeFallo(fallo) });
+    }
+  }
+
+  async function probarMicrosoft(): Promise<void> {
+    setResultadoEntra(undefined);
+    try {
+      setResultadoEntra(
+        await probarEntra.mutateAsync({ tenantId: entra.tenantId, clientId: entra.clientId }),
+      );
+    } catch (fallo) {
+      setResultadoEntra({ ok: false, mensaje: textoDeFallo(fallo) });
     }
   }
 
@@ -80,24 +131,163 @@ function Formulario({ inicial }: { inicial: ConfiguracionAutenticacion }) {
               }}
             />
           </li>
-          <li className="autenticacion__metodo--pronto">
-            <Network size={20} aria-hidden="true" />
-            <div>
-              <strong>{t('autenticacion.ldap')}</strong>
-              <p>{t('autenticacion.ldapAyuda')}</p>
-            </div>
-            <Pildora tono="neutro">{t('autenticacion.proximamente')}</Pildora>
-          </li>
-          <li className="autenticacion__metodo--pronto">
-            <Cloud size={20} aria-hidden="true" />
-            <div>
-              <strong>{t('autenticacion.entra')}</strong>
-              <p>{t('autenticacion.entraAyuda')}</p>
-            </div>
-            <Pildora tono="neutro">{t('autenticacion.proximamente')}</Pildora>
-          </li>
         </ul>
       </Tarjeta>
+
+      <Tarjeta titulo={t('autenticacion.ldap')}>
+        <p className="configuracion__ayuda">
+          <Network size={16} aria-hidden="true" /> {t('autenticacion.ldapAyuda')}
+        </p>
+        <div className="configuracion__campos">
+          <CasillaVerificacion
+            etiqueta={t('autenticacion.ldapForm.habilitar')}
+            checked={ldap.habilitado}
+            onChange={(e) => {
+              setLdap({ ...ldap, habilitado: e.target.checked });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.ldapForm.url')}
+            ayuda={t('autenticacion.ldapForm.urlAyuda')}
+            value={ldap.url}
+            onChange={(e) => {
+              setLdap({ ...ldap, url: e.target.value });
+            }}
+          />
+          <CasillaVerificacion
+            etiqueta={t('autenticacion.ldapForm.starttls')}
+            ayuda={t('autenticacion.ldapForm.starttlsAyuda')}
+            checked={ldap.starttls}
+            onChange={(e) => {
+              setLdap({ ...ldap, starttls: e.target.checked });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.ldapForm.base')}
+            ayuda={t('autenticacion.ldapForm.baseAyuda')}
+            value={ldap.baseBusqueda}
+            onChange={(e) => {
+              setLdap({ ...ldap, baseBusqueda: e.target.value });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.ldapForm.filtro')}
+            ayuda={t('autenticacion.ldapForm.filtroAyuda')}
+            value={ldap.filtroUsuario}
+            onChange={(e) => {
+              setLdap({ ...ldap, filtroUsuario: e.target.value });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.ldapForm.cuenta')}
+            ayuda={t('autenticacion.ldapForm.cuentaAyuda')}
+            autoComplete="off"
+            value={ldap.cuentaServicioDn}
+            onChange={(e) => {
+              setLdap({ ...ldap, cuentaServicioDn: e.target.value });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.ldapForm.contrasena')}
+            {...(inicial.ldapTieneContrasena
+              ? { ayuda: t('autenticacion.ldapForm.contrasenaGuardada') }
+              : {})}
+            type="password"
+            autoComplete="new-password"
+            value={ldapContrasena}
+            onChange={(e) => {
+              setLdapContrasena(e.target.value);
+            }}
+          />
+          <CasillaVerificacion
+            etiqueta={t('autenticacion.ldapForm.certificado')}
+            ayuda={t('autenticacion.ldapForm.certificadoAyuda')}
+            checked={ldap.verificarCertificado}
+            onChange={(e) => {
+              setLdap({ ...ldap, verificarCertificado: e.target.checked });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.ldapForm.usuarioPrueba')}
+            ayuda={t('autenticacion.ldapForm.usuarioPruebaAyuda')}
+            value={usuarioPrueba}
+            onChange={(e) => {
+              setUsuarioPrueba(e.target.value);
+            }}
+          />
+        </div>
+        <ResultadoPrueba resultado={resultadoLdap} />
+        <div className="configuracion__acciones configuracion__acciones--pie">
+          <Boton
+            variante="secundario"
+            icono={<PlugZap size={16} />}
+            cargando={probarLdap.isPending}
+            onClick={() => {
+              void probarDirectorio();
+            }}
+          >
+            {t('autenticacion.ldapForm.probar')}
+          </Boton>
+        </div>
+      </Tarjeta>
+
+      <Tarjeta titulo={t('autenticacion.entra')}>
+        <p className="configuracion__ayuda">
+          <Cloud size={16} aria-hidden="true" /> {t('autenticacion.entraAyuda')}
+        </p>
+        <div className="configuracion__campos">
+          <CasillaVerificacion
+            etiqueta={t('autenticacion.entraForm.habilitar')}
+            checked={entra.habilitado}
+            onChange={(e) => {
+              setEntra({ ...entra, habilitado: e.target.checked });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.entraForm.tenant')}
+            ayuda={t('autenticacion.entraForm.tenantAyuda')}
+            value={entra.tenantId}
+            onChange={(e) => {
+              setEntra({ ...entra, tenantId: e.target.value });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.entraForm.cliente')}
+            value={entra.clientId}
+            onChange={(e) => {
+              setEntra({ ...entra, clientId: e.target.value });
+            }}
+          />
+          <CampoTexto
+            etiqueta={t('autenticacion.entraForm.secreto')}
+            {...(inicial.entraTieneSecreto
+              ? { ayuda: t('autenticacion.entraForm.secretoGuardado') }
+              : {})}
+            type="password"
+            autoComplete="new-password"
+            value={entraSecreto}
+            onChange={(e) => {
+              setEntraSecreto(e.target.value);
+            }}
+          />
+        </div>
+        <p className="configuracion__ayuda">{t('autenticacion.entraForm.rol')}</p>
+        <ResultadoPrueba resultado={resultadoEntra} />
+        <div className="configuracion__acciones configuracion__acciones--pie">
+          <Boton
+            variante="secundario"
+            icono={<PlugZap size={16} />}
+            cargando={probarEntra.isPending}
+            disabled={entra.tenantId === '' || entra.clientId === ''}
+            onClick={() => {
+              void probarMicrosoft();
+            }}
+          >
+            {t('autenticacion.entraForm.probar')}
+          </Boton>
+        </div>
+      </Tarjeta>
+
       <Tarjeta titulo={t('autenticacion.seguridad')}>
         <div className="configuracion__campos">
           <CampoSeleccion
@@ -113,7 +303,7 @@ function Formulario({ inicial }: { inicial: ConfiguracionAutenticacion }) {
             ]}
             value={politica}
             onChange={(e) => {
-              setPolitica(e.target.value as ConfiguracionAutenticacion['politicaDobleFactor']);
+              setPolitica(e.target.value as typeof politica);
             }}
           />
           <CampoTexto

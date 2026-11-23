@@ -946,6 +946,17 @@ button.bandeja__abrir {
   color: var(--estado-vencido-texto);
   font-weight: 600;
 }
+.ingreso__externo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin-top: var(--esp-4);
+}
+.ingreso__separador {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
 .ingreso__ayuda {
   margin: var(--esp-4) 0 0;
   text-align: center;

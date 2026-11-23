@@ -8,6 +8,9 @@ import { AutenticacionServicio } from './autenticacion.servicio.js';
 import { ConfiguracionAutenticacionServicio } from './configuracion-autenticacion.servicio.js';
 import { ContrasenasServicio } from './contrasenas.servicio.js';
 import { DobleFactorServicio } from './doble-factor.servicio.js';
+import { EntraServicio, TOKEN_FETCH_ENTRA, type FuncionFetch } from './entra.servicio.js';
+import { ClienteLdapReal, LdapServicio, TOKEN_CLIENTE_LDAP } from './ldap.servicio.js';
+import { SecretosAutenticacionServicio } from './secretos-autenticacion.servicio.js';
 import { RecuperacionContrasenaServicio } from './recuperacion-contrasena.servicio.js';
 import { SesionesServicio } from './sesiones.servicio.js';
 
@@ -31,6 +34,14 @@ export const NOMBRE_TRABAJO_LIMPIEZA_SESIONES = 'sesiones.limpiar';
       inject: [TOKEN_CONFIGURACION],
     },
     ConfiguracionAutenticacionServicio,
+    SecretosAutenticacionServicio,
+    { provide: TOKEN_CLIENTE_LDAP, useFactory: () => new ClienteLdapReal() },
+    {
+      provide: TOKEN_FETCH_ENTRA,
+      useFactory: (): FuncionFetch => (entrada, init) => fetch(entrada, init),
+    },
+    LdapServicio,
+    EntraServicio,
     ContrasenasServicio,
     SesionesServicio,
     DobleFactorServicio,
@@ -41,6 +52,9 @@ export const NOMBRE_TRABAJO_LIMPIEZA_SESIONES = 'sesiones.limpiar';
     CifradoServicio,
     SesionesServicio,
     ConfiguracionAutenticacionServicio,
+    SecretosAutenticacionServicio,
+    LdapServicio,
+    EntraServicio,
     ContrasenasServicio,
     DobleFactorServicio,
   ],

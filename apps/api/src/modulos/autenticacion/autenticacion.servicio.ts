@@ -5,6 +5,7 @@ import {
   type EntradaIngreso,
   type RespuestaSesion,
 } from '@sigaud/shared';
+import type { ConfiguracionAutenticacion } from '@sigaud/shared';
 import type { Actor, SesionSolicitud } from '../../comun/actor.js';
 import { ErrorAplicacion } from '../../comun/errores.js';
 import { LimitadorPeticiones } from '../../comun/limitador-peticiones.js';
@@ -21,6 +22,8 @@ import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { ConfiguracionAutenticacionServicio } from './configuracion-autenticacion.servicio.js';
 import { ContrasenasServicio } from './contrasenas.servicio.js';
 import { DobleFactorServicio, type InscripcionDobleFactor } from './doble-factor.servicio.js';
+import type { IdentidadEntra } from './entra.servicio.js';
+import { LdapServicio } from './ldap.servicio.js';
 import { SesionesServicio, type SesionCreada } from './sesiones.servicio.js';
 
 /** Datos de la conexión que se registran en la bitácora y en la sesión. */
@@ -55,11 +58,13 @@ export class AutenticacionServicio {
     private readonly configuracion: ConfiguracionAutenticacionServicio,
     private readonly limitador: LimitadorPeticiones,
     private readonly reloj: Reloj,
+    private readonly ldap: LdapServicio,
   ) {}
 
   /**
-   * Ingreso con usuario y contraseña. Responde lo mismo ante un usuario inexistente y una
-   * contraseña errónea, y cinco fallos seguidos bloquean la cuenta 15 minutos (08 §1).
+   * Ingreso con usuario y contraseña, contra SIGAUD (cuentas locales) o contra el directorio activo (cuentas LDAP).
+   * Responde lo mismo ante un usuario inexistente y una contraseña errónea, y cinco fallos seguidos bloquean la
+   * cuenta 15 minutos (08 §1).
    */
   async ingresar(entrada: EntradaIngreso, conexion: ContextoConexion): Promise<ResultadoIngreso> {
     this.limitarIngresos(entrada.nombreUsuario, conexion.ip);
@@ -70,12 +75,16 @@ export class AutenticacionServicio {
       where: { nombreUsuario: { equals: entrada.nombreUsuario, mode: 'insensitive' } },
       include: { rolUsuario: { include: { rol: true } } },
     });
-    const puedeIngresar =
-      usuario?.activo === true &&
-      usuario.origenAutenticacion === 'local' &&
-      politica.cuentasLocales;
+    const origen =
+      usuario?.activo === true
+        ? usuario.origenAutenticacion === 'local' && politica.cuentasLocales
+          ? 'local'
+          : usuario.origenAutenticacion === 'ldap' && politica.ldap.habilitado
+            ? 'ldap'
+            : undefined
+        : undefined;
 
-    if (!usuario || !puedeIngresar) {
+    if (!usuario || origen === undefined) {
       await this.contrasenas.verificar(null, entrada.contrasena);
       await this.registrarFallo(
         entrada.nombreUsuario,
@@ -91,18 +100,105 @@ export class AutenticacionServicio {
       throw this.errorCuentaBloqueada(estado.bloqueadoHasta);
     }
 
-    const correcta = await this.contrasenas.verificar(usuario.hashContrasena, entrada.contrasena);
-    if (!correcta) {
-      await this.sumarIntentoFallido(
-        usuario.id,
-        estado,
-        'contrasena_incorrecta',
-        entrada.nombreUsuario,
+    if (origen === 'ldap') {
+      // Se busca a la persona con el nombre guardado, no con lo que escribió, para no depender de mayúsculas.
+      const identidad = await this.ldap.autenticar(usuario.nombreUsuario, entrada.contrasena);
+      if (!identidad) {
+        await this.sumarIntentoFallido(
+          usuario.id,
+          estado,
+          'credenciales_ldap_incorrectas',
+          entrada.nombreUsuario,
+          conexion,
+        );
+        throw new ErrorAplicacion('CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos');
+      }
+      if (usuario.idExterno === null) {
+        await this.prisma.usuario.update({
+          where: { id: usuario.id },
+          data: { idExterno: identidad.dn },
+        });
+      }
+    } else {
+      const correcta = await this.contrasenas.verificar(usuario.hashContrasena, entrada.contrasena);
+      if (!correcta) {
+        await this.sumarIntentoFallido(
+          usuario.id,
+          estado,
+          'contrasena_incorrecta',
+          entrada.nombreUsuario,
+          conexion,
+        );
+        throw new ErrorAplicacion('CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos');
+      }
+    }
+    return this.completarIngreso(usuario, origen, conexion, politica);
+  }
+
+  /**
+   * Ingreso con Microsoft Entra ID (RF-03). La cuenta debe existir en SIGAUD, creada por el Administrador con su rol:
+   * Entra solo dice quién es la persona (su identificador `oid` y su correo), nunca qué puede hacer.
+   */
+  async ingresarConEntra(
+    identidad: IdentidadEntra,
+    conexion: ContextoConexion,
+  ): Promise<ResultadoIngreso> {
+    const politica = await this.configuracion.obtener();
+    const correos = [identidad.correo, identidad.usuarioPrincipal].filter(
+      (correo): correo is string => correo !== null && correo !== '',
+    );
+    const usuario = politica.entra.habilitado
+      ? await this.prisma.usuario.findFirst({
+          where: {
+            activo: true,
+            origenAutenticacion: 'entra',
+            OR: [
+              { idExterno: identidad.oid },
+              {
+                idExterno: null,
+                OR: correos.map((correo) => ({
+                  correo: { equals: correo, mode: 'insensitive' as const },
+                })),
+              },
+            ],
+          },
+          include: { rolUsuario: { include: { rol: true } } },
+        })
+      : null;
+    if (!usuario) {
+      await this.registrarFallo(
+        identidad.usuarioPrincipal ?? identidad.oid,
+        undefined,
+        'cuenta_entra_no_registrada',
         conexion,
       );
-      throw new ErrorAplicacion('CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos');
+      throw new ErrorAplicacion('CREDENCIALES_INVALIDAS', 'La cuenta no está registrada en SIGAUD');
     }
+    const estado = estadoDeIntentos(usuario);
+    if (estaBloqueada(estado, this.reloj.ahora()))
+      throw this.errorCuentaBloqueada(estado.bloqueadoHasta);
+    if (usuario.idExterno === null) {
+      await this.prisma.usuario.update({
+        where: { id: usuario.id },
+        data: { idExterno: identidad.oid },
+      });
+    }
+    return this.completarIngreso(usuario, 'entra', conexion, politica);
+  }
 
+  /** Lo que sigue a una identidad ya comprobada, venga de donde venga: rol, doble factor, sesión y bitácora. */
+  private async completarIngreso(
+    usuario: {
+      id: string;
+      nombreCompleto: string;
+      requiereDobleFactor: boolean;
+      rolUsuario: { rol: { clave: string; claveRolBase: string | null } } | null;
+    },
+    via: 'local' | 'ldap' | 'entra',
+    conexion: ContextoConexion,
+    politica: ConfiguracionAutenticacion,
+  ): Promise<ResultadoIngreso> {
+    const ahora = this.reloj.ahora();
     const rol = usuario.rolUsuario?.rol;
     if (!rol) {
       throw new ErrorAplicacion('CREDENCIALES_INVALIDAS', 'La cuenta no tiene un rol asignado');
@@ -130,6 +226,7 @@ export class AutenticacionServicio {
         : 'autenticacion.ingreso_correcto',
       entidad: 'usuarios',
       entidadId: usuario.id,
+      ...(via === 'local' ? {} : { despues: { via } }),
       actor: actorDe(usuario.id, usuario.nombreCompleto, rol.clave, rolBase, conexion.ip),
     });
     return { sesion, requiereDobleFactor, requiereInscripcion: requiereDobleFactor && !inscrito };
@@ -235,7 +332,9 @@ export class AutenticacionServicio {
 
     const correcta =
       'contrasena' in entrada
-        ? await this.contrasenas.verificar(usuario.hashContrasena, entrada.contrasena)
+        ? usuario.origenAutenticacion === 'ldap'
+          ? (await this.ldap.autenticar(usuario.nombreUsuario, entrada.contrasena)) !== null
+          : await this.contrasenas.verificar(usuario.hashContrasena, entrada.contrasena)
         : (await this.dobleFactor.verificar(usuario.id, entrada.codigo)).valido;
     if (!correcta) {
       await this.sumarIntentoFallido(

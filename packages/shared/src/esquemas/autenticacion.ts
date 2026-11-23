@@ -45,10 +45,50 @@ export type PoliticaDobleFactor = (typeof POLITICAS_DOBLE_FACTOR)[number];
  * Configuración de autenticación que el Administrador guarda en `configuracion_sistema`
  * (clave `autenticacion`). Cada campo tiene su valor por defecto (RF-01, RF-04).
  */
+/** Directorio activo (RF-02): LDAPS o StartTLS, búsqueda con una cuenta de servicio y *bind* con la credencial de la persona. */
+export const esquemaConfiguracionLdap = z.object({
+  habilitado: z.boolean().default(false),
+  /** `ldaps://dc.cooperativa.local:636`, o `ldap://…:389` con `starttls`. */
+  url: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^(ldaps?:\/\/[^\s/]+(:\d{1,5})?)?$/, 'Use ldaps://servidor:636 o ldap://servidor:389')
+    .default(''),
+  /** Cifra la conexión `ldap://` con StartTLS (con `ldaps://` ya va cifrada). */
+  starttls: z.boolean().default(false),
+  baseBusqueda: z.string().trim().max(300).default(''),
+  /** Cómo se busca a la persona; `{usuario}` se reemplaza por lo que escribió, ya escapado. */
+  filtroUsuario: z.string().trim().max(300).default('(sAMAccountName={usuario})'),
+  cuentaServicioDn: z.string().trim().max(300).default(''),
+  /** Validar el certificado del servidor; solo se desactiva en una prueba, nunca en producción. */
+  verificarCertificado: z.boolean().default(true),
+});
+export type ConfiguracionLdap = z.infer<typeof esquemaConfiguracionLdap>;
+
+/** Microsoft Entra ID (RF-03): *authorization code* con PKCE. El rol siempre lo asigna SIGAUD, nunca Entra. */
+export const esquemaConfiguracionEntra = z.object({
+  habilitado: z.boolean().default(false),
+  /** Identificador (GUID) o dominio del inquilino permitido: solo ingresan cuentas de ese inquilino. */
+  tenantId: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^([A-Za-z0-9.-]+)?$/, 'Use el identificador o el dominio del inquilino')
+    .default(''),
+  clientId: z.string().trim().max(100).default(''),
+});
+export type ConfiguracionEntra = z.infer<typeof esquemaConfiguracionEntra>;
+
+/**
+ * Configuración de autenticación que el Administrador guarda en `configuracion_sistema`
+ * (clave `autenticacion`). Cada campo tiene su valor por defecto (RF-01, RF-04). Los secretos (la contraseña de la
+ * cuenta de servicio de LDAP y el secreto del cliente de Entra) no van aquí: se guardan cifrados aparte.
+ */
 export const esquemaConfiguracionAutenticacion = z.object({
   cuentasLocales: z.boolean().default(true),
-  ldap: z.object({ habilitado: z.boolean().default(false) }).default({ habilitado: false }),
-  entra: z.object({ habilitado: z.boolean().default(false) }).default({ habilitado: false }),
+  ldap: esquemaConfiguracionLdap.default(esquemaConfiguracionLdap.parse({})),
+  entra: esquemaConfiguracionEntra.default(esquemaConfiguracionEntra.parse({})),
   politicaDobleFactor: z.enum(POLITICAS_DOBLE_FACTOR).default('roles_auditoria_y_administrador'),
   /** Minutos sin actividad antes de cerrar la sesión (RF-04). */
   inactividadMinutos: z.number().int().min(5).max(480).default(30),

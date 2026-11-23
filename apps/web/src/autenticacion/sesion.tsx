@@ -62,6 +62,8 @@ async function consultarSesion(): Promise<ResultadoConsulta> {
     return { estado: 'activa', sesion };
   } catch (error) {
     const parcial = error instanceof ErrorApi && error.codigo === 'DOBLE_FACTOR_REQUERIDO';
+    const token = parcial ? error.detalles?.tokenCsrf : undefined;
+    if (typeof token === 'string') establecerTokenCsrf(token);
     return { estado: parcial ? 'parcial' : 'anonima', sesion: undefined };
   }
 }

@@ -37,6 +37,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import { textoDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
+import { useProveedores } from '../autenticacion/proveedores';
 import { t } from '../i18n/textos';
 import {
   useActualizarUsuario,
@@ -317,9 +318,13 @@ function PanelDePersona({
             <dd>{usuario.correo ?? '—'}</dd>
             <dt>{t('usuarios.campos.origen')}</dt>
             <dd>
-              {usuario.origenAutenticacion === 'local'
-                ? t('usuarios.origen.local')
-                : usuario.origenAutenticacion}
+              {t(
+                `usuarios.origen.${
+                  usuario.origenAutenticacion === 'ldap' || usuario.origenAutenticacion === 'entra'
+                    ? usuario.origenAutenticacion
+                    : 'local'
+                }`,
+              )}
             </dd>
             <dt>{t('usuarios.tabla.ultimoIngreso')}</dt>
             <dd>
@@ -417,12 +422,15 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
   const [correo, setCorreo] = useState('');
   const [rol, setRol] = useState('');
   const [doble, setDoble] = useState(false);
+  const [origen, setOrigen] = useState<'local' | 'ldap' | 'entra'>('local');
+  const proveedores = useProveedores();
   const [error, setError] = useState<string | undefined>(undefined);
 
   async function enviar(): Promise<void> {
     setError(undefined);
     try {
       await crear.mutateAsync({
+        origen,
         nombreUsuario,
         nombreCompleto,
         correo,
@@ -493,6 +501,29 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
             setRol(e.target.value);
           }}
         />
+        {proveedores && (proveedores.ldap || proveedores.entra) ? (
+          <CampoSeleccion
+            etiqueta={t('usuarios.campos.origen')}
+            ayuda={t('usuarios.campos.origenAyuda')}
+            opciones={[
+              ...(proveedores.local
+                ? [{ valor: 'local', etiqueta: t('usuarios.campos.origenLocal') }]
+                : []),
+              ...(proveedores.ldap
+                ? [{ valor: 'ldap', etiqueta: t('usuarios.campos.origenLdap') }]
+                : []),
+              ...(proveedores.entra
+                ? [{ valor: 'entra', etiqueta: t('usuarios.campos.origenEntra') }]
+                : []),
+            ]}
+            value={origen}
+            onChange={(e) => {
+              setOrigen(
+                e.target.value === 'ldap' ? 'ldap' : e.target.value === 'entra' ? 'entra' : 'local',
+              );
+            }}
+          />
+        ) : null}
         <CasillaVerificacion
           etiqueta={t('usuarios.campos.exigirDoble')}
           ayuda={t('usuarios.campos.exigirDobleAyuda')}

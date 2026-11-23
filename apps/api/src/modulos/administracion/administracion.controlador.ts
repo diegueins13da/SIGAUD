@@ -3,14 +3,18 @@ import {
   esquemaActualizarReglaAlerta,
   esquemaActualizarUsuario,
   esquemaAlmacenamientoAdministracion,
-  esquemaConfiguracionAutenticacion,
+  esquemaGuardarAutenticacion,
+  esquemaProbarEntra,
+  esquemaProbarLdap,
   esquemaCrearUsuario,
   esquemaIdentificador,
   esquemaMotivoAdministracion,
   esquemaProbarAlmacenamiento,
   esquemaProbarSmtp,
   esquemaSmtpAdministracion,
-  type ConfiguracionAutenticacion,
+  type EntradaGuardarAutenticacion,
+  type EntradaProbarEntra,
+  type EntradaProbarLdap,
   type EntradaActualizarReglaAlerta,
   type EntradaActualizarUsuario,
   type EntradaAlmacenamientoAdministracion,
@@ -204,9 +208,23 @@ export class AdministracionSistemaControlador {
   @HttpCode(204)
   async guardarAutenticacion(
     @ActorActual() actor: Actor,
-    @Body(new TuberiaZod(esquemaConfiguracionAutenticacion)) entrada: ConfiguracionAutenticacion,
+    @Body(new TuberiaZod(esquemaGuardarAutenticacion)) entrada: EntradaGuardarAutenticacion,
   ): Promise<void> {
     await this.configuracion.guardarAutenticacion(entrada, actor);
+  }
+
+  @RequierePermiso('sistema.administrar')
+  @Post('configuracion/autenticacion/ldap/probar')
+  @HttpCode(200)
+  async probarLdap(@Body(new TuberiaZod(esquemaProbarLdap)) entrada: EntradaProbarLdap) {
+    return { datos: await this.configuracion.probarLdap(entrada) };
+  }
+
+  @RequierePermiso('sistema.administrar')
+  @Post('configuracion/autenticacion/entra/probar')
+  @HttpCode(200)
+  async probarEntra(@Body(new TuberiaZod(esquemaProbarEntra)) entrada: EntradaProbarEntra) {
+    return { datos: await this.configuracion.probarEntra(entrada) };
   }
 
   // Reglas de alerta

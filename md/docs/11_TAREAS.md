@@ -38,8 +38,8 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-202 | Ingreso local con argon2id, bloqueo y recuperación | P0 | RF-01, RF-04 | ✅ |
 | T-203 | Doble factor TOTP con enrolamiento y códigos de recuperación | P0 | RF-01 | ✅ |
 | T-204 | Sesiones en el servidor, CSRF, inactividad y reautenticación | P0 | 08 §2 | ✅ (la reautenticación se aplica con `@RequiereReautenticacion()`; las acciones sensibles del Administrador la usarán en T-306) |
-| T-205 | LDAP/AD | P1 | RF-02 | ⬜ |
-| T-206 | Microsoft Entra ID (OIDC + PKCE) | P1 | RF-03 | ⬜ |
+| T-205 | LDAP/AD | P1 | RF-02 | ✅ (ADR-064; la lógica está probada con un directorio simulado; **no se pudo probar contra un Active Directory real**: hay que verificarlo en la instalación de la cooperativa) |
+| T-206 | Microsoft Entra ID (OIDC + PKCE) | P1 | RF-03 | ✅ (ADR-064; probado con un proveedor simulado y la verificación de firma con claves reales; **no se pudo probar contra Microsoft**: hay que registrar la aplicación en Entra y verificarlo en la instalación) |
 | T-207 | Alcance por fila por rol (repositorios con `Actor`) y pruebas de matriz rol × endpoint | P0 | 02 §2, CA-S.1/2/6 | ✅ (rutas de consulta de hallazgos, informes y PAAR; el alcance de archivos y evidencias llega con T-501) |
 
 ## Hito 3 · Configuración

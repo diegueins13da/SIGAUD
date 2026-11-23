@@ -232,24 +232,54 @@ describe('reglas de alerta, autenticación y sistema', () => {
     });
   });
 
-  it('la autenticación deja LDAP y Entra como próximamente', async () => {
-    instalarServidorFalso({
-      [SESION]: respuestaSesion(sesionDe('administrador')),
-      [`GET ${BASE}/configuracion/autenticacion`]: {
-        cuerpo: {
-          datos: {
-            cuentasLocales: true,
-            ldap: { habilitado: false },
-            entra: { habilitado: false },
-            politicaDobleFactor: 'roles_auditoria_y_administrador',
-            inactividadMinutos: 30,
-          },
-        },
+  it('la autenticación configura el directorio y Entra, prueba la conexión y no pide los secretos guardados', async () => {
+    const base = {
+      cuentasLocales: true,
+      ldap: {
+        habilitado: false,
+        url: '',
+        starttls: false,
+        baseBusqueda: '',
+        filtroUsuario: '(sAMAccountName={usuario})',
+        cuentaServicioDn: '',
+        verificarCertificado: true,
       },
+      entra: { habilitado: false, tenantId: '', clientId: '' },
+      politicaDobleFactor: 'roles_auditoria_y_administrador',
+      inactividadMinutos: 30,
+      ldapTieneContrasena: true,
+      entraTieneSecreto: false,
+    };
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/configuracion/autenticacion`]: { cuerpo: { datos: base } },
+      [`POST ${BASE}/configuracion/autenticacion/ldap/probar`]: {
+        cuerpo: { datos: { ok: true, mensaje: 'Se encontró a Lucía Cóndor (lucia@coac.test).' } },
+      },
+      [`PUT ${BASE}/configuracion/autenticacion`]: { estado: 204 },
     });
     renderizarAplicacion('/administracion/autenticacion');
-    expect(await screen.findByText('Directorio activo (LDAP)')).toBeInTheDocument();
-    expect(screen.getAllByText('Próximamente')).toHaveLength(2);
+    expect(await screen.findByLabelText('Servidor')).toBeInTheDocument();
+    expect(screen.getByText(/Ya hay una guardada/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Contraseña de la cuenta de servicio')).toHaveValue('');
+    await userEvent.type(screen.getByLabelText('Servidor'), 'ldaps://dc.coac.test:636');
+    await userEvent.type(screen.getByLabelText('Buscar a esta persona'), 'lcondor');
+    await userEvent.click(screen.getByRole('button', { name: 'Probar la conexión' }));
+    expect(await screen.findByText(/Se encontró a Lucía Cóndor/)).toBeInTheDocument();
+    const prueba = llamadas.find(
+      (l) => l.clave === `POST ${BASE}/configuracion/autenticacion/ldap/probar`,
+    );
+    expect(prueba?.cuerpo).toMatchObject({
+      ldap: { url: 'ldaps://dc.coac.test:636' },
+      usuarioPrueba: 'lcondor',
+    });
+    // Sin escribir contraseñas, el guardado no las envía: se conservan las guardadas.
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Configuración de autenticación guardada.');
+    const guardado = llamadas.find((l) => l.clave === `PUT ${BASE}/configuracion/autenticacion`)
+      ?.cuerpo as object;
+    expect(guardado).not.toHaveProperty('ldapContrasenaServicio');
+    expect(guardado).not.toHaveProperty('entraSecretoCliente');
   });
 
   it('el estado del sistema resume la versión, el correo y los archivos', async () => {

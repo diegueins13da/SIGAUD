@@ -8,7 +8,7 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 |---|---|
 | **Cuentas locales** | Contraseña con hash **argon2id** (`@node-rs/argon2`, m = 64 MB, t = 3, p = 1). Política: 12 o más caracteres; se rechazan las contraseñas de la lista de comprometidas más comunes (lista local de 100 000 entradas, sin consulta externa) |
 | **Doble factor** | TOTP (RFC 6238, `otplib`), con 10 códigos de recuperación guardados con hash. Configurable: obligatorio para todos, obligatorio para los roles de auditoría y Administrador (por defecto) u opcional |
-| **Active Directory** | LDAPS (636) o StartTLS con `ldapts`. Búsqueda con una cuenta de servicio y *bind* con la credencial del usuario. Se mapea el grupo de AD a un rol opcionalmente; si no, el rol lo asigna el Administrador |
+| **Active Directory** | LDAPS (636) o StartTLS con `ldapts`. Búsqueda con una cuenta de servicio y *bind* con la credencial del usuario. El rol lo asigna siempre el Administrador (ADR-064) |
 | **Microsoft Entra ID** | OIDC *authorization code* + PKCE (`openid-client`), validación de `iss`, `aud`, `nonce` y `tid` (inquilino permitido). El rol siempre lo asigna SIGAUD |
 | **Bloqueo** | 5 intentos fallidos en 15 min → bloqueo de 15 min. Se registra en la bitácora |
 | **Recuperación** | Solo cuentas locales: enlace de un solo uso, 30 min de vigencia y respuesta idéntica exista o no la cuenta |

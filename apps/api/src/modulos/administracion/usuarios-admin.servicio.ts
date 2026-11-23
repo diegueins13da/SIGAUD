@@ -22,6 +22,7 @@ import {
   dejaSinAdministrador,
   normalizarNombrePersona,
 } from '../../dominio/usuario.js';
+import { ConfiguracionAutenticacionServicio } from '../autenticacion/configuracion-autenticacion.servicio.js';
 import { DobleFactorServicio } from '../autenticacion/doble-factor.servicio.js';
 import { SesionesServicio } from '../autenticacion/sesiones.servicio.js';
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
@@ -47,6 +48,7 @@ export class UsuariosAdminServicio {
     private readonly bandeja: BandejaSalidaServicio,
     private readonly sesiones: SesionesServicio,
     private readonly dobleFactor: DobleFactorServicio,
+    private readonly autenticacion: ConfiguracionAutenticacionServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
@@ -201,6 +203,15 @@ export class UsuariosAdminServicio {
       where: { id: 1 },
       select: { nombre: true },
     });
+    // Una cuenta del directorio o de Entra solo tiene sentido si ese método está habilitado.
+    const politica = await this.autenticacion.obtener();
+    if (
+      (entrada.origen === 'ldap' && !politica.ldap.habilitado) ||
+      (entrada.origen === 'entra' && !politica.entra.habilitado) ||
+      (entrada.origen === 'local' && !politica.cuentasLocales)
+    ) {
+      throw new ErrorDeNegocio('METODO_NO_HABILITADO', 'Ese método de ingreso no está habilitado');
+    }
     return this.prisma.$transaction(async (tx) => {
       const rol = await this.rolPorClave(entrada.rol, tx);
       const existente = await tx.usuario.findFirst({
@@ -216,17 +227,21 @@ export class UsuariosAdminServicio {
           nombreCompleto: entrada.nombreCompleto,
           correo: entrada.correo,
           requiereDobleFactor: entrada.requiereDobleFactor ?? false,
+          origenAutenticacion: entrada.origen,
           creadoPor: actor.usuarioId,
           rolUsuario: { create: { rolId: rol.id } },
         },
       });
-      await this.emitirEnlaceDeContrasena(tx, usuario, token, organizacion.nombre, 'invitacion');
+      // La contraseña de una cuenta del directorio o de Entra no es de SIGAUD: no hay enlace que enviar.
+      if (entrada.origen === 'local') {
+        await this.emitirEnlaceDeContrasena(tx, usuario, token, organizacion.nombre, 'invitacion');
+      }
       await this.bitacora.registrar(
         {
           accion: 'usuario.creado',
           entidad: 'usuarios',
           entidadId: usuario.id,
-          despues: { nombreUsuario: usuario.nombreUsuario, rol: rol.clave },
+          despues: { nombreUsuario: usuario.nombreUsuario, rol: rol.clave, origen: entrada.origen },
           actor,
         },
         tx,
