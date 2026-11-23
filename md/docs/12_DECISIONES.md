@@ -690,3 +690,10 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Por qué:** NestJS resuelve sus dependencias con `emitDecoratorMetadata`, que esbuild no genera: un único archivo empaquetado con esbuild rompería la inyección de dependencias. Además mantiene las mismas rutas relativas que usa el código (interfaz, migraciones) y evita un paquete más.
 - **Consecuencia:** el paquete pesa más (unos 140 MB comprimido, casi todo Node.js y los motores de Prisma) y se arma en cada plataforma de destino.
 - **Sin verificar:** solo se armó y arrancó en Windows x64 con Node 24 de desarrollo; falta el paquete de Linux y Node 22 (la CI de publicación lo hará).
+
+## ADR-067 — Panel propio del Auditado (`tablero.ver_mi_area`)
+
+- **Contexto:** el Auditado solo tenía «Mis hallazgos»: una lista. Necesita ver de un vistazo qué vence, qué espera su respuesta y cómo va su cumplimiento.
+- **Decisión:** nuevo permiso `tablero.ver_mi_area` (solo Auditado) y `GET /tablero/mi-area`, que reutiliza `calcularTablero` y la regla de alertas con el alcance de `AlcanceDatosServicio.filtroHallazgos`. No se amplía `tablero.ver` porque expondría cifras gerenciales y de otras áreas (satisfacción, PAAR, comparación entre áreas).
+- **Es solo lectura** (dashboards sin acciones operativas): cada fila enlaza al hallazgo, donde se responde y se sube evidencia. El Auditado entra por «Mi panel».
+- **Límite:** el «cumplimiento a tiempo» compara el cierre con la fecha compromiso vigente al cierre; si se reprogramó, mide contra la fecha nueva.

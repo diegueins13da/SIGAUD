@@ -28,8 +28,9 @@ describe('menú por rol', () => {
     ]);
   });
 
-  it('el Auditado solo ve sus hallazgos', () => {
-    expect(claves('auditado')).toEqual(['misHallazgos']);
+  it('el Auditado ve su panel y sus hallazgos, y entra por su panel', () => {
+    expect(claves('auditado')).toEqual(['miPanel', 'misHallazgos']);
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditado])).toBe('/mi-panel');
   });
 
   it.each(['gerencia', 'organo_aprobador'] as const)(
@@ -72,7 +73,7 @@ describe('menú por rol', () => {
 describe('rutaInicial', () => {
   it('lleva a la primera opción del menú', () => {
     expect(rutaInicial([...PERMISOS_POR_ROL.auditor])).toBe('/dashboard');
-    expect(rutaInicial([...PERMISOS_POR_ROL.auditado])).toBe('/mis-hallazgos');
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditado])).toBe('/mi-panel');
     expect(rutaInicial([...PERMISOS_POR_ROL.administrador])).toBe('/administracion/cargos');
   });
 

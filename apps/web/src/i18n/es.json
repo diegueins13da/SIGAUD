@@ -208,6 +208,7 @@
     "cargos": "Cargos y titulares",
     "usuarios": "Usuarios y roles",
     "correo": "Correo saliente",
+    "miPanel": "Mi panel",
     "almacenamiento": "Almacenamiento",
     "respaldos": "Respaldos",
     "autenticacion": "Autenticación",
@@ -2206,6 +2207,59 @@
     "enviarPrueba": "Enviar correo de prueba",
     "guardar": "Guardar",
     "guardado": "Configuración del correo guardada."
+  },
+  "miPanel": {
+    "titulo": "Mi panel",
+    "subtitulo": "Lo que su área debe hacer y cuándo.",
+    "subtituloAreas": "Hallazgos de {areas}: qué debe hacer su área y cuándo.",
+    "error": "No se pudo cargar su panel.",
+    "resumen": "Resumen de los hallazgos de su área",
+    "vacio": "Su área no tiene hallazgos",
+    "vacioDescripcion": "Cuando se emita un informe con hallazgos para su área, aparecerán aquí.",
+    "sinFecha": "sin fecha compromiso",
+    "venceHoy": "vence hoy",
+    "faltan": "faltan {dias} días",
+    "vencidoHace": "vencido hace {dias} días",
+    "esperando": "espera su respuesta hace {dias} días",
+    "indicador": {
+      "abiertos": "Abiertos",
+      "abiertosPregunta": "¿Cuántos hallazgos de mi área siguen sin cerrarse?",
+      "vencidos": "Vencidos",
+      "vencidosPregunta": "¿Cuántos pasaron su fecha compromiso?",
+      "porVencer": "Por vencer",
+      "porVencerPregunta": "¿Cuántos vencen pronto?",
+      "porResponder": "Por responder",
+      "porResponderPregunta": "¿Cuántos esperan que mi área presente su respuesta?",
+      "completados": "Completados",
+      "completadosPregunta": "¿Cuántos ya se cerraron?"
+    },
+    "proximos": {
+      "titulo": "Próximos vencimientos",
+      "ayuda": "Ordenados por fecha compromiso: primero los vencidos y los que vencen antes. Abra cada hallazgo para registrar el avance.",
+      "ninguno": "No hay hallazgos con fecha compromiso pendiente."
+    },
+    "porResponder": {
+      "titulo": "Esperan su respuesta",
+      "ayuda": "Hallazgos para los que su área todavía no presentó el plan de acción, del más antiguo al más reciente.",
+      "ninguno": "No tiene hallazgos esperando su respuesta."
+    },
+    "porEstado": {
+      "titulo": "Abiertos por estado",
+      "ninguno": "No tiene hallazgos abiertos."
+    },
+    "porRiesgo": {
+      "titulo": "Abiertos por riesgo"
+    },
+    "cumplimiento": {
+      "titulo": "Cumplimiento a tiempo",
+      "ninguno": "Aún no hay hallazgos completados.",
+      "detalle": "{aTiempo} de {total} completados se cerraron a más tardar en su fecha compromiso.",
+      "anillo": "{valor} % de los completados, a tiempo"
+    },
+    "reprogramaciones": {
+      "ninguna": "Ningún hallazgo de su área se ha reprogramado.",
+      "detalle": "{hallazgos} hallazgos reprogramados ({total} reprogramaciones en total)."
+    }
   },
   "respaldos": {
     "titulo": "Respaldos",

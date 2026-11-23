@@ -349,6 +349,6 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
       'GET /api/v1/bandeja/resumen': datos({ hoy: '2027-03-10', auditor: null, area: null }),
     });
     renderizarAplicacion('/por-aprobar');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mi panel' })).toBeInTheDocument();
   });
 });

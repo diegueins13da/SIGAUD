@@ -33,11 +33,11 @@ La referencia visual es el **prototipo navegable** (Claude Design). Esta guía f
 |---|---|
 | Auditor | Dashboard · PAAR · Informes · Hallazgos · Reportes |
 | Auditoría Interna | Lo mismo + Configuración |
-| Auditado | Mis hallazgos |
+| Auditado | Mi panel, Mis hallazgos |
 | Gerencia / Consejo | Dashboard · PAAR · Informes · Hallazgos · Reportes |
 | Administrador | Cargos y titulares · Usuarios y roles · Correo saliente · Almacenamiento · Autenticación · Reglas de alerta · Bitácora · Sistema |
 
-El menú se decide por **permisos** (`GET /autenticacion/sesion`), no por el nombre del rol. "Informes" lo ve quien puede verlos (`informe.ver`): Auditor y Jefatura los elaboran; Gerencia y el órgano aprobador ven los emitidos para dar su acuse. "Bitácora" es del Administrador. El Auditado ve "Mis hallazgos" en lugar de "Hallazgos".
+El menú se decide por **permisos** (`GET /autenticacion/sesion`), no por el nombre del rol. "Informes" lo ve quien puede verlos (`informe.ver`): Auditor y Jefatura los elaboran; Gerencia y el órgano aprobador ven los emitidos para dar su acuse. "Bitácora" es del Administrador. El Auditado ve "Mis hallazgos" en lugar de "Hallazgos" y entra por "Mi panel" (`tablero.ver_mi_area`): el resumen de su área, solo de lectura.
 
 ### Pestañas del PAAR
 

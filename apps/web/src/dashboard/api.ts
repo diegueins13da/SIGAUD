@@ -1,4 +1,4 @@
-import type { RespuestaTablero, RespuestaVistaHallazgos } from '@sigaud/shared';
+import type { RespuestaPanelArea, RespuestaTablero, RespuestaVistaHallazgos } from '@sigaud/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { solicitar } from '../api/cliente';
 
@@ -24,3 +24,10 @@ export function useVistaHallazgos(origen: string) {
     placeholderData: keepPreviousData,
   });
 }
+
+/** El panel del Auditado: solo los hallazgos de sus cargos. */
+export const useMiPanel = () =>
+  useQuery({
+    queryKey: ['tablero', 'mi-area'],
+    queryFn: () => solicitar<RespuestaPanelArea>('GET', '/api/v1/tablero/mi-area'),
+  });

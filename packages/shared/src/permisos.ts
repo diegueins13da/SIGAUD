@@ -10,6 +10,8 @@ import type { ClaveRolBase } from './enumeraciones.js';
 export const PERMISOS = [
   // Consulta
   'tablero.ver',
+  /** El panel de su propia área: lo ve el Auditado (solo sus cargos), no el dashboard gerencial. */
+  'tablero.ver_mi_area',
   'informe.ver',
   'hallazgo.ver',
   // PAAR
@@ -82,6 +84,7 @@ const ADMINISTRADOR = 'administrador';
 
 const ROLES_POR_PERMISO: MatrizPermisos = {
   'tablero.ver': [AUDITOR, JEFATURA, GERENCIA, ORGANO],
+  'tablero.ver_mi_area': [AUDITADO],
   'informe.ver': [AUDITOR, JEFATURA, GERENCIA, ORGANO],
   'hallazgo.ver': [AUDITOR, JEFATURA, AUDITADO, GERENCIA, ORGANO],
 

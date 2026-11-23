@@ -83,7 +83,7 @@ describe('pantalla de ingreso', () => {
     renderizarAplicacion('/ingreso');
     await screen.findByLabelText('Usuario');
     await escribirCredenciales('crios', 'demo');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mi panel' })).toBeInTheDocument();
     expect(llamadas.find((llamada) => llamada.clave === INGRESO)?.cuerpo).toEqual({
       nombreUsuario: 'crios',
       contrasena: 'demo',

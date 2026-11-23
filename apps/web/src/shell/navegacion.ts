@@ -39,6 +39,8 @@ export interface ElementoNavegacion {
  */
 export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
   { clave: 'dashboard', ruta: '/dashboard', icono: LayoutDashboard, requiere: 'tablero.ver' },
+  // El panel del Auditado: solo su área, sin las cifras gerenciales del dashboard.
+  { clave: 'miPanel', ruta: '/mi-panel', icono: LayoutDashboard, requiere: 'tablero.ver_mi_area' },
   { clave: 'paar', ruta: '/paar', icono: ClipboardList, requiere: 'plan.ver' },
   // Los informes los ven quienes los elaboran y también la Gerencia y el órgano aprobador, que dan su acuse allí (ADR-056).
   { clave: 'informes', ruta: '/informes', icono: FileText, requiere: 'informe.ver' },

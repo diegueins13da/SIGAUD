@@ -37,6 +37,7 @@ Además del permiso, cada consulta filtra **qué filas** ve la persona. Lo aplic
 | Permiso | auditor | jefatura_auditoria | auditee | management | board | admin |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | `tablero.ver` | ✓ | ✓ | — | ✓ | ✓ | — |
+| `tablero.ver_mi_area` (panel de su área) | — | — | ✓ (alcance) | — | — | — |
 | `informe.ver` | ✓ | ✓ | — | ✓ | ✓ | — |
 | `hallazgo.ver` | ✓ | ✓ | ✓ (alcance) | ✓ | ✓ | — |
 | `plan.ver` | ✓ | ✓ | — | ✓ | ✓ | — |

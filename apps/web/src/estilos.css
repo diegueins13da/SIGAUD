@@ -2375,6 +2375,38 @@ a.reporte__atajo:focus-visible {
   height: 16px;
   accent-color: var(--brand-600);
 }
+.panel-area__lista {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel-area__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem) var(--space-4, 1rem);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2, 0.5rem) 0;
+  border-bottom: 1px solid var(--border-subtle, rgb(0 0 0 / 8%));
+}
+.panel-area__texto {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 14rem;
+  flex: 1 1 16rem;
+}
+.panel-area__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+  align-items: center;
+}
+.panel-area__fecha {
+  font-size: 0.875rem;
+  color: var(--text-muted, inherit);
+}
 .paar__acciones-fila {
   display: inline-flex;
   gap: var(--space-2, 0.5rem);
