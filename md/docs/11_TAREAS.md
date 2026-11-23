@@ -60,18 +60,18 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
 | T-401 | Dominio: nivel de riesgo, capacidad, carga por persona, analizador de periodos y *diff* del plan | P0 | RF-11, RF-16, RF-19, RF-24 a RF-26 | ✅ (nivel y puntaje, capacidad y carga igual al Excel —con el redondeo a la decena, ADR-029—, cobertura y orden por riesgo, ciclo de vida del plan en `dominio/plan.ts`, analizador de periodos en `shared/periodos.ts`, reglas de la actividad y de su ejecución en `dominio/actividad.ts` y `dominio/ejecucion.ts`; el *diff* del plan se resolvió con el historial por campo, ADR-031) |
-| T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ✅ (en blanco y copia; la importación llega con T-405) |
+| T-402 | "Nuevo plan" (en blanco, copia o importación) y eliminación del borrador | P0 | RF-10, RF-23 | ✅ (en blanco, copia e importación desde Excel, T-405) |
 | T-403 | Matriz de riesgos, mapa de calor y panel de prioridad (ranking por puntaje, cobertura y orden sugerido) | P0 | RF-11, RF-24 a RF-26 | ✅ |
 | T-404 | Actividades y cronograma (Gantt con clic en el mes) | P0 | RF-12, RF-13 (incluye el tipo solicitud de la dirección) | ✅ (borrador: alta, edición, mes por clic, baja lógica y horas por persona; la API, las pestañas «Cronograma» y «Actividades» y el componente `Cronograma`. La barra rayada de lo pendiente llega con T-409) |
-| T-405 | Importación Excel/CSV en dos pasos con vista previa y plantilla | P0 | RF-14, CA-01.1 | ⬜ |
+| T-405 | Importación Excel/CSV en dos pasos con vista previa y plantilla | P0 | RF-14, CA-01.1 | ✅ (ADR-062; el Excel de ejemplo da 12 unidades y 15 actividades con 4 650 h; «Nuevo plan → importar» y «Actividades → importar»; CSV con plantilla) |
 | T-406 | Agregar desde el catálogo normativo | P1 | RF-15 | ✅ |
 | T-407 | Recursos y carga por persona | P0 | RF-16 | ✅ (capacidad, uso por destino y carga por persona, con edición de seguimiento e informes) |
 | T-408 | Aprobación con acta (y validación de cobertura de riesgo con justificación), anulación y registro del envío | P0 | RF-17, RF-25, CA-01.2/3/6 | ✅ |
 | T-409 | Solicitudes de cambio al plan aprobado (agregar, modificar, reprogramar, cancelar) con filas pendientes en el cronograma | P0 | RF-18, F-03, CA-01.4 | ✅ (API, panel de solicitudes con aprobar y rechazar, y la barra rayada; el aviso por correo a la Jefatura y al solicitante ya sale (T-601); la bandeja "Por aprobar" la muestra desde T-603) |
-| T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ✅ (lectura paginada con filtro de fase y descarga en CSV; el `.xlsx` llega con T-413) |
+| T-410 | Historial de cambios (pestaña "Cambios") y exportación | P0 | RF-19 | ✅ (lectura paginada con filtro de fase y descarga en CSV; el `.xlsx` del plan ya existe, T-413) |
 | T-411 | Ejecución: inicio formal con programa e independencia, aprobación del programa, cierre, revertir y reabrir | P0 | RF-20, F-02 | ✅ (sin el memorando de inicio por correo, T-601, ni el informe vinculado, que llega con el Hito 5: hoy `informeId` es opcional) |
 | T-412 | Indicadores automáticos y manuales | P1 | RF-21 | ✅ (cumplimiento, cobertura y desviación de horas se calculan; `normativas_a_tiempo`, `informes_30_dias` y `recomendaciones_en_plazo` salen «sin dato» con su motivo hasta tener fechas de entrega, informes y hallazgos) |
-| T-413 | Exportación a Excel y resumen PDF para el órgano aprobador | P1 | RF-22 | ⬜ |
+| T-413 | Exportación a Excel y resumen PDF para el órgano aprobador | P1 | RF-22 | ✅ (ADR-062; el libro exportado se puede volver a importar con las mismas cifras) |
 
 ## Hito 5 · Informes y hallazgos
 
@@ -82,7 +82,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-503 | Papeles de trabajo con visto bueno | P0 | RF-32 | ✅ |
 | T-504 | Reunión de cierre, verificación de requisitos y emisión controlada | P0 | RF-33, RF-34, CA-04.1/2 | ✅ (al emitir se crean distribuciones y encuestas; los correos salen con T-601) |
 | T-505 | Distribución con acuse y encuesta | P1 | RF-35 | ✅ (los acuses pendientes aparecen en la bandeja «Por aprobar» (T-603) y el enlace de la encuesta en el correo con T-601) |
-| T-506 | Hallazgos: CRUD con las reglas de edición y eliminación, filtros y exportación | P0 | RF-40, RF-51, RF-53 | ✅ (ADR-033; la exportación es CSV para Excel, el `.xlsx` llega con T-413; «reabrir» llega con T-510) |
+| T-506 | Hallazgos: CRUD con las reglas de edición y eliminación, filtros y exportación | P0 | RF-40, RF-51, RF-53 | ✅ (ADR-033; la exportación es CSV para Excel, el `.xlsx` del plan ya existe, T-413; «reabrir» llega con T-510) |
 | T-507 | Dominio y casos de uso: respuesta, plan de acción, plazo máximo, 2.º nivel y discrepancia | P0 | RF-41–43, F-05, CA-05.* | ✅ (ADR-034; la postura «asume el riesgo» queda pendiente de la Gerencia hasta T-508; los avisos salen con T-601) |
 | T-508 | Riesgo asumido: Gerencia y conocimiento del órgano aprobador | P0 | RF-44, CA-05.3 | ✅ (ADR-034; la bandeja «Por aprobar» del órgano la muestra desde T-603 y el aviso en el trimestral con T-701) |
 | T-509 | Avance, evidencias, envío y retiro | P0 | RF-45 | ✅ (ADR-035; incluye la apertura de evidencias con registro de acceso de RF-46; la verificación periódica de huellas `archivos.integridad` llega con T-703) |

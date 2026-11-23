@@ -11,13 +11,23 @@ import {
   type ColumnaTabla,
   type TonoPildora,
 } from '@sigaud/ui';
-import { AlertCircle, BookOpen, CalendarClock, Ban, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  AlertCircle,
+  BookOpen,
+  CalendarClock,
+  Ban,
+  FileUp,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { DialogoCatalogo } from './DialogoCatalogo';
 import { AccionesEjecucion } from './Ejecucion';
 import { FormularioActividad } from './FormularioActividad';
+import { ImportarPlan } from './ImportarPlan';
 import { DialogoCancelar, DialogoReprogramar, PanelSolicitudes } from './SolicitudesCambio';
 import { useActividades, useCambioPlan } from './api';
 
@@ -40,6 +50,7 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
   const { ejecutarConAviso } = useCambioPlan();
   const [formulario, setFormulario] = useState<RespuestaActividad | 'nueva' | undefined>(undefined);
   const [catalogoAbierto, setCatalogoAbierto] = useState(false);
+  const [importando, setImportando] = useState(false);
   const [eliminando, setEliminando] = useState<RespuestaActividad | undefined>(undefined);
   const [motivo, setMotivo] = useState('');
   const [solicitando, setSolicitando] = useState<RespuestaActividad | 'nueva' | undefined>(
@@ -216,6 +227,15 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
             <span className="configuracion__acciones">
               <Boton
                 variante="secundario"
+                icono={<FileUp size={16} />}
+                onClick={() => {
+                  setImportando(true);
+                }}
+              >
+                {t('paar.actividades.importar')}
+              </Boton>
+              <Boton
+                variante="secundario"
                 icono={<BookOpen size={16} />}
                 onClick={() => {
                   setCatalogoAbierto(true);
@@ -305,6 +325,18 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
         />
       ) : null}
       {plan.estado !== 'borrador' ? <PanelSolicitudes anio={plan.anio} /> : null}
+      {importando ? (
+        <ImportarPlan
+          anio={plan.anio}
+          modo="actividades"
+          alCerrar={() => {
+            setImportando(false);
+          }}
+          alTerminar={() => {
+            setImportando(false);
+          }}
+        />
+      ) : null}
       {catalogoAbierto ? (
         <DialogoCatalogo
           anio={plan.anio}

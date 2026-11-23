@@ -56,7 +56,7 @@ const ETIQUETAS_CAPACIDAD: Record<keyof EntradaCapacidadPlan, string> = {
 };
 
 /** Supuestos con los que nace el primer plan de una cooperativa; se editan en el plan (RF-16). */
-const CAPACIDAD_INICIAL: Omit<EntradaCapacidadPlan, 'personas'> = {
+export const CAPACIDAD_INICIAL: Omit<EntradaCapacidadPlan, 'personas'> = {
   diasLaborables: 240,
   horasPorDia: 8,
   horasCapacitacion: 40,
@@ -77,7 +77,7 @@ function textoContexto(contexto: unknown): string {
 }
 
 /** Pares «etiqueta: valor» del contexto de un plan nuevo, a partir de los datos de la cooperativa (RF-10). */
-function contextoDeOrganizacion(organizacion: {
+export function contextoDeOrganizacion(organizacion: {
   segmento: string | null;
   referenciaActivos: string | null;
   referenciaCartera: string | null;

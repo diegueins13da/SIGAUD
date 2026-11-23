@@ -1,6 +1,6 @@
 import type { RespuestaPlan } from '@sigaud/shared';
 import { Boton, CampoTexto, DialogoConfirmacion, Modal, useAvisos } from '@sigaud/ui';
-import { CheckCircle2, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { CheckCircle2, FileSpreadsheet, FileText, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { textoDeFallo } from '../api/mensajes';
@@ -23,6 +23,20 @@ export function AccionesPlan({ plan }: { plan: RespuestaPlan }) {
 
   return (
     <>
+      <a
+        className="sg-boton sg-boton--secundario"
+        href={`/api/v1/planes/${String(plan.anio)}/exportar?formato=xlsx`}
+        download
+      >
+        <FileSpreadsheet size={16} aria-hidden="true" /> {t('paar.acciones.exportarExcel')}
+      </a>
+      <a
+        className="sg-boton sg-boton--secundario"
+        href={`/api/v1/planes/${String(plan.anio)}/exportar?formato=pdf`}
+        download
+      >
+        <FileText size={16} aria-hidden="true" /> {t('paar.acciones.exportarPdf')}
+      </a>
       {borrador && tiene('plan.aprobar') ? (
         <Boton
           icono={<CheckCircle2 size={16} />}

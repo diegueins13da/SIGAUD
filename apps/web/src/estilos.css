@@ -2031,6 +2031,96 @@ a.reporte__atajo:focus-visible {
   gap: var(--esp-1);
 }
 
+/* ───── Importar el PAAR ───── */
+.importacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.importacion__archivo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-6);
+  border: 2px dashed var(--borde-campo);
+  border-radius: var(--radio-panel);
+  color: var(--ink-2);
+  text-align: center;
+  cursor: pointer;
+}
+.importacion__archivo:hover,
+.importacion__archivo:focus-within {
+  border-color: var(--brand-600);
+  background: var(--vidrio-hover);
+}
+.importacion__archivo svg {
+  color: var(--brand-600);
+}
+.importacion__archivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.importacion__cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.importacion__cifras li {
+  padding: var(--esp-3);
+  border-radius: var(--radio-panel);
+  background: var(--brand-50);
+  color: var(--ink-2);
+  text-align: center;
+}
+.importacion__cifras strong {
+  display: block;
+  color: var(--brand-900);
+  font-size: 1.5rem;
+}
+.importacion__avisos {
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-panel);
+}
+.importacion__avisos h3 {
+  margin: 0 0 var(--esp-2);
+  font-size: 0.9375rem;
+}
+.importacion__avisos ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.importacion__avisos li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+}
+.importacion__avisos svg {
+  flex: none;
+  margin-top: 2px;
+}
+.importacion__avisos p {
+  margin: var(--esp-2) 0 0;
+}
+.importacion__avisos--omitida {
+  background: var(--estado-vencido-fondo);
+  color: var(--estado-vencido-texto);
+}
+.importacion__avisos--aviso {
+  background: var(--estado-por-vencer-fondo);
+  color: var(--estado-por-vencer-texto);
+}
+
 /* ───── Asistente de instalación ───── */
 .asistente {
   width: min(760px, 100%);

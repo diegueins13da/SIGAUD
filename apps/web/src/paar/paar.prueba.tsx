@@ -452,6 +452,20 @@ describe('detalle del plan', () => {
     ]);
   });
 
+  it('cualquiera que ve el plan lo puede exportar a Excel y en resumen PDF (RF-22)', async () => {
+    servidor('gerencia', {}, plan({ estado: 'aprobado' }));
+    renderizarAplicacion('/paar/2027');
+    await screen.findByRole('heading', { level: 1, name: 'PAAR 2027' });
+    expect(screen.getByRole('link', { name: /Exportar a Excel/ })).toHaveAttribute(
+      'href',
+      '/api/v1/planes/2027/exportar?formato=xlsx',
+    );
+    expect(screen.getByRole('link', { name: /Resumen en PDF/ })).toHaveAttribute(
+      'href',
+      '/api/v1/planes/2027/exportar?formato=pdf',
+    );
+  });
+
   it('según el rol y el estado se ofrecen unas acciones u otras', async () => {
     const acciones = async (rol: ClaveRolBase, elPlan: RespuestaPlan) => {
       reiniciarEntorno();
@@ -1836,5 +1850,142 @@ describe('indicadores', () => {
   it('el Auditor ve los indicadores pero no puede registrar valores', async () => {
     await abrirIndicadores('auditor');
     expect(screen.queryByRole('button', { name: 'Registrar valor' })).not.toBeInTheDocument();
+  });
+});
+
+describe('importar el plan (RF-14)', () => {
+  const vistaPrevia = (extra: object = {}) => ({
+    importacionId: 'imp-1',
+    modo: 'actividades',
+    anio: 2027,
+    nombreArchivo: 'trabajos.csv',
+    planExiste: true,
+    unidades: [],
+    actividades: [
+      {
+        tipo: 'basada_en_riesgo',
+        codigoUnidad: 'U1',
+        nombre: 'Crédito nuevo',
+        meses: [7, 8],
+        textoPeriodo: null,
+        horas: [{ codigo: 'JA', horas: 40 }],
+        totalHoras: 40,
+        repetida: false,
+      },
+      {
+        tipo: 'normativa',
+        codigoUnidad: null,
+        nombre: 'Plan de recuperación',
+        meses: [],
+        textoPeriodo: 'Según calendario SEPS',
+        horas: [{ codigo: 'JA', horas: 250 }],
+        totalHoras: 250,
+        repetida: true,
+      },
+    ],
+    advertencias: [
+      {
+        codigo: 'SIN_MESES',
+        mensaje:
+          '«Plan de recuperación» no tiene meses en el cronograma: márquelos a mano después de importar.',
+        hoja: null,
+        fila: null,
+        omitida: false,
+      },
+      {
+        codigo: 'UNIDAD_DESCONOCIDA',
+        mensaje: 'El trabajo «Huérfano» usa la unidad U9, que no está en la matriz: no se importa.',
+        hoja: 'Trabajos',
+        fila: 9,
+        omitida: true,
+      },
+    ],
+    filasCronograma: 0,
+    resumen: {
+      unidades: 0,
+      actividades: 2,
+      horasTotales: 290,
+      sinMeses: 1,
+      repetidas: 1,
+      omitidas: 1,
+      trae: { capacidad: false, contexto: false, objetivos: 0, brechas: 0, horasAdicionales: 0 },
+    },
+    ...extra,
+  });
+
+  it('muestra qué traería el archivo, con sus advertencias, y solo guarda al confirmar', async () => {
+    const { llamadas } = servidor('auditor', {
+      'POST /api/v1/importaciones/plan': datos(vistaPrevia()),
+      'POST /api/v1/importaciones/imp-1/confirmar': datos({
+        anio: 2027,
+        planCreado: false,
+        unidadesCreadas: 0,
+        unidadesOmitidas: 0,
+        actividadesCreadas: 1,
+        actividadesOmitidas: 1,
+      }),
+    });
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Actividades' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Importar desde Excel o CSV' }),
+    );
+    const dialogo = await screen.findByRole('dialog');
+    const archivo = new File(['Código;Trabajo', 'U1;Crédito nuevo'], 'trabajos.csv', {
+      type: 'text/csv',
+    });
+    await userEvent.upload(within(dialogo).getByLabelText('Archivo del plan'), archivo);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Ver qué traería' }));
+    expect(await within(dialogo).findByText('Esto es lo que se importaría')).toBeInTheDocument();
+    expect(within(dialogo).getByText(/usa la unidad U9/)).toBeInTheDocument();
+    expect(within(dialogo).getByText(/no tiene meses en el cronograma/)).toBeInTheDocument();
+    expect(within(dialogo).getByText('Ya está')).toBeInTheDocument();
+    // Hasta confirmar no se guarda nada.
+    expect(llamadasA(llamadas, 'POST /api/v1/importaciones/imp-1/confirmar')).toHaveLength(0);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Importar' }));
+    expect(
+      await screen.findByText(/Importación lista: 1 trabajos y 0 unidades/),
+    ).toBeInTheDocument();
+    expect(
+      llamadasA(llamadas, 'POST /api/v1/importaciones/imp-1/confirmar')[0]?.cuerpo,
+    ).toMatchObject({
+      anioDestino: 2027,
+      estrategia: 'omitir_repetidas',
+    });
+  });
+
+  it('un archivo con un problema lo explica en la misma ventana', async () => {
+    servidor('auditor', {
+      'POST /api/v1/importaciones/plan': {
+        estado: 422,
+        cuerpo: { error: { codigo: 'ARCHIVO_NO_LEGIBLE', mensaje: 'x', detalles: {} } },
+      },
+    });
+    renderizarAplicacion('/paar/2027');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Actividades' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Importar desde Excel o CSV' }),
+    );
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Ver qué traería' }));
+    expect(await within(dialogo).findByText('Elija primero el archivo.')).toBeInTheDocument();
+    await userEvent.upload(
+      within(dialogo).getByLabelText('Archivo del plan'),
+      new File(['x'], 'raro.csv', { type: 'text/csv' }),
+    );
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Ver qué traería' }));
+    expect(await within(dialogo).findByText(/No se pudo leer el archivo/)).toBeInTheDocument();
+  });
+
+  it('«Nuevo plan» ofrece importar el libro de Excel y abre el paso de elegir el archivo', async () => {
+    servidor('jefatura_auditoria');
+    renderizarAplicacion('/paar');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo plan' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Cómo empezar'), 'importacion');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Elegir el archivo' }));
+    expect(
+      await screen.findByRole('heading', { name: /Importar el plan \d{4} desde Excel/ }),
+    ).toBeInTheDocument();
   });
 });

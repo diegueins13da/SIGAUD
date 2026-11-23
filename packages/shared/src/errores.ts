@@ -71,6 +71,9 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'USUARIO_CON_HISTORIAL',
   /** El rol indicado no existe. */
   'ROL_NO_EXISTE',
+  /** El archivo no se pudo leer como Excel ni como CSV, o no trae nada que importar. */
+  'ARCHIVO_NO_LEGIBLE',
+  'IMPORTACION_VACIA',
   /** Los seis roles base no se eliminan: solo se renombran. */
   'ROL_BASE_NO_ELIMINABLE',
   /** El rol tiene personas asignadas o es copia de una regla de alerta. */

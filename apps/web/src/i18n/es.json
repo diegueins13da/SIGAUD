@@ -74,6 +74,10 @@
     "ACCION_SOBRE_SI_MISMO": "No puede hacer esto con su propia cuenta: se quedaría sin acceso.",
     "ULTIMO_ADMINISTRADOR": "Debe quedar al menos un Administrador activo.",
     "USUARIO_CON_HISTORIAL": "La persona ya ingresó o dejó registros: desactívela en lugar de eliminarla.",
+    "ARCHIVO_NO_LEGIBLE": "No se pudo leer el archivo. Use un libro de Excel (.xlsx) o un CSV.",
+    "IMPORTACION_VACIA": "El archivo no trae unidades ni trabajos que importar.",
+    "ROL_BASE_NO_ELIMINABLE": "Los roles base no se eliminan: puede cambiarles el nombre.",
+    "ROL_EN_USO": "El rol tiene personas asignadas o se usa en una regla de alerta.",
     "ROL_NO_EXISTE": "El rol elegido no existe.",
     "CUENTA_NO_LOCAL": "La contraseña de esta cuenta no se gestiona aquí.",
     "AUTENTICACION_SIN_METODO": "Debe quedar habilitado al menos un método de ingreso.",
@@ -1236,10 +1240,14 @@
       "origen": "Cómo empezar",
       "enBlanco": "En blanco (conserva la matriz de riesgos del último plan)",
       "copia": "Copiar un plan anterior (matriz, trabajos y horas)",
+      "importacion": "Importar desde Excel (el libro del PAAR)",
+      "continuar": "Elegir el archivo",
       "copiarDesde": "Plan que se copia",
       "crear": "Crear plan"
     },
     "acciones": {
+      "exportarExcel": "Exportar a Excel",
+      "exportarPdf": "Resumen en PDF",
       "aprobar": "Aprobar plan anual",
       "anular": "Anular aprobación",
       "enviar": "Registrar envío al ente de control",
@@ -1460,6 +1468,7 @@
       "pendienteCambio": "Cambio por aprobar"
     },
     "actividades": {
+      "importar": "Importar desde Excel o CSV",
       "titulo": "Actividades del plan",
       "descripcion": "Cada trabajo del año: de qué unidad nace, cuándo se hace y cuántas horas tiene cada persona.",
       "agregar": "Agregar actividad",
@@ -1794,6 +1803,55 @@
       "plan_devuelto": "Corregir el plan de acción",
       "evidencias_devueltas": "Corregir las evidencias devueltas",
       "encuesta_pendiente": "Contestar la encuesta del informe"
+    }
+  },
+  "importacion": {
+    "titulo": {
+      "completo": "Importar el plan {anio} desde Excel",
+      "actividades": "Importar trabajos al plan {anio}"
+    },
+    "descripcion": {
+      "completo": "Suba el libro de Excel del PAAR: se leen la matriz de riesgos, los trabajos, el cronograma y los recursos. Antes de guardar nada verá qué traería.",
+      "actividades": "Suba un Excel o un CSV con los trabajos: se agregan al plan sin tocar lo que ya tiene. Antes de guardar nada verá qué traería."
+    },
+    "ayuda": {
+      "completo": "Se reconocen las tablas por sus encabezados («Código», «Unidad auditable», «Trabajo», «Periodo», una columna «JA (h)» por persona y los meses Ene–Dic), no por el lugar donde estén.",
+      "actividades": "Columnas: Código de la unidad, Trabajo, Objetivo, Periodo («Mar–may», «Semestral»…) y una columna de horas por persona, por ejemplo «JA (h)»."
+    },
+    "archivo": "Archivo del plan",
+    "elegir": "Elegir un archivo de Excel (.xlsx) o CSV",
+    "falta": "Elija primero el archivo.",
+    "plantilla": "Descargar la plantilla CSV",
+    "analizar": "Ver qué traería",
+    "vistaTitulo": "Esto es lo que se importaría",
+    "vistaDescripcion": "Todavía no se guardó nada. Revise las advertencias y confirme.",
+    "otroArchivo": "Elegir otro archivo",
+    "importar": "Importar",
+    "vacia": "El archivo no trae unidades ni trabajos que importar.",
+    "cifras": {
+      "unidades": "unidades",
+      "trabajos": "trabajos",
+      "horas": "horas",
+      "sinMeses": "sin meses"
+    },
+    "omitidas": "{cantidad} filas no se importan",
+    "avisos": "{cantidad} avisos",
+    "masAvisos": "… y {cantidad} más.",
+    "masFilas": "Se muestran los primeros 40; se importan todos.",
+    "estrategia": "Si el plan ya tiene un trabajo igual",
+    "repetidas": "{cantidad} trabajos del archivo ya están en el plan (misma unidad, tipo y nombre).",
+    "omitirRepetidas": "Dejar el que ya está (omitir los repetidos)",
+    "agregarTodo": "Agregarlos de todos modos",
+    "planNuevo": "Se creará el plan {anio} en borrador con los supuestos, el contexto y los {objetivos} objetivos del libro.",
+    "sinMeses": "Sin meses",
+    "yaEsta": "Ya está",
+    "hecho": "Importación lista: {trabajos} trabajos y {unidades} unidades.",
+    "tabla": {
+      "descripcion": "Trabajos que se importarían",
+      "codigo": "Unidad",
+      "trabajo": "Trabajo",
+      "periodo": "Periodo",
+      "horas": "Horas"
     }
   },
   "reautenticacion": {

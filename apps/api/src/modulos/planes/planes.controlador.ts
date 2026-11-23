@@ -79,6 +79,7 @@ import { PlanesAnalisisServicio } from './planes-analisis.servicio.js';
 import { PlanesRepositorio, type PlanDetalle, type PlanResumen } from './planes.repositorio.js';
 import { PlanesServicio } from './planes.servicio.js';
 import { EjecucionServicio } from './ejecucion.servicio.js';
+import { ExportacionPlanServicio } from './exportacion-plan.servicio.js';
 import { IndicadoresServicio } from './indicadores.servicio.js';
 import { SolicitudesCambioServicio } from './solicitudes-cambio.servicio.js';
 import { UnidadesServicio } from './unidades.servicio.js';
@@ -125,6 +126,7 @@ export class PlanesControlador {
     private readonly indicadores: IndicadoresServicio,
     private readonly historial: HistorialPlanServicio,
     private readonly analisis: PlanesAnalisisServicio,
+    private readonly exportacion: ExportacionPlanServicio,
     private readonly prisma: PrismaServicio,
   ) {}
 
@@ -219,6 +221,21 @@ export class PlanesControlador {
     }
     const { filas, total } = await this.historial.listar(actor, anio, consulta);
     return { datos: filas, pagina: consulta.pagina, tamanoPagina: consulta.tamanoPagina, total };
+  }
+
+  /** Exporta el PAAR (RF-22): `?formato=xlsx` (por defecto) es el libro completo y `pdf` el resumen para el órgano aprobador. */
+  @RequierePermiso('plan.ver')
+  @Get(':anio/exportar')
+  async exportar(
+    @ActorActual() actor: Actor,
+    @Param('anio', anioDeRuta()) anio: number,
+    @Query(new TuberiaZod(z.object({ formato: z.enum(['xlsx', 'pdf']).default('xlsx') })))
+    consulta: { formato: 'xlsx' | 'pdf' },
+    @Res({ passthrough: true }) respuesta: FastifyReply,
+  ) {
+    const archivo = await this.exportacion.exportar(actor, anio, consulta.formato);
+    void respuesta.header('Content-Disposition', `attachment; filename="${archivo.nombre}"`);
+    return new StreamableFile(archivo.contenido, { type: archivo.tipo });
   }
 
   @RequierePermiso('plan.ver')

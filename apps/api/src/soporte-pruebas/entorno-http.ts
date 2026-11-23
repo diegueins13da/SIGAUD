@@ -64,14 +64,31 @@ export interface ParteMultipart {
   readonly contenido: Buffer | string;
 }
 
+/** Un campo de texto del formulario (sin archivo), por ejemplo el año de una importación. */
+export interface CampoMultipart {
+  readonly campo: string;
+  readonly texto: string;
+}
+
 /** Arma un cuerpo `multipart/form-data` con archivos, para probar las subidas sin depender de otra librería. */
-export function cuerpoMultipart(partes: readonly ParteMultipart[]): {
+export function cuerpoMultipart(partes: readonly (ParteMultipart | CampoMultipart)[]): {
   payload: Buffer;
   tipoContenido: string;
 } {
   const frontera = `----sigaud${Math.random().toString(16).slice(2)}`;
   const trozos: Buffer[] = [];
   for (const parte of partes) {
+    if ('texto' in parte) {
+      const campo = [
+        `--${frontera}`,
+        `Content-Disposition: form-data; name="${parte.campo}"`,
+        '',
+        parte.texto,
+        '',
+      ].join('\r\n');
+      trozos.push(Buffer.from(campo));
+      continue;
+    }
     const cabecera = [
       `--${frontera}`,
       `Content-Disposition: form-data; name="${parte.campo}"; filename="${parte.nombreArchivo}"`,
@@ -143,7 +160,10 @@ export async function iniciarEntornoHttp(reloj: RelojPrueba): Promise<EntornoHtt
     });
     const nueva = respuesta.cookies.find((cookie) => cookie.name === NOMBRE_COOKIE_SESION);
     if (nueva) conexion.cookie = nueva.value === '' ? undefined : nueva.value;
-    const json = (respuesta.body ? JSON.parse(respuesta.body) : {}) as CuerpoRespuesta;
+    // Una descarga (Excel, PDF, CSV) no es JSON: solo se interpreta lo que lo es.
+    const tipo = respuesta.headers['content-type'];
+    const esJson = typeof tipo === 'string' && tipo.includes('json');
+    const json = (esJson && respuesta.body ? JSON.parse(respuesta.body) : {}) as CuerpoRespuesta;
     const tokenCsrf = (json.datos as { tokenCsrf?: unknown } | null | undefined)?.tokenCsrf;
     if (typeof tokenCsrf === 'string') conexion.tokenCsrf = tokenCsrf;
     return { estado: respuesta.statusCode, cuerpo: json };

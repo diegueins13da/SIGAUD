@@ -18,6 +18,7 @@ import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { usePlanes, useCambioPlan, type ResumenPlan } from './api';
 import { EstadoPlan } from './EstadoPlan';
+import { ImportarPlan } from './ImportarPlan';
 import { PendientesDeAccion } from '../bandeja/PendientesDeAccion';
 
 /** Lista de los planes anuales y «Nuevo plan» (RF-10). */
@@ -144,12 +145,21 @@ function NuevoPlan({
   const { ejecutar, ejecutando } = useCambioPlan();
   const navegar = useNavigate();
   const [anio, setAnio] = useState(String(new Date().getFullYear() + 1));
-  const [origen, setOrigen] = useState<'en_blanco' | 'copia'>('en_blanco');
+  const [origen, setOrigen] = useState<'en_blanco' | 'copia' | 'importacion'>('en_blanco');
+  const [importando, setImportando] = useState(false);
   const [copiarDesde, setCopiarDesde] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
 
   async function crear(): Promise<void> {
     setError(undefined);
+    if (origen === 'importacion') {
+      if (!esquemaCrearPlan.shape.anio.safeParse(Number(anio)).success) {
+        setError(t('errores.ERROR_VALIDACION'));
+        return;
+      }
+      setImportando(true);
+      return;
+    }
     const origenDeCopia = copiarDesde === '' ? (anios[0] ?? 0) : Number(copiarDesde);
     const cuerpo = {
       anio: Number(anio),
@@ -171,61 +181,84 @@ function NuevoPlan({
   }
 
   return (
-    <Modal
-      abierto={abierto}
-      alCerrar={alCerrar}
-      titulo={t('paar.nuevo.titulo')}
-      descripcion={t('paar.nuevo.descripcion')}
-      error={error}
-      pie={
-        <>
-          <Boton variante="secundario" onClick={alCerrar}>
-            {t('comun.cancelar')}
-          </Boton>
-          <Boton
-            cargando={ejecutando}
-            onClick={() => {
-              void crear();
-            }}
-          >
-            {t('paar.nuevo.crear')}
-          </Boton>
-        </>
-      }
-    >
-      <div className="configuracion__campos">
-        <CampoTexto
-          etiqueta={t('paar.nuevo.anio')}
-          type="number"
-          min={2000}
-          max={2100}
-          value={anio}
-          onChange={(evento) => {
-            setAnio(evento.target.value);
-          }}
-        />
-        <CampoSeleccion
-          etiqueta={t('paar.nuevo.origen')}
-          value={origen}
-          opciones={[
-            { valor: 'en_blanco', etiqueta: t('paar.nuevo.enBlanco') },
-            ...(anios.length > 0 ? [{ valor: 'copia', etiqueta: t('paar.nuevo.copia') }] : []),
-          ]}
-          onChange={(evento) => {
-            setOrigen(evento.target.value === 'copia' ? 'copia' : 'en_blanco');
-          }}
-        />
-        {origen === 'copia' ? (
-          <CampoSeleccion
-            etiqueta={t('paar.nuevo.copiarDesde')}
-            value={copiarDesde === '' ? String(anios[0] ?? '') : copiarDesde}
-            opciones={anios.map((valor) => ({ valor: String(valor), etiqueta: String(valor) }))}
+    <>
+      <Modal
+        abierto={abierto && !importando}
+        alCerrar={alCerrar}
+        titulo={t('paar.nuevo.titulo')}
+        descripcion={t('paar.nuevo.descripcion')}
+        error={error}
+        pie={
+          <>
+            <Boton variante="secundario" onClick={alCerrar}>
+              {t('comun.cancelar')}
+            </Boton>
+            <Boton
+              cargando={ejecutando}
+              onClick={() => {
+                void crear();
+              }}
+            >
+              {origen === 'importacion' ? t('paar.nuevo.continuar') : t('paar.nuevo.crear')}
+            </Boton>
+          </>
+        }
+      >
+        <div className="configuracion__campos">
+          <CampoTexto
+            etiqueta={t('paar.nuevo.anio')}
+            type="number"
+            min={2000}
+            max={2100}
+            value={anio}
             onChange={(evento) => {
-              setCopiarDesde(evento.target.value);
+              setAnio(evento.target.value);
             }}
           />
-        ) : null}
-      </div>
-    </Modal>
+          <CampoSeleccion
+            etiqueta={t('paar.nuevo.origen')}
+            value={origen}
+            opciones={[
+              { valor: 'en_blanco', etiqueta: t('paar.nuevo.enBlanco') },
+              ...(anios.length > 0 ? [{ valor: 'copia', etiqueta: t('paar.nuevo.copia') }] : []),
+              { valor: 'importacion', etiqueta: t('paar.nuevo.importacion') },
+            ]}
+            onChange={(evento) => {
+              setOrigen(
+                evento.target.value === 'copia'
+                  ? 'copia'
+                  : evento.target.value === 'importacion'
+                    ? 'importacion'
+                    : 'en_blanco',
+              );
+            }}
+          />
+          {origen === 'copia' ? (
+            <CampoSeleccion
+              etiqueta={t('paar.nuevo.copiarDesde')}
+              value={copiarDesde === '' ? String(anios[0] ?? '') : copiarDesde}
+              opciones={anios.map((valor) => ({ valor: String(valor), etiqueta: String(valor) }))}
+              onChange={(evento) => {
+                setCopiarDesde(evento.target.value);
+              }}
+            />
+          ) : null}
+        </div>
+      </Modal>
+      {importando ? (
+        <ImportarPlan
+          anio={Number(anio)}
+          modo="completo"
+          alCerrar={() => {
+            setImportando(false);
+          }}
+          alTerminar={(resultado) => {
+            setImportando(false);
+            alCerrar();
+            void navegar(`/paar/${String(resultado.anio)}`);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
