@@ -30,6 +30,7 @@ const PaginaCargos = lazy(() => import('./administracion/PaginaCargos'));
 const PaginaUsuarios = lazy(() => import('./administracion/PaginaUsuarios'));
 const PaginaCorreo = lazy(() => import('./administracion/PaginaCorreo'));
 const PaginaAlmacenamiento = lazy(() => import('./administracion/PaginaAlmacenamiento'));
+const PaginaRespaldos = lazy(() => import('./administracion/PaginaRespaldos'));
 const PaginaAutenticacion = lazy(() => import('./administracion/PaginaAutenticacion'));
 const PaginaReglasAlerta = lazy(() => import('./administracion/PaginaReglasAlerta'));
 const PaginaSistema = lazy(() => import('./administracion/PaginaSistema'));
@@ -100,6 +101,8 @@ export function Aplicacion() {
                     <PaginaCorreo />
                   ) : elemento.clave === 'almacenamiento' ? (
                     <PaginaAlmacenamiento />
+                  ) : elemento.clave === 'respaldos' ? (
+                    <PaginaRespaldos />
                   ) : elemento.clave === 'autenticacion' ? (
                     <PaginaAutenticacion />
                   ) : elemento.clave === 'reglasAlerta' ? (

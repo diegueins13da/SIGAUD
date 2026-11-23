@@ -52,6 +52,7 @@ describe('menú por rol', () => {
       'usuarios',
       'correo',
       'almacenamiento',
+      'respaldos',
       'autenticacion',
       'reglasAlerta',
       'bitacora',

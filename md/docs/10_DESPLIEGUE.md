@@ -128,6 +128,15 @@ No hace falta crear tareas en el sistema operativo: las tareas programadas (aler
 
 La base anterior se conserva hasta que el Administrador la elimine.
 
+**Cómo funciona hoy (T-704, ADR-065):**
+
+- Pantalla *Administración → Respaldos*: hora, retención, carpeta (por defecto `<datos>/respaldos`), cifrado con frase, historial con huella SHA-256, «Hacer un respaldo ahora» y «Verificar».
+- El servicio decide cada 10 minutos: pasada la hora configurada hace el respaldo del día; si falla reintenta hasta 3 veces y entonces avisa por correo a los Administradores. Si el servicio estaba apagado a la hora, lo hace al volver.
+- Necesita `pg_dump` y `pg_restore` en el servidor (herramientas cliente de PostgreSQL). Se buscan en `SIGAUD_PG_BIN`, en el `PATH` y en las carpetas habituales. Se usa la conexión del rol propietario (`baseDatos.urlMigraciones`) si existe, y si no la de la aplicación.
+- Cada respaldo se verifica antes de darlo por bueno. Cifrado: AES-256-GCM con clave derivada de la frase (scrypt); **la frase no se puede recuperar**, guárdela aparte. La copia de `sigaud.configuracion.json` (trae la clave maestra) solo se guarda si el respaldo va cifrado.
+- Restaurar no se hace desde la aplicación: `npm run bd:restaurar -- --archivo <ruta> [--base <nombre>]` (frase en la variable `SIGAUD_FRASE_RESPALDO`, conexión en `SIGAUD_URL_RESTAURACION` o `baseDatos.urlMigraciones`) crea la base nueva, restaura con los permisos del respaldo y muestra el recuento de tablas y usuarios. Apuntar SIGAUD a esa base es un paso manual.
+- **Pendiente:** los accesos «SIGAUD → Restaurar respaldo» y `sigaud restore` de los instaladores (T-702, T-703) y la muestra de huellas de evidencias.
+
 **Prueba de restauración:** recomendada cada trimestre en el ambiente de pruebas.
 
 ## 7. Actualizaciones

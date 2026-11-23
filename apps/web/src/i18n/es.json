@@ -209,6 +209,7 @@
     "usuarios": "Usuarios y roles",
     "correo": "Correo saliente",
     "almacenamiento": "Almacenamiento",
+    "respaldos": "Respaldos",
     "autenticacion": "Autenticación",
     "reglasAlerta": "Reglas de alerta",
     "trimestral": "Informe trimestral",
@@ -2202,6 +2203,53 @@
     "enviarPrueba": "Enviar correo de prueba",
     "guardar": "Guardar",
     "guardado": "Configuración del correo guardada."
+  },
+  "respaldos": {
+    "titulo": "Respaldos",
+    "subtitulo": "Copias de seguridad de la base de datos: cuándo se hacen, cuántas se conservan y si están completas.",
+    "error": "No se pudo cargar la configuración de los respaldos.",
+    "configuracion": "Configuración",
+    "sinHerramientas": "No se encontró pg_dump en el servidor: instale las herramientas cliente de PostgreSQL o indique su carpeta en la variable SIGAUD_PG_BIN. Sin ellas no se pueden hacer respaldos.",
+    "sinCifrar": "Los respaldos no están cifrados: quien tenga acceso a la carpeta puede leer todos los datos. Se recomienda cifrarlos con una frase.",
+    "campos": {
+      "activo": "Hacer el respaldo automático cada día",
+      "hora": "Hora del respaldo",
+      "horaAyuda": "Si el servidor está apagado a esa hora, el respaldo se hace en cuanto vuelva.",
+      "diarios": "Días recientes que se conservan",
+      "mensuales": "Meses anteriores que se conservan",
+      "carpeta": "Carpeta de los respaldos",
+      "carpetaAyuda": "Ruta completa. Vacío usa {ruta}. Conviene una unidad distinta de la del servidor.",
+      "cifrar": "Cifrar los respaldos",
+      "cifrarAyuda": "Se cifran con AES-256 y una frase. Guárdela aparte: sin ella no se pueden restaurar.",
+      "frase": "Frase de paso",
+      "fraseAyuda": "Mínimo 12 caracteres.",
+      "fraseGuardada": "Ya hay una frase guardada. Escriba otra solo si desea cambiarla."
+    },
+    "ahora": "Hacer un respaldo ahora",
+    "guardar": "Guardar",
+    "guardado": "Configuración de los respaldos guardada.",
+    "creado": "Respaldo terminado.",
+    "historial": "Historial",
+    "vacio": "Todavía no hay respaldos.",
+    "verificar": "Verificar",
+    "eliminado": "Retirado por antigüedad",
+    "tabla": {
+      "fecha": "Fecha",
+      "estado": "Estado",
+      "origen": "Origen",
+      "tamano": "Tamaño",
+      "huella": "Huella SHA-256",
+      "acciones": "Acciones"
+    },
+    "estados": {
+      "correcto": "Correcto",
+      "fallido": "Fallido",
+      "en_curso": "En curso"
+    },
+    "origenes": {
+      "automatico": "Automático",
+      "manual": "Manual"
+    }
   },
   "almacenamiento": {
     "titulo": "Almacenamiento",

@@ -4,6 +4,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   Building2,
+  DatabaseBackup,
   ClipboardList,
   FileText,
   HardDrive,
@@ -100,6 +101,12 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     clave: 'almacenamiento',
     ruta: '/administracion/almacenamiento',
     icono: HardDrive,
+    requiere: 'sistema.administrar',
+  },
+  {
+    clave: 'respaldos',
+    ruta: '/administracion/respaldos',
+    icono: DatabaseBackup,
     requiere: 'sistema.administrar',
   },
   {

@@ -1,4 +1,8 @@
 import type {
+  EntradaConfiguracionRespaldos,
+  RespuestaConfiguracionRespaldos,
+  ResultadoVerificacionRespaldo,
+  ResumenRespaldo,
   EntradaGuardarAutenticacion,
   EntradaProbarEntra,
   EntradaProbarLdap,
@@ -209,3 +213,41 @@ export function useReintentarCorreos() {
     onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion', 'sistema'] }),
   });
 }
+
+// ───── Respaldos (T-704) ─────
+
+export const useConfiguracionRespaldos = () =>
+  useQuery({
+    queryKey: ['administracion', 'respaldos', 'configuracion'],
+    queryFn: () =>
+      solicitar<RespuestaConfiguracionRespaldos>('GET', `${BASE}/configuracion/respaldos`),
+  });
+
+export const useRespaldos = () =>
+  useQuery({
+    queryKey: ['administracion', 'respaldos', 'lista'],
+    queryFn: () => solicitar<ResumenRespaldo[]>('GET', `${BASE}/respaldos`),
+  });
+
+export function useGuardarConfiguracionRespaldos() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (cuerpo: EntradaConfiguracionRespaldos) =>
+      solicitar('PUT', `${BASE}/configuracion/respaldos`, { cuerpo }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion', 'respaldos'] }),
+  });
+}
+
+export function useCrearRespaldo() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: () => solicitar<ResumenRespaldo>('POST', `${BASE}/respaldos`),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['administracion', 'respaldos'] }),
+  });
+}
+
+export const useVerificarRespaldo = () =>
+  useMutation({
+    mutationFn: (id: string) =>
+      solicitar<ResultadoVerificacionRespaldo>('POST', `${BASE}/respaldos/${id}/verificar`),
+  });
