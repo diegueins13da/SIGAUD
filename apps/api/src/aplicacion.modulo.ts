@@ -22,6 +22,7 @@ import { InstaladorModulo } from './modulos/instalador/instalador.modulo.js';
 import { NotificacionesModulo } from './modulos/notificaciones/notificaciones.modulo.js';
 import { PlanesModulo } from './modulos/planes/planes.modulo.js';
 import { ReportesModulo } from './modulos/reportes/reportes.modulo.js';
+import { TrimestralModulo } from './modulos/trimestral/trimestral.modulo.js';
 import { TableroModulo } from './modulos/tablero/tablero.modulo.js';
 import { TrabajosModulo } from './modulos/trabajos/trabajos.modulo.js';
 import { SaludModulo } from './salud/salud.modulo.js';
@@ -60,6 +61,7 @@ export class AplicacionModulo {
           PlanesModulo,
           CargosModulo,
           AdministracionModulo,
+          TrimestralModulo,
           ConfiguracionModulo,
         ]
       : [];

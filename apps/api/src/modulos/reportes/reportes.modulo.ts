@@ -7,5 +7,6 @@ import { ReportesServicio } from './reportes.servicio.js';
 @Module({
   controllers: [ReportesControlador],
   providers: [ReportesServicio, ReportesGestionServicio],
+  exports: [ReportesGestionServicio],
 })
 export class ReportesModulo {}

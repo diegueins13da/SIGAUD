@@ -34,6 +34,9 @@ const PaginaAutenticacion = lazy(() => import('./administracion/PaginaAutenticac
 const PaginaReglasAlerta = lazy(() => import('./administracion/PaginaReglasAlerta'));
 const PaginaSistema = lazy(() => import('./administracion/PaginaSistema'));
 const PaginaTraspaso = lazy(() => import('./administracion/PaginaTraspaso'));
+const PaginaTrimestral = lazy(() => import('./trimestral/PaginaTrimestral'));
+const PaginaInformeTrimestral = lazy(() => import('./trimestral/PaginaInformeTrimestral'));
+const PaginaRevisionAccesos = lazy(() => import('./trimestral/PaginaRevisionAccesos'));
 const PaginaReportes = lazy(() => import('./reportes/PaginaReportes'));
 const PaginaReporteInforme = lazy(() => import('./reportes/PaginaReporteInforme'));
 const PaginaReporteVencidos = lazy(() => import('./reportes/PaginaReporteVencidos'));
@@ -103,6 +106,10 @@ export function Aplicacion() {
                     <PaginaReglasAlerta />
                   ) : elemento.clave === 'sistema' ? (
                     <PaginaSistema />
+                  ) : elemento.clave === 'trimestral' ? (
+                    <PaginaTrimestral />
+                  ) : elemento.clave === 'revisionAccesos' ? (
+                    <PaginaRevisionAccesos />
                   ) : elemento.clave === 'reportes' ? (
                     <PaginaReportes />
                   ) : elemento.clave === 'dashboard' ? (
@@ -127,6 +134,14 @@ export function Aplicacion() {
             element={
               <RequierePermiso permiso="hallazgo.ver">
                 <PaginaHallazgo />
+              </RequierePermiso>
+            }
+          />
+          <Route
+            path="/trimestral/:periodo"
+            element={
+              <RequierePermiso permiso="tablero.ver">
+                <PaginaInformeTrimestral />
               </RequierePermiso>
             }
           />

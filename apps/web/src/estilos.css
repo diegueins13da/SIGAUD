@@ -2121,6 +2121,159 @@ a.reporte__atajo:focus-visible {
   color: var(--estado-por-vencer-texto);
 }
 
+/* ───── Informe trimestral y revisión de accesos ───── */
+.trimestral__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trimestral__tarjeta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radio-panel);
+  background: var(--vidrio-base-fondo);
+  color: inherit;
+  text-decoration: none;
+}
+.trimestral__tarjeta:hover,
+.trimestral__tarjeta:focus-visible {
+  border-color: var(--brand-600);
+  background: var(--vidrio-hover);
+}
+.trimestral__tarjeta > svg:first-child {
+  flex: none;
+  color: var(--brand-600);
+}
+.trimestral__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.trimestral__cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--esp-3);
+  margin: var(--esp-4) 0;
+  padding: 0;
+  list-style: none;
+}
+.trimestral__cifra {
+  display: flex;
+  flex-direction: column;
+  padding: var(--esp-4);
+  border-radius: var(--radio-panel);
+  background: var(--brand-50);
+  color: var(--ink-2);
+}
+.trimestral__cifra strong {
+  color: var(--brand-900);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.trimestral__cifra--alerta {
+  background: var(--estado-por-vencer-fondo);
+}
+.trimestral__cifra--alerta strong {
+  color: var(--estado-por-vencer-texto);
+}
+.trimestral__dos {
+  display: grid;
+  gap: var(--esp-4);
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  margin-bottom: var(--esp-4);
+}
+.trimestral__frases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trimestral__frases li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+}
+.trimestral__frases svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--brand-600);
+}
+.trimestral__avance {
+  height: 10px;
+  margin: var(--esp-2) 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line-soft);
+}
+.trimestral__avance span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-600);
+}
+.trimestral__tablero {
+  display: grid;
+  gap: var(--esp-3);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trimestral__tablero li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+.trimestral__tablero strong {
+  font-size: 1.5rem;
+}
+.trimestral__variacion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.revision__decision {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-panel);
+}
+.revision__opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: var(--esp-2) var(--esp-3);
+  border: 0;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+.revision__opcion:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.revision__opcion[aria-checked='true'].revision__opcion--mantener {
+  background: var(--estado-completado-fondo);
+  color: var(--estado-completado-texto);
+  font-weight: 700;
+}
+.revision__opcion[aria-checked='true'].revision__opcion--revocar {
+  background: var(--estado-vencido-fondo);
+  color: var(--estado-vencido-texto);
+  font-weight: 700;
+}
+
 /* ───── Asistente de instalación ───── */
 .asistente {
   width: min(760px, 100%);

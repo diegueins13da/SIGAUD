@@ -6,6 +6,7 @@ import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
 import { ordenarBandeja, tonoDeFecha } from '../../dominio/bandeja.js';
+import { periodoDe } from '../../dominio/trimestral.js';
 import { AlcanceDatosServicio } from '../alcance/alcance.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 
@@ -246,38 +247,55 @@ export class BandejaServicio {
   private async deLaJefatura(contexto: Contexto): Promise<ItemBandeja[]> {
     const { actor } = contexto;
     if (actor.rolBase !== 'jefatura_auditoria') return [];
-    const [planes, cierres, reprogramaciones, informes, solicitudes, programas] = await Promise.all(
-      [
-        this.hallazgosEn(contexto, 'plan_fuera_de_plazo', 'plan_por_aprobar_jefatura', {}),
-        this.hallazgosEn(contexto, 'cierre_por_aprobar', 'evidencia_por_aprobar_jefatura', {}),
-        this.reprogramacionesEn(contexto, 'jefatura', {}),
-        this.prisma.informeAuditoria.findMany({
-          where: { eliminadoEn: null, estado: 'en_revision', creadoPor: { not: actor.usuarioId } },
-          select: { id: true, codigo: true, asunto: true },
-          take: MAXIMO_POR_CONSULTA,
-        }),
-        this.prisma.solicitudCambioPlan.findMany({
-          where: {
-            estado: 'pendiente',
-            solicitadoPor: { not: actor.usuarioId },
-            plan: { eliminadoEn: null },
-          },
-          select: {
-            id: true,
-            tipo: true,
-            motivo: true,
-            plan: { select: { anio: true } },
-            actividad: { select: { codigo: true, nombre: true } },
-          },
-          take: MAXIMO_POR_CONSULTA,
-        }),
-        this.prisma.actividadPlan.findMany({
-          where: { estado: 'inicio_por_aprobar', eliminadoEn: null, plan: { eliminadoEn: null } },
-          select: { id: true, codigo: true, nombre: true, plan: { select: { anio: true } } },
-          take: MAXIMO_POR_CONSULTA,
-        }),
-      ],
-    );
+    const [
+      planes,
+      cierres,
+      reprogramaciones,
+      informes,
+      solicitudes,
+      programas,
+      trimestrales,
+      revision,
+    ] = await Promise.all([
+      this.hallazgosEn(contexto, 'plan_fuera_de_plazo', 'plan_por_aprobar_jefatura', {}),
+      this.hallazgosEn(contexto, 'cierre_por_aprobar', 'evidencia_por_aprobar_jefatura', {}),
+      this.reprogramacionesEn(contexto, 'jefatura', {}),
+      this.prisma.informeAuditoria.findMany({
+        where: { eliminadoEn: null, estado: 'en_revision', creadoPor: { not: actor.usuarioId } },
+        select: { id: true, codigo: true, asunto: true },
+        take: MAXIMO_POR_CONSULTA,
+      }),
+      this.prisma.solicitudCambioPlan.findMany({
+        where: {
+          estado: 'pendiente',
+          solicitadoPor: { not: actor.usuarioId },
+          plan: { eliminadoEn: null },
+        },
+        select: {
+          id: true,
+          tipo: true,
+          motivo: true,
+          plan: { select: { anio: true } },
+          actividad: { select: { codigo: true, nombre: true } },
+        },
+        take: MAXIMO_POR_CONSULTA,
+      }),
+      this.prisma.actividadPlan.findMany({
+        where: { estado: 'inicio_por_aprobar', eliminadoEn: null, plan: { eliminadoEn: null } },
+        select: { id: true, codigo: true, nombre: true, plan: { select: { anio: true } } },
+        take: MAXIMO_POR_CONSULTA,
+      }),
+      this.prisma.informeTrimestral.findMany({
+        where: { estado: 'borrador' },
+        select: { id: true, periodo: true },
+        orderBy: { periodo: 'desc' },
+      }),
+      // La revisión de accesos del trimestre en curso: pendiente hasta que se certifica.
+      this.prisma.revisionAcceso.findFirst({
+        where: { periodo: periodoDe(contexto.hoy) },
+        select: { id: true },
+      }),
+    ]);
     return [
       ...planes,
       ...cierres,
@@ -315,6 +333,30 @@ export class BandejaServicio {
           `/paar/${String(actividad.plan.anio)}`,
         ),
       ),
+      ...trimestrales.map((informe) =>
+        this.item(
+          contexto,
+          'trimestral_por_enviar',
+          informe.id,
+          informe.periodo,
+          'Informe trimestral de seguimiento',
+          null,
+          `/trimestral/${informe.periodo}`,
+        ),
+      ),
+      ...(revision
+        ? []
+        : [
+            this.item(
+              contexto,
+              'revision_accesos_pendiente',
+              periodoDe(contexto.hoy),
+              periodoDe(contexto.hoy),
+              'Revisión trimestral de accesos',
+              null,
+              '/revision-accesos',
+            ),
+          ]),
     ];
   }
 
@@ -323,7 +365,7 @@ export class BandejaServicio {
     const { actor } = contexto;
     if (actor.rolBase !== 'gerencia' && actor.rolBase !== 'organo_aprobador') return [];
     const destinatario = actor.rolBase === 'gerencia' ? 'gerencia' : 'organo_aprobador';
-    const [propios, acuses] = await Promise.all([
+    const [propios, acuses, trimestrales] = await Promise.all([
       actor.rolBase === 'gerencia'
         ? Promise.all([
             this.hallazgosEn(contexto, 'riesgo_por_aprobar', 'riesgo_por_aprobar_gerencia', {}),
@@ -339,9 +381,28 @@ export class BandejaServicio {
         select: { id: true, informe: { select: { id: true, codigo: true, asunto: true } } },
         take: MAXIMO_POR_CONSULTA,
       }),
+      // Los informes trimestrales que el órgano aprobador todavía no conoce.
+      actor.rolBase === 'organo_aprobador'
+        ? this.prisma.informeTrimestral.findMany({
+            where: { estado: 'enviado' },
+            select: { id: true, periodo: true },
+            orderBy: { periodo: 'desc' },
+          })
+        : Promise.resolve([]),
     ]);
     return [
       ...propios,
+      ...trimestrales.map((informe) =>
+        this.item(
+          contexto,
+          'trimestral_por_conocer',
+          informe.id,
+          informe.periodo,
+          'Informe trimestral de seguimiento',
+          null,
+          `/trimestral/${informe.periodo}`,
+        ),
+      ),
       ...acuses.map((fila) =>
         this.item(
           contexto,

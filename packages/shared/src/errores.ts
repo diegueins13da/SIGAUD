@@ -71,6 +71,12 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'USUARIO_CON_HISTORIAL',
   /** El rol indicado no existe. */
   'ROL_NO_EXISTE',
+  /** La revisión de accesos debe decidir sobre todas las cuentas activas. */
+  'REVISION_INCOMPLETA',
+  /** Ya se certificó la revisión de accesos de este trimestre. */
+  'REVISION_YA_CERTIFICADA',
+  /** El informe trimestral de ese periodo ya existe o todavía no se puede generar. */
+  'TRIMESTRAL_NO_DISPONIBLE',
   /** El archivo no se pudo leer como Excel ni como CSV, o no trae nada que importar. */
   'ARCHIVO_NO_LEGIBLE',
   'IMPORTACION_VACIA',

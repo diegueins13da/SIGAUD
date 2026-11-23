@@ -23,3 +23,4 @@ export * from './esquemas/bitacora.js';
 export * from './esquemas/cargos.js';
 export * from './esquemas/administracion.js';
 export * from './esquemas/importacion-plan.js';
+export * from './esquemas/trimestral.js';

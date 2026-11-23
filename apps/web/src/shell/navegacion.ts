@@ -1,6 +1,8 @@
 import type { Permiso } from '@sigaud/shared';
 import {
   BarChart3,
+  CalendarRange,
+  ClipboardCheck,
   Building2,
   ClipboardList,
   FileText,
@@ -57,6 +59,18 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     ruta: '/reportes',
     icono: BarChart3,
     requiere: 'informe.ver',
+  },
+  {
+    clave: 'trimestral',
+    ruta: '/trimestral',
+    icono: CalendarRange,
+    requiere: 'tablero.ver',
+  },
+  {
+    clave: 'revisionAccesos',
+    ruta: '/revision-accesos',
+    icono: ClipboardCheck,
+    requiere: 'revision_acceso.certificar',
   },
   {
     clave: 'configuracion',

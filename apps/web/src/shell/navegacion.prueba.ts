@@ -8,13 +8,21 @@ function claves(rol: ClaveRolBase): string[] {
 
 /** El menú de cada rol es el de 06 §2 "Navegación por rol". */
 describe('menú por rol', () => {
-  it('el Auditor ve Dashboard, PAAR, Informes, Hallazgos y Reportes', () => {
-    expect(claves('auditor')).toEqual(['dashboard', 'paar', 'informes', 'hallazgos', 'reportes']);
+  it('el Auditor ve Dashboard, PAAR, Informes, Hallazgos, Reportes y el Informe trimestral', () => {
+    expect(claves('auditor')).toEqual([
+      'dashboard',
+      'paar',
+      'informes',
+      'hallazgos',
+      'reportes',
+      'trimestral',
+    ]);
   });
 
-  it('la Jefatura de Auditoría ve lo mismo y además Configuración y la Bitácora', () => {
+  it('la Jefatura de Auditoría ve lo mismo y además la Revisión de accesos, Configuración y la Bitácora', () => {
     expect(claves('jefatura_auditoria')).toEqual([
       ...claves('auditor'),
+      'revisionAccesos',
       'configuracion',
       'bitacora',
     ]);
@@ -25,9 +33,16 @@ describe('menú por rol', () => {
   });
 
   it.each(['gerencia', 'organo_aprobador'] as const)(
-    '%s ve Dashboard, PAAR, Informes, Hallazgos y Reportes',
+    '%s ve Dashboard, PAAR, Informes, Hallazgos, Reportes y el Informe trimestral',
     (rol) => {
-      expect(claves(rol)).toEqual(['dashboard', 'paar', 'informes', 'hallazgos', 'reportes']);
+      expect(claves(rol)).toEqual([
+        'dashboard',
+        'paar',
+        'informes',
+        'hallazgos',
+        'reportes',
+        'trimestral',
+      ]);
     },
   );
 

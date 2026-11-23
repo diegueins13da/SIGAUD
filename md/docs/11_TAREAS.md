@@ -97,11 +97,11 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 |---|---|---|---|---|
 | T-601 | Plantillas de correo (HTML accesible) y reglas de alerta: diario, escalamiento y resumen semanal | P0 | RF-70 | ✅ (ADR-040; el cambio de titular llega con T-307, el correo real sale con T-306; los acuses y las verificaciones vencidas ya aparecen en la bandeja (T-603), pero no hay recordatorio por correo) |
 | T-602 | Notificaciones en la aplicación (campana) | P1 | RF-72 | ✅ (ADR-041; la bandeja «Por aprobar» de RF-72 es T-603; el plazo de `verificacion_vencida` queda para cuando exista esa alerta) |
-| T-603 | Bandeja "Por aprobar" por rol (`GET /bandeja`) | P0 | RF-72, 02 §6 | ✅ (ADR-042; faltan los papeles sin visto bueno, el informe trimestral y la revisión de accesos, que llegan con T-606 y T-607) |
+| T-603 | Bandeja "Por aprobar" por rol (`GET /bandeja`) | P0 | RF-72, 02 §6 | ✅ (ADR-042; el informe trimestral y la revisión de accesos ya aparecen (T-606, T-607); faltan los papeles sin visto bueno) |
 | T-604 | Dashboard gerencial | P0 | RF-80 | ✅ (ADR-043; gráficos propios en SVG, sin librería; la variación frente al periodo anterior de 06 §5 llegó con la fotografía mensual de indicadores, ADR-049; ver Q-12) |
 | T-605 | Reporte por informe (Excel/PDF) | P1 | RF-81 | ✅ (ADR-047; conclusiones y recomendaciones por reglas explícitas, sin texto libre; el logo en el PDF llega con T-109) |
-| T-606 | Informe trimestral: generación, envío y acta | P1 | RF-82, F-11 | ⬜ |
-| T-607 | Revisión trimestral de accesos | P1 | RF-101, F-12 | ⬜ |
+| T-606 | Informe trimestral: generación, envío y acta | P1 | RF-82, F-11 | ✅ (ADR-063; el borrador sale solo el primer día hábil tras el cierre; cifras congeladas; PDF; aviso por correo al órgano. Q-02 sigue abierta: hoy solo incluye los hallazgos de las auditorías de SIGAUD) |
+| T-607 | Revisión trimestral de accesos | P1 | RF-101, F-12 | ✅ (ADR-063; la certifica la Jefatura (SoD-6) y los revocados se desactivan) |
 
 ## Hito 7 · Empaquetado y publicación
 

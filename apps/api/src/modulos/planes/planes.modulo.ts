@@ -37,6 +37,7 @@ import { UnidadesServicio } from './unidades.servicio.js';
     ActividadesServicio,
     SolicitudesCambioServicio,
     PlanesAnalisisServicio,
+    IndicadoresServicio,
   ],
 })
 export class PlanesModulo {}

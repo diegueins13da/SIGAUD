@@ -270,10 +270,12 @@ Todas las rutas cuelgan de `/administracion` y exigen `sistema.administrar`, sal
 | `GET /reportes/paar/:anio?mes=1..12&formato=json\|xlsx\|pdf` | plan.ver | Resumen mensual del PAAR (R3). Sin `mes`, el actual (o 12 / 1 si el año es pasado / futuro). `200 {datos}` con `avance` (a la fecha, contra la meta del indicador `cumplimiento`), `atrasadas`, `delMes`, `proximas` (empiezan en los 2 meses siguientes), `solicitudes` pendientes con su antigüedad, `obligatoriasSinTrabajo`, `porEstado` y las frases por reglas. Plan inexistente o fuera de alcance → `404`; `mes` fuera de rango → `400` |
 | `GET /tablero/hallazgos?origen=INF\|INT` | tablero.ver | Vista de hallazgos del dashboard (ADR-051). `200 {datos}` con `parametros` (días para responder, plazos de cierre por riesgo y meta de cumplimiento, de la configuración), `respuesta` (mediana de días por área), `cierre` (por riesgo, frente al plazo máximo), `cumplimiento` (por área y riesgo), `reprogramaciones`, `reincidencia`, `concentracion` (abiertos por área y riesgo) y `conclusiones` por reglas. Cada cifra trae `casos` y `suficiente` (3 casos o más); solo hallazgos de informes emitidos. `origen` inválido → `400` |
 | `GET /resumen-informes?formato=json\|xlsx\|pdf` | Estado por informe |
-| `GET /trimestral` · `GET /trimestral/:periodo` | |
-| `POST /trimestral/:periodo/enviar` | trimestral.enviar |
-| `POST /trimestral/:periodo/tomar-conocimiento` | trimestral.tomar_conocimiento, `{acta}` |
-| `GET /trimestral/:periodo/pdf` | |
+| `GET /trimestral` · `GET /trimestral/:periodo` | tablero.ver. `periodo` es `AAAA-Qn`. La Jefatura ve también el borrador; los demás roles solo lo enviado o conocido (el borrador responde `404`). El detalle trae la `instantanea` (cifras congeladas): plan, indicadores, vencidos, reprogramaciones de 3.er nivel, riesgos asumidos, descargos aceptados, conclusiones y recomendaciones |
+| `POST /trimestral` | trimestral.enviar. `{periodo}` → `201`. Genera el borrador de un trimestre ya cerrado (`422 TRIMESTRAL_NO_DISPONIBLE` si no terminó, `409 DUPLICADO`). Cada día a las 6:00 el trabajo `trimestral.generar` crea solo el del trimestre que cerró, desde su primer día hábil |
+| `POST /trimestral/:periodo/recalcular` | trimestral.enviar → `204`. Solo un borrador (`409 TRANSICION_INVALIDA`) |
+| `POST /trimestral/:periodo/enviar` | trimestral.enviar → `204`. Borrador → enviado, con aviso por correo al órgano aprobador y copia a la Gerencia |
+| `POST /trimestral/:periodo/tomar-conocimiento` | trimestral.tomar_conocimiento, `{acta}` → `204`. Enviado → conocido |
+| `GET /trimestral/:periodo/pdf` | tablero.ver. El informe en PDF, con las cifras congeladas |
 
 ### 4.9 Configuración de auditoría (`configuracion_auditoria.administrar`)
 
@@ -317,7 +319,8 @@ Las rutas marcadas con **(R)** exigen reautenticación reciente (`403 REAUTENTIC
 | `GET /administracion/reglas-alerta` · `PUT …/:clave` | `{habilitada, dias\|null, rolesCopia[], asuntoPlantilla, cuerpoPlantilla, version}` → `204`; `422 ROL_COPIA_INVALIDO` |
 | `GET /administracion/sistema` | Versión, zona horaria, migraciones, bandeja de salida (pendientes, fallidos, enviados en 24 h, último error), almacenamiento (acceso y espacio) y sesiones abiertas |
 | `POST /administracion/sistema/correo/reintentar` | Devuelve a la cola los correos fallidos → `{reencolados}` |
-| `GET /revisiones-acceso` · `POST /revisiones-acceso` | revision_acceso.certificar (Jefatura): `{detalles:[{usuarioId, decision}]}` (T-607) |
+| `GET /revisiones-acceso/pendiente` | revision_acceso.certificar (Jefatura, SoD-6). `{periodo, certificada, usuarios[{id, nombreUsuario, nombreCompleto, rol, nombreRol, origen, dobleFactor, ultimoIngresoEn, inactivo}]}`: las cuentas activas del trimestre en curso; `inactivo` si no ingresan hace más de 90 días |
+| `GET /revisiones-acceso` · `POST /revisiones-acceso` | `GET` lista las revisiones certificadas con quién y a quiénes se revocó. `POST {detalles:[{usuarioId, decision: 'mantener'\|'revocar'}]}` → `201 {id}`: una decisión por cada cuenta activa (`422 REVISION_INCOMPLETA`), una sola certificación por trimestre (`422 REVISION_YA_CERTIFICADA`), sin revocarse a sí misma (`ACCION_SOBRE_SI_MISMO`) ni al último Administrador (`ULTIMO_ADMINISTRADOR`). Los revocados se desactivan y se cierran sus sesiones |
 
 La bitácora tiene su propia sección (§4.11 / T-308).
 

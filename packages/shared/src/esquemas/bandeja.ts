@@ -20,9 +20,12 @@ export const TIPOS_ITEM_BANDEJA = [
   'informe_por_emitir',
   'solicitud_cambio_plan',
   'programa_por_aprobar',
+  'trimestral_por_enviar',
+  'revision_accesos_pendiente',
   // Gerencia y órgano aprobador
   'riesgo_por_aprobar',
   'riesgo_por_conocer',
+  'trimestral_por_conocer',
   'acuse_pendiente',
   // Área auditada
   'hallazgo_por_responder',
