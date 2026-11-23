@@ -1,0 +1,76 @@
+name: CI
+
+# lint → typecheck → pruebas (con PostgreSQL 15 y 17) → build → auditoría de dependencias (09 §4).
+# La CI usa contenedores solo para levantar PostgreSQL: el producto no los necesita.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Pruebas con PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['15', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: sigaud
+          POSTGRES_PASSWORD: sigaud
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U sigaud"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Las pruebas de integración crean y borran sus propias bases con esta conexión.
+      SIGAUD_PRUEBAS_URL_ADMINISTRACION_BD: postgresql://sigaud@127.0.0.1:5433/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cliente de Prisma
+        run: npm run bd:generar
+      - name: Formato
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Tipos
+        run: npm run typecheck
+      - name: Pruebas unitarias y de integración
+        run: npm run test
+      - name: Build
+        run: npm run build
+
+  auditoria:
+    name: Auditoría de dependencias
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Falla con una vulnerabilidad crítica. Las altas que hoy marca la herramienta de línea de comandos de Prisma
+      # (`deepmerge-ts`, `effect`) no se exponen a datos del usuario y se corrigen al migrar a Prisma 7 (11_TAREAS).
+      - name: Vulnerabilidades críticas
+        run: npm audit --omit=dev --audit-level=critical
+      - name: Informe completo (no bloquea)
+        run: npm audit --omit=dev || true

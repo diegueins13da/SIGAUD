@@ -25,7 +25,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-104 | Paquete `shared`: enums, permisos (matriz de 02), códigos de error y esquemas base | P0 | 02, 05 | ✅ (los enums se comparan con los CHECK de la base en una prueba de integración) |
 | T-105 | Filtro global de errores, `TuberiaZod`, `GuardiaPermisos`, `BitacoraServicio` y `BandejaSalidaServicio` | P0 | 05 §2, 07 §3 | ✅ (la guardia lee `request.actor`, que completará el módulo de autenticación en T-202/T-204) |
 | T-106 | pg-boss: registro de trabajos y `correo.despachar` con reintentos | P0 | 03 §6, RF-71 | ✅ (el transporte SMTP real se enlaza en T-306; mientras tanto los mensajes esperan sin gastar intentos) |
-| T-107 | CI: lint, typecheck, unitarias, integración con PostgreSQL, *build* y `npm audit` | P0 | 09 §4 | ⬜ |
+| T-107 | CI: lint, typecheck, unitarias, integración con PostgreSQL (15 y 17), *build* y `npm audit` (`.github/workflows/ci.yml`; la corrida real solo se ve al subirlo a GitHub) | P0 | 09 §4 | ✅ |
 | T-108 | `packages/ui`: tokens, Button, IconButton + Tooltip, Pill, Table/Card, Drawer, Modal, ConfirmDialog, Toast, EmptyState, Tabs y Stepper | P0 | 06 | ✅ (11 componentes más `CampoTexto` y `CabeceraPagina`, 18 pruebas; el *gantt*, el mapa de calor y `FileDrop` llegan con sus módulos) |
 | T-109 | *Shell* de la interfaz: barra lateral plegable, barra superior, cabecera de página, rutas *lazy* e i18n `es.json` | P0 | 06 §2 | ✅ (más la pantalla de ingreso con doble factor; 40 pruebas) |
 
