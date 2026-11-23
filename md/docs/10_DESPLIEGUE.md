@@ -24,6 +24,8 @@ Cada cooperativa tiene **su propia** instalación de producción y, si lo desea,
 
 El servidor no compila nada: todo viene listo para ejecutarse.
 
+**Hoy (T-701):** `npm run release -- --version x.y.z` genera, para la plataforma donde se ejecuta, `build/out/sigaud-<versión>-<plataforma>/` (con `node/`, `apps/api/dist`, `apps/web/dist`, `node_modules` de producción y `VERSION`), su `.tar.gz` y su `.sha256`. Comprueba que el paquete cargue con sus propios archivos antes de comprimirlo. Se ejecuta con `node/node apps/api/dist/principal.js`. El paquete de Windows se arma en Windows y el de Linux en Linux, porque lleva binarios nativos (Prisma, argon2). Los envoltorios de instalación (Inno Setup, WinSW, `install.sh`, systemd) son T-702 y T-703.
+
 ### Carpetas en el servidor
 
 | | Windows | Linux |

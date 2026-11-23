@@ -682,3 +682,11 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Conexión:** se prefiere el rol propietario (`baseDatos.urlMigraciones`, nuevo `urlRespaldos` en la configuración) porque la aplicación no puede leer todas las tablas con sus permisos mínimos. La contraseña viaja por `PGPASSWORD`, no por argumentos.
 - **Sin paquetes nuevos:** se usan las herramientas cliente de PostgreSQL ya presentes en cualquier instalación del servidor.
 - **Sin verificar:** no se probó contra PostgreSQL 15 ni 17 (solo `pg_dump` 18 en desarrollo; la CI los cubre) ni con carpetas de red.
+
+## ADR-066 — Paquete de publicación: código compilado con `tsc` y dependencias de producción, no un solo archivo con esbuild
+
+- **Contexto:** 03 preveía empaquetar la API con esbuild.
+- **Decisión:** el paquete lleva `apps/api/dist` compilado con `tsc`, la interfaz de Vite, las dependencias de producción instaladas con `npm ci --omit=dev` desde el `package-lock.json`, el cliente de Prisma ya generado, las migraciones y el ejecutable de Node.js. No se agrega esbuild.
+- **Por qué:** NestJS resuelve sus dependencias con `emitDecoratorMetadata`, que esbuild no genera: un único archivo empaquetado con esbuild rompería la inyección de dependencias. Además mantiene las mismas rutas relativas que usa el código (interfaz, migraciones) y evita un paquete más.
+- **Consecuencia:** el paquete pesa más (unos 140 MB comprimido, casi todo Node.js y los motores de Prisma) y se arma en cada plataforma de destino.
+- **Sin verificar:** solo se armó y arrancó en Windows x64 con Node 24 de desarrollo; falta el paquete de Linux y Node 22 (la CI de publicación lo hará).
