@@ -179,7 +179,7 @@ describe('usuarios (RF-100)', () => {
       [`GET ${BASE}/roles`]: ROLES,
     });
     renderizarAplicacion('/administracion/usuarios');
-    // La fila muestra el área que representa.
+    // La fila muestra el área de la persona.
     expect(await screen.findByText('Tesorería, Cartera')).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole('button', { name: 'Editar datos y rol: Carolina Ríos' }),
@@ -235,15 +235,16 @@ describe('usuarios (RF-100)', () => {
     await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Lucía Cóndor');
     await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'lcondor');
     await userEvent.type(within(dialogo).getByLabelText('Correo'), 'lucia@ejemplo.test');
-    // El área se ve siempre; con un rol que no es Auditado está desactivada y dice por qué.
-    expect(within(dialogo).getByLabelText('Área que representa')).toBeDisabled();
+    // El área se ve siempre y se puede cargar aunque todavía no se haya elegido rol.
+    expect(within(dialogo).getByLabelText('Área')).toBeEnabled();
+    // Con un rol que no es Auditado queda desactivada y dice por qué.
     await userEvent.selectOptions(await within(dialogo).findByLabelText('Rol'), 'auditor');
-    expect(within(dialogo).getByLabelText('Área que representa')).toBeDisabled();
+    expect(within(dialogo).getByLabelText('Área')).toBeDisabled();
     expect(
       within(dialogo).getByText(/Solo las personas con el rol de Auditado/),
     ).toBeInTheDocument();
     await userEvent.selectOptions(within(dialogo).getByLabelText('Rol'), 'auditado');
-    const area = await within(dialogo).findByLabelText('Área que representa');
+    const area = await within(dialogo).findByLabelText('Área');
     expect(area).toBeEnabled();
     // Solo se ofrece el área sin titular.
     expect(within(area).getByRole('option', { name: 'Tesorería' })).toBeInTheDocument();
@@ -255,6 +256,103 @@ describe('usuarios (RF-100)', () => {
     await screen.findByText(/Se envió la invitación/);
     const envio = llamadas.find((l) => l.clave === `POST ${BASE}/usuarios`);
     expect(envio?.cuerpo).toMatchObject({ rol: 'auditado', cargoId: 'c-libre' });
+  });
+
+  it('el área se carga del catálogo aunque no exista como cargo, y al elegirla el rol pasa a Auditado', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`GET ${BASE}/cargos`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/cargos/areas-sugeridas`]: {
+        cuerpo: {
+          datos: [
+            {
+              id: 's-teso',
+              nombre: 'Tesorería',
+              denominacion: 'Tesorero',
+              descripcion: 'Efectivo, bancos, liquidez y pagos.',
+              existe: false,
+            },
+            {
+              id: 's-conta',
+              nombre: 'Contabilidad',
+              denominacion: 'Contador General',
+              descripcion: 'Registros contables.',
+              existe: true,
+            },
+          ],
+        },
+      },
+      [`POST ${BASE}/usuarios`]: { estado: 201, cuerpo: { datos: { id: 'nuevo' } } },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva persona' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Lucía Cóndor');
+    await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'lcondor');
+    await userEvent.type(within(dialogo).getByLabelText('Correo'), 'lucia@ejemplo.test');
+    const area = await within(dialogo).findByLabelText('Área');
+    // Se ofrece el catálogo (menos lo que ya es un cargo) y se avisa que el área se crea al guardar.
+    const opcion = await within(area).findByRole('option', {
+      name: 'Tesorería · Tesorero (se crea al guardar)',
+    });
+    expect(within(area).queryByRole('option', { name: /Contabilidad/ })).not.toBeInTheDocument();
+    expect(within(dialogo).getByLabelText('Rol')).toHaveValue('');
+    await userEvent.selectOptions(area, opcion);
+    // Al elegir el área, el rol pasa a Auditado sin tener que adivinarlo.
+    expect(within(dialogo).getByLabelText('Rol')).toHaveValue('auditado');
+    await userEvent.click(
+      within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
+    );
+    await screen.findByText(/Se envió la invitación/);
+    expect(llamadas.find((l) => l.clave === `POST ${BASE}/usuarios`)?.cuerpo).toMatchObject({
+      rol: 'auditado',
+      areaSugeridaId: 's-teso',
+    });
+  });
+
+  it('si después se elige un rol que no es Auditado, el área se descarta y no se envía', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`GET ${BASE}/cargos`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/cargos/areas-sugeridas`]: {
+        cuerpo: {
+          datos: [
+            {
+              id: 's-teso',
+              nombre: 'Tesorería',
+              denominacion: 'Tesorero',
+              descripcion: 'x',
+              existe: false,
+            },
+          ],
+        },
+      },
+      [`POST ${BASE}/usuarios`]: { estado: 201, cuerpo: { datos: { id: 'nuevo' } } },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva persona' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Rosa Auditora');
+    await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'rauditora');
+    await userEvent.type(within(dialogo).getByLabelText('Correo'), 'rosa@ejemplo.test');
+    const area = await within(dialogo).findByLabelText('Área');
+    await within(area).findByRole('option', { name: /Tesorería/ });
+    await userEvent.selectOptions(area, 'Tesorería · Tesorero (se crea al guardar)');
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Rol'), 'auditor');
+    expect(area).toBeDisabled();
+    expect(area).toHaveValue('');
+    await userEvent.click(
+      within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
+    );
+    await screen.findByText(/Se envió la invitación/);
+    const cuerpo = llamadas.find((l) => l.clave === `POST ${BASE}/usuarios`)?.cuerpo;
+    expect(cuerpo).toMatchObject({ rol: 'auditor' });
+    expect(cuerpo).not.toHaveProperty('areaSugeridaId');
+    expect(cuerpo).not.toHaveProperty('cargoId');
   });
 
   it('SoD-1: dice con palabras que la persona ya tiene una cuenta con otro rol', async () => {
@@ -436,11 +534,8 @@ describe('usuarios (RF-100)', () => {
       await screen.findByRole('button', { name: 'Editar datos y rol: Carolina Ríos' }),
     );
     const ventana = await screen.findByRole('dialog');
-    expect(within(ventana).getByText('Hoy representa: Cartera.')).toBeInTheDocument();
-    await userEvent.selectOptions(
-      await within(ventana).findByLabelText('Sumar otra área'),
-      'Tesorería',
-    );
+    expect(within(ventana).getByText('Área actual: Cartera.')).toBeInTheDocument();
+    await userEvent.selectOptions(await within(ventana).findByLabelText('Área'), 'Tesorería');
     await userEvent.click(within(ventana).getByRole('button', { name: 'Guardar cambios' }));
     await screen.findByText('Cambios guardados.');
     expect(llamadas.find((l) => l.clave === `PATCH ${BASE}/usuarios/u1`)?.cuerpo).toMatchObject({

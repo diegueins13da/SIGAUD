@@ -94,9 +94,9 @@ Los colores de los **niveles de riesgo** los elige la cooperativa entre seis ton
 | **IconButton** | 32 × 32 px, borde 1 px, ícono de 16 px. Variantes `default`, `primary`, `success`, `danger`. Siempre con `aria-label` y **tooltip** al pasar el mouse o con el foco del teclado (ver abajo). Se usa en las columnas de acciones de las tablas |
 | **Tooltip** | Fondo `--brand-900`, texto blanco 12/600, radio 6 px, aparece encima y alineado a la derecha del ícono, con un retraso de 300 ms. En pantallas táctiles no se usan IconButtons sueltos: se muestran botones con texto |
 | **Pill / Badge** | Estado con punto de color y texto; nunca solo color |
-| **Table** | Cabecera gris claro con etiquetas en mayúsculas, filas de 52 px o más, *hover* suave y la columna de acciones a la derecha con IconButtons. En el celular se convierte en **tarjetas** |
+| **Table** | Cabecera gris claro con etiquetas en mayúsculas, filas de 52 px o más, *hover* suave y la columna de acciones a la derecha con IconButtons. El encabezado queda **fijo y opaco** al desplazar, pegado al borde de la hoja de contenido (sin dejar ver filas por encima). En el celular se convierte en **tarjetas** |
 | **Drawer** | Cabecera con código, estado y acciones del registro (Editar, Eliminar, Reabrir…), secciones con títulos, pie fijo con las acciones del rol y botón "Volver" cuando se abre desde otro *drawer* |
-| **Modal** | Título, subtítulo explicativo, cuerpo y pie con Cancelar y la acción principal. El error de validación se muestra arriba del pie, en rojo. Se cierra con `Esc` |
+| **Modal** | Título, subtítulo explicativo, cuerpo y pie con Cancelar y la acción principal. El error de validación se muestra arriba del pie, en rojo. **Un clic fuera de la ventana no la cierra** (un toque por error no debe hacer perder lo escrito): se cierra con **Cancelar** o con `Esc`. Lo mismo vale para el diálogo de confirmación y el panel lateral (que se cierra con «Cerrar») |
 | **ConfirmDialog** | Ícono de advertencia, título "Eliminar …", texto con las consecuencias y botones Cancelar / acción en `danger-solid`. Variante informativa con un solo botón ("Entendido") para explicar por qué no se puede |
 | **Toast** | Abajo al centro; 6–9 s; uno a la vez. No tiene botón "Deshacer" (ver 02 §7) |
 | **EmptyState** | Mensaje y acción sugerida ("No tiene nada pendiente ✓") |

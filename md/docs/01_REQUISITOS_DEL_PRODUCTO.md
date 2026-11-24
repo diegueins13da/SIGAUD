@@ -146,11 +146,12 @@ En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es
 | RF-61 | **Cambio de titular:** al registrar la nueva persona, se le traspasan todos los hallazgos abiertos del cargo y se le envía un correo con el detalle. La persona debe confirmar la recepción. El auditor recibe copia y queda constancia en cada hallazgo. |
 | RF-62 | **Suplencias:** un suplente por periodo (desde–hasta) recibe las alertas del cargo con copia al titular. |
 | RF-63 | Un cargo con hallazgos no se elimina; se edita o se cambia su titular. |
-| RF-64 | **Áreas sugeridas:** al crear un cargo se ofrece un catálogo de las áreas habituales de una cooperativa (con el puesto que las encabeza y qué cubren). Las que ya tienen cargo no se repiten y siempre se puede escribir un área propia. |
+| RF-64 | **Áreas sugeridas:** al crear un cargo se ofrece un catálogo de las áreas habituales de una cooperativa (con el puesto que las encabeza y qué cubren). Las que ya tienen cargo no se repiten y siempre se puede escribir un área propia. Cada área tiene **un solo titular**: no se crean dos áreas con el mismo nombre (aunque cambien mayúsculas, tildes o espacios) y el catálogo no ofrece un área que otro cargo ya cubre por su nombre o por su puesto. |
 | RF-65 | **Titular desde las cuentas:** el titular y el suplente se eligen de las cuentas activas con el rol de Auditado, para que la persona vea los hallazgos de su área al ingresar; quien no tiene cuenta se escribe a mano. Al crear una persona con el rol de Auditado puede quedar como titular de un área que aún no tiene titular. |
 | RF-66 | **Personas y áreas en una sola pantalla:** las cuentas con su rol y los cargos con su titular se administran juntos (pestañas «Personas» y «Áreas»). Al editar a un Auditado se le puede sumar un área sin titular. |
 | RF-67 | **Baja de un titular:** no se desactiva ni se elimina a quien es titular de un área con hallazgos abiertos sin elegir antes quién la reemplaza; el traspaso, el aviso y la baja ocurren en una sola operación. Un área sin hallazgos abiertos puede quedar sin titular. Las suplencias de la persona se terminan. |
 | RF-68 | **Las áreas solo relacionan:** el titular, el suplente y el jefe de un área se eligen de las cuentas y nunca se escriben a mano; el nombre y el correo se piden una sola vez, en «Personas», y se mantienen al día en las áreas. |
+| RF-69 | **El área se carga desde Personas:** al crear o editar a una persona se elige su área entre las que existen sin titular y las del catálogo que aún no son un cargo (se crean al guardar). Si todavía no se eligió rol, al elegir el área el rol pasa a Auditado; con otro rol, el área se descarta. |
 
 ### M6 · Notificaciones
 

@@ -296,7 +296,7 @@ export class UsuariosAdminServicio {
   }
 
   async crear(entrada: EntradaCrearUsuario, actor: Actor): Promise<string> {
-    const { cargoId } = entrada;
+    const { cargoId, areaSugeridaId } = entrada;
     const token = randomBytes(32).toString('base64url');
     const organizacion = await this.prisma.organizacion.findUniqueOrThrow({
       where: { id: 1 },
@@ -313,7 +313,10 @@ export class UsuariosAdminServicio {
     }
     return this.prisma.$transaction(async (tx) => {
       const rol = await this.rolPorClave(entrada.rol, tx);
-      if (cargoId !== undefined && (rol.claveRolBase ?? rol.clave) !== 'auditado') {
+      if (
+        (cargoId !== undefined || areaSugeridaId !== undefined) &&
+        (rol.claveRolBase ?? rol.clave) !== 'auditado'
+      ) {
         throw new ErrorDeNegocio(
           'PERSONA_NO_ES_AUDITADO',
           'Solo una persona con el rol de Auditado puede representar un área',
@@ -351,7 +354,11 @@ export class UsuariosAdminServicio {
         },
         tx,
       );
-      if (cargoId !== undefined) await this.asignarComoTitular(cargoId, usuario, actor, tx);
+      const area =
+        areaSugeridaId !== undefined
+          ? await this.cargos.cargoDesdeSugerenciaEn(tx, areaSugeridaId, actor)
+          : cargoId;
+      if (area !== undefined) await this.asignarComoTitular(area, usuario, actor, tx);
       return usuario.id;
     });
   }
@@ -383,7 +390,7 @@ export class UsuariosAdminServicio {
         );
       }
       if (cambios.correo !== undefined) await this.verificarCorreoLibre(cambios.correo, id, tx);
-      if (cambios.cargoId !== undefined) {
+      if (cambios.cargoId !== undefined || cambios.areaSugeridaId !== undefined) {
         const rolBase = rolNuevo
           ? (rolNuevo.claveRolBase ?? rolNuevo.clave)
           : (antes.rolUsuario?.rol.claveRolBase ?? antes.rolUsuario?.rol.clave);
@@ -416,9 +423,13 @@ export class UsuariosAdminServicio {
       if (cambios.nombreCompleto !== undefined || cambios.correo !== undefined) {
         await this.propagarDatosDePersona(tx, id, antes.correo, cambios);
       }
-      if (cambios.cargoId !== undefined) {
+      const areaAsignada =
+        cambios.areaSugeridaId !== undefined
+          ? await this.cargos.cargoDesdeSugerenciaEn(tx, cambios.areaSugeridaId, actor)
+          : cambios.cargoId;
+      if (areaAsignada !== undefined) {
         await this.asignarComoTitular(
-          cambios.cargoId,
+          areaAsignada,
           {
             id,
             nombreCompleto: cambios.nombreCompleto ?? antes.nombreCompleto,

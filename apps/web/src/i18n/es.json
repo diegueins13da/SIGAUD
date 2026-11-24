@@ -2094,7 +2094,7 @@
     "tabla": {
       "persona": "Persona",
       "rol": "Rol",
-      "area": "Área que representa",
+      "area": "Área",
       "acciones": "Acciones",
       "estado": "Estado",
       "dobleFactor": "Doble factor",
@@ -2125,8 +2125,9 @@
       "rolAyuda": "Define lo que la persona puede ver y hacer. Solo puede tener uno.",
       "elegirRol": "Elija un rol…",
       "sinArea": "—",
-      "area": "Área que representa",
-      "areaAyuda": "Opcional. Quedará como titular de esa área y verá sus hallazgos al ingresar. Solo aparecen las áreas que aún no tienen titular; para cambiar uno existente use Cargos.",
+      "area": "Área",
+      "areaSeCrea": "se crea al guardar",
+      "areaAyuda": "Opcional. Elija del catálogo de áreas de una cooperativa o entre las que ya existen sin titular: la persona queda como titular y verá sus hallazgos al ingresar. Al elegirla, el rol pasa a Auditado. Para cambiar un titular existente use la pestaña Áreas.",
       "areaNinguna": "Sin área por ahora",
       "areaSoloAuditado": "Solo las personas con el rol de Auditado representan un área. Elija ese rol para poder asignarla.",
       "origen": "Tipo de cuenta",
@@ -2143,9 +2144,9 @@
       "crear": "Crear y enviar invitación"
     },
     "edicion": {
-      "areaActual": "Hoy representa: {areas}.",
-      "areaSumar": "Sumar otra área",
-      "areaSumarAyuda": "Opcional. Queda como titular de esa área desde hoy. Solo aparecen las áreas sin titular; para quitar o reemplazar a un titular use la pestaña Áreas o la baja de la persona.",
+      "areaActual": "Área actual: {areas}.",
+      "areaSumar": "Área",
+      "areaSumarAyuda": "Opcional. Si la persona ya tiene un área, esta se suma como otra. Queda como titular desde hoy. Se ofrecen las áreas del catálogo y las que existen sin titular; para quitar o reemplazar a un titular use la pestaña Áreas o la baja de la persona.",
       "areaNinguna": "No sumar ninguna",
       "titulo": "Editar a {nombre}",
       "avisoRol": "Al cambiar el rol se cierran las sesiones abiertas de la persona: volverá a ingresar con sus permisos nuevos.",

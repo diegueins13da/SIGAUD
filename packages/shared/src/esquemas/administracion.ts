@@ -32,6 +32,8 @@ export const esquemaCrearUsuario = z.object({
    * la persona queda como titular desde hoy.
    */
   cargoId: z.uuid().optional(),
+  /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
+  areaSugeridaId: z.uuid().optional(),
 });
 export type EntradaCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 
@@ -42,6 +44,8 @@ export const esquemaActualizarUsuario = z.object({
   requiereDobleFactor: z.boolean().optional(),
   /** Suma esta área (sin titular) a las que ya representa; quitar o reemplazar un titular se hace desde Áreas. */
   cargoId: z.uuid().optional(),
+  /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
+  areaSugeridaId: z.uuid().optional(),
   version: z.number().int(),
 });
 export type EntradaActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;

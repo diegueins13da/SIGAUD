@@ -32,6 +32,8 @@ import {
   periodoEsValido,
   periodosSeSolapan,
   puedeEliminarseElCargo,
+  cargoQueCubre,
+  claveDeArea,
   sugerenciaYaExiste,
 } from '../../dominio/cargo.js';
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
@@ -93,9 +95,12 @@ export class CargosServicio {
   async areasSugeridas(): Promise<RespuestaAreaSugerida[]> {
     const [sugeridas, cargos] = await Promise.all([
       this.prisma.areaSugerida.findMany({ orderBy: { orden: 'asc' } }),
-      this.prisma.cargo.findMany({ where: { eliminadoEn: null }, select: { area: true } }),
+      this.prisma.cargo.findMany({
+        where: { eliminadoEn: null },
+        select: { area: true, denominacion: true },
+      }),
     ]);
-    const areas = cargos.map((cargo) => cargo.area);
+    const areas = cargos;
     return sugeridas.map((sugerida) => ({
       id: sugerida.id,
       nombre: sugerida.nombre,
@@ -202,59 +207,90 @@ export class CargosServicio {
   // ───── Alta, edición y baja ─────
 
   async crear(entrada: EntradaCrearCargo, actor: Actor): Promise<string> {
-    return this.prisma.$transaction(async (tx) => {
-      const existente = await tx.cargo.findUnique({ where: { area: entrada.area } });
-      if (existente?.eliminadoEn === null) {
-        throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
-      }
-      const jefe = entrada.jefeUsuarioId
-        ? await this.resolverJefe(entrada.jefeUsuarioId, tx)
-        : undefined;
-      const cargo = existente
-        ? await tx.cargo.update({
-            where: { id: existente.id },
-            data: {
-              eliminadoEn: null,
-              denominacion: entrada.denominacion,
-              aliasCorreo: entrada.aliasCorreo ?? null,
-              nombreJefe: jefe?.nombre ?? null,
-              correoJefe: jefe?.correo ?? null,
-              version: { increment: 1 },
-            },
-          })
-        : await tx.cargo.create({
-            data: {
-              area: entrada.area,
-              denominacion: entrada.denominacion,
-              aliasCorreo: entrada.aliasCorreo ?? null,
-              nombreJefe: jefe?.nombre ?? null,
-              correoJefe: jefe?.correo ?? null,
-            },
-          });
-      const titular = entrada.titular ? await this.resolverPersona(entrada.titular, tx) : undefined;
-      if (entrada.titular && titular) {
-        await tx.titularCargo.create({
+    return this.prisma.$transaction((tx) => this.crearEn(tx, entrada, actor));
+  }
+
+  /**
+   * Convierte una sugerencia del catálogo en un cargo, dentro de la transacción de quien llama: así se puede asignar un
+   * área a una persona sin haberla creado antes (ADR-072). Si el cargo ya existe, devuelve el existente.
+   */
+  async cargoDesdeSugerenciaEn(
+    tx: ClienteBaseDatos,
+    areaSugeridaId: string,
+    actor: Actor,
+  ): Promise<string> {
+    const sugerida = await tx.areaSugerida.findUnique({ where: { id: areaSugeridaId } });
+    if (!sugerida) throw new ErrorNoEncontrado('El área sugerida no existe');
+    // Si algún cargo ya cubre esa área (por su nombre o por su puesto) se usa ese: no se crea un segundo para lo mismo.
+    const vigentes = await tx.cargo.findMany({
+      where: { eliminadoEn: null },
+      select: { id: true, area: true, denominacion: true },
+    });
+    const existente = cargoQueCubre(vigentes, sugerida);
+    if (existente) return existente.id;
+    return this.crearEn(tx, { area: sugerida.nombre, denominacion: sugerida.denominacion }, actor);
+  }
+
+  async crearEn(tx: ClienteBaseDatos, entrada: EntradaCrearCargo, actor: Actor): Promise<string> {
+    const existente = await tx.cargo.findUnique({ where: { area: entrada.area } });
+    if (existente?.eliminadoEn === null) {
+      throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
+    }
+    // «Tesorería», «TESORERIA» y «Tesoreria » son la misma área: cada una tiene un solo titular.
+    const parecidos = await tx.cargo.findMany({
+      where: { eliminadoEn: null },
+      select: { area: true },
+    });
+    if (parecidos.some((otro) => claveDeArea(otro.area) === claveDeArea(entrada.area))) {
+      throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
+    }
+    const jefe = entrada.jefeUsuarioId
+      ? await this.resolverJefe(entrada.jefeUsuarioId, tx)
+      : undefined;
+    const cargo = existente
+      ? await tx.cargo.update({
+          where: { id: existente.id },
           data: {
-            cargoId: cargo.id,
-            nombreTitular: titular.nombre,
-            correoTitular: titular.correo,
-            usuarioId: titular.usuarioId,
-            desde: alDia(entrada.titular.desde),
+            eliminadoEn: null,
+            denominacion: entrada.denominacion,
+            aliasCorreo: entrada.aliasCorreo ?? null,
+            nombreJefe: jefe?.nombre ?? null,
+            correoJefe: jefe?.correo ?? null,
+            version: { increment: 1 },
+          },
+        })
+      : await tx.cargo.create({
+          data: {
+            area: entrada.area,
+            denominacion: entrada.denominacion,
+            aliasCorreo: entrada.aliasCorreo ?? null,
+            nombreJefe: jefe?.nombre ?? null,
+            correoJefe: jefe?.correo ?? null,
           },
         });
-      }
-      await this.bitacora.registrar(
-        {
-          accion: 'cargo.creado',
-          entidad: 'cargos',
-          entidadId: cargo.id,
-          despues: { area: cargo.area, titular: titular?.nombre ?? null },
-          actor,
+    const titular = entrada.titular ? await this.resolverPersona(entrada.titular, tx) : undefined;
+    if (entrada.titular && titular) {
+      await tx.titularCargo.create({
+        data: {
+          cargoId: cargo.id,
+          nombreTitular: titular.nombre,
+          correoTitular: titular.correo,
+          usuarioId: titular.usuarioId,
+          desde: alDia(entrada.titular.desde),
         },
-        tx,
-      );
-      return cargo.id;
-    });
+      });
+    }
+    await this.bitacora.registrar(
+      {
+        accion: 'cargo.creado',
+        entidad: 'cargos',
+        entidadId: cargo.id,
+        despues: { area: cargo.area, titular: titular?.nombre ?? null },
+        actor,
+      },
+      tx,
+    );
+    return cargo.id;
   }
 
   async actualizar(

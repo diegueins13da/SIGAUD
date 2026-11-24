@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cargoQueCubre,
   claveDeArea,
   estadoDeLaSuplencia,
   hastaDelTitularAnterior,
@@ -14,20 +15,55 @@ describe('catálogo de áreas sugeridas', () => {
     expect(claveDeArea('  Tecnología   de la Información ')).toBe('tecnologia de la informacion');
   });
 
+  it('«jefa» y «jefe» son el mismo puesto', () => {
+    expect(claveDeArea('Jefa de Cobranzas')).toBe(claveDeArea('Jefe de Cobranzas'));
+  });
+
   const contabilidad = { nombre: 'Contabilidad', denominacion: 'Contador General' };
+  const cargo = (area: string, denominacion = '') => ({ area, denominacion });
 
   it('una sugerencia ya existe si hay un cargo con su nombre', () => {
-    expect(sugerenciaYaExiste(['contabilidad'], contabilidad)).toBe(true);
-    expect(sugerenciaYaExiste(['CONTABILIDAD '], contabilidad)).toBe(true);
+    expect(sugerenciaYaExiste([cargo('contabilidad')], contabilidad)).toBe(true);
+    expect(sugerenciaYaExiste([cargo('CONTABILIDAD ')], contabilidad)).toBe(true);
   });
 
   it('también existe si hay un cargo con el nombre habitual de su puesto', () => {
-    expect(sugerenciaYaExiste(['Contador General'], contabilidad)).toBe(true);
+    expect(sugerenciaYaExiste([cargo('Contador General')], contabilidad)).toBe(true);
+  });
+
+  it('o si el puesto de un cargo con otro nombre es el de la sugerencia: no se ofrece una segunda área para lo mismo', () => {
+    const tecnologia = {
+      nombre: 'Tecnología de la Información',
+      denominacion: 'Jefe de Tecnología',
+    };
+    expect(sugerenciaYaExiste([cargo('Jefatura de TI', 'Jefe de Tecnología')], tecnologia)).toBe(
+      true,
+    );
+    const cobranzas = { nombre: 'Cobranzas', denominacion: 'Jefe de Cobranzas' };
+    expect(
+      sugerenciaYaExiste([cargo('Jefatura de Cobranzas', 'Jefa de Cobranzas')], cobranzas),
+    ).toBe(true);
   });
 
   it('no existe si ningún cargo se le parece', () => {
-    expect(sugerenciaYaExiste(['Tesorería', 'Cobranzas'], contabilidad)).toBe(false);
+    expect(sugerenciaYaExiste([cargo('Tesorería'), cargo('Cobranzas')], contabilidad)).toBe(false);
     expect(sugerenciaYaExiste([], contabilidad)).toBe(false);
+  });
+
+  it('un cargo sin puesto no cubre nada por tener el puesto vacío', () => {
+    expect(sugerenciaYaExiste([cargo('Tesorería', '')], { nombre: 'X', denominacion: '' })).toBe(
+      false,
+    );
+  });
+
+  it('cargoQueCubre devuelve el cargo que ya cubre la sugerencia', () => {
+    const jefatura = cargo('Jefatura de TI', 'Jefe de Tecnología');
+    expect(
+      cargoQueCubre([cargo('Tesorería'), jefatura], {
+        nombre: 'Tecnología de la Información',
+        denominacion: 'Jefe de Tecnología',
+      }),
+    ).toBe(jefatura);
   });
 });
 

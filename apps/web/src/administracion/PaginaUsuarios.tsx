@@ -53,7 +53,7 @@ import {
   useUsuarios,
   type ReemplazoDeArea,
 } from './api-administracion';
-import { useCargosAdministracion } from './api-cargos';
+import { useAreasSugeridas, useCargosAdministracion } from './api-cargos';
 
 type Usuario = RespuestaUsuario;
 const formatoMomento = new Intl.DateTimeFormat('es-EC', {
@@ -439,6 +439,34 @@ function useOpcionesDeRol() {
   return (roles.data ?? []).map((rol) => ({ valor: rol.clave, etiqueta: rol.nombre }));
 }
 
+/**
+ * Las áreas que se pueden asignar a una persona: los cargos que aún no tienen titular y las áreas del catálogo que
+ * todavía no son un cargo (se crean al guardar, ADR-072). El valor lleva el origen: `c:` (cargo) o `s:` (sugerencia).
+ */
+function useOpcionesDeArea(textoNinguna: string) {
+  const cargos = useCargosAdministracion();
+  const sugeridas = useAreasSugeridas();
+  return [
+    { valor: '', etiqueta: textoNinguna },
+    ...(cargos.data ?? [])
+      .filter((cargo) => cargo.titular === null)
+      .map((cargo) => ({ valor: `c:${cargo.id}`, etiqueta: cargo.area })),
+    ...(sugeridas.data ?? [])
+      .filter((sugerida) => !sugerida.existe)
+      .map((sugerida) => ({
+        valor: `s:${sugerida.id}`,
+        etiqueta: `${sugerida.nombre} · ${sugerida.denominacion} (${t('usuarios.campos.areaSeCrea')})`,
+      })),
+  ];
+}
+
+/** Lo que se envía a la API según el área elegida. */
+function destinoDeArea(valor: string): { cargoId?: string; areaSugeridaId?: string } {
+  if (valor.startsWith('c:')) return { cargoId: valor.slice(2) };
+  if (valor.startsWith('s:')) return { areaSugeridaId: valor.slice(2) };
+  return {};
+}
+
 function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
   const avisos = useAvisos();
   const crear = useCrearUsuario();
@@ -449,16 +477,18 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
   const [rol, setRol] = useState('');
   const [doble, setDoble] = useState(false);
   const [origen, setOrigen] = useState<'local' | 'ldap' | 'entra'>('local');
-  const [cargoId, setCargoId] = useState('');
+  const [area, setArea] = useState('');
   const proveedores = useProveedores();
-  const cargos = useCargosAdministracion();
+  const opcionesDeArea = useOpcionesDeArea(t('usuarios.campos.areaNinguna'));
   const [error, setError] = useState<string | undefined>(undefined);
-  // El área solo se ofrece al rol de Auditado y solo entre las que aún no tienen titular (ADR-069).
+  // Solo el rol de Auditado representa un área. Mientras no se elija rol, el área se puede cargar y, al elegirla, el rol
+  // pasa a Auditado; si se elige otro rol, el área se descarta (ADR-072).
   const roles = useRolesAdministracion();
   const rolElegido = roles.data?.find((r) => r.clave === rol);
+  const rolAuditado = roles.data?.find((r) => (r.claveBase ?? r.clave) === 'auditado');
   const esAuditado =
     rolElegido !== undefined && (rolElegido.claveBase ?? rolElegido.clave) === 'auditado';
-  const areasLibres = (cargos.data ?? []).filter((cargo) => cargo.titular === null);
+  const otroRol = rol !== '' && !esAuditado;
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -470,7 +500,7 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
         correo,
         rol,
         ...(doble ? { requiereDobleFactor: true } : {}),
-        ...(esAuditado && cargoId !== '' ? { cargoId } : {}),
+        ...(esAuditado ? destinoDeArea(area) : {}),
       });
       avisos.mostrar(t('usuarios.avisos.creado', { correo }));
       alCerrar();
@@ -534,20 +564,20 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
           value={rol}
           onChange={(e) => {
             setRol(e.target.value);
+            const nuevo = roles.data?.find((r) => r.clave === e.target.value);
+            if (nuevo && (nuevo.claveBase ?? nuevo.clave) !== 'auditado') setArea('');
           }}
         />
-        {/* El área se ve siempre, para que se sepa que se pide aquí; solo el rol de Auditado representa un área. */}
+        {/* El área se ve siempre, para que se sepa que se pide aquí. */}
         <CampoSeleccion
           etiqueta={t('usuarios.campos.area')}
-          ayuda={t(esAuditado ? 'usuarios.campos.areaAyuda' : 'usuarios.campos.areaSoloAuditado')}
-          disabled={!esAuditado}
-          opciones={[
-            { valor: '', etiqueta: t('usuarios.campos.areaNinguna') },
-            ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
-          ]}
-          value={esAuditado ? cargoId : ''}
+          ayuda={t(otroRol ? 'usuarios.campos.areaSoloAuditado' : 'usuarios.campos.areaAyuda')}
+          disabled={otroRol}
+          opciones={opcionesDeArea}
+          value={otroRol ? '' : area}
           onChange={(e) => {
-            setCargoId(e.target.value);
+            setArea(e.target.value);
+            if (e.target.value !== '' && rol === '' && rolAuditado) setRol(rolAuditado.clave);
           }}
         />
         {proveedores && (proveedores.ldap || proveedores.entra) ? (
@@ -596,16 +626,15 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
   const [correo, setCorreo] = useState(usuario.correo ?? '');
   const [rol, setRol] = useState(usuario.rol.clave);
   const [doble, setDoble] = useState(usuario.requiereDobleFactor);
-  const [cargoId, setCargoId] = useState('');
+  const [area, setArea] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
-  // Se puede sumar un área sin titular a una cuenta de Auditado; quitar o reemplazar un titular va por Áreas o la baja.
+  // Se puede sumar un área a una cuenta de Auditado; quitar o reemplazar un titular va por Áreas o la baja.
   const roles = useRolesAdministracion();
-  const cargos = useCargosAdministracion();
+  const opcionesDeArea = useOpcionesDeArea(t('usuarios.edicion.areaNinguna'));
   const rolElegido = roles.data?.find((r) => r.clave === rol);
   const esAuditado =
     (rolElegido ? (rolElegido.claveBase ?? rolElegido.clave) : usuario.rol.claveBase) ===
     'auditado';
-  const areasLibres = (cargos.data ?? []).filter((cargo) => cargo.titular === null);
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -617,7 +646,7 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
         ...(correo !== (usuario.correo ?? '') ? { correo } : {}),
         ...(rol !== usuario.rol.clave ? { rol } : {}),
         ...(doble !== usuario.requiereDobleFactor ? { requiereDobleFactor: doble } : {}),
-        ...(esAuditado && cargoId !== '' ? { cargoId } : {}),
+        ...(esAuditado ? destinoDeArea(area) : {}),
       });
       avisos.mostrar(t('usuarios.avisos.actualizado'));
       alCerrar();
@@ -672,6 +701,7 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
           value={rol}
           onChange={(e) => {
             setRol(e.target.value);
+            setArea('');
           }}
         />
         {esAuditado && usuario.areas.length > 0 ? (
@@ -679,23 +709,18 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
             {t('usuarios.edicion.areaActual', { areas: usuario.areas.join(', ') })}
           </p>
         ) : null}
-        {!esAuditado || areasLibres.length > 0 ? (
-          <CampoSeleccion
-            etiqueta={t('usuarios.edicion.areaSumar')}
-            ayuda={t(
-              esAuditado ? 'usuarios.edicion.areaSumarAyuda' : 'usuarios.campos.areaSoloAuditado',
-            )}
-            disabled={!esAuditado}
-            opciones={[
-              { valor: '', etiqueta: t('usuarios.edicion.areaNinguna') },
-              ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
-            ]}
-            value={esAuditado ? cargoId : ''}
-            onChange={(e) => {
-              setCargoId(e.target.value);
-            }}
-          />
-        ) : null}
+        <CampoSeleccion
+          etiqueta={t('usuarios.edicion.areaSumar')}
+          ayuda={t(
+            esAuditado ? 'usuarios.edicion.areaSumarAyuda' : 'usuarios.campos.areaSoloAuditado',
+          )}
+          disabled={!esAuditado}
+          opciones={opcionesDeArea}
+          value={esAuditado ? area : ''}
+          onChange={(e) => {
+            setArea(e.target.value);
+          }}
+        />
         <CasillaVerificacion
           etiqueta={t('usuarios.campos.exigirDoble')}
           checked={doble}

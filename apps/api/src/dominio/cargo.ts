@@ -31,24 +31,46 @@ export function periodosSeSolapan(a: Periodo, b: Periodo): boolean {
 /** Un cargo con hallazgos (abiertos o no) no se elimina: se edita o se le cambia el titular (RF-63). */
 export const puedeEliminarseElCargo = (hallazgos: number): boolean => hallazgos === 0;
 
-/** Nombre de un área sin mayúsculas, tildes ni espacios sobrantes, para compararla con otra. */
+/**
+ * Nombre de un área (o de su puesto) sin mayúsculas, tildes ni espacios sobrantes y con «jefa» como «jefe», para
+ * compararlo con otro: «Jefa de Cobranzas» y «Jefe de Cobranzas» son el mismo puesto.
+ */
 export const claveDeArea = (nombre: string): string =>
-  nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  nombre
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\bjefa\b/g, 'jefe')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Lo que identifica a un cargo para saber si ya cubre una sugerencia: el nombre del área y el de su puesto. */
+export interface CargoComparable {
+  readonly area: string;
+  readonly denominacion: string;
+}
 
 /**
- * Una sugerencia del catálogo ya está cubierta si existe un cargo con su nombre o con el nombre habitual de su
- * puesto (por ejemplo «Contador General» cubre la sugerencia «Contabilidad»): no se vuelve a ofrecer.
+ * Una sugerencia del catálogo ya está cubierta si algún cargo vigente tiene, como área o como puesto, su nombre o el
+ * nombre habitual de su puesto. Así «Jefatura de TI» (puesto «Jefe de Tecnología») cubre «Tecnología de la
+ * Información» y no se ofrece una segunda área para lo mismo: cada área tiene un solo titular (ADR-072).
  */
-export function sugerenciaYaExiste(
-  areasDeLosCargos: readonly string[],
+export function cargoQueCubre<T extends CargoComparable>(
+  cargos: readonly T[],
   sugerencia: { readonly nombre: string; readonly denominacion: string },
-): boolean {
-  const existentes = new Set(areasDeLosCargos.map(claveDeArea));
-  return (
-    existentes.has(claveDeArea(sugerencia.nombre)) ||
-    existentes.has(claveDeArea(sugerencia.denominacion))
+): T | undefined {
+  const buscadas = new Set([claveDeArea(sugerencia.nombre), claveDeArea(sugerencia.denominacion)]);
+  return cargos.find(
+    (cargo) =>
+      buscadas.has(claveDeArea(cargo.area)) ||
+      (cargo.denominacion.trim() !== '' && buscadas.has(claveDeArea(cargo.denominacion))),
   );
 }
+
+export const sugerenciaYaExiste = (
+  cargos: readonly CargoComparable[],
+  sugerencia: { readonly nombre: string; readonly denominacion: string },
+): boolean => cargoQueCubre(cargos, sugerencia) !== undefined;
 
 /** Estado de una suplencia respecto de hoy. */
 export type EstadoDeSuplencia = 'vigente' | 'proxima' | 'vencida';

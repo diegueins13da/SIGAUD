@@ -65,6 +65,10 @@ describe('catálogo de áreas sugeridas', () => {
     const por = (nombre: string) => areas.find((a) => a.nombre === nombre);
     // La demostración tiene el cargo «Contador General»: cubre la sugerencia «Contabilidad».
     expect(por('Contabilidad')?.existe).toBe(true);
+    // «Jefatura de TI» (puesto «Jefe de Tecnología») y «Jefatura de Cobranzas» (puesto «Jefa de Cobranzas») ya cubren
+    // «Tecnología de la Información» y «Cobranzas»: no se ofrece una segunda área para lo mismo.
+    expect(por('Tecnología de la Información')?.existe).toBe(true);
+    expect(por('Cobranzas')?.existe).toBe(true);
     expect(por('Tesorería')?.existe).toBe(false);
     expect(por('Tesorería')?.descripcion).not.toBe('');
   });
@@ -304,5 +308,126 @@ describe('área al crear una persona', () => {
     });
     expect(respuesta.estado).toBe(404);
     expect((await usuarios()).some((u) => u.nombreUsuario === 'fantasma')).toBe(false);
+  });
+});
+
+describe('cargar el área desde el catálogo al crear o editar a una persona (ADR-072)', () => {
+  async function sugerida(nombre: string): Promise<RespuestaAreaSugerida> {
+    const areas = (await entorno.peticion('GET', `${CARGOS}/areas-sugeridas`, admin)).cuerpo
+      .datos as RespuestaAreaSugerida[];
+    const encontrada = areas.find((a) => a.nombre === nombre);
+    if (!encontrada) throw new Error(`No hay sugerencia ${nombre}`);
+    return encontrada;
+  }
+
+  it('crea el cargo y deja a la persona como titular, todo en la misma operación', async () => {
+    const area = await sugerida('Archivo y Gestión Documental');
+    expect(area.existe).toBe(false);
+    const respuesta = await crearAuditado('conarchivo', { areaSugeridaId: area.id });
+    expect(respuesta.estado).toBe(201);
+    const cargo = (await cargos()).find((c) => c.area === area.nombre);
+    expect(cargo?.denominacion).toBe(area.denominacion);
+    expect(cargo?.titular?.nombre).toBe('Persona conarchivo');
+    expect((await usuarios()).find((u) => u.nombreUsuario === 'conarchivo')?.areas).toEqual([
+      area.nombre,
+    ]);
+    // La sugerencia deja de ofrecerse y queda constancia de cómo nació el cargo.
+    expect((await sugerida(area.nombre)).existe).toBe(true);
+    const creado = await entorno.baseDatos.prisma.bitacora.findFirst({
+      where: { accion: 'cargo.creado', entidadId: cargo?.id ?? '' },
+    });
+    expect(creado).not.toBeNull();
+  });
+
+  it('si el área ya tiene titular no la reemplaza y no crea la cuenta ni un cargo repetido', async () => {
+    const area = await sugerida('Archivo y Gestión Documental');
+    const respuesta = await crearAuditado('otroarchivo', { areaSugeridaId: area.id });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('CARGO_CON_TITULAR');
+    expect((await usuarios()).some((u) => u.nombreUsuario === 'otroarchivo')).toBe(false);
+    expect((await cargos()).filter((c) => c.area === area.nombre)).toHaveLength(1);
+  });
+
+  it('solo para el rol de Auditado, y si falla no queda el cargo creado a medias', async () => {
+    const area = await sugerida('Asesoría Jurídica');
+    const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
+      nombreUsuario: 'juridicoauditor',
+      nombreCompleto: 'Auditor Jurídico',
+      correo: 'juridicoauditor@ejemplo.test',
+      rol: 'auditor',
+      areaSugeridaId: area.id,
+    });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+    expect((await cargos()).some((c) => c.area === area.nombre)).toBe(false);
+  });
+
+  it('un área sugerida que no existe responde 404 y no crea la cuenta', async () => {
+    const respuesta = await crearAuditado('sinsugerida', {
+      areaSugeridaId: '00000000-0000-4000-8000-000000000000',
+    });
+    expect(respuesta.estado).toBe(404);
+    expect((await usuarios()).some((u) => u.nombreUsuario === 'sinsugerida')).toBe(false);
+  });
+
+  it('también al editar: suma un área del catálogo a una persona que ya existe', async () => {
+    expect((await crearAuditado('editarcatalogo')).estado).toBe(201);
+    const area = await sugerida('Seguridad y Salud Ocupacional');
+    const persona = (await usuarios()).find((u) => u.nombreUsuario === 'editarcatalogo');
+    const respuesta = await entorno.peticion('PATCH', `${USUARIOS}/${persona?.id ?? ''}`, admin, {
+      version: persona?.version,
+      areaSugeridaId: area.id,
+    });
+    expect(respuesta.estado).toBe(204);
+    const cargo = (await cargos()).find((c) => c.area === area.nombre);
+    expect(cargo?.titular?.nombre).toBe('Persona editarcatalogo');
+  });
+});
+
+describe('un solo titular por área (ADR-072)', () => {
+  it('no admite dos áreas con el mismo nombre aunque cambien mayúsculas, tildes o espacios', async () => {
+    const primera = await entorno.peticion('POST', CARGOS, admin, { area: 'Fideicomisos' });
+    expect(primera.estado).toBe(201);
+    for (const variante of ['FIDEICOMISOS', 'fideicomisos ', ' Fideicomisos']) {
+      const repetida = await entorno.peticion('POST', CARGOS, admin, { area: variante });
+      expect(repetida.estado).toBe(409);
+      expect(repetida.cuerpo.error.codigo).toBe('DUPLICADO');
+    }
+  });
+
+  it('una persona nueva no puede quedar titular de «Tecnología de la Información» si «Jefatura de TI» ya tiene titular', async () => {
+    const areas = (await entorno.peticion('GET', `${CARGOS}/areas-sugeridas`, admin)).cuerpo
+      .datos as RespuestaAreaSugerida[];
+    const tecnologia = areas.find((a) => a.nombre === 'Tecnología de la Información');
+    const antes = (await cargos()).length;
+    const respuesta = await crearAuditado('segundoti', { areaSugeridaId: tecnologia?.id });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('CARGO_CON_TITULAR');
+    // No se creó una segunda área de tecnología ni la cuenta.
+    expect((await cargos()).length).toBe(antes);
+    expect((await usuarios()).some((u) => u.nombreUsuario === 'segundoti')).toBe(false);
+  });
+
+  it('la base de datos tampoco deja dos titulares vigentes en la misma área', async () => {
+    expect((await crearAuditado('titular1')).estado).toBe(201);
+    expect((await crearAuditado('titular2')).estado).toBe(201);
+    const [uno, dos] = [await idDe('titular1'), await idDe('titular2')];
+    const area = (
+      await entorno.peticion('POST', CARGOS, admin, {
+        area: 'Área de un solo titular',
+        titular: { usuarioId: uno, desde: '2027-03-01' },
+      })
+    ).cuerpo.datos as { id: string };
+    await expect(
+      entorno.baseDatos.prisma.titularCargo.create({
+        data: {
+          cargoId: area.id,
+          nombreTitular: 'Otro',
+          correoTitular: 'otro@ejemplo.test',
+          usuarioId: dos,
+          desde: new Date('2027-03-10T00:00:00Z'),
+        },
+      }),
+    ).rejects.toThrow();
   });
 });

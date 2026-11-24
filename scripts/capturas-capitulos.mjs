@@ -747,9 +747,12 @@ export const capitulos = {
       await captura('usuario-nuevo', async () => {
         await pagina.pulsar('Nueva persona', { exacto: true });
         await pagina.esperarTexto('Crear y enviar invitación');
-        // Con el rol de Auditado aparece la pregunta por el área que representará.
+        // Con el rol de Auditado se puede cargar el área de la persona.
         await pagina.escribir('Rol', 'Auditado');
-        await pagina.esperarTexto('Área que representa');
+        await pagina.esperarTexto('Sin área por ahora');
+        // El área se carga aquí mismo, también del catálogo (se crea al guardar).
+        await pagina.escribir('Área', 'Tesorería');
+        await pagina.pausa(500);
       });
       await cerrarVentana();
       await captura('usuario-panel', async () => {
