@@ -47,7 +47,7 @@ describe('estructura de pantalla', () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('administrador')) });
     renderizarAplicacion('/');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Cargos y titulares' }),
+      await screen.findByRole('heading', { level: 1, name: 'Personas y áreas' }),
     ).toBeInTheDocument();
   });
 

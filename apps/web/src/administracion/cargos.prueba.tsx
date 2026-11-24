@@ -188,16 +188,12 @@ describe('catálogo de áreas y titular desde las cuentas (ADR-069)', () => {
     expect(
       await within(dialogo).findByRole('option', { name: 'Marta Paredes (mparedes)' }),
     ).toBeInTheDocument();
-    // Solo se ofrece la cuenta válida (más «Elija…» y «Otra persona»): ni la de auditor, ni la desactivada, ni la sin correo.
+    // Solo se ofrece la cuenta válida (más «Elija…»): ni la de auditor, ni la desactivada, ni la sin correo.
     expect(
       within(persona)
         .getAllByRole('option')
         .map((opcion) => opcion.textContent),
-    ).toEqual([
-      'Elija una persona…',
-      'Marta Paredes (mparedes)',
-      'Otra persona (sin cuenta en SIGAUD)',
-    ]);
+    ).toEqual(['Elija una persona…', 'Marta Paredes (mparedes)']);
     await userEvent.selectOptions(persona, 'Marta Paredes (mparedes)');
     // Con una cuenta no se escribe nada a mano.
     expect(within(dialogo).queryByLabelText('Nombre del nuevo titular')).not.toBeInTheDocument();
@@ -209,11 +205,85 @@ describe('catálogo de áreas y titular desde las cuentas (ADR-069)', () => {
     const envio = llamadas.find(
       (l) => l.clave === 'POST /api/v1/administracion/cargos/c1/cambio-titular',
     );
-    expect(envio?.cuerpo).toMatchObject({
-      nombre: 'Marta Paredes',
-      correo: 'marta@ejemplo.test',
-      usuarioId: 'u1',
+    // Solo viaja la cuenta: el nombre y el correo los pone el servidor, desde la cuenta.
+    expect(envio?.cuerpo).toMatchObject({ usuarioId: 'u1' });
+    expect(Object.keys(envio?.cuerpo ?? {}).sort()).toEqual(['desde', 'usuarioId']);
+  });
+
+  it('el jefe del área también se elige de las cuentas, de cualquier rol, y se puede dejar sin jefe', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: {
+          datos: [cargo({ nombreJefe: 'Héctor Benítez', correoJefe: 'hector@ejemplo.test' })],
+        },
+      },
+      [SUGERIDAS]: { cuerpo: { datos: [] } },
+      [USUARIOS]: {
+        cuerpo: {
+          datos: [
+            cuenta(),
+            cuenta({
+              id: 'u9',
+              nombreCompleto: 'Héctor Benítez',
+              nombreUsuario: 'gerencia',
+              correo: 'hector@ejemplo.test',
+              rol: { clave: 'gerencia', nombre: 'Gerencia General', claveBase: 'gerencia' },
+            }),
+            cuenta({
+              id: 'u3',
+              nombreCompleto: 'Pedro Baja',
+              nombreUsuario: 'pbaja',
+              activo: false,
+            }),
+          ],
+        },
+      },
+      'PATCH /api/v1/administracion/cargos/c1': { estado: 204 },
     });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Tesorería' }));
+    const dialogo = await screen.findByRole('dialog');
+    // No se pide escribir el nombre ni el correo del jefe.
+    expect(within(dialogo).queryByLabelText('Correo del jefe')).not.toBeInTheDocument();
+    const jefe = within(dialogo).getByLabelText('Jefe del área');
+    // El jefe actual se reconoce por su correo y se ofrecen cuentas de cualquier rol, no las desactivadas.
+    await within(dialogo).findByRole('option', { name: 'Héctor Benítez (gerencia)' });
+    expect(jefe).toHaveValue('u9');
+    expect(
+      within(jefe)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Sin jefe indicado', 'Marta Paredes (mparedes)', 'Héctor Benítez (gerencia)']);
+    await userEvent.selectOptions(jefe, 'Sin jefe indicado');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Cargo actualizado.');
+    expect(
+      llamadas.find((l) => l.clave === 'PATCH /api/v1/administracion/cargos/c1')?.cuerpo,
+    ).toMatchObject({ jefeUsuarioId: null });
+  });
+
+  it('al editar sin tocar el jefe no se envía nada de él: un jefe escrito a mano en datos antiguos se conserva', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: {
+          datos: [cargo({ nombreJefe: 'Jefe Antiguo', correoJefe: 'antiguo@ejemplo.test' })],
+        },
+      },
+      [SUGERIDAS]: { cuerpo: { datos: [] } },
+      [USUARIOS]: { cuerpo: { datos: [cuenta()] } },
+      'PATCH /api/v1/administracion/cargos/c1': { estado: 204 },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Tesorería' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Cargo actualizado.');
+    const cuerpo = llamadas.find(
+      (l) => l.clave === 'PATCH /api/v1/administracion/cargos/c1',
+    )?.cuerpo;
+    expect(cuerpo).not.toHaveProperty('jefeUsuarioId');
   });
 });
 
@@ -253,7 +323,7 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     });
     renderizarAplicacion('/administracion/cargos');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Cargos y titulares' }),
+      await screen.findByRole('heading', { level: 1, name: 'Personas y áreas' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('Tesorería')).toBeInTheDocument();
     expect(screen.getByText('Luis Andrade')).toBeInTheDocument();
@@ -278,6 +348,7 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     const { llamadas } = instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('administrador')),
       [LISTA]: { cuerpo: { datos: [cargo()] } },
+      [USUARIOS]: { cuerpo: { datos: [cuenta()] } },
       'POST /api/v1/administracion/cargos/c1/cambio-titular/previsualizar': {
         cuerpo: { datos: previa },
       },
@@ -288,18 +359,10 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
       await screen.findByRole('button', { name: 'Cambiar el titular de Tesorería' }),
     );
     const dialogo = await screen.findByRole('dialog');
-    // Una persona sin cuenta en SIGAUD se escribe a mano.
+    // La persona se elige de las cuentas: nada se escribe a mano.
     await userEvent.selectOptions(
-      within(dialogo).getByLabelText('Nuevo titular'),
-      'Otra persona (sin cuenta en SIGAUD)',
-    );
-    await userEvent.type(
-      within(dialogo).getByLabelText('Nombre del nuevo titular'),
-      'Marta Paredes',
-    );
-    await userEvent.type(
-      within(dialogo).getByLabelText('Correo del nuevo titular'),
-      'marta@ejemplo.test',
+      await within(dialogo).findByLabelText('Nuevo titular'),
+      'Marta Paredes (mparedes)',
     );
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Revisar el aviso' }));
     expect(await within(dialogo).findByText(/H-001/)).toBeInTheDocument();
@@ -313,7 +376,8 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     const envio = llamadas.find(
       (l) => l.clave === 'POST /api/v1/administracion/cargos/c1/cambio-titular',
     );
-    expect(envio?.cuerpo).toMatchObject({ nombre: 'Marta Paredes', correo: 'marta@ejemplo.test' });
+    expect(envio?.cuerpo).toMatchObject({ usuarioId: 'u1' });
+    expect(Object.keys(envio?.cuerpo ?? {}).sort()).toEqual(['desde', 'usuarioId']);
   });
 
   it('un cargo con hallazgos no se elimina y el motivo es obligatorio', async () => {

@@ -3,7 +3,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type {
   EntradaActualizarUsuario,
+  EntradaBajaUsuario,
   EntradaCrearUsuario,
+  RespuestaResponsabilidades,
   RespuestaRolAdministracion,
   RespuestaUsuario,
 } from '@sigaud/shared';
@@ -28,6 +30,7 @@ import { DobleFactorServicio } from '../autenticacion/doble-factor.servicio.js';
 import { SesionesServicio } from '../autenticacion/sesiones.servicio.js';
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
+import { CargosServicio } from '../cargos/cargos.servicio.js';
 import { BandejaSalidaServicio } from '../notificaciones/bandeja-salida.servicio.js';
 import { armarCorreoHtml } from '../notificaciones/plantilla-correo.js';
 
@@ -49,6 +52,7 @@ export class UsuariosAdminServicio {
     private readonly bandeja: BandejaSalidaServicio,
     private readonly sesiones: SesionesServicio,
     private readonly dobleFactor: DobleFactorServicio,
+    private readonly cargos: CargosServicio,
     private readonly autenticacion: ConfiguracionAutenticacionServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
@@ -255,6 +259,42 @@ export class UsuariosAdminServicio {
     );
   }
 
+  /**
+   * La persona se escribe una sola vez, aquí. Las áreas guardan una copia de su nombre y correo (a quién se avisa), así
+   * que cuando cambian se actualiza lo vigente: titular, suplencias en curso y jefe de área (ADR-071).
+   */
+  private async propagarDatosDePersona(
+    tx: ClienteBaseDatos,
+    usuarioId: string,
+    correoAnterior: string | null,
+    cambios: { nombreCompleto?: string | undefined; correo?: string | undefined },
+  ): Promise<void> {
+    const { nombreCompleto, correo } = cambios;
+    await tx.titularCargo.updateMany({
+      where: { usuarioId, hasta: null },
+      data: {
+        ...(nombreCompleto !== undefined && { nombreTitular: nombreCompleto }),
+        ...(correo !== undefined && { correoTitular: correo }),
+      },
+    });
+    await tx.suplencia.updateMany({
+      where: { usuarioId, terminadaEn: null },
+      data: {
+        ...(nombreCompleto !== undefined && { nombre: nombreCompleto }),
+        ...(correo !== undefined && { correo }),
+      },
+    });
+    if (correoAnterior !== null) {
+      await tx.cargo.updateMany({
+        where: { correoJefe: correoAnterior, eliminadoEn: null },
+        data: {
+          ...(nombreCompleto !== undefined && { nombreJefe: nombreCompleto }),
+          ...(correo !== undefined && { correoJefe: correo }),
+        },
+      });
+    }
+  }
+
   async crear(entrada: EntradaCrearUsuario, actor: Actor): Promise<string> {
     const { cargoId } = entrada;
     const token = randomBytes(32).toString('base64url');
@@ -343,6 +383,17 @@ export class UsuariosAdminServicio {
         );
       }
       if (cambios.correo !== undefined) await this.verificarCorreoLibre(cambios.correo, id, tx);
+      if (cambios.cargoId !== undefined) {
+        const rolBase = rolNuevo
+          ? (rolNuevo.claveRolBase ?? rolNuevo.clave)
+          : (antes.rolUsuario?.rol.claveRolBase ?? antes.rolUsuario?.rol.clave);
+        if (rolBase !== 'auditado' || !antes.activo) {
+          throw new ErrorDeNegocio(
+            'PERSONA_NO_ES_AUDITADO',
+            'Solo una cuenta activa con el rol de Auditado puede representar un área',
+          );
+        }
+      }
 
       const { count } = await tx.usuario.updateMany({
         where: { id, version },
@@ -361,6 +412,21 @@ export class UsuariosAdminServicio {
         await tx.rolUsuario.update({ where: { usuarioId: id }, data: { rolId: rolNuevo.id } });
         // Los permisos cambian: la sesión abierta debe volver a leerlos.
         await tx.sesion.deleteMany({ where: { usuarioId: id } });
+      }
+      if (cambios.nombreCompleto !== undefined || cambios.correo !== undefined) {
+        await this.propagarDatosDePersona(tx, id, antes.correo, cambios);
+      }
+      if (cambios.cargoId !== undefined) {
+        await this.asignarComoTitular(
+          cambios.cargoId,
+          {
+            id,
+            nombreCompleto: cambios.nombreCompleto ?? antes.nombreCompleto,
+            correo: cambios.correo ?? antes.correo,
+          },
+          actor,
+          tx,
+        );
       }
       await this.bitacora.registrar(
         {
@@ -383,11 +449,57 @@ export class UsuariosAdminServicio {
 
   // ───── Activación y sesiones ─────
 
-  async deshabilitar(id: string, motivo: string, actor: Actor): Promise<void> {
+  /** Lo que la persona tiene a su cargo hoy: lo que hay que resolver antes de darla de baja. */
+  async responsabilidades(id: string): Promise<RespuestaResponsabilidades> {
+    await this.cargar(id);
+    return this.cargos.responsabilidadesDe(id);
+  }
+
+  /**
+   * Antes de dar de baja a una persona se resuelve lo que tiene a su cargo (ADR-070): cada área de la que es titular
+   * pasa a su reemplazo (con el traspaso y el aviso de siempre) o, si no tiene hallazgos abiertos, queda sin titular;
+   * un área con hallazgos abiertos exige reemplazo. Sus suplencias vigentes o próximas se terminan. Todo ocurre en la
+   * misma transacción que la baja: si algo falla, no queda nada a medias.
+   */
+  private async resolverResponsabilidades(
+    tx: ClienteBaseDatos,
+    usuario: UsuarioConRol,
+    reemplazos: EntradaBajaUsuario['reemplazos'],
+    actor: Actor,
+  ): Promise<void> {
+    const { areas } = await this.cargos.responsabilidadesDe(usuario.id, tx);
+    const reemplazoPorArea = new Map(reemplazos.map((r) => [r.cargoId, r.usuarioId]));
+    const sinReemplazo = areas.filter((a) => a.obligatorio && !reemplazoPorArea.has(a.cargoId));
+    if (sinReemplazo.length > 0) {
+      throw new ErrorDeNegocio(
+        'REEMPLAZO_REQUERIDO',
+        'La persona es titular de áreas con hallazgos abiertos: elija quién las reemplaza',
+        { areas: sinReemplazo.map((a) => a.area) },
+      );
+    }
+    for (const area of areas) {
+      const reemplazo = reemplazoPorArea.get(area.cargoId);
+      if (reemplazo === undefined) {
+        await this.cargos.retirarTitularEn(tx, area.cargoId, actor);
+      } else if (reemplazo === usuario.id) {
+        throw new ErrorDeNegocio(
+          'REEMPLAZO_INVALIDO',
+          'El reemplazo no puede ser la misma persona que se da de baja',
+        );
+      } else {
+        await this.cargos.traspasarAUsuario(tx, area.cargoId, reemplazo, actor);
+      }
+    }
+    await this.cargos.terminarSuplenciasDeEn(tx, usuario.id, actor);
+  }
+
+  async deshabilitar(id: string, baja: EntradaBajaUsuario, actor: Actor): Promise<void> {
+    const { motivo } = baja;
     await this.prisma.$transaction(async (tx) => {
       const usuario = await this.cargar(id, tx);
       if (!usuario.activo) return;
       await this.protegerAcceso(actor, usuario, tx);
+      await this.resolverResponsabilidades(tx, usuario, baja.reemplazos, actor);
       await tx.usuario.update({
         where: { id },
         data: { activo: false, actualizadoPor: actor.usuarioId, version: { increment: 1 } },
@@ -551,7 +663,8 @@ export class UsuariosAdminServicio {
   // ───── Baja ─────
 
   /** Solo se elimina una cuenta que nunca ingresó ni dejó registros: las demás se desactivan (RF-100). */
-  async eliminar(id: string, motivo: string, actor: Actor): Promise<void> {
+  async eliminar(id: string, baja: EntradaBajaUsuario, actor: Actor): Promise<void> {
+    const { motivo } = baja;
     try {
       await this.prisma.$transaction(async (tx) => {
         const usuario = await this.cargar(id, tx);
@@ -563,6 +676,10 @@ export class UsuariosAdminServicio {
             'La persona ya ingresó o dejó registros: desactívela en lugar de eliminarla',
           );
         }
+        await this.resolverResponsabilidades(tx, usuario, baja.reemplazos, actor);
+        // Los titulares y suplencias pasados se conservan con su nombre, pero ya no apuntan a una cuenta que no existe.
+        await tx.titularCargo.updateMany({ where: { usuarioId: id }, data: { usuarioId: null } });
+        await tx.suplencia.updateMany({ where: { usuarioId: id }, data: { usuarioId: null } });
         await tx.tokenRecuperacionContrasena.deleteMany({ where: { usuarioId: id } });
         await tx.secretoDobleFactor.deleteMany({ where: { usuarioId: id } });
         await tx.sesion.deleteMany({ where: { usuarioId: id } });

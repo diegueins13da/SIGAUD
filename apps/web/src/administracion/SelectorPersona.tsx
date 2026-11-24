@@ -1,100 +1,79 @@
-import { CampoSeleccion, CampoTexto } from '@sigaud/ui';
+import { CampoSeleccion } from '@sigaud/ui';
 import { t } from '../i18n/textos';
 import { useUsuarios } from './api-administracion';
 
-/** Valor del selector cuando la persona no tiene cuenta en SIGAUD y se escriben sus datos a mano. */
-export const OTRA_PERSONA = '__otra';
-
-export interface PersonaElegida {
-  /** Vacío (nada elegido), {@link OTRA_PERSONA} o el identificador de la cuenta. */
-  usuarioId: string;
-  nombre: string;
-  correo: string;
-}
-
-export const PERSONA_VACIA: PersonaElegida = { usuarioId: '', nombre: '', correo: '' };
-
-/** Lo que se envía a la API: con cuenta, además de sus datos, el identificador que la vincula (ADR-069). */
-export const entradaDePersona = (persona: PersonaElegida) => ({
-  nombre: persona.nombre,
-  correo: persona.correo,
-  ...(persona.usuarioId !== '' && persona.usuarioId !== OTRA_PERSONA
-    ? { usuarioId: persona.usuarioId }
-    : {}),
-});
-
-interface Propiedades {
-  valor: PersonaElegida;
-  alCambiar: (persona: PersonaElegida) => void;
-  etiquetas: { persona: string; nombre: string; correo: string };
-}
-
 /**
- * Elige a la persona de una lista de cuentas en vez de escribir su nombre y correo: así el cargo queda vinculado a
- * la cuenta y la persona ve los hallazgos de su área al ingresar. Solo se ofrecen cuentas activas con el rol de
- * Auditado; quien no tiene cuenta se escribe a mano con «Otra persona».
+ * Las áreas solo **relacionan** con una persona: se elige de la lista de cuentas y nunca se vuelven a escribir su nombre
+ * ni su correo, que se piden una sola vez en «Personas» (ADR-071).
+ *
+ * - `auditados` (titular y suplente): cuentas activas con el rol de Auditado, para que la persona vea los hallazgos de su
+ *   área al ingresar.
+ * - `todas` (jefe del área): cuentas activas de cualquier rol con correo.
  */
-export function SelectorPersona({ valor, alCambiar, etiquetas }: Propiedades) {
+interface Propiedades {
+  /** Identificador de la cuenta elegida, o vacío si no hay ninguna. */
+  valor: string;
+  alCambiar: (usuarioId: string) => void;
+  etiqueta: string;
+  quienes?: 'auditados' | 'todas';
+  /** Texto de la opción vacía; sin él, hay que elegir a alguien. */
+  opcionVacia?: string;
+}
+
+export function SelectorPersona({
+  valor,
+  alCambiar,
+  etiqueta,
+  quienes = 'auditados',
+  opcionVacia,
+}: Propiedades) {
   const usuarios = useUsuarios();
   const cuentas = (usuarios.data ?? []).filter(
     (usuario) =>
       usuario.activo &&
       usuario.correo !== null &&
-      (usuario.rol.claveBase ?? usuario.rol.clave) === 'auditado',
+      (quienes === 'todas' || (usuario.rol.claveBase ?? usuario.rol.clave) === 'auditado'),
   );
-  const elegida = cuentas.find((cuenta) => cuenta.id === valor.usuarioId);
+  const elegida = cuentas.find((cuenta) => cuenta.id === valor);
+
+  const ayuda =
+    cuentas.length === 0
+      ? t('cargos.persona.ayudaSinCuentas')
+      : quienes === 'todas'
+        ? t('cargos.persona.ayudaJefe')
+        : t('cargos.persona.ayuda');
 
   return (
     <>
       <CampoSeleccion
-        etiqueta={etiquetas.persona}
-        ayuda={t(cuentas.length > 0 ? 'cargos.persona.ayuda' : 'cargos.persona.ayudaSinCuentas')}
+        etiqueta={etiqueta}
+        ayuda={ayuda}
         opciones={[
-          { valor: '', etiqueta: t('cargos.persona.elegir') },
+          { valor: '', etiqueta: opcionVacia ?? t('cargos.persona.elegir') },
           ...cuentas.map((cuenta) => ({
             valor: cuenta.id,
             etiqueta: `${cuenta.nombreCompleto} (${cuenta.nombreUsuario})`,
           })),
-          { valor: OTRA_PERSONA, etiqueta: t('cargos.persona.otra') },
         ]}
-        value={valor.usuarioId}
+        value={valor}
         onChange={(e) => {
-          const id = e.target.value;
-          const cuenta = cuentas.find((c) => c.id === id);
-          alCambiar(
-            cuenta
-              ? { usuarioId: id, nombre: cuenta.nombreCompleto, correo: cuenta.correo ?? '' }
-              : { usuarioId: id, nombre: '', correo: '' },
-          );
+          alCambiar(e.target.value);
         }}
       />
       {elegida ? (
         <p className="configuracion__ayuda">
           {elegida.correo}
-          {elegida.areas.length > 0
+          {quienes === 'auditados' && elegida.areas.length > 0
             ? ` · ${t('cargos.persona.yaEsTitular', { areas: elegida.areas.join(', ') })}`
             : ''}
         </p>
       ) : null}
-      {valor.usuarioId === OTRA_PERSONA ? (
-        <>
-          <CampoTexto
-            etiqueta={etiquetas.nombre}
-            value={valor.nombre}
-            onChange={(e) => {
-              alCambiar({ ...valor, nombre: e.target.value });
-            }}
-          />
-          <CampoTexto
-            etiqueta={etiquetas.correo}
-            type="email"
-            value={valor.correo}
-            onChange={(e) => {
-              alCambiar({ ...valor, correo: e.target.value });
-            }}
-          />
-        </>
-      ) : null}
     </>
   );
+}
+
+/** Nombre de la cuenta elegida, para los avisos de «hecho». */
+export function useNombreDeCuenta(usuarioId: string): string {
+  const usuarios = useUsuarios();
+  return usuarios.data?.find((usuario) => usuario.id === usuarioId)?.nombreCompleto ?? '';
 }

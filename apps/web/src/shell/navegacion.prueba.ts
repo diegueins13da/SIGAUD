@@ -49,8 +49,7 @@ describe('menú por rol', () => {
 
   it('el Administrador solo ve las opciones de administración', () => {
     expect(claves('administrador')).toEqual([
-      'cargos',
-      'usuarios',
+      'personas',
       'correo',
       'almacenamiento',
       'respaldos',
@@ -74,7 +73,7 @@ describe('rutaInicial', () => {
   it('lleva a la primera opción del menú', () => {
     expect(rutaInicial([...PERMISOS_POR_ROL.auditor])).toBe('/dashboard');
     expect(rutaInicial([...PERMISOS_POR_ROL.auditado])).toBe('/mi-panel');
-    expect(rutaInicial([...PERMISOS_POR_ROL.administrador])).toBe('/administracion/cargos');
+    expect(rutaInicial([...PERMISOS_POR_ROL.administrador])).toBe('/administracion/personas');
   });
 
   it('sin permisos lleva a la pantalla de sin acceso', () => {

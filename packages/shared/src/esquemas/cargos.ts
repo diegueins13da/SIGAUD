@@ -3,19 +3,18 @@ import { esquemaFecha } from '../comunes.js';
 
 const texto = (maximo: number) => z.string().trim().min(1).max(maximo);
 
-/** Persona que ocupa un cargo: nombre, correo y, si ya tiene cuenta, su usuario. */
-const esquemaPersona = z.object({
-  nombre: texto(120),
-  correo: z.email().max(200),
-  usuarioId: z.uuid().optional(),
-});
+/**
+ * Persona que ocupa un cargo o lo suple. Las áreas solo **relacionan**: la persona se elige de las cuentas y su nombre y
+ * correo salen de su cuenta, que es el único lugar donde se escriben (ADR-071).
+ */
+const esquemaPersona = z.object({ usuarioId: z.uuid() });
 
 export const esquemaCrearCargo = z.object({
   area: texto(120),
   denominacion: z.string().trim().max(200).default(''),
   aliasCorreo: z.email().max(200).optional(),
-  nombreJefe: texto(120).optional(),
-  correoJefe: z.email().max(200).optional(),
+  /** Cuenta de quien dirige el área (cualquier rol); su nombre y correo salen de la cuenta. */
+  jefeUsuarioId: z.uuid().optional(),
   /** Si se indica, la persona queda como titular desde esa fecha. */
   titular: esquemaPersona.extend({ desde: esquemaFecha }).optional(),
 });
@@ -25,8 +24,8 @@ export const esquemaActualizarCargo = z.object({
   area: texto(120).optional(),
   denominacion: z.string().trim().max(200).optional(),
   aliasCorreo: z.email().max(200).nullable().optional(),
-  nombreJefe: texto(120).nullable().optional(),
-  correoJefe: z.email().max(200).nullable().optional(),
+  /** `null` quita al jefe del área. */
+  jefeUsuarioId: z.uuid().nullable().optional(),
   version: z.number().int(),
 });
 export type EntradaActualizarCargo = z.infer<typeof esquemaActualizarCargo>;

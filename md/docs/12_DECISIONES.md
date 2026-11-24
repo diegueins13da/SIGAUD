@@ -719,3 +719,28 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - *Código:* el trabajo está en la rama `feature/catalogo-cargos` y el punto de partida lleva la etiqueta `antes-catalogo-cargos`. Para volver: `git checkout antes-catalogo-cargos`, o `git revert` de los commits de la rama si ya se integraron.
   - *Base de datos:* Prisma no tiene migración «hacia atrás». `apps/api/src/prisma/reversas/20261124150000_agregar_areas_sugeridas.sql` elimina la tabla y la fila de `_prisma_migrations` (hacer antes un respaldo desde Administración → Respaldos). No toca cargos, titulares ni hallazgos.
   - *Datos:* los titulares que se asignaron al crear personas son registros válidos y se conservan al revertir.
+
+## ADR-070 — «Personas y áreas» en una sola pantalla y baja de un titular con reemplazo
+
+- **Contexto:** «Usuarios y roles» y «Cargos y titulares» pedían la misma información (quién es la persona y a qué área representa) en dos lugares. Y se podía desactivar a quien era titular de un área con hallazgos abiertos: el área quedaba con un titular que ya no podía ingresar y los hallazgos sin nadie que los atendiera. (Los hallazgos pertenecen al **área**, no a la persona: «pasarlos a otra persona» es cambiar el titular del área.)
+- **Decisión:**
+  1. Una sola opción de menú, **«Personas y áreas»** (`/administracion/personas`), con dos pestañas (`?pestana=areas`). `/administracion/usuarios` y `/administracion/cargos` redirigen a la pestaña que corresponde, para no romper enlaces.
+  2. **Baja con reemplazo.** `POST /administracion/usuarios/:id/deshabilitar` y `DELETE /administracion/usuarios/:id` aceptan `reemplazos[{cargoId, usuarioId}]` y resuelven las áreas de la persona **en la misma transacción** que la baja: cada área con reemplazo se traspasa con `CargosServicio.cambiarTitularEn` (el mismo código del flujo F-09: correo, constancia en cada hallazgo y bitácora); sin hallazgos abiertos y sin reemplazo, el área queda sin titular; con hallazgos abiertos y sin reemplazo, `422 REEMPLAZO_REQUERIDO`. `GET /administracion/usuarios/:id/responsabilidades` dice qué hay que resolver.
+  3. Las **suplencias** vigentes o próximas de la persona se terminan solas (se conserva el historial); no se pide decidir, porque una suplencia no deja hallazgos sin responsable.
+  4. Al **eliminar**, los titulares y suplencias pasados se conservan con su nombre pero dejan de apuntar a la cuenta (`usuario_id = NULL`).
+  5. `PATCH /administracion/usuarios/:id` acepta `cargoId` para sumar un área sin titular a un Auditado. Quitar o reemplazar a un titular existente no se hace al editar: es la baja o «Cambiar el titular».
+- **Alternativas descartadas:** una lista única que mezcle personas y áreas (las áreas existen aunque no tengan titular y una persona puede tener varias); permitir desactivar y «arreglar después» (deja hallazgos huérfanos); exigir decidir también las suplencias (innecesario).
+- **Límite:** si no hay otra cuenta activa de Auditado, un área con hallazgos abiertos no permite la baja del titular; hay que crear antes la cuenta de quien lo reemplaza. No hay cambios de base de datos.
+- **Cómo revertir (rollback):** el trabajo está en la rama `feature/personas-y-areas` y el punto de partida lleva la etiqueta `antes-personas-y-areas`. Para volver: `git checkout antes-personas-y-areas`, o `git revert -m 1` de la fusión si ya se integró. No hay migraciones ni datos que deshacer.
+
+## ADR-071 — Las áreas solo relacionan: la persona se escribe una sola vez, en «Personas»
+
+- **Contexto:** aun con el selector de cuentas (ADR-069), la pestaña Áreas seguía pidiendo datos de personas: «Otra persona» (nombre y correo), el jefe del área (nombre y correo) y copias de nombre y correo en cada titular. La información de una persona se escribía en dos pantallas y podía quedar distinta en cada una.
+- **Decisión:**
+  1. **Personas es el único lugar donde se escribe a una persona** (nombre, usuario, correo, rol, tipo de cuenta, doble factor y área). **Áreas solo la relaciona.**
+  2. El titular, el titular nuevo y el suplente se envían **solo como `usuarioId`** (obligatorio). Ya no existe «Otra persona»: si la persona no está, se crea antes en Personas.
+  3. El jefe del área se elige entre las cuentas activas con correo, de cualquier rol (`jefeUsuarioId`); sus datos se guardan en `nombre_jefe` y `correo_jefe`, sin migración. Al editar un área, el jefe actual se reconoce por su correo; si no se toca, no se envía y un jefe escrito a mano en datos antiguos se conserva.
+  4. Como las áreas guardan una copia del nombre y el correo (a quién se avisa), **al editar a una persona se actualiza** su titularidad vigente, sus suplencias en curso y los cargos que jefatura, en la misma transacción.
+- **Alternativas descartadas:** un vínculo vivo del jefe (`jefe_usuario_id`) con migración y lectura por unión en cada aviso (la copia mantenida al día basta y no toca el esquema); mantener «Otra persona» solo en la API (el invariante «un titular siempre tiene cuenta» valdría solo en la pantalla); borrar los titulares antiguos sin cuenta (se conservan como historial).
+- **Límites:** una persona dada de baja que es jefe de un área sigue figurando como jefe hasta que se cambie (el aviso a su correo no se corta). Quien deba aparecer como titular pero no necesite ingresar al sistema debe tener una cuenta; no hay personas «sin cuenta».
+- **Cómo revertir (rollback):** el trabajo está en la rama `feature/personas-y-areas` y este ajuste es su último commit; para quitarlo basta `git revert` de ese commit (o `git checkout antes-personas-y-areas` para volver antes de todo el módulo unificado). No hay migraciones ni datos que deshacer.

@@ -80,6 +80,9 @@
     "INTEGRANTE_CON_HORAS": "Esa persona tiene horas asignadas en el plan. Desactívela en lugar de quitarla.",
     "CARGO_CON_HALLAZGOS": "El cargo tiene hallazgos y no se puede eliminar: edítelo o cámbiele el titular.",
     "PERSONA_NO_ES_AUDITADO": "La persona debe tener una cuenta activa con el rol de Auditado y un correo registrado.",
+    "JEFE_NO_VALIDO": "El jefe del área debe ser una cuenta activa con correo registrado.",
+    "REEMPLAZO_REQUERIDO": "La persona es titular de áreas con hallazgos abiertos: elija quién las reemplaza.",
+    "REEMPLAZO_INVALIDO": "El reemplazo no puede ser la misma persona que se da de baja.",
     "CARGO_CON_TITULAR": "El área ya tiene titular. Cámbielo desde Cargos para que se avise y se traspasen los hallazgos abiertos.",
     "ACCION_SOBRE_SI_MISMO": "No puede hacer esto con su propia cuenta: se quedaría sin acceso.",
     "ULTIMO_ADMINISTRADOR": "Debe quedar al menos un Administrador activo.",
@@ -207,8 +210,7 @@
     "reportes": "Reportes",
     "configuracion": "Configuración",
     "misHallazgos": "Mis hallazgos",
-    "cargos": "Cargos y titulares",
-    "usuarios": "Usuarios y roles",
+    "personas": "Personas y áreas",
     "correo": "Correo saliente",
     "miPanel": "Mi panel",
     "almacenamiento": "Almacenamiento",
@@ -2070,6 +2072,15 @@
       "sinEnlace": "Falta el enlace. Abra el mensaje que recibió por correo y use el botón de ese mensaje."
     }
   },
+  "personas": {
+    "titulo": "Personas y áreas",
+    "subtitulo": "Cada persona tiene una cuenta y un solo rol. Cada área tiene un titular: los hallazgos van al área, y cuando cambia la persona siguen en el área.",
+    "pestanas": {
+      "descripcion": "Personas y áreas",
+      "personas": "Personas",
+      "areas": "Áreas"
+    }
+  },
   "usuarios": {
     "titulo": "Usuarios y roles",
     "subtitulo": "Una cuenta por persona y un solo rol por cuenta. Nadie puede aprobar su propio trabajo.",
@@ -2131,6 +2142,10 @@
       "crear": "Crear y enviar invitación"
     },
     "edicion": {
+      "areaActual": "Hoy representa: {areas}.",
+      "areaSumar": "Sumar otra área",
+      "areaSumarAyuda": "Opcional. Queda como titular de esa área desde hoy. Solo aparecen las áreas sin titular; para quitar o reemplazar a un titular use la pestaña Áreas o la baja de la persona.",
+      "areaNinguna": "No sumar ninguna",
       "titulo": "Editar a {nombre}",
       "avisoRol": "Al cambiar el rol se cierran las sesiones abiertas de la persona: volverá a ingresar con sus permisos nuevos.",
       "guardar": "Guardar cambios"
@@ -2151,6 +2166,22 @@
       "habilitarAyuda": "Vuelve a poder ingresar con su contraseña.",
       "eliminar": "Eliminar la cuenta",
       "eliminarAyuda": "Solo si nunca ingresó ni dejó registros; si no, se desactiva."
+    },
+    "baja": {
+      "cargando": "Revisando lo que la persona tiene a su cargo…",
+      "areasTitulo": "Áreas a su cargo",
+      "areasIntro": "La persona es titular de estas áreas. Elija quién las reemplaza: se le traspasan los hallazgos abiertos, se le avisa por correo y debe confirmar que los recibió.",
+      "unHallazgo": "1 hallazgo abierto",
+      "variosHallazgos": "{n} hallazgos abiertos",
+      "sinHallazgos": "sin hallazgos abiertos",
+      "elegirReemplazo": "Elija quién la reemplaza…",
+      "dejarSinTitular": "Dejar el área sin titular",
+      "reemplazoEn": "Reemplazo en {area} ({hallazgos})",
+      "reemplazoObligatorio": "Obligatorio: el área tiene hallazgos abiertos y no puede quedar sin responsable.",
+      "reemplazoOpcional": "Opcional: sin hallazgos abiertos, el área puede quedar sin titular.",
+      "faltaReemplazo": "Elija quién reemplaza a la persona en cada área con hallazgos abiertos.",
+      "sinCandidatos": "No hay otra cuenta activa con el rol de Auditado que pueda recibir los hallazgos. Cree primero la cuenta de quien la va a reemplazar.",
+      "suplencias": "Sus suplencias vigentes o próximas ({n}) se terminarán."
     },
     "deshabilitar": {
       "titulo": "Desactivar a {nombre}",
@@ -2485,9 +2516,9 @@
     },
     "persona": {
       "elegir": "Elija una persona…",
-      "otra": "Otra persona (sin cuenta en SIGAUD)",
-      "ayuda": "Se elige entre las cuentas activas con el rol de Auditado, para que la persona vea los hallazgos de su área al ingresar. Si no tiene cuenta, elija «Otra persona».",
-      "ayudaSinCuentas": "Todavía no hay cuentas con el rol de Auditado. Cree una en Usuarios o escriba los datos con «Otra persona».",
+      "ayuda": "Se elige entre las cuentas activas con el rol de Auditado: así la persona ve los hallazgos de su área al ingresar. ¿No aparece? Créela primero en la pestaña Personas.",
+      "ayudaJefe": "Se elige entre las cuentas activas, de cualquier rol. ¿No aparece? Créela primero en la pestaña Personas.",
+      "ayudaSinCuentas": "Todavía no hay cuentas que se puedan elegir. Créelas primero en la pestaña Personas.",
       "yaEsTitular": "Ya es titular de: {areas}"
     },
     "sinTitular": "Sin titular",
@@ -2515,12 +2546,11 @@
       "denominacion": "Denominación del puesto",
       "aliasCorreo": "Correo del área",
       "aliasCorreoAyuda": "Opcional. Si existe, los avisos del área llegan también a este correo.",
-      "nombreJefe": "Jefe del área",
-      "correoJefe": "Correo del jefe",
+      "jefe": "Jefe del área",
+      "sinJefe": "Sin jefe indicado",
       "titularTitulo": "Titular actual",
       "titularPersona": "Persona titular",
-      "titularNombre": "Nombre del titular",
-      "titularCorreo": "Correo del titular",
+      "sinTitular": "Sin titular por ahora",
       "titularDesde": "Titular desde",
       "guardar": "Guardar",
       "creado": "Cargo creado.",
@@ -2530,8 +2560,6 @@
       "titulo": "Cambiar el titular de {cargo}",
       "descripcion": "Los hallazgos abiertos del cargo pasan al nuevo titular. Se le avisa por correo y debe confirmar que los recibió.",
       "persona": "Nuevo titular",
-      "nombre": "Nombre del nuevo titular",
-      "correo": "Correo del nuevo titular",
       "desde": "Es titular desde",
       "revisar": "Revisar el aviso",
       "volver": "Volver",
@@ -2548,8 +2576,6 @@
       "descripcion": "Quien suple el cargo recibe los avisos y puede actuar sobre sus hallazgos durante el periodo, sin cambiar al titular.",
       "vacio": "El cargo no tiene suplentes vigentes ni próximos.",
       "persona": "Suplente",
-      "nombre": "Nombre del suplente",
-      "correo": "Correo del suplente",
       "desde": "Desde",
       "hasta": "Hasta",
       "agregar": "Agregar suplencia",

@@ -249,13 +249,15 @@ Cuando vence la fecha de verificación, el auditor dueño registra una de dos op
 
 ### F-09 · Cambio de titular de un cargo
 
-1. El Administrador pulsa "Cambiar titular" en el cargo, ingresa la nueva persona, su correo y la fecha desde la que asume, y revisa el correo de traspaso.
+1. El Administrador pulsa "Cambiar titular" en el área, elige a la nueva persona de la lista de cuentas (sus datos no se vuelven a escribir) y la fecha desde la que asume, y revisa el correo de traspaso.
 2. Al confirmar:
    - los hallazgos abiertos pasan a la nueva persona;
    - se envía el correo con la lista y un enlace de confirmación de recepción;
    - el auditor recibe copia;
    - cada hallazgo registra el traspaso.
 3. Si la nueva persona no confirma en N días, se recuerda y luego se escala a su jefe.
+
+**Baja de la persona que es titular (ADR-070).** Al desactivar o eliminar una cuenta, la ventana lista las áreas de las que es titular. Para cada área con hallazgos abiertos hay que elegir quién la reemplaza (otra cuenta de Auditado activa); para las que no tienen, el reemplazo es opcional y el área puede quedar sin titular. Al confirmar, en una sola transacción: cada área pasa al reemplazo con los pasos 2 y 3 de este flujo (traspaso, correo y constancia en cada hallazgo), las suplencias vigentes o próximas de la persona se terminan y la cuenta se desactiva. Si algo falla, no queda nada a medias.
 
 ### F-10 · Suplencia
 

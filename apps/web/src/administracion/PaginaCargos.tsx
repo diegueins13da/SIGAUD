@@ -2,7 +2,6 @@ import type { RespuestaCargo } from '@sigaud/shared';
 import {
   Boton,
   BotonIcono,
-  CabeceraPagina,
   CampoAreaTexto,
   CampoSeleccion,
   CampoTexto,
@@ -42,12 +41,8 @@ import {
   usePrevisualizarTraspaso,
   useTerminarSuplencia,
 } from './api-cargos';
-import {
-  PERSONA_VACIA,
-  SelectorPersona,
-  entradaDePersona,
-  type PersonaElegida,
-} from './SelectorPersona';
+import { useUsuarios } from './api-administracion';
+import { SelectorPersona, useNombreDeCuenta } from './SelectorPersona';
 
 type Cargo = RespuestaCargo;
 /** Valor del selector de área cuando no es una de las sugeridas y se escribe el nombre. */
@@ -66,7 +61,7 @@ type Dialogo =
  * Cargos, titulares y suplencias (RF-60 a RF-63, F-09 y F-10). Todo se hace en ventanas sobre la misma lista, para
  * no perder de vista el cargo con el que se está trabajando.
  */
-export default function PaginaCargos() {
+export function PestanaAreas() {
   const consulta = useCargosAdministracion();
   const [dialogo, setDialogo] = useState<Dialogo | undefined>(undefined);
   const cerrar = (): void => {
@@ -185,10 +180,9 @@ export default function PaginaCargos() {
 
   return (
     <>
-      <CabeceraPagina
-        titulo={t('cargos.titulo')}
-        subtitulo={t('cargos.subtitulo')}
-        acciones={
+      <Tarjeta>
+        <div className="personas__barra">
+          <p className="personas__explicacion">{t('cargos.subtitulo')}</p>
           <Boton
             icono={<Plus size={16} />}
             onClick={() => {
@@ -197,8 +191,8 @@ export default function PaginaCargos() {
           >
             {t('cargos.nuevo')}
           </Boton>
-        }
-      />
+        </div>
+      </Tarjeta>
       {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('comun.cargando')} /> : null}
       {consulta.isError ? (
         <EstadoVacio icono={<AlertCircle size={32} />} titulo={t('cargos.error')} />
@@ -240,9 +234,13 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
   const [area, setArea] = useState(cargo?.area ?? '');
   const [denominacion, setDenominacion] = useState(cargo?.denominacion ?? '');
   const [aliasCorreo, setAliasCorreo] = useState(cargo?.aliasCorreo ?? '');
-  const [nombreJefe, setNombreJefe] = useState(cargo?.nombreJefe ?? '');
-  const [correoJefe, setCorreoJefe] = useState(cargo?.correoJefe ?? '');
-  const [titular, setTitular] = useState<PersonaElegida>(PERSONA_VACIA);
+  // El jefe y el titular se eligen de las cuentas; al editar, el jefe actual se reconoce por su correo.
+  const usuarios = useUsuarios();
+  const jefeActual =
+    (usuarios.data ?? []).find((u) => cargo?.correoJefe && u.correo === cargo.correoJefe)?.id ?? '';
+  const [jefeElegido, setJefeElegido] = useState<string | undefined>(undefined);
+  const jefe = jefeElegido ?? jefeActual;
+  const [titular, setTitular] = useState('');
   const [titularDesde, setTitularDesde] = useState(hoy());
   const [error, setError] = useState<string | undefined>(undefined);
   const guardando = crear.isPending || actualizar.isPending;
@@ -276,8 +274,10 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
           area,
           denominacion,
           aliasCorreo: aliasCorreo.trim() === '' ? null : aliasCorreo.trim(),
-          nombreJefe: nombreJefe.trim() === '' ? null : nombreJefe.trim(),
-          correoJefe: correoJefe.trim() === '' ? null : correoJefe.trim(),
+          // Sin tocar el jefe no se envía nada: un jefe escrito a mano en datos antiguos se conserva.
+          ...(jefeElegido !== undefined && {
+            jefeUsuarioId: jefeElegido === '' ? null : jefeElegido,
+          }),
         });
         avisos.mostrar(t('cargos.formulario.actualizado'));
       } else {
@@ -285,11 +285,8 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
           area,
           denominacion,
           ...(aliasCorreo.trim() !== '' && { aliasCorreo: aliasCorreo.trim() }),
-          ...(nombreJefe.trim() !== '' && { nombreJefe: nombreJefe.trim() }),
-          ...(correoJefe.trim() !== '' && { correoJefe: correoJefe.trim() }),
-          ...(titular.usuarioId !== '' && {
-            titular: { ...entradaDePersona(titular), desde: titularDesde },
-          }),
+          ...(jefe !== '' && { jefeUsuarioId: jefe }),
+          ...(titular !== '' && { titular: { usuarioId: titular, desde: titularDesde } }),
         });
         avisos.mostrar(t('cargos.formulario.creado'));
       }
@@ -366,20 +363,12 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
             setAliasCorreo(e.target.value);
           }}
         />
-        <CampoTexto
-          etiqueta={t('cargos.formulario.nombreJefe')}
-          value={nombreJefe}
-          onChange={(e) => {
-            setNombreJefe(e.target.value);
-          }}
-        />
-        <CampoTexto
-          etiqueta={t('cargos.formulario.correoJefe')}
-          type="email"
-          value={correoJefe}
-          onChange={(e) => {
-            setCorreoJefe(e.target.value);
-          }}
+        <SelectorPersona
+          valor={jefe}
+          alCambiar={setJefeElegido}
+          etiqueta={t('cargos.formulario.jefe')}
+          quienes="todas"
+          opcionVacia={t('cargos.formulario.sinJefe')}
         />
         {cargo ? null : (
           <>
@@ -387,11 +376,8 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
             <SelectorPersona
               valor={titular}
               alCambiar={setTitular}
-              etiquetas={{
-                persona: t('cargos.formulario.titularPersona'),
-                nombre: t('cargos.formulario.titularNombre'),
-                correo: t('cargos.formulario.titularCorreo'),
-              }}
+              etiqueta={t('cargos.formulario.titularPersona')}
+              opcionVacia={t('cargos.formulario.sinTitular')}
             />
             <CampoTexto
               etiqueta={t('cargos.formulario.titularDesde')}
@@ -414,7 +400,8 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
   const avisos = useAvisos();
   const previsualizar = usePrevisualizarTraspaso();
   const cambiar = useCambiarTitular();
-  const [persona, setPersona] = useState<PersonaElegida>(PERSONA_VACIA);
+  const [persona, setPersona] = useState('');
+  const nombreElegido = useNombreDeCuenta(persona);
   const [desde, setDesde] = useState(hoy());
   const [error, setError] = useState<string | undefined>(undefined);
   const revision = previsualizar.data;
@@ -422,7 +409,7 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
   async function revisar(): Promise<void> {
     setError(undefined);
     try {
-      await previsualizar.mutateAsync({ id: cargo.id, ...entradaDePersona(persona), desde });
+      await previsualizar.mutateAsync({ id: cargo.id, usuarioId: persona, desde });
     } catch (fallo) {
       setError(textoDeFallo(fallo));
     }
@@ -431,8 +418,8 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
   async function confirmar(): Promise<void> {
     setError(undefined);
     try {
-      await cambiar.mutateAsync({ id: cargo.id, ...entradaDePersona(persona), desde });
-      avisos.mostrar(t('cargos.traspaso.hecho', { nombre: persona.nombre }));
+      await cambiar.mutateAsync({ id: cargo.id, usuarioId: persona, desde });
+      avisos.mostrar(t('cargos.traspaso.hecho', { nombre: nombreElegido }));
       alCerrar();
     } catch (fallo) {
       setError(textoDeFallo(fallo));
@@ -518,11 +505,7 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
           <SelectorPersona
             valor={persona}
             alCambiar={setPersona}
-            etiquetas={{
-              persona: t('cargos.traspaso.persona'),
-              nombre: t('cargos.traspaso.nombre'),
-              correo: t('cargos.traspaso.correo'),
-            }}
+            etiqueta={t('cargos.traspaso.persona')}
           />
           <CampoTexto
             etiqueta={t('cargos.traspaso.desde')}
@@ -544,7 +527,7 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
   const avisos = useAvisos();
   const agregar = useAgregarSuplencia();
   const terminar = useTerminarSuplencia();
-  const [persona, setPersona] = useState<PersonaElegida>(PERSONA_VACIA);
+  const [persona, setPersona] = useState('');
   const [desde, setDesde] = useState(hoy());
   const [hasta, setHasta] = useState(hoy());
   const [error, setError] = useState<string | undefined>(undefined);
@@ -552,9 +535,9 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
   async function enviar(): Promise<void> {
     setError(undefined);
     try {
-      await agregar.mutateAsync({ id: cargo.id, ...entradaDePersona(persona), desde, hasta });
+      await agregar.mutateAsync({ id: cargo.id, usuarioId: persona, desde, hasta });
       avisos.mostrar(t('cargos.suplencias.agregada'));
-      setPersona(PERSONA_VACIA);
+      setPersona('');
     } catch (fallo) {
       setError(textoDeFallo(fallo));
     }
@@ -628,11 +611,7 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
         <SelectorPersona
           valor={persona}
           alCambiar={setPersona}
-          etiquetas={{
-            persona: t('cargos.suplencias.persona'),
-            nombre: t('cargos.suplencias.nombre'),
-            correo: t('cargos.suplencias.correo'),
-          }}
+          etiqueta={t('cargos.suplencias.persona')}
         />
         <CampoTexto
           etiqueta={t('cargos.suplencias.desde')}

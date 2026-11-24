@@ -5,17 +5,26 @@
 
 > ⚠️ **Acciones sensibles.** Cambiar el correo, el almacenamiento, la autenticación o los respaldos, o restablecer el doble factor de otra persona, le pedirá **«Confirmar su identidad»** (su contraseña o un código del doble factor). La confirmación vale unos 10 minutos. Ver el capítulo 1, sección 1.10.
 
-Su menú tiene nueve opciones. Al ingresar, SIGAUD lo lleva a la primera: **Cargos y titulares**.
+Su menú tiene ocho opciones. Al ingresar, SIGAUD lo lleva a la primera: **Personas y áreas**.
+
+> ℹ️ **Una sola pantalla, dos pestañas.** *Personas y áreas* reúne en un solo lugar a las **personas** (cuentas y roles) y a las **áreas** (cargos y titulares), porque son dos caras de lo mismo: una persona representa un área. Los enlaces viejos de «Usuarios y roles» y «Cargos y titulares» siguen funcionando.
+>
+> | Pestaña | Qué hace |
+> |---|---|
+> | **Personas** | **Toda la información de la persona:** nombre, usuario, correo, rol, doble factor y el área que representa. Aquí se crean, editan y dan de baja (sección 8.2) |
+> | **Áreas** | Solo **relaciona**: crea las áreas y elige, de la lista de personas, su titular, su suplente y su jefe (sección 8.1) |
 
 ---
 
-## 8.1 Cargos y titulares
+## 8.1 Áreas: cargos y titulares
+
+**Dónde:** *Personas y áreas* → pestaña **Áreas**.
 
 Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuando cambia la persona, los hallazgos siguen en el cargo y el nuevo titular responde por ellos.
 
 ![Cargos y titulares](img/08-01-cargos.webp)
 
-> ℹ️ **Primero las cuentas, después los cargos.** Para que una persona pueda responder por un área, necesita una **cuenta con el rol Auditado** (8.2). Al crear el cargo, o al cambiar su titular, la persona se **elige de la lista de cuentas**: así queda vinculada y ve los hallazgos de su área al ingresar.
+> ℹ️ **Aquí solo se relaciona; las personas se escriben en la pestaña Personas.** El nombre, el correo y el rol de una persona se piden **una sola vez**, en *Personas* (8.2). En *Áreas* el titular, el suplente y el jefe **se eligen de la lista**, sin volver a escribir nada: así la persona queda vinculada y ve los hallazgos de su área al ingresar. Si la persona que busca no aparece, **créela primero en la pestaña Personas**. Si después cambia su nombre o su correo, el área se actualiza sola.
 
 | Columna | Significado |
 |---|---|
@@ -39,13 +48,13 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 | **Otra área (escribir el nombre)** | Última opción de la lista: para un área propia de su cooperativa que no está en el catálogo. Aparece el campo **Nombre del área** |
 | **Denominación del puesto** | El nombre del puesto (viene sugerido; puede cambiarlo) |
 | **Correo del área** | Opcional. Si existe, los avisos del área llegan **también** a este correo |
-| **Jefe del área** / **Correo del jefe** | Quién dirige el área |
-| **Persona titular** | Elija a la persona **de la lista de cuentas** (solo aparecen las cuentas **activas con el rol Auditado**). Se completan su nombre y su correo. Si todavía no tiene cuenta, elija **Otra persona (sin cuenta en SIGAUD)** y escriba sus datos |
+| **Jefe del área** | Quién dirige el área. Se elige de la lista de cuentas (de **cualquier rol**: una jefatura, la Gerencia…), o *Sin jefe indicado*. Recibe copia de los traspasos del área |
+| **Persona titular** | Elija a la persona **de la lista de cuentas** (solo aparecen las cuentas **activas con el rol Auditado**), o *Sin titular por ahora*. No se escribe nada más: su nombre y su correo salen de su cuenta |
 | **Titular desde** | La fecha desde la que asume |
 
 3. Pulse **Guardar**.
 
-> 💡 **Cargo, titular y usuario son cosas distintas.** El *cargo* es el área; el *titular* es quien responde por ella; el *usuario* es la cuenta con la que ingresa. Una persona elegida de la lista ya tiene las tres cosas unidas. Quien se escribe con **Otra persona** recibe los correos, pero **no puede actuar ni ver nada en SIGAUD** hasta que tenga una cuenta y se la vincule como titular.
+> 💡 **Área, titular y usuario son cosas distintas, pero van unidas.** El *área* es el cargo; el *titular* es quien responde por ella; el *usuario* es la cuenta con la que ingresa. Como el titular siempre se elige de las cuentas, las tres cosas quedan unidas desde el primer momento. Por eso **no existe «escribir una persona a mano»**: quien deba ser titular necesita su cuenta con el rol Auditado.
 >
 > ℹ️ **El catálogo es una sugerencia, no una lista de cargos creados.** Crear un cargo es siempre una decisión suya: así no quedan áreas vacías recibiendo hallazgos sin nadie a quien avisar.
 
@@ -57,7 +66,7 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 
 ![Cambiar el titular](img/08-03-cargo-cambiar-titular.webp)
 
-2. En **Nuevo titular** elija a la persona de la lista de cuentas (o **Otra persona (sin cuenta en SIGAUD)** y escriba su nombre y correo) y complete **Es titular desde** (la fecha desde la que asume). Si la persona ya es titular de otra área, la lista se lo recuerda debajo.
+2. En **Nuevo titular** elija a la persona de la lista de cuentas y complete **Es titular desde** (la fecha desde la que asume). Si la persona ya es titular de otra área, la lista se lo recuerda debajo.
 3. Pulse **Revisar el aviso**: verá **exactamente lo que se enviará** (*Para*, *Con copia*) y la lista de **hallazgos abiertos que se traspasan** (o *«El cargo no tiene hallazgos abiertos: el nuevo titular empieza sin pendientes»*).
 4. Si está bien, pulse **Confirmar el cambio** (o **Volver** para corregir). Aparece *«Titular cambiado. Se avisó a …»*.
 
@@ -73,7 +82,7 @@ Una **suplencia** permite que otra persona reciba los avisos y **actúe sobre lo
 
 ![Suplencias](img/08-04-cargo-suplencias.webp)
 
-2. Elija al **Suplente** de la lista de cuentas (o escriba a quien no tenga cuenta) y complete las fechas **Desde** y **Hasta**.
+2. Elija al **Suplente** de la lista de cuentas y complete las fechas **Desde** y **Hasta**.
 3. Pulse **Agregar suplencia**: *«Suplencia registrada»*.
 
 Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes de tiempo, pulse **Terminar la suplencia de…**. Al llegar la fecha final, la persona **pierde el acceso** automáticamente.
@@ -86,9 +95,13 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 
 ---
 
-## 8.2 Usuarios y roles
+## 8.2 Personas: usuarios y roles
+
+**Dónde:** *Personas y áreas* → pestaña **Personas** (es la que se abre primero).
 
 *«Una cuenta por persona y un solo rol por cuenta. Nadie puede aprobar su propio trabajo.»*
+
+Esta pestaña es **el único lugar donde se escribe la información de una persona**. Todo lo demás (áreas, titulares, suplentes, jefes) la toma de aquí.
 
 ![Usuarios y roles](img/08-06-usuarios.webp)
 
@@ -109,7 +122,7 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 | **Usuario** | Con él ingresa. Use letras, números, punto, guion o guion bajo (de 3 a 50 caracteres) |
 | **Correo** | Donde recibirá las invitaciones y los avisos |
 | **Rol** | *Define lo que la persona puede ver y hacer. Solo puede tener uno.* |
-| **Área que representa** | **Solo aparece si el rol es Auditado.** Opcional: elija el área de la que será titular, y verá sus hallazgos desde el primer ingreso. Solo se ofrecen las áreas que **aún no tienen titular**; para reemplazar a un titular que ya existe use **Cambiar el titular** en Cargos (8.1), que avisa y traspasa los hallazgos abiertos |
+| **Área que representa** | **Solo aparece si el rol es Auditado.** Opcional: elija el área de la que será titular, y verá sus hallazgos desde el primer ingreso. Solo se ofrecen las áreas que **aún no tienen titular**; para reemplazar a un titular que ya existe use **Cambiar el titular** en la pestaña Áreas (8.1), que avisa y traspasa los hallazgos abiertos |
 | **Tipo de cuenta** | **Cuenta de SIGAUD** (contraseña propia), **Directorio activo** (la contraseña del dominio) o **Microsoft Entra ID** (cuenta de Microsoft). Con las dos últimas, SIGAUD **nunca** conoce la contraseña |
 | **Exigir doble factor** | Además de lo que pida la política general, a esta persona se le exigirá siempre |
 
@@ -126,19 +139,41 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 
 | Acción | Qué hace |
 |---|---|
-| **Editar datos y rol** | Nombre, correo, rol y si se le exige el doble factor. *Al cambiar el rol se cierran sus sesiones abiertas* |
+| **Editar datos y rol** | Nombre, correo, rol y si se le exige el doble factor. A un Auditado se le puede **sumar otra área** que aún no tenga titular (la ventana indica *«Hoy representa: …»*). *Al cambiar el rol se cierran sus sesiones abiertas* |
 | **Reenviar la invitación** | Si la persona aún no definió su contraseña |
 | **Enviar enlace de contraseña** | Le llega un enlace de **72 horas** y de **un solo uso**; los anteriores dejan de servir. No aplica a cuentas de directorio |
 | **Cerrar sus sesiones** | La saca de todos sus dispositivos |
 | **Restablecer el doble factor** | Para quien perdió su teléfono y sus códigos. **Pide confirmar su identidad.** Antes de hacerlo, confirme que es realmente esa persona |
-| **Desactivar la cuenta** | Deja de ingresar, pero **su historial se conserva**. Se puede **reactivar** |
-| **Eliminar la cuenta** | **Solo** si nunca ingresó ni dejó registros; si no, desactívela |
+| **Desactivar la cuenta** | Deja de ingresar, pero **su historial se conserva**. Se puede **reactivar**. Si la persona es titular de un área, primero hay que decir **quién la reemplaza** (ver abajo) |
+| **Eliminar la cuenta** | **Solo** si nunca ingresó ni dejó registros; si no, desactívela. También exige reemplazo si es titular de un área |
+
+### Dar de baja a una persona que es titular de un área
+
+Los hallazgos pertenecen al **área**, no a la persona. Por eso, cuando alguien que representa un área se va, **otra persona debe quedar a cargo de los hallazgos** antes de desactivar o eliminar su cuenta.
+
+1. En el panel de la persona pulse **Desactivar la cuenta** (o **Eliminar la cuenta**).
+
+![Baja con reemplazo](img/08-09-usuario-baja.webp)
+
+2. La ventana muestra **«Áreas a su cargo»**, con los hallazgos abiertos de cada una. Para cada área elija el **reemplazo**:
+
+| Situación del área | Qué hacer |
+|---|---|
+| **Con hallazgos abiertos** | El reemplazo es **obligatorio**. Elija una cuenta activa con rol Auditado |
+| **Sin hallazgos abiertos** | El reemplazo es **opcional**: puede elegir a alguien o dejar el área sin titular |
+
+3. Escriba el **Motivo** y confirme.
+
+**Qué pasa al confirmar (todo junto, o nada):** cada área pasa a su reemplazo, que recibe el **correo de traspaso** con los hallazgos y debe confirmar que los recibió (igual que en «Cambiar el titular de…»); cada hallazgo deja constancia del cambio; las **suplencias** de la persona, si tenía, **se terminan**; y la cuenta se desactiva. Si algo falla, no queda nada a medias.
+
+> ⚠️ **Si no hay otra cuenta de Auditado** que pueda recibir los hallazgos, el sistema no permite la baja y lo explica. Cree primero la cuenta de quien reemplazará a la persona.
 
 **Protecciones del sistema:**
 
 - No puede **desactivarse a sí mismo** ni cambiarse el rol: se quedaría sin acceso.
 - **Siempre debe quedar al menos un Administrador activo.**
 - Una persona con **historial** no se elimina: se desactiva.
+- A un titular **no se le da de baja sin decidir antes quién lo reemplaza** en las áreas con hallazgos abiertos.
 
 ---
 
@@ -146,7 +181,7 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 
 SIGAUD envía los avisos por correo a través del servidor SMTP de la cooperativa. *«Mientras no esté configurado, los correos esperan en la bandeja de salida.»* Salen en cuanto lo guarde.
 
-![Correo saliente](img/08-09-correo.webp)
+![Correo saliente](img/08-10-correo.webp)
 
 | Campo | Qué poner |
 |---|---|
@@ -173,7 +208,7 @@ SIGAUD envía los avisos por correo a través del servidor SMTP de la cooperativ
 
 Dónde guarda SIGAUD **los informes firmados, los papeles de trabajo y las evidencias**.
 
-![Almacenamiento](img/08-10-almacenamiento.webp)
+![Almacenamiento](img/08-11-almacenamiento.webp)
 
 | Campo | Qué poner |
 |---|---|
@@ -192,7 +227,7 @@ Dónde guarda SIGAUD **los informes firmados, los papeles de trabajo y las evide
 
 Las **copias de seguridad de la base de datos**: cuándo se hacen, cuántas se conservan y si están completas.
 
-![Respaldos](img/08-11-respaldos.webp)
+![Respaldos](img/08-12-respaldos.webp)
 
 ### Configuración
 
@@ -212,7 +247,7 @@ Las **copias de seguridad de la base de datos**: cuándo se hacen, cuántas se c
 
 ### Hacer un respaldo ahora y verificarlo
 
-![Historial de respaldos](img/08-12-respaldos-historial.webp)
+![Historial de respaldos](img/08-13-respaldos-historial.webp)
 
 - **Hacer un respaldo ahora:** lo hace al momento (puede tardar según el tamaño de la base).
 - El **Historial** muestra cada respaldo: **Fecha · Estado** (*Correcto*, *Fallido*, *En curso*) **· Origen** (*Automático* o la persona que lo pidió) **· Tamaño · Huella SHA-256**. Si falló, en vez de la huella verá el **motivo**.
@@ -233,7 +268,7 @@ Restaurar **no se hace desde la aplicación** (para que nadie sobrescriba la bas
 
 Cómo ingresan las personas y qué tan segura debe ser la sesión.
 
-![Autenticación](img/08-13-autenticacion.webp)
+![Autenticación](img/08-14-autenticacion.webp)
 
 ### Métodos de ingreso
 
@@ -262,7 +297,7 @@ Use **Probar la conexión** / **Probar el inquilino** antes de guardar.
 
 ### Seguridad de la sesión
 
-![Seguridad de la sesión](img/08-14-autenticacion-seguridad.webp)
+![Seguridad de la sesión](img/08-15-autenticacion-seguridad.webp)
 
 | Campo | Qué controla |
 |---|---|
@@ -277,7 +312,7 @@ Use **Probar la conexión** / **Probar el inquilino** antes de guardar.
 
 *«Cuándo avisa SIGAUD por correo, a quién copia y qué dice el mensaje.»*
 
-![Reglas de alerta](img/08-15-reglas-alerta.webp)
+![Reglas de alerta](img/08-16-reglas-alerta.webp)
 
 Hay **una tarjeta por regla**. Cada una tiene:
 
@@ -311,7 +346,7 @@ Hay **una tarjeta por regla**. Cada una tiene:
 
 *«Quién hizo qué y cuándo. Solo se lee: nada de lo que se registra se puede cambiar ni borrar.»*
 
-![Bitácora del sistema](img/08-16-bitacora.webp)
+![Bitácora del sistema](img/08-17-bitacora.webp)
 
 Cada fila es una acción: **cuándo**, **quién** (o *El sistema* para las acciones automáticas), **qué acción** (por ejemplo `informe.emitido`, `plan.aprobado`, `usuario.creado`) y sobre qué.
 
@@ -323,7 +358,7 @@ Cada fila es una acción: **cuándo**, **quién** (o *El sistema* para las accio
 | **Exportar a CSV** | Descarga los registros filtrados |
 | **Verificar la cadena** | Comprueba que **ningún registro fue alterado** |
 
-![Verificar la cadena de registros](img/08-17-bitacora-verificar.webp)
+![Verificar la cadena de registros](img/08-18-bitacora-verificar.webp)
 
 **Verificar la cadena:** cada registro está encadenado con el anterior mediante una huella. Si todo está bien: *«La cadena de registros está íntegra: se revisaron n registros y ninguno fue alterado.»* Si alguien modificó la base de datos directamente: *«La cadena de registros no coincide a partir del registro n… Avise al responsable de seguridad.»*
 
@@ -335,7 +370,7 @@ Cada fila es una acción: **cuándo**, **quién** (o *El sistema* para las accio
 
 *«Un vistazo a lo que necesita un Administrador para detectar un problema a tiempo.»*
 
-![Estado del sistema](img/08-18-sistema.webp)
+![Estado del sistema](img/08-19-sistema.webp)
 
 | Tarjeta | Qué muestra | Cuándo preocuparse |
 |---|---|---|

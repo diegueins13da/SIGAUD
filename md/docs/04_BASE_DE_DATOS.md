@@ -141,7 +141,7 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 ### 3.3 Cargos
 
-**`cargos`**: `area text UNIQUE`, `denominacion text`, `alias_correo text NULL`, `nombre_jefe text`, `correo_jefe`. `eliminado_en`. No se borra si tiene hallazgos (`RESTRICT`).
+**`cargos`**: `area text UNIQUE`, `denominacion text`, `alias_correo text NULL`, `nombre_jefe text`, `correo_jefe` (copia del nombre y el correo de la cuenta elegida como jefe; se mantiene al día cuando se edita la persona, ADR-071). `eliminado_en`. No se borra si tiene hallazgos (`RESTRICT`).
 
 **`titulares_cargo`** (historial): `cargo_id`, `nombre_titular`, `correo_titular`, `usuario_id NULL`, `desde date`, `hasta date NULL`, `confirmacion_traspaso_en timestamptz NULL`, `hash_token_traspaso`. Restricción: un único titular con `hasta IS NULL` por cargo (índice único parcial).
 

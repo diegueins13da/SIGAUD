@@ -17,18 +17,36 @@ let admin: Conexion;
 let jefatura: Conexion;
 let auditor: Conexion;
 
-const titularNuevo = {
-  nombre: 'Marta Paredes',
-  correo: 'marta.paredes@ejemplo.test',
-  desde: '2027-03-10',
-};
+/** Las personas se escriben una sola vez, en Usuarios: los cargos solo las eligen por su cuenta (ADR-071). */
+interface Cuenta {
+  id: string;
+  nombre: string;
+  correo: string;
+}
+let luis: Cuenta;
+let marta: Cuenta;
+let ana: Cuenta;
+
+async function crearCuenta(nombreUsuario: string, nombre: string): Promise<Cuenta> {
+  const correo = `${nombreUsuario}@ejemplo.test`;
+  const respuesta = await entorno.peticion('POST', '/api/v1/administracion/usuarios', admin, {
+    nombreUsuario,
+    nombreCompleto: nombre,
+    correo,
+    rol: 'auditado',
+  });
+  expect(respuesta.estado).toBe(201);
+  return { id: (respuesta.cuerpo.datos as { id: string }).id, nombre, correo };
+}
+
+const titularNuevo = () => ({ usuarioId: marta.id, desde: '2027-03-10' });
 
 /** Crea un cargo con titular desde la API y devuelve su id. */
 async function nuevoCargo(area: string, extra: object = {}): Promise<string> {
   const respuesta = await entorno.peticion('POST', RUTA, admin, {
     area,
     denominacion: 'Jefatura',
-    titular: { nombre: 'Luis Andrade', correo: 'luis.andrade@ejemplo.test', desde: '2026-01-01' },
+    titular: { usuarioId: luis.id, desde: '2026-01-01' },
     ...extra,
   });
   expect(respuesta.estado).toBe(201);
@@ -47,6 +65,9 @@ beforeAll(async () => {
   admin = await entorno.ingresar('admin');
   jefatura = await entorno.ingresar('pvega');
   auditor = await entorno.ingresar('amolina');
+  luis = await crearCuenta('landrade', 'Luis Andrade');
+  marta = await crearCuenta('mparedes', 'Marta Paredes');
+  ana = await crearCuenta('azambrano', 'Ana Zambrano');
 }, 120_000);
 
 afterAll(async () => {
@@ -83,16 +104,16 @@ describe('cargos: alta, edición y baja (RF-60, RF-63)', () => {
     const id = await nuevoCargo('Contabilidad');
     const { version } = await leer(id);
     const bien = await entorno.peticion('PATCH', `${RUTA}/${id}`, admin, {
-      nombreJefe: 'Rosa Cevallos',
+      denominacion: 'Contador General',
       version,
     });
     expect(bien.estado).toBe(204);
     const viejo = await entorno.peticion('PATCH', `${RUTA}/${id}`, admin, {
-      nombreJefe: 'Otra persona',
+      denominacion: 'Otro puesto',
       version,
     });
     expect(viejo.estado).toBe(409);
-    expect((await leer(id)).nombreJefe).toBe('Rosa Cevallos');
+    expect((await leer(id)).denominacion).toBe('Contador General');
   });
 
   it('elimina un cargo sin hallazgos y bloquea el que los tiene', async () => {
@@ -128,11 +149,11 @@ describe('cambio de titular (F-09)', () => {
       'POST',
       `${RUTA}/${id}/cambio-titular/previsualizar`,
       admin,
-      titularNuevo,
+      titularNuevo(),
     );
     expect(vista.estado).toBe(200);
     const previa = vista.cuerpo.datos as PrevisualizacionTraspaso;
-    expect(previa.destinatarios).toEqual([titularNuevo.correo]);
+    expect(previa.destinatarios).toEqual([marta.correo]);
     expect(previa.hallazgos.map((h) => h.codigo)).toEqual([abierto.codigo]);
 
     const antes = await prisma.mensajeSalida.count();
@@ -140,7 +161,7 @@ describe('cambio de titular (F-09)', () => {
       'POST',
       `${RUTA}/${id}/cambio-titular`,
       admin,
-      titularNuevo,
+      titularNuevo(),
     );
     expect(cambio.estado).toBe(204);
 
@@ -158,7 +179,7 @@ describe('cambio de titular (F-09)', () => {
 
     expect(await prisma.mensajeSalida.count()).toBe(antes + 1);
     const correo = await prisma.mensajeSalida.findFirst({ orderBy: { creadoEn: 'desc' } });
-    expect(correo?.destinatarios).toEqual([titularNuevo.correo]);
+    expect(correo?.destinatarios).toEqual([marta.correo]);
     expect(correo?.html).toContain('/traspaso/');
 
     expect(
@@ -173,7 +194,7 @@ describe('cambio de titular (F-09)', () => {
 describe('enlace de traspaso (público)', () => {
   async function conEnlace(area: string): Promise<{ id: string; token: string }> {
     const id = await nuevoCargo(area);
-    await entorno.peticion('POST', `${RUTA}/${id}/cambio-titular`, admin, titularNuevo);
+    await entorno.peticion('POST', `${RUTA}/${id}/cambio-titular`, admin, titularNuevo());
     const correo = await entorno.baseDatos.prisma.mensajeSalida.findFirst({
       orderBy: { creadoEn: 'desc' },
     });
@@ -222,12 +243,12 @@ describe('enlace de traspaso (público)', () => {
 });
 
 describe('suplencias (F-10, RF-62)', () => {
-  const suplente = { nombre: 'Ana Zambrano', correo: 'ana.zambrano@ejemplo.test' };
+  const suplente = () => ({ usuarioId: ana.id });
 
   it('registra una suplencia, rechaza el solape y la fecha invertida, y se puede terminar', async () => {
     const id = await nuevoCargo('Operaciones');
     const crear = await entorno.peticion('POST', `${RUTA}/${id}/suplencias`, admin, {
-      ...suplente,
+      ...suplente(),
       desde: '2027-03-15',
       hasta: '2027-03-31',
     });
@@ -235,7 +256,7 @@ describe('suplencias (F-10, RF-62)', () => {
     const suplenciaId = (crear.cuerpo.datos as { id: string }).id;
 
     const solapada = await entorno.peticion('POST', `${RUTA}/${id}/suplencias`, admin, {
-      ...suplente,
+      ...suplente(),
       desde: '2027-03-31',
       hasta: '2027-04-10',
     });
@@ -243,7 +264,7 @@ describe('suplencias (F-10, RF-62)', () => {
     expect(solapada.cuerpo.error.codigo).toBe('SUPLENCIA_SOLAPADA');
 
     const invertida = await entorno.peticion('POST', `${RUTA}/${id}/suplencias`, admin, {
-      ...suplente,
+      ...suplente(),
       desde: '2027-05-10',
       hasta: '2027-05-01',
     });

@@ -8,7 +8,7 @@ import {
   esquemaProbarLdap,
   esquemaCrearUsuario,
   esquemaIdentificador,
-  esquemaMotivoAdministracion,
+  esquemaBajaUsuario,
   esquemaProbarAlmacenamiento,
   esquemaProbarSmtp,
   esquemaSmtpAdministracion,
@@ -19,7 +19,7 @@ import {
   type EntradaActualizarUsuario,
   type EntradaAlmacenamientoAdministracion,
   type EntradaCrearUsuario,
-  type EntradaMotivoAdministracion,
+  type EntradaBajaUsuario,
   type EntradaProbarSmtp,
   type EntradaSmtpAdministracion,
 } from '@sigaud/shared';
@@ -72,15 +72,22 @@ export class AdministracionUsuariosControlador {
     await this.usuarios.actualizar(id, entrada, actor);
   }
 
+  /** Lo que la persona tiene a su cargo (áreas con hallazgos abiertos, suplencias): lo que hay que resolver antes de la baja. */
+  @RequierePermiso('sistema.administrar')
+  @Get('usuarios/:id/responsabilidades')
+  async responsabilidades(@Param('id', identificador()) id: string) {
+    return { datos: await this.usuarios.responsabilidades(id) };
+  }
+
   @RequierePermiso('sistema.administrar')
   @Post('usuarios/:id/deshabilitar')
   @HttpCode(204)
   async deshabilitar(
     @ActorActual() actor: Actor,
     @Param('id', identificador()) id: string,
-    @Body(new TuberiaZod(esquemaMotivoAdministracion)) entrada: EntradaMotivoAdministracion,
+    @Body(new TuberiaZod(esquemaBajaUsuario)) entrada: EntradaBajaUsuario,
   ): Promise<void> {
-    await this.usuarios.deshabilitar(id, entrada.motivo, actor);
+    await this.usuarios.deshabilitar(id, entrada, actor);
   }
 
   @RequierePermiso('sistema.administrar')
@@ -128,9 +135,9 @@ export class AdministracionUsuariosControlador {
   async eliminar(
     @ActorActual() actor: Actor,
     @Param('id', identificador()) id: string,
-    @Body(new TuberiaZod(esquemaMotivoAdministracion)) entrada: EntradaMotivoAdministracion,
+    @Body(new TuberiaZod(esquemaBajaUsuario)) entrada: EntradaBajaUsuario,
   ): Promise<void> {
-    await this.usuarios.eliminar(id, entrada.motivo, actor);
+    await this.usuarios.eliminar(id, entrada, actor);
   }
 }
 
