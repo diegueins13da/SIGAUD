@@ -141,14 +141,119 @@ describe('titular elegido de la lista de cuentas', () => {
     expect(suplente.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
   });
 
-  it('sigue permitiendo a una persona sin cuenta, escrita a mano', async () => {
+  it('no admite a una persona escrita a mano: las áreas solo relacionan con una cuenta (ADR-071)', async () => {
+    const aMano = {
+      nombre: 'Persona Externa',
+      correo: 'externa@ejemplo.test',
+      desde: '2027-03-10',
+    };
     const creado = await entorno.peticion('POST', CARGOS, admin, {
       area: 'Secretaría General',
-      titular: { nombre: 'Persona Externa', correo: 'externa@ejemplo.test', desde: '2027-03-10' },
+      titular: aMano,
+    });
+    expect(creado.estado).toBe(400);
+    const cargoId = (await cargos())[0]?.id ?? '';
+    expect(
+      (await entorno.peticion('POST', `${CARGOS}/${cargoId}/cambio-titular`, admin, aMano)).estado,
+    ).toBe(400);
+    expect(
+      (
+        await entorno.peticion('POST', `${CARGOS}/${cargoId}/suplencias`, admin, {
+          ...aMano,
+          hasta: '2027-03-20',
+        })
+      ).estado,
+    ).toBe(400);
+  });
+});
+
+describe('jefe del área elegido de las cuentas (ADR-071)', () => {
+  it('toma el nombre y el correo de la cuenta, de cualquier rol, y se puede cambiar o quitar', async () => {
+    const jefa = await entorno.peticion('GET', USUARIOS, admin);
+    const gerencia = (jefa.cuerpo.datos as RespuestaUsuario[]).find(
+      (u) => u.nombreUsuario === 'gerencia',
+    );
+    expect(gerencia?.rol.claveBase).toBe('gerencia');
+    const creado = await entorno.peticion('POST', CARGOS, admin, {
+      area: 'Jefe de prueba',
+      jefeUsuarioId: gerencia?.id,
     });
     expect(creado.estado).toBe(201);
-    const cargo = (await cargos()).find((c) => c.area === 'Secretaría General');
-    expect(cargo?.titular?.nombre).toBe('Persona Externa');
+    const id = (creado.cuerpo.datos as { id: string }).id;
+    let cargo = (await cargos()).find((c) => c.id === id);
+    expect(cargo?.nombreJefe).toBe(gerencia?.nombreCompleto);
+    expect(cargo?.correoJefe).toBe(gerencia?.correo);
+
+    const quitado = await entorno.peticion('PATCH', `${CARGOS}/${id}`, admin, {
+      jefeUsuarioId: null,
+      version: cargo?.version,
+    });
+    expect(quitado.estado).toBe(204);
+    cargo = (await cargos()).find((c) => c.id === id);
+    expect(cargo?.nombreJefe).toBeNull();
+    expect(cargo?.correoJefe).toBeNull();
+  });
+
+  it('rechaza una cuenta desactivada o que no existe', async () => {
+    expect((await crearAuditado('jefebaja')).estado).toBe(201);
+    const id = await idDe('jefebaja');
+    const baja = await entorno.peticion('POST', `${USUARIOS}/${id}/deshabilitar`, admin, {
+      motivo: 'Prueba',
+    });
+    expect(baja.estado).toBe(204);
+    for (const jefeUsuarioId of [id, '00000000-0000-4000-8000-000000000000']) {
+      const respuesta = await entorno.peticion('POST', CARGOS, admin, {
+        area: `Jefe inválido ${jefeUsuarioId.slice(0, 4)}`,
+        jefeUsuarioId,
+      });
+      expect(respuesta.estado).toBe(422);
+      expect(respuesta.cuerpo.error.codigo).toBe('JEFE_NO_VALIDO');
+    }
+  });
+});
+
+describe('los datos de una persona se escriben una vez y se mantienen al día en las áreas (ADR-071)', () => {
+  it('al cambiar el nombre y el correo de la persona se actualizan su área, su suplencia y los cargos que jefatura', async () => {
+    expect((await crearAuditado('cambiante')).estado).toBe(201);
+    expect((await crearAuditado('suplente1')).estado).toBe(201);
+    const persona = await idDe('cambiante');
+    const suplente = await idDe('suplente1');
+    const area = (
+      await entorno.peticion('POST', CARGOS, admin, {
+        area: 'Área que se mantiene',
+        jefeUsuarioId: persona,
+        titular: { usuarioId: persona, desde: '2027-03-01' },
+      })
+    ).cuerpo.datos as { id: string };
+    await entorno.peticion('POST', `${CARGOS}/${area.id}/suplencias`, admin, {
+      usuarioId: suplente,
+      desde: '2027-03-10',
+      hasta: '2027-03-31',
+    });
+
+    const antes = (await usuarios()).find((u) => u.id === persona);
+    const cambio = await entorno.peticion('PATCH', `${USUARIOS}/${persona}`, admin, {
+      version: antes?.version,
+      nombreCompleto: 'Persona Cambiada',
+      correo: 'cambiada@ejemplo.test',
+    });
+    expect(cambio.estado).toBe(204);
+    const cargo = (await cargos()).find((c) => c.id === area.id);
+    expect(cargo?.titular).toMatchObject({
+      nombre: 'Persona Cambiada',
+      correo: 'cambiada@ejemplo.test',
+    });
+    expect(cargo?.nombreJefe).toBe('Persona Cambiada');
+    expect(cargo?.correoJefe).toBe('cambiada@ejemplo.test');
+
+    // La suplente también se mantiene al día.
+    const suplenteAntes = (await usuarios()).find((u) => u.id === suplente);
+    await entorno.peticion('PATCH', `${USUARIOS}/${suplente}`, admin, {
+      version: suplenteAntes?.version,
+      nombreCompleto: 'Suplente Cambiada',
+    });
+    const conSuplente = (await cargos()).find((c) => c.id === area.id);
+    expect(conSuplente?.suplencias[0]?.nombre).toBe('Suplente Cambiada');
   });
 });
 

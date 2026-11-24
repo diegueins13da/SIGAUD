@@ -237,18 +237,18 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 
 ### 4.7 Cargos, titulares y suplencias
 
-Todas las rutas cuelgan de `/administracion` y exigen `sistema.administrar`, salvo el enlace de traspaso, que es público. Donde se envía `usuarioId` (titular, cambio de titular y suplencia), la persona debe ser una **cuenta activa con el rol de Auditado y con correo** (`422 PERSONA_NO_ES_AUDITADO`) y su nombre y correo se toman de la cuenta, no del cuerpo: así los avisos del cargo no pueden ir a un correo distinto del de la cuenta que gana el acceso (el alcance del Auditado se calcula por `usuario_id`).
+Todas las rutas cuelgan de `/administracion` y exigen `sistema.administrar`, salvo el enlace de traspaso, que es público. **Las áreas solo relacionan** (ADR-071): el titular, el titular nuevo y el suplente se envían **solo como `usuarioId`** (obligatorio) y deben ser una **cuenta activa con el rol de Auditado y con correo** (`422 PERSONA_NO_ES_AUDITADO`); el jefe se envía como `jefeUsuarioId` (cuenta activa con correo, de cualquier rol; `422 JEFE_NO_VALIDO`). El nombre y el correo se toman siempre de la cuenta y se escriben solo al crear o editar a la persona: así los avisos no pueden ir a un correo distinto del de la cuenta (el alcance del Auditado se calcula por `usuario_id`), y al cambiar el nombre o el correo de una persona se actualizan su área, sus suplencias en curso y los cargos que jefatura. Un cuerpo con `nombre` y `correo` sin `usuarioId` responde `400`.
 
 | Método y ruta | Descripción |
 |---|---|
 | `GET /administracion/cargos` | `[{id, area, denominacion, aliasCorreo, nombreJefe, correoJefe, version, titular{id, nombre, correo, desde, confirmado, venceTraspasoEn}, suplencias[{id, nombre, correo, desde, hasta, estado}], hallazgosAbiertos, hallazgosTotales}]`. `suplencias` trae las vigentes y las próximas; `confirmado` es `false` mientras el nuevo titular no use su enlace |
 | `GET /administracion/cargos/areas-sugeridas` | `[{id, nombre, denominacion, descripcion, existe}]` ordenado. Catálogo de áreas habituales (ADR-069); `existe` es `true` si ya hay un cargo vigente con ese nombre o con el nombre del puesto |
-| `POST /administracion/cargos` | `{area, denominacion?, aliasCorreo?, nombreJefe?, correoJefe?, titular?{nombre, correo, desde, usuarioId?}}` → `201 {id}`. `409 DUPLICADO` si el área ya existe; si existía eliminada, se reactiva |
-| `PATCH /administracion/cargos/:id` | Campos del alta más `version` → `204`. `409 CONFLICTO_VERSION` |
+| `POST /administracion/cargos` | `{area, denominacion?, aliasCorreo?, jefeUsuarioId?, titular?{usuarioId, desde}}` → `201 {id}`. `409 DUPLICADO` si el área ya existe; si existía eliminada, se reactiva |
+| `PATCH /administracion/cargos/:id` | Campos del alta (sin `titular`; `jefeUsuarioId: null` quita al jefe y, si no se envía, el jefe no cambia) más `version` → `204`. `409 CONFLICTO_VERSION` |
 | `DELETE /administracion/cargos/:id` | `{motivo}` → `204`. `422 CARGO_CON_HALLAZGOS` si alguna vez tuvo hallazgos |
-| `POST /administracion/cargos/:id/cambio-titular/previsualizar` | `{nombre, correo, desde, usuarioId?}` → asunto, destinatarios, copia y hallazgos abiertos que se traspasan. No cambia nada |
+| `POST /administracion/cargos/:id/cambio-titular/previsualizar` | `{usuarioId, desde}` → asunto, destinatarios, copia y hallazgos abiertos que se traspasan. No cambia nada |
 | `POST /administracion/cargos/:id/cambio-titular` | Mismo cuerpo → `204`. El titular anterior queda hasta el día previo, cada hallazgo abierto recibe el evento `titular_cambiado`, se encola el correo con el enlace de confirmación (Jefatura, auditores y jefe del cargo van en copia) y se registra `cargo.titular_cambiado` |
-| `POST /administracion/cargos/:id/suplencias` | `{nombre, correo, desde, hasta, usuarioId?}` → `201 {id}`. `422 PERIODO_INVALIDO` si `hasta < desde`; `422 SUPLENCIA_SOLAPADA` si comparte algún día con otra vigente |
+| `POST /administracion/cargos/:id/suplencias` | `{usuarioId, desde, hasta}` → `201 {id}`. `422 PERIODO_INVALIDO` si `hasta < desde`; `422 SUPLENCIA_SOLAPADA` si comparte algún día con otra vigente |
 | `DELETE /administracion/suplencias/:id` | → `204`. Termina la suplencia sin borrarla (queda el historial); `404` si ya terminó |
 | `GET /traspaso/:token` · `POST /traspaso/:token/confirmar` | Públicos, sin sesión. El token es aleatorio de 32 bytes, solo se guarda su hash, vence a los 15 días y confirmar dos veces no cambia nada. Un token inexistente o vencido responde siempre `404` |
 

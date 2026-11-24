@@ -732,3 +732,15 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Alternativas descartadas:** una lista única que mezcle personas y áreas (las áreas existen aunque no tengan titular y una persona puede tener varias); permitir desactivar y «arreglar después» (deja hallazgos huérfanos); exigir decidir también las suplencias (innecesario).
 - **Límite:** si no hay otra cuenta activa de Auditado, un área con hallazgos abiertos no permite la baja del titular; hay que crear antes la cuenta de quien lo reemplaza. No hay cambios de base de datos.
 - **Cómo revertir (rollback):** el trabajo está en la rama `feature/personas-y-areas` y el punto de partida lleva la etiqueta `antes-personas-y-areas`. Para volver: `git checkout antes-personas-y-areas`, o `git revert -m 1` de la fusión si ya se integró. No hay migraciones ni datos que deshacer.
+
+## ADR-071 — Las áreas solo relacionan: la persona se escribe una sola vez, en «Personas»
+
+- **Contexto:** aun con el selector de cuentas (ADR-069), la pestaña Áreas seguía pidiendo datos de personas: «Otra persona» (nombre y correo), el jefe del área (nombre y correo) y copias de nombre y correo en cada titular. La información de una persona se escribía en dos pantallas y podía quedar distinta en cada una.
+- **Decisión:**
+  1. **Personas es el único lugar donde se escribe a una persona** (nombre, usuario, correo, rol, tipo de cuenta, doble factor y área). **Áreas solo la relaciona.**
+  2. El titular, el titular nuevo y el suplente se envían **solo como `usuarioId`** (obligatorio). Ya no existe «Otra persona»: si la persona no está, se crea antes en Personas.
+  3. El jefe del área se elige entre las cuentas activas con correo, de cualquier rol (`jefeUsuarioId`); sus datos se guardan en `nombre_jefe` y `correo_jefe`, sin migración. Al editar un área, el jefe actual se reconoce por su correo; si no se toca, no se envía y un jefe escrito a mano en datos antiguos se conserva.
+  4. Como las áreas guardan una copia del nombre y el correo (a quién se avisa), **al editar a una persona se actualiza** su titularidad vigente, sus suplencias en curso y los cargos que jefatura, en la misma transacción.
+- **Alternativas descartadas:** un vínculo vivo del jefe (`jefe_usuario_id`) con migración y lectura por unión en cada aviso (la copia mantenida al día basta y no toca el esquema); mantener «Otra persona» solo en la API (el invariante «un titular siempre tiene cuenta» valdría solo en la pantalla); borrar los titulares antiguos sin cuenta (se conservan como historial).
+- **Límites:** una persona dada de baja que es jefe de un área sigue figurando como jefe hasta que se cambie (el aviso a su correo no se corta). Quien deba aparecer como titular pero no necesite ingresar al sistema debe tener una cuenta; no hay personas «sin cuenta».
+- **Cómo revertir (rollback):** el trabajo está en la rama `feature/personas-y-areas` y este ajuste es su último commit; para quitarlo basta `git revert` de ese commit (o `git checkout antes-personas-y-areas` para volver antes de todo el módulo unificado). No hay migraciones ni datos que deshacer.

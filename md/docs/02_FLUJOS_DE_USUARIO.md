@@ -249,7 +249,7 @@ Cuando vence la fecha de verificación, el auditor dueño registra una de dos op
 
 ### F-09 · Cambio de titular de un cargo
 
-1. El Administrador pulsa "Cambiar titular" en el cargo, ingresa la nueva persona, su correo y la fecha desde la que asume, y revisa el correo de traspaso.
+1. El Administrador pulsa "Cambiar titular" en el área, elige a la nueva persona de la lista de cuentas (sus datos no se vuelven a escribir) y la fecha desde la que asume, y revisa el correo de traspaso.
 2. Al confirmar:
    - los hallazgos abiertos pasan a la nueva persona;
    - se envía el correo con la lista y un enlace de confirmación de recepción;

@@ -56,6 +56,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-308 | Bitácora del sistema con filtros, exportación y verificación de la cadena | P0 | RF-105, 08 §7 | ✅ (ADR-058; filtros por acción, persona y día, exportación a CSV con constancia, verificación de la cadena de hashes) |
 | T-309 | Catálogo de áreas sugeridas, titular y suplente elegidos de las cuentas, área al crear una persona y panel lateral flotante | P1 | RF-64, RF-65 | ✅ (ADR-069; migración `agregar_areas_sugeridas` con su reversa en `apps/api/src/prisma/reversas/`. Las pantallas de Cargos y Usuarios del manual ya se recapturaron) |
 | T-310 | «Personas y áreas» en una sola pantalla, baja de un titular con reemplazo de sus áreas y área al editar una persona | P1 | RF-66, RF-67, F-09 | ✅ (ADR-070; `/administracion/usuarios` y `/administracion/cargos` redirigen a las pestañas. Sin cambios de base de datos: no hay migración que revertir) |
+| T-311 | Las áreas solo relacionan: titular, suplente y jefe elegidos de las cuentas, y datos de la persona mantenidos al día en las áreas | P1 | RF-68 | ✅ (ADR-071; sin cambios de base de datos. Los titulares y jefes escritos a mano antes se siguen mostrando) |
 
 ## Hito 4 · PAAR
 

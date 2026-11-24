@@ -111,12 +111,9 @@ export class CargosServicio {
    * los avisos del cargo no pueden ir a un correo distinto del de la cuenta que gana el acceso.
    */
   private async resolverPersona(
-    persona: { nombre: string; correo: string; usuarioId?: string | undefined },
+    persona: { usuarioId: string },
     cliente: ClienteBaseDatos,
-  ): Promise<{ nombre: string; correo: string; usuarioId: string | null }> {
-    if (persona.usuarioId === undefined) {
-      return { nombre: persona.nombre, correo: persona.correo, usuarioId: null };
-    }
+  ): Promise<{ nombre: string; correo: string; usuarioId: string }> {
     const usuario = await cliente.usuario.findUnique({
       where: { id: persona.usuarioId },
       include: { rolUsuario: { include: { rol: true } } },
@@ -133,6 +130,24 @@ export class CargosServicio {
       );
     }
     return { nombre: usuario.nombreCompleto, correo: usuario.correo, usuarioId: usuario.id };
+  }
+
+  /**
+   * El jefe del área se elige entre las cuentas (de cualquier rol: suele ser una jefatura o la Gerencia) y se guarda su
+   * nombre y correo, que se mantienen al día cuando se edita la persona (ADR-071).
+   */
+  private async resolverJefe(
+    usuarioId: string,
+    cliente: ClienteBaseDatos,
+  ): Promise<{ nombre: string; correo: string }> {
+    const usuario = await cliente.usuario.findUnique({ where: { id: usuarioId } });
+    if (!usuario?.activo || usuario.correo === null) {
+      throw new ErrorDeNegocio(
+        'JEFE_NO_VALIDO',
+        'El jefe del área debe ser una cuenta activa con correo registrado',
+      );
+    }
+    return { nombre: usuario.nombreCompleto, correo: usuario.correo };
   }
 
   private presentar(
@@ -192,6 +207,9 @@ export class CargosServicio {
       if (existente?.eliminadoEn === null) {
         throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
       }
+      const jefe = entrada.jefeUsuarioId
+        ? await this.resolverJefe(entrada.jefeUsuarioId, tx)
+        : undefined;
       const cargo = existente
         ? await tx.cargo.update({
             where: { id: existente.id },
@@ -199,8 +217,8 @@ export class CargosServicio {
               eliminadoEn: null,
               denominacion: entrada.denominacion,
               aliasCorreo: entrada.aliasCorreo ?? null,
-              nombreJefe: entrada.nombreJefe ?? null,
-              correoJefe: entrada.correoJefe ?? null,
+              nombreJefe: jefe?.nombre ?? null,
+              correoJefe: jefe?.correo ?? null,
               version: { increment: 1 },
             },
           })
@@ -209,8 +227,8 @@ export class CargosServicio {
               area: entrada.area,
               denominacion: entrada.denominacion,
               aliasCorreo: entrada.aliasCorreo ?? null,
-              nombreJefe: entrada.nombreJefe ?? null,
-              correoJefe: entrada.correoJefe ?? null,
+              nombreJefe: jefe?.nombre ?? null,
+              correoJefe: jefe?.correo ?? null,
             },
           });
       const titular = entrada.titular ? await this.resolverPersona(entrada.titular, tx) : undefined;
@@ -251,14 +269,22 @@ export class CargosServicio {
         if (otro)
           throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
       }
+      // `null` quita al jefe; un identificador lo cambia por los datos de esa cuenta.
+      const jefe =
+        typeof cambios.jefeUsuarioId === 'string'
+          ? await this.resolverJefe(cambios.jefeUsuarioId, tx)
+          : undefined;
+      const cambiaElJefe = cambios.jefeUsuarioId !== undefined;
       const resultado = await tx.cargo.updateMany({
         where: { id, version },
         data: {
           ...(cambios.area !== undefined && { area: cambios.area }),
           ...(cambios.denominacion !== undefined && { denominacion: cambios.denominacion }),
           ...(cambios.aliasCorreo !== undefined && { aliasCorreo: cambios.aliasCorreo }),
-          ...(cambios.nombreJefe !== undefined && { nombreJefe: cambios.nombreJefe }),
-          ...(cambios.correoJefe !== undefined && { correoJefe: cambios.correoJefe }),
+          ...(cambiaElJefe && {
+            nombreJefe: jefe?.nombre ?? null,
+            correoJefe: jefe?.correo ?? null,
+          }),
           version: { increment: 1 },
         },
       });
@@ -269,7 +295,7 @@ export class CargosServicio {
           entidad: 'cargos',
           entidadId: id,
           antes: { area: antes.area, denominacion: antes.denominacion, jefe: antes.nombreJefe },
-          despues: cambios,
+          despues: { ...cambios, ...(cambiaElJefe ? { jefe: jefe?.nombre ?? null } : {}) },
           actor,
         },
         tx,
@@ -476,12 +502,7 @@ export class CargosServicio {
     usuarioId: string,
     actor: Actor,
   ): Promise<void> {
-    await this.cambiarTitularEn(
-      tx,
-      cargoId,
-      { nombre: '', correo: '', usuarioId, desde: this.hoy() },
-      actor,
-    );
+    await this.cambiarTitularEn(tx, cargoId, { usuarioId, desde: this.hoy() }, actor);
   }
 
   /** Deja el área sin titular: el actual termina hoy. Solo se usa si el área no tiene hallazgos abiertos. */

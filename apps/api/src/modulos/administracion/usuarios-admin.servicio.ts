@@ -259,6 +259,42 @@ export class UsuariosAdminServicio {
     );
   }
 
+  /**
+   * La persona se escribe una sola vez, aquí. Las áreas guardan una copia de su nombre y correo (a quién se avisa), así
+   * que cuando cambian se actualiza lo vigente: titular, suplencias en curso y jefe de área (ADR-071).
+   */
+  private async propagarDatosDePersona(
+    tx: ClienteBaseDatos,
+    usuarioId: string,
+    correoAnterior: string | null,
+    cambios: { nombreCompleto?: string | undefined; correo?: string | undefined },
+  ): Promise<void> {
+    const { nombreCompleto, correo } = cambios;
+    await tx.titularCargo.updateMany({
+      where: { usuarioId, hasta: null },
+      data: {
+        ...(nombreCompleto !== undefined && { nombreTitular: nombreCompleto }),
+        ...(correo !== undefined && { correoTitular: correo }),
+      },
+    });
+    await tx.suplencia.updateMany({
+      where: { usuarioId, terminadaEn: null },
+      data: {
+        ...(nombreCompleto !== undefined && { nombre: nombreCompleto }),
+        ...(correo !== undefined && { correo }),
+      },
+    });
+    if (correoAnterior !== null) {
+      await tx.cargo.updateMany({
+        where: { correoJefe: correoAnterior, eliminadoEn: null },
+        data: {
+          ...(nombreCompleto !== undefined && { nombreJefe: nombreCompleto }),
+          ...(correo !== undefined && { correoJefe: correo }),
+        },
+      });
+    }
+  }
+
   async crear(entrada: EntradaCrearUsuario, actor: Actor): Promise<string> {
     const { cargoId } = entrada;
     const token = randomBytes(32).toString('base64url');
@@ -376,6 +412,9 @@ export class UsuariosAdminServicio {
         await tx.rolUsuario.update({ where: { usuarioId: id }, data: { rolId: rolNuevo.id } });
         // Los permisos cambian: la sesión abierta debe volver a leerlos.
         await tx.sesion.deleteMany({ where: { usuarioId: id } });
+      }
+      if (cambios.nombreCompleto !== undefined || cambios.correo !== undefined) {
+        await this.propagarDatosDePersona(tx, id, antes.correo, cambios);
       }
       if (cambios.cargoId !== undefined) {
         await this.asignarComoTitular(

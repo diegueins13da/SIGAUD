@@ -67,6 +67,8 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'PERSONA_NO_ES_AUDITADO',
   /** El área ya tiene titular: el cambio se hace con «Cambiar titular», que avisa y traspasa los hallazgos. */
   'CARGO_CON_TITULAR',
+  /** El jefe del área debe ser una cuenta activa con correo. */
+  'JEFE_NO_VALIDO',
   /** La persona es titular de un área con hallazgos abiertos: hay que elegir quién la reemplaza. */
   'REEMPLAZO_REQUERIDO',
   /** El reemplazo no puede ser la misma persona que se da de baja. */
