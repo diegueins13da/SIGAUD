@@ -421,7 +421,8 @@ a:hover {
   }
   .sg-tabla th {
     position: sticky;
-    top: 0;
+    /* Normalmente 0; la hoja de la aplicación lo corre hacia arriba para pegarse a su borde (ver `.shell__contenido`). */
+    top: var(--encabezado-tabla-arriba, 0);
     z-index: 1;
   }
   .sg-tabla thead th:first-child {

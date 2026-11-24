@@ -56,6 +56,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--esp-6) var(--esp-5);
+  /* El encabezado fijo de una tabla se pega al borde de esta hoja y no a su relleno: así no se ven filas pasar por encima. */
+  --encabezado-tabla-arriba: calc(-1 * var(--esp-6));
   /* Zona de trabajo: una hoja sólida y redondeada que flota sobre el fondo ambiental. */
   background: var(--bg);
   border: 1px solid var(--solida-borde);
