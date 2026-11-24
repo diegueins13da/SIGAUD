@@ -253,7 +253,7 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     });
     renderizarAplicacion('/administracion/cargos');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Cargos y titulares' }),
+      await screen.findByRole('heading', { level: 1, name: 'Personas y áreas' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('Tesorería')).toBeInTheDocument();
     expect(screen.getByText('Luis Andrade')).toBeInTheDocument();

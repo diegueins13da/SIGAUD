@@ -708,7 +708,9 @@ export const capitulos = {
       };
       await entrar('admin');
       await captura('cargos', async () => {
-        await pagina.esperarTexto('Cargos y titulares');
+        // «Personas y áreas» abre en la pestaña Personas; las áreas están en la otra.
+        await pagina.esperarTexto('Personas y áreas');
+        await pagina.pulsar('Áreas', { exacto: true });
         await pagina.esperarTexto('Jefatura de TI');
         await pagina.pausa(1000);
       });
@@ -738,7 +740,9 @@ export const capitulos = {
       });
       await cerrarVentana();
       await captura('usuarios', async () => {
-        await ir('Usuarios y roles', 'Nueva persona');
+        await pagina.pulsar('Personas', { exacto: true });
+        await pagina.esperarTexto('Nueva persona');
+        await pagina.pausa(1500);
       });
       await captura('usuario-nuevo', async () => {
         await pagina.pulsar('Nueva persona', { exacto: true });
@@ -753,6 +757,13 @@ export const capitulos = {
         await pagina.esperarTexto('Cerrar sus sesiones');
         await pagina.pausa(800);
       });
+      // Carolina Ríos es titular de un área con hallazgos abiertos: la baja pide quién la reemplaza.
+      await captura('usuario-baja', async () => {
+        await pagina.pulsar('Desactivar la cuenta');
+        await pagina.esperarTexto('Áreas a su cargo');
+        await pagina.pausa(600);
+      });
+      await cerrarVentana();
       await cerrarVentana();
       await captura('correo', async () => {
         await ir('Correo saliente', 'Servidor SMTP');

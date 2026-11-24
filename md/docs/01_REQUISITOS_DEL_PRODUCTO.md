@@ -148,6 +148,8 @@ En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es
 | RF-63 | Un cargo con hallazgos no se elimina; se edita o se cambia su titular. |
 | RF-64 | **Áreas sugeridas:** al crear un cargo se ofrece un catálogo de las áreas habituales de una cooperativa (con el puesto que las encabeza y qué cubren). Las que ya tienen cargo no se repiten y siempre se puede escribir un área propia. |
 | RF-65 | **Titular desde las cuentas:** el titular y el suplente se eligen de las cuentas activas con el rol de Auditado, para que la persona vea los hallazgos de su área al ingresar; quien no tiene cuenta se escribe a mano. Al crear una persona con el rol de Auditado puede quedar como titular de un área que aún no tiene titular. |
+| RF-66 | **Personas y áreas en una sola pantalla:** las cuentas con su rol y los cargos con su titular se administran juntos (pestañas «Personas» y «Áreas»). Al editar a un Auditado se le puede sumar un área sin titular. |
+| RF-67 | **Baja de un titular:** no se desactiva ni se elimina a quien es titular de un área con hallazgos abiertos sin elegir antes quién la reemplaza; el traspaso, el aviso y la baja ocurren en una sola operación. Un área sin hallazgos abiertos puede quedar sin titular. Las suplencias de la persona se terminan. |
 
 ### M6 · Notificaciones
 

@@ -12,6 +12,7 @@ import {
   type PrevisualizacionTraspaso,
   type RespuestaAreaSugerida,
   type RespuestaCargo,
+  type RespuestaResponsabilidades,
 } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
 import {
@@ -370,91 +371,208 @@ export class CargosServicio {
    * cambio, se envía el correo con el detalle y el enlace de confirmación (15 días) y todo queda en la bitácora.
    */
   async cambiarTitular(id: string, entrada: EntradaCambioDeTitular, actor: Actor): Promise<void> {
+    await this.prisma.$transaction((tx) => this.cambiarTitularEn(tx, id, entrada, actor));
+  }
+
+  /**
+   * El mismo cambio, dentro de la transacción de quien lo llama: la baja de una persona lo usa para traspasar sus
+   * áreas y desactivar la cuenta de una sola vez (ADR-070).
+   */
+  async cambiarTitularEn(
+    tx: ClienteBaseDatos,
+    id: string,
+    entrada: EntradaCambioDeTitular,
+    actor: Actor,
+  ): Promise<void> {
     const ahora = this.reloj.ahora();
     const token = randomBytes(32).toString('base64url');
-    const organizacion = await this.prisma.organizacion.findUniqueOrThrow({
+    const organizacion = await tx.organizacion.findUniqueOrThrow({
       where: { id: 1 },
       select: { nombre: true },
     });
-    await this.prisma.$transaction(async (tx) => {
-      const cargo = await this.cargoVigente(id, tx);
-      const persona = await this.resolverPersona(entrada, tx);
-      const anterior = await tx.titularCargo.findFirst({
-        where: { cargoId: id, hasta: null },
-        orderBy: { desde: 'desc' },
+    const cargo = await this.cargoVigente(id, tx);
+    const persona = await this.resolverPersona(entrada, tx);
+    const anterior = await tx.titularCargo.findFirst({
+      where: { cargoId: id, hasta: null },
+      orderBy: { desde: 'desc' },
+    });
+    if (anterior) {
+      await tx.titularCargo.update({
+        where: { id: anterior.id },
+        data: { hasta: alDia(hastaDelTitularAnterior(entrada.desde, dia(anterior.desde))) },
       });
-      if (anterior) {
-        await tx.titularCargo.update({
-          where: { id: anterior.id },
-          data: { hasta: alDia(hastaDelTitularAnterior(entrada.desde, dia(anterior.desde))) },
-        });
-      }
-      await tx.titularCargo.create({
-        data: {
-          cargoId: id,
-          nombreTitular: persona.nombre,
-          correoTitular: persona.correo,
-          usuarioId: persona.usuarioId,
-          desde: alDia(entrada.desde),
-          hashTokenTraspaso: hashDeToken(token),
-          venceTraspasoEn: new Date(ahora.getTime() + DIAS_DE_VIGENCIA_DEL_TRASPASO * 86_400_000),
-        },
+    }
+    await tx.titularCargo.create({
+      data: {
+        cargoId: id,
+        nombreTitular: persona.nombre,
+        correoTitular: persona.correo,
+        usuarioId: persona.usuarioId,
+        desde: alDia(entrada.desde),
+        hashTokenTraspaso: hashDeToken(token),
+        venceTraspasoEn: new Date(ahora.getTime() + DIAS_DE_VIGENCIA_DEL_TRASPASO * 86_400_000),
+      },
+    });
+    const hallazgos = await this.hallazgosAbiertosDelCargo(id, tx);
+    if (hallazgos.length > 0) {
+      await tx.eventoHallazgo.createMany({
+        data: hallazgos.map((hallazgo) => ({
+          hallazgoId: hallazgo.id,
+          actorId: actor.usuarioId,
+          nombreActor: actor.nombreCompleto,
+          tipo: 'titular_cambiado',
+          datos: {
+            cargo: cargo.area,
+            anterior: anterior?.nombreTitular ?? null,
+            nuevo: persona.nombre,
+          },
+        })),
       });
-      const hallazgos = await this.hallazgosAbiertosDelCargo(id, tx);
-      if (hallazgos.length > 0) {
-        await tx.eventoHallazgo.createMany({
-          data: hallazgos.map((hallazgo) => ({
-            hallazgoId: hallazgo.id,
-            actorId: actor.usuarioId,
-            nombreActor: actor.nombreCompleto,
-            tipo: 'titular_cambiado',
-            datos: {
-              cargo: cargo.area,
-              anterior: anterior?.nombreTitular ?? null,
-              nuevo: persona.nombre,
-            },
-          })),
-        });
-      }
-      await this.bandeja.encolar(
-        {
-          destinatarios: [persona.correo],
-          conCopia: await this.copiasDelTraspaso(cargo.correoJefe),
-          asunto: `Traspaso de hallazgos del cargo ${cargo.area}`,
-          html: armarCorreoHtml({
-            organizacion: organizacion.nombre,
-            titulo: `Traspaso de hallazgos del cargo ${cargo.area}`,
-            parrafos: [
-              `Hola ${persona.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${cargo.area}.`,
-              hallazgos.length === 0
-                ? 'Por ahora el cargo no tiene hallazgos abiertos.'
-                : `Se le traspasan ${String(hallazgos.length)} hallazgos abiertos: ${hallazgos.map((h) => h.codigo).join(', ')}.`,
-              `Confirme que recibió el traspaso con el enlace de abajo; sirve durante ${String(DIAS_DE_VIGENCIA_DEL_TRASPASO)} días.`,
-            ],
-            enlace: {
-              texto: 'Confirmar la recepción',
-              url: `${this.configuracion.urlPublica}/traspaso/${token}`,
-            },
-          }),
+    }
+    await this.bandeja.encolar(
+      {
+        destinatarios: [persona.correo],
+        conCopia: await this.copiasDelTraspaso(cargo.correoJefe),
+        asunto: `Traspaso de hallazgos del cargo ${cargo.area}`,
+        html: armarCorreoHtml({
+          organizacion: organizacion.nombre,
+          titulo: `Traspaso de hallazgos del cargo ${cargo.area}`,
+          parrafos: [
+            `Hola ${persona.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${cargo.area}.`,
+            hallazgos.length === 0
+              ? 'Por ahora el cargo no tiene hallazgos abiertos.'
+              : `Se le traspasan ${String(hallazgos.length)} hallazgos abiertos: ${hallazgos.map((h) => h.codigo).join(', ')}.`,
+            `Confirme que recibió el traspaso con el enlace de abajo; sirve durante ${String(DIAS_DE_VIGENCIA_DEL_TRASPASO)} días.`,
+          ],
+          enlace: {
+            texto: 'Confirmar la recepción',
+            url: `${this.configuracion.urlPublica}/traspaso/${token}`,
+          },
+        }),
+      },
+      tx,
+    );
+    await this.bitacora.registrar(
+      {
+        accion: 'cargo.titular_cambiado',
+        entidad: 'cargos',
+        entidadId: id,
+        antes: { titular: anterior?.nombreTitular ?? null },
+        despues: {
+          titular: persona.nombre,
+          desde: entrada.desde,
+          hallazgosTraspasados: hallazgos.length,
         },
-        tx,
-      );
+        actor,
+      },
+      tx,
+    );
+  }
+
+  /** Traspasa el área a una cuenta ya elegida (nombre y correo salen de la cuenta), desde hoy. */
+  async traspasarAUsuario(
+    tx: ClienteBaseDatos,
+    cargoId: string,
+    usuarioId: string,
+    actor: Actor,
+  ): Promise<void> {
+    await this.cambiarTitularEn(
+      tx,
+      cargoId,
+      { nombre: '', correo: '', usuarioId, desde: this.hoy() },
+      actor,
+    );
+  }
+
+  /** Deja el área sin titular: el actual termina hoy. Solo se usa si el área no tiene hallazgos abiertos. */
+  async retirarTitularEn(tx: ClienteBaseDatos, cargoId: string, actor: Actor): Promise<void> {
+    const cargo = await this.cargoVigente(cargoId, tx);
+    const titular = await tx.titularCargo.findFirst({
+      where: { cargoId, hasta: null },
+      orderBy: { desde: 'desc' },
+    });
+    if (!titular) return;
+    await tx.titularCargo.update({
+      where: { id: titular.id },
+      data: { hasta: alDia(hastaDelTitularAnterior(this.hoy(), dia(titular.desde))) },
+    });
+    await this.bitacora.registrar(
+      {
+        accion: 'cargo.titular_retirado',
+        entidad: 'cargos',
+        entidadId: cargoId,
+        antes: { titular: titular.nombreTitular },
+        despues: { area: cargo.area },
+        actor,
+      },
+      tx,
+    );
+  }
+
+  /** Termina las suplencias vigentes o próximas de una persona; el historial de quién cubrió el cargo se conserva. */
+  async terminarSuplenciasDeEn(
+    tx: ClienteBaseDatos,
+    usuarioId: string,
+    actor: Actor,
+  ): Promise<number> {
+    const suplencias = await tx.suplencia.findMany({
+      where: { usuarioId, terminadaEn: null, hasta: { gte: alDia(this.hoy()) } },
+    });
+    for (const suplencia of suplencias) {
+      await tx.suplencia.update({
+        where: { id: suplencia.id },
+        data: { terminadaEn: this.reloj.ahora() },
+      });
       await this.bitacora.registrar(
         {
-          accion: 'cargo.titular_cambiado',
+          accion: 'cargo.suplencia_terminada',
           entidad: 'cargos',
-          entidadId: id,
-          antes: { titular: anterior?.nombreTitular ?? null },
-          despues: {
-            titular: persona.nombre,
-            desde: entrada.desde,
-            hallazgosTraspasados: hallazgos.length,
-          },
+          entidadId: suplencia.cargoId,
+          antes: { suplente: suplencia.nombre },
+          despues: { motivo: 'Baja de la persona' },
           actor,
         },
         tx,
       );
+    }
+    return suplencias.length;
+  }
+
+  /** Las áreas de las que una persona es titular hoy, con sus hallazgos abiertos, y sus suplencias vigentes o próximas. */
+  async responsabilidadesDe(
+    usuarioId: string,
+    cliente: ClienteBaseDatos = this.prisma,
+  ): Promise<RespuestaResponsabilidades> {
+    const titulares = await cliente.titularCargo.findMany({
+      where: { usuarioId, hasta: null, cargo: { eliminadoEn: null } },
+      select: { cargo: { select: { id: true, area: true } } },
+      orderBy: { cargo: { area: 'asc' } },
     });
+    const abiertos = await cliente.hallazgo.groupBy({
+      by: ['cargoId'],
+      where: {
+        eliminadoEn: null,
+        cargoId: { in: titulares.map((t) => t.cargo.id) },
+        ...SIN_CERRAR,
+      },
+      _count: { id: true },
+    });
+    const abiertosPorCargo = new Map(abiertos.map((fila) => [fila.cargoId, fila._count.id]));
+    const suplencias = await cliente.suplencia.count({
+      where: { usuarioId, terminadaEn: null, hasta: { gte: alDia(this.hoy()) } },
+    });
+    return {
+      areas: titulares.map(({ cargo }) => {
+        const hallazgosAbiertos = abiertosPorCargo.get(cargo.id) ?? 0;
+        return {
+          cargoId: cargo.id,
+          area: cargo.area,
+          hallazgosAbiertos,
+          obligatorio: hallazgosAbiertos > 0,
+        };
+      }),
+      suplencias,
+    };
   }
 
   // ───── Suplencias (F-10) ─────

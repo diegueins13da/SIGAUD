@@ -27,8 +27,7 @@ const PaginaInformes = lazy(() => import('./informes/PaginaInformes'));
 const PaginaInforme = lazy(() => import('./informes/PaginaInforme'));
 const PaginaEncuesta = lazy(() => import('./informes/PaginaEncuesta'));
 const PaginaBitacora = lazy(() => import('./administracion/PaginaBitacora'));
-const PaginaCargos = lazy(() => import('./administracion/PaginaCargos'));
-const PaginaUsuarios = lazy(() => import('./administracion/PaginaUsuarios'));
+const PaginaPersonas = lazy(() => import('./administracion/PaginaPersonasYAreas'));
 const PaginaCorreo = lazy(() => import('./administracion/PaginaCorreo'));
 const PaginaAlmacenamiento = lazy(() => import('./administracion/PaginaAlmacenamiento'));
 const PaginaRespaldos = lazy(() => import('./administracion/PaginaRespaldos'));
@@ -78,6 +77,15 @@ export function Aplicacion() {
           {/* «Por aprobar» y «Mis pendientes» ya no son pantallas (ADR-056): los enlaces viejos llevan al inicio. */}
           <Route path="/por-aprobar" element={<RedirigirAlInicio />} />
           <Route path="/mis-pendientes" element={<RedirigirAlInicio />} />
+          {/* «Usuarios y roles» y «Cargos y titulares» se unieron en «Personas y áreas» (ADR-070): los enlaces viejos siguen sirviendo. */}
+          <Route
+            path="/administracion/usuarios"
+            element={<Navigate to="/administracion/personas" replace />}
+          />
+          <Route
+            path="/administracion/cargos"
+            element={<Navigate to="/administracion/personas?pestana=areas" replace />}
+          />
           {ELEMENTOS_NAVEGACION.map((elemento) => (
             <Route
               key={elemento.ruta}
@@ -94,10 +102,8 @@ export function Aplicacion() {
                     <PaginaHallazgos />
                   ) : elemento.clave === 'bitacora' ? (
                     <PaginaBitacora />
-                  ) : elemento.clave === 'cargos' ? (
-                    <PaginaCargos />
-                  ) : elemento.clave === 'usuarios' ? (
-                    <PaginaUsuarios />
+                  ) : elemento.clave === 'personas' ? (
+                    <PaginaPersonas />
                   ) : elemento.clave === 'correo' ? (
                     <PaginaCorreo />
                   ) : elemento.clave === 'almacenamiento' ? (

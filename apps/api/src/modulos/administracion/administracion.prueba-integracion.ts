@@ -196,10 +196,25 @@ describe('usuarios (RF-100, SoD-1)', () => {
       {},
     );
     expect(sinMotivo.estado).toBe(400);
+    // Es titular de un área con hallazgos abiertos: primero hay que decir quién la reemplaza (ADR-070).
+    const sinReemplazo = await entorno.peticion(
+      'POST',
+      `${BASE}/usuarios/${usuario.id}/deshabilitar`,
+      admin,
+      { motivo: 'Dejó la cooperativa' },
+    );
+    expect(sinReemplazo.estado).toBe(422);
+    expect(sinReemplazo.cuerpo.error.codigo).toBe('REEMPLAZO_REQUERIDO');
+    expect((await buscar('enavarrete')).activo).toBe(true);
+    const { areas } = (
+      await entorno.peticion('GET', `${BASE}/usuarios/${usuario.id}/responsabilidades`, admin)
+    ).cuerpo.datos as { areas: { cargoId: string }[] };
+    const reemplazo = await buscar('crios');
     expect(
       (
         await entorno.peticion('POST', `${BASE}/usuarios/${usuario.id}/deshabilitar`, admin, {
           motivo: 'Dejó la cooperativa',
+          reemplazos: areas.map((area) => ({ cargoId: area.cargoId, usuarioId: reemplazo.id })),
         })
       ).estado,
     ).toBe(204);

@@ -3,7 +3,6 @@ import {
   BarChart3,
   CalendarRange,
   ClipboardCheck,
-  Building2,
   DatabaseBackup,
   ClipboardList,
   FileText,
@@ -81,15 +80,10 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     icono: Settings,
     requiere: 'configuracion_auditoria.administrar',
   },
+  // Personas (cuentas y roles) y áreas (cargos y titulares) son una sola pantalla con dos pestañas (ADR-070).
   {
-    clave: 'cargos',
-    ruta: '/administracion/cargos',
-    icono: Building2,
-    requiere: 'sistema.administrar',
-  },
-  {
-    clave: 'usuarios',
-    ruta: '/administracion/usuarios',
+    clave: 'personas',
+    ruta: '/administracion/personas',
     icono: Users,
     requiere: 'sistema.administrar',
   },

@@ -2,7 +2,6 @@ import type { RespuestaCargo } from '@sigaud/shared';
 import {
   Boton,
   BotonIcono,
-  CabeceraPagina,
   CampoAreaTexto,
   CampoSeleccion,
   CampoTexto,
@@ -66,7 +65,7 @@ type Dialogo =
  * Cargos, titulares y suplencias (RF-60 a RF-63, F-09 y F-10). Todo se hace en ventanas sobre la misma lista, para
  * no perder de vista el cargo con el que se está trabajando.
  */
-export default function PaginaCargos() {
+export function PestanaAreas() {
   const consulta = useCargosAdministracion();
   const [dialogo, setDialogo] = useState<Dialogo | undefined>(undefined);
   const cerrar = (): void => {
@@ -185,10 +184,9 @@ export default function PaginaCargos() {
 
   return (
     <>
-      <CabeceraPagina
-        titulo={t('cargos.titulo')}
-        subtitulo={t('cargos.subtitulo')}
-        acciones={
+      <Tarjeta>
+        <div className="personas__barra">
+          <p className="personas__explicacion">{t('cargos.subtitulo')}</p>
           <Boton
             icono={<Plus size={16} />}
             onClick={() => {
@@ -197,8 +195,8 @@ export default function PaginaCargos() {
           >
             {t('cargos.nuevo')}
           </Boton>
-        }
-      />
+        </div>
+      </Tarjeta>
       {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('comun.cargando')} /> : null}
       {consulta.isError ? (
         <EstadoVacio icono={<AlertCircle size={32} />} titulo={t('cargos.error')} />

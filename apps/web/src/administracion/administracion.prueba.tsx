@@ -49,6 +49,59 @@ const ROLES = {
   },
 };
 
+describe('personas y áreas en una sola pantalla (ADR-070)', () => {
+  const cargo: RespuestaCargo = {
+    id: 'c1',
+    area: 'Tesorería',
+    denominacion: 'Tesorero',
+    aliasCorreo: null,
+    nombreJefe: null,
+    correoJefe: null,
+    version: 1,
+    titular: null,
+    suplencias: [],
+    hallazgosAbiertos: 0,
+    hallazgosTotales: 0,
+  };
+  const SERVIDOR = {
+    [SESION]: respuestaSesion(sesionDe('administrador')),
+    [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [usuario()] } },
+    [`GET ${BASE}/roles`]: ROLES,
+    [`GET ${BASE}/cargos`]: { cuerpo: { datos: [cargo] } },
+  };
+
+  it('tiene dos pestañas: se empieza en Personas y se pasa a Áreas sin salir de la pantalla', async () => {
+    instalarServidorFalso(SERVIDOR);
+    renderizarAplicacion('/administracion/personas');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Personas y áreas' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('tab', { name: 'Personas', selected: true }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Carolina Ríos')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Áreas' }));
+    expect(await screen.findByText('Tesorería')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nuevo cargo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nueva persona' })).not.toBeInTheDocument();
+  });
+
+  it('los enlaces viejos siguen sirviendo: /usuarios abre Personas y /cargos abre Áreas', async () => {
+    instalarServidorFalso(SERVIDOR);
+    renderizarAplicacion('/administracion/cargos');
+    expect(await screen.findByRole('tab', { name: 'Áreas', selected: true })).toBeInTheDocument();
+    expect(await screen.findByText('Tesorería')).toBeInTheDocument();
+  });
+
+  it('el menú tiene una sola opción para las dos cosas', async () => {
+    instalarServidorFalso(SERVIDOR);
+    renderizarAplicacion('/administracion/personas');
+    expect(await screen.findByRole('link', { name: 'Personas y áreas' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Usuarios y roles' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cargos y titulares' })).not.toBeInTheDocument();
+  });
+});
+
 describe('usuarios (RF-100)', () => {
   it('lista a las personas con su estado y abre el panel con sus acciones', async () => {
     instalarServidorFalso({
@@ -77,7 +130,7 @@ describe('usuarios (RF-100)', () => {
     });
     renderizarAplicacion('/administracion/usuarios');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Usuarios y roles' }),
+      await screen.findByRole('heading', { level: 1, name: 'Personas y áreas' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('Carolina Ríos')).toBeInTheDocument();
     expect(screen.getByText('Invitación pendiente')).toBeInTheDocument();
@@ -246,6 +299,148 @@ describe('usuarios (RF-100)', () => {
     expect(await screen.findByText('Doble factor restablecido.')).toBeInTheDocument();
     expect(intentos).toBe(2);
     expect(llamadas.some((l) => l.clave === 'POST /api/v1/autenticacion/reautenticar')).toBe(true);
+  });
+
+  it('al desactivar a un titular exige reemplazo donde hay hallazgos abiertos y envía lo elegido', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: {
+        cuerpo: {
+          datos: [
+            usuario({ areas: ['Tesorería', 'Cartera'] }),
+            usuario({ id: 'u2', nombreUsuario: 'otra', nombreCompleto: 'Persona Otra' }),
+            // No se ofrecen como reemplazo: una cuenta de auditor y una desactivada.
+            usuario({
+              id: 'u3',
+              nombreUsuario: 'auditor',
+              nombreCompleto: 'Persona Auditora',
+              rol: { clave: 'auditor', nombre: 'Auditor', claveBase: 'auditor' },
+            }),
+            usuario({
+              id: 'u4',
+              nombreUsuario: 'baja',
+              nombreCompleto: 'Persona Baja',
+              activo: false,
+            }),
+          ],
+        },
+      },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`GET ${BASE}/usuarios/u1/responsabilidades`]: {
+        cuerpo: {
+          datos: {
+            areas: [
+              { cargoId: 'c1', area: 'Tesorería', hallazgosAbiertos: 2, obligatorio: true },
+              { cargoId: 'c2', area: 'Cartera', hallazgosAbiertos: 0, obligatorio: false },
+            ],
+            suplencias: 1,
+          },
+        },
+      },
+      [`POST ${BASE}/usuarios/u1/deshabilitar`]: { estado: 204 },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: /^Carolina Ríos/ }));
+    const panel = await screen.findByRole('dialog');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Desactivar la cuenta' }));
+    const ventana = (await screen.findAllByRole('dialog')).at(-1);
+    if (!ventana) throw new Error('Falta la ventana de baja');
+
+    // Se explica lo que tiene a su cargo y que sus suplencias se terminan.
+    const tesoreria = await within(ventana).findByLabelText(/Reemplazo en Tesorería/);
+    expect(within(ventana).getByLabelText(/Reemplazo en Cartera/)).toBeInTheDocument();
+    expect(
+      within(ventana).getByText(/Sus suplencias vigentes o próximas \(1\)/),
+    ).toBeInTheDocument();
+    // Solo se ofrecen cuentas activas de Auditado, y no la propia persona.
+    expect(
+      within(tesoreria)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Elija quién la reemplaza…', 'Persona Otra (otra)']);
+
+    await userEvent.type(within(ventana).getByLabelText('Motivo'), 'Renunció');
+    await userEvent.click(within(ventana).getByRole('button', { name: 'Desactivar' }));
+    // Sin elegir reemplazo para el área con hallazgos no se envía nada.
+    expect(
+      await within(ventana).findByText(/Elija quién reemplaza a la persona/),
+    ).toBeInTheDocument();
+    expect(llamadas.some((l) => l.clave === `POST ${BASE}/usuarios/u1/deshabilitar`)).toBe(false);
+
+    await userEvent.selectOptions(tesoreria, 'Persona Otra (otra)');
+    await userEvent.click(within(ventana).getByRole('button', { name: 'Desactivar' }));
+    await screen.findByText(/Cuenta desactivada/);
+    const envio = llamadas.find((l) => l.clave === `POST ${BASE}/usuarios/u1/deshabilitar`);
+    expect(envio?.cuerpo).toEqual({
+      motivo: 'Renunció',
+      reemplazos: [{ cargoId: 'c1', usuarioId: 'u2' }],
+    });
+  });
+
+  it('una persona sin áreas a su cargo se desactiva sin pedir reemplazo', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [usuario()] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`GET ${BASE}/usuarios/u1/responsabilidades`]: {
+        cuerpo: { datos: { areas: [], suplencias: 0 } },
+      },
+      [`POST ${BASE}/usuarios/u1/deshabilitar`]: { estado: 204 },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: /^Carolina Ríos/ }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Desactivar la cuenta',
+      }),
+    );
+    const ventana = (await screen.findAllByRole('dialog')).at(-1);
+    if (!ventana) throw new Error('Falta la ventana de baja');
+    expect(within(ventana).queryByText('Áreas a su cargo')).not.toBeInTheDocument();
+    await userEvent.type(within(ventana).getByLabelText('Motivo'), 'Se va');
+    await userEvent.click(within(ventana).getByRole('button', { name: 'Desactivar' }));
+    await screen.findByText(/Cuenta desactivada/);
+    expect(
+      llamadas.find((l) => l.clave === `POST ${BASE}/usuarios/u1/deshabilitar`)?.cuerpo,
+    ).toEqual({ motivo: 'Se va', reemplazos: [] });
+  });
+
+  it('al editar a un Auditado se puede sumar un área sin titular', async () => {
+    const cargoLibre: RespuestaCargo = {
+      id: 'c-libre',
+      area: 'Tesorería',
+      denominacion: '',
+      aliasCorreo: null,
+      nombreJefe: null,
+      correoJefe: null,
+      version: 1,
+      titular: null,
+      suplencias: [],
+      hallazgosAbiertos: 0,
+      hallazgosTotales: 0,
+    };
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [usuario({ areas: ['Cartera'] })] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`GET ${BASE}/cargos`]: { cuerpo: { datos: [cargoLibre] } },
+      [`PATCH ${BASE}/usuarios/u1`]: { estado: 204 },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Editar datos y rol: Carolina Ríos' }),
+    );
+    const ventana = await screen.findByRole('dialog');
+    expect(within(ventana).getByText('Hoy representa: Cartera.')).toBeInTheDocument();
+    await userEvent.selectOptions(
+      await within(ventana).findByLabelText('Sumar otra área'),
+      'Tesorería',
+    );
+    await userEvent.click(within(ventana).getByRole('button', { name: 'Guardar cambios' }));
+    await screen.findByText('Cambios guardados.');
+    expect(llamadas.find((l) => l.clave === `PATCH ${BASE}/usuarios/u1`)?.cuerpo).toMatchObject({
+      cargoId: 'c-libre',
+    });
   });
 
   it('quien no administra el sistema no entra', async () => {

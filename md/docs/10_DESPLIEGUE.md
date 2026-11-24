@@ -97,7 +97,7 @@ No hace falta crear tareas en el sistema operativo: las tareas programadas (aler
    - LDAP/AD: servidor, base DN, cuenta de búsqueda y filtro;
    - Entra ID: inquilino, ID de cliente y secreto, con la URL de retorno `https://<servidor>/api/v1/autenticacion/entra/retorno` (la pantalla Autenticación la muestra al probar el inquilino);
    - política de doble factor.
-4. **Cargos y titulares**, y **usuarios** (o importación desde CSV).
+4. **Personas y áreas**: los cargos con su titular y las cuentas de usuario (o importación desde CSV).
 5. **Reglas de alerta:** días y destinatarios.
 6. **Respaldos:** hora, carpeta (de preferencia en otro disco o en el NAS), retención y clave de cifrado.
 

@@ -40,12 +40,44 @@ export const esquemaActualizarUsuario = z.object({
   correo: z.email().max(200).optional(),
   rol: texto(60).optional(),
   requiereDobleFactor: z.boolean().optional(),
+  /** Suma esta área (sin titular) a las que ya representa; quitar o reemplazar un titular se hace desde Áreas. */
+  cargoId: z.uuid().optional(),
   version: z.number().int(),
 });
 export type EntradaActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;
 
 export const esquemaMotivoAdministracion = z.object({ motivo: texto(500) });
 export type EntradaMotivoAdministracion = z.infer<typeof esquemaMotivoAdministracion>;
+
+/** Quién reemplaza a la persona en un área de la que es titular. */
+export const esquemaReemplazoDeArea = z.object({ cargoId: z.uuid(), usuarioId: z.uuid() });
+
+/**
+ * Desactivar o eliminar a una persona: el motivo y, por cada área de la que es titular, quién la reemplaza. El área con
+ * hallazgos abiertos exige reemplazo; sin hallazgos puede quedar sin titular (ADR-070).
+ */
+export const esquemaBajaUsuario = z.object({
+  motivo: texto(500),
+  reemplazos: z.array(esquemaReemplazoDeArea).max(200).default([]),
+});
+export type EntradaBajaUsuario = z.infer<typeof esquemaBajaUsuario>;
+export type EntradaBajaUsuarioCliente = z.input<typeof esquemaBajaUsuario>;
+
+/** Lo que una persona tiene a su cargo hoy: lo que hay que resolver antes de darla de baja. */
+export const esquemaRespuestaResponsabilidades = z.object({
+  areas: z.array(
+    z.object({
+      cargoId: z.string(),
+      area: z.string(),
+      hallazgosAbiertos: z.number().int(),
+      /** Con hallazgos abiertos el reemplazo es obligatorio. */
+      obligatorio: z.boolean(),
+    }),
+  ),
+  /** Suplencias vigentes o próximas: se terminan al dar de baja a la persona. */
+  suplencias: z.number().int(),
+});
+export type RespuestaResponsabilidades = z.infer<typeof esquemaRespuestaResponsabilidades>;
 
 export const esquemaRespuestaUsuario = z.object({
   id: z.string(),

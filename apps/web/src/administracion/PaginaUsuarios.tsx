@@ -2,7 +2,6 @@ import type { RespuestaUsuario } from '@sigaud/shared';
 import {
   Boton,
   BotonIcono,
-  CabeceraPagina,
   CampoAreaTexto,
   CampoSeleccion,
   CampoTexto,
@@ -49,8 +48,10 @@ import {
   useEnviarEnlaceContrasena,
   useHabilitarUsuario,
   useRestablecerDobleFactor,
+  useResponsabilidades,
   useRolesAdministracion,
   useUsuarios,
+  type ReemplazoDeArea,
 } from './api-administracion';
 import { useCargosAdministracion } from './api-cargos';
 
@@ -85,7 +86,7 @@ type Dialogo =
  * Usuarios (RF-100, SoD-1): una cuenta por persona y un solo rol. Se elige a la persona en la lista y el panel de la
  * derecha ofrece cada acción con su explicación; las que cambian el acceso de otra persona piden confirmar identidad.
  */
-export default function PaginaUsuarios() {
+export function PestanaPersonas() {
   const consulta = useUsuarios();
   const [buscar, setBuscar] = useState('');
   const [seleccionado, setSeleccionado] = useState<string | undefined>(undefined);
@@ -185,10 +186,18 @@ export default function PaginaUsuarios() {
 
   return (
     <>
-      <CabeceraPagina
-        titulo={t('usuarios.titulo')}
-        subtitulo={t('usuarios.subtitulo')}
-        acciones={
+      <Tarjeta>
+        <div className="personas__barra">
+          <div className="personas__buscar">
+            <CampoTexto
+              etiqueta={t('usuarios.buscar')}
+              type="search"
+              value={buscar}
+              onChange={(evento) => {
+                setBuscar(evento.target.value);
+              }}
+            />
+          </div>
           <Boton
             icono={<UserPlus size={16} />}
             onClick={() => {
@@ -197,17 +206,7 @@ export default function PaginaUsuarios() {
           >
             {t('usuarios.nuevo')}
           </Boton>
-        }
-      />
-      <Tarjeta>
-        <CampoTexto
-          etiqueta={t('usuarios.buscar')}
-          type="search"
-          value={buscar}
-          onChange={(evento) => {
-            setBuscar(evento.target.value);
-          }}
-        />
+        </div>
       </Tarjeta>
       {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('comun.cargando')} /> : null}
       {consulta.isError ? (
@@ -597,7 +596,16 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
   const [correo, setCorreo] = useState(usuario.correo ?? '');
   const [rol, setRol] = useState(usuario.rol.clave);
   const [doble, setDoble] = useState(usuario.requiereDobleFactor);
+  const [cargoId, setCargoId] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  // Se puede sumar un área sin titular a una cuenta de Auditado; quitar o reemplazar un titular va por Áreas o la baja.
+  const roles = useRolesAdministracion();
+  const cargos = useCargosAdministracion();
+  const rolElegido = roles.data?.find((r) => r.clave === rol);
+  const esAuditado =
+    (rolElegido ? (rolElegido.claveBase ?? rolElegido.clave) : usuario.rol.claveBase) ===
+    'auditado';
+  const areasLibres = (cargos.data ?? []).filter((cargo) => cargo.titular === null);
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -609,6 +617,7 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
         ...(correo !== (usuario.correo ?? '') ? { correo } : {}),
         ...(rol !== usuario.rol.clave ? { rol } : {}),
         ...(doble !== usuario.requiereDobleFactor ? { requiereDobleFactor: doble } : {}),
+        ...(esAuditado && cargoId !== '' ? { cargoId } : {}),
       });
       avisos.mostrar(t('usuarios.avisos.actualizado'));
       alCerrar();
@@ -665,6 +674,29 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
             setRol(e.target.value);
           }}
         />
+        {esAuditado ? (
+          <>
+            {usuario.areas.length > 0 ? (
+              <p className="configuracion__ayuda">
+                {t('usuarios.edicion.areaActual', { areas: usuario.areas.join(', ') })}
+              </p>
+            ) : null}
+            {areasLibres.length > 0 ? (
+              <CampoSeleccion
+                etiqueta={t('usuarios.edicion.areaSumar')}
+                ayuda={t('usuarios.edicion.areaSumarAyuda')}
+                opciones={[
+                  { valor: '', etiqueta: t('usuarios.edicion.areaNinguna') },
+                  ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
+                ]}
+                value={cargoId}
+                onChange={(e) => {
+                  setCargoId(e.target.value);
+                }}
+              />
+            ) : null}
+          </>
+        ) : null}
         <CasillaVerificacion
           etiqueta={t('usuarios.campos.exigirDoble')}
           checked={doble}
@@ -697,18 +729,46 @@ function DialogoConMotivo({
   const [error, setError] = useState<string | undefined>(undefined);
   const pendiente = deshabilitar.isPending || eliminar.isPending;
 
+  // Si la persona es titular de áreas, hay que decir quién las reemplaza antes de darla de baja (ADR-070).
+  const responsabilidades = useResponsabilidades(usuario.id);
+  const todos = useUsuarios();
+  const [reemplazos, setReemplazos] = useState<Record<string, string>>({});
+  const areas = responsabilidades.data?.areas ?? [];
+  const candidatos = (todos.data ?? []).filter(
+    (otro) =>
+      otro.id !== usuario.id &&
+      otro.activo &&
+      otro.correo !== null &&
+      (otro.rol.claveBase ?? otro.rol.clave) === 'auditado',
+  );
+
   async function enviar(): Promise<void> {
     if (motivo.trim() === '') {
       setError(t('errores.MOTIVO_REQUERIDO'));
       return;
     }
+    if (responsabilidades.isPending) return;
+    if (areas.some((area) => area.obligatorio && !reemplazos[area.cargoId])) {
+      setError(t('usuarios.baja.faltaReemplazo'));
+      return;
+    }
     setError(undefined);
+    const elegidos: ReemplazoDeArea[] = areas.flatMap((area) => {
+      const reemplazo = reemplazos[area.cargoId];
+      return reemplazo ? [{ cargoId: area.cargoId, usuarioId: reemplazo }] : [];
+    });
     try {
       if (tipo === 'deshabilitar') {
-        await deshabilitar.mutateAsync({ id: usuario.id, motivo: motivo.trim() });
+        await deshabilitar.mutateAsync({
+          id: usuario.id,
+          motivo: motivo.trim(),
+          reemplazos: elegidos,
+        });
       } else {
         const hecho = await ejecutar(() =>
-          eliminar.mutateAsync({ id: usuario.id, motivo: motivo.trim() }).then(() => true),
+          eliminar
+            .mutateAsync({ id: usuario.id, motivo: motivo.trim(), reemplazos: elegidos })
+            .then(() => true),
         );
         if (!hecho) return;
       }
@@ -748,6 +808,64 @@ function DialogoConMotivo({
         </>
       }
     >
+      {responsabilidades.isPending ? (
+        <p className="configuracion__ayuda">{t('usuarios.baja.cargando')}</p>
+      ) : null}
+      {areas.length > 0 ? (
+        <section className="personas__baja" aria-label={t('usuarios.baja.areasTitulo')}>
+          <h3 className="cargos__subtitulo">{t('usuarios.baja.areasTitulo')}</h3>
+          <p className="configuracion__ayuda">{t('usuarios.baja.areasIntro')}</p>
+          {areas.some((area) => area.obligatorio) && candidatos.length === 0 ? (
+            <p className="sg-campo__error" role="alert">
+              {t('usuarios.baja.sinCandidatos')}
+            </p>
+          ) : null}
+          <div className="configuracion__campos">
+            {areas.map((area) => (
+              <CampoSeleccion
+                key={area.cargoId}
+                etiqueta={t('usuarios.baja.reemplazoEn', {
+                  area: area.area,
+                  hallazgos:
+                    area.hallazgosAbiertos === 0
+                      ? t('usuarios.baja.sinHallazgos')
+                      : area.hallazgosAbiertos === 1
+                        ? t('usuarios.baja.unHallazgo')
+                        : t('usuarios.baja.variosHallazgos', { n: area.hallazgosAbiertos }),
+                })}
+                ayuda={t(
+                  area.obligatorio
+                    ? 'usuarios.baja.reemplazoObligatorio'
+                    : 'usuarios.baja.reemplazoOpcional',
+                )}
+                opciones={[
+                  {
+                    valor: '',
+                    etiqueta: t(
+                      area.obligatorio
+                        ? 'usuarios.baja.elegirReemplazo'
+                        : 'usuarios.baja.dejarSinTitular',
+                    ),
+                  },
+                  ...candidatos.map((otro) => ({
+                    valor: otro.id,
+                    etiqueta: `${otro.nombreCompleto} (${otro.nombreUsuario})`,
+                  })),
+                ]}
+                value={reemplazos[area.cargoId] ?? ''}
+                onChange={(e) => {
+                  setReemplazos({ ...reemplazos, [area.cargoId]: e.target.value });
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {responsabilidades.data && responsabilidades.data.suplencias > 0 ? (
+        <p className="configuracion__ayuda">
+          {t('usuarios.baja.suplencias', { n: responsabilidades.data.suplencias })}
+        </p>
+      ) : null}
       <CampoAreaTexto
         etiqueta={t('usuarios.motivo')}
         value={motivo}

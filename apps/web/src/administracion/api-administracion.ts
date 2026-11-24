@@ -15,6 +15,7 @@ import type {
   EntradaSmtpAdministracion,
   RespuestaAlmacenamiento,
   RespuestaReglaAlerta,
+  RespuestaResponsabilidades,
   RespuestaRolAdministracion,
   RespuestaSistema,
   RespuestaSmtp,
@@ -67,9 +68,32 @@ export const useActualizarUsuario = () =>
     solicitar('PATCH', `${BASE}/usuarios/${id}`, { cuerpo }),
   );
 
+/** Reemplazo de la persona en un área: lo que se elige en la ventana de baja. */
+export interface ReemplazoDeArea {
+  cargoId: string;
+  usuarioId: string;
+}
+
+/** Lo que la persona tiene a su cargo hoy (áreas con hallazgos abiertos, suplencias), para resolverlo antes de la baja. */
+export const useResponsabilidades = (id: string) =>
+  useQuery({
+    queryKey: ['administracion', 'usuarios', id, 'responsabilidades'],
+    queryFn: () =>
+      solicitar<RespuestaResponsabilidades>('GET', `${BASE}/usuarios/${id}/responsabilidades`),
+  });
+
 export const useDeshabilitarUsuario = () =>
-  useCambioUsuarios(({ id, motivo }: { id: string; motivo: string }) =>
-    solicitar('POST', `${BASE}/usuarios/${id}/deshabilitar`, { cuerpo: { motivo } }),
+  useCambioUsuarios(
+    ({
+      id,
+      motivo,
+      reemplazos = [],
+    }: {
+      id: string;
+      motivo: string;
+      reemplazos?: ReemplazoDeArea[];
+    }) =>
+      solicitar('POST', `${BASE}/usuarios/${id}/deshabilitar`, { cuerpo: { motivo, reemplazos } }),
   );
 
 export const useHabilitarUsuario = () =>
@@ -91,8 +115,16 @@ export const useEnviarEnlaceContrasena = () =>
   );
 
 export const useEliminarUsuario = () =>
-  useCambioUsuarios(({ id, motivo }: { id: string; motivo: string }) =>
-    solicitar('DELETE', `${BASE}/usuarios/${id}`, { cuerpo: { motivo } }),
+  useCambioUsuarios(
+    ({
+      id,
+      motivo,
+      reemplazos = [],
+    }: {
+      id: string;
+      motivo: string;
+      reemplazos?: ReemplazoDeArea[];
+    }) => solicitar('DELETE', `${BASE}/usuarios/${id}`, { cuerpo: { motivo, reemplazos } }),
   );
 
 // ───── Correo, almacenamiento y autenticación ─────
