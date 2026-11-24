@@ -54,6 +54,7 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 | T-306 | Administración: usuarios (SoD-1), SMTP con prueba, almacenamiento con prueba, autenticación y reglas de alerta | P0 | RF-100–104 | ✅ (ADR-060; pantallas de usuarios, correo, almacenamiento, autenticación, reglas de alerta y estado del sistema; el correo ya sale por el SMTP guardado; las acciones sensibles piden confirmar identidad. Pendiente: LDAP y Entra ID (T-205/T-206) y la revisión trimestral de accesos (T-607)) |
 | T-307 | Cargos, cambio de titular con traspaso y enlace de confirmación, y suplencias | P0 | RF-60–63, F-09, F-10 | ✅ (ADR-059; `/administracion/cargos` con ventanas de alta, edición, cambio de titular en dos pasos con revisión del aviso, suplencias y baja; enlace público `/traspaso/:token`. El suplente aún no puede actuar sobre los hallazgos del cargo desde la interfaz más allá de lo que ya resuelve el alcance por cargo) |
 | T-308 | Bitácora del sistema con filtros, exportación y verificación de la cadena | P0 | RF-105, 08 §7 | ✅ (ADR-058; filtros por acción, persona y día, exportación a CSV con constancia, verificación de la cadena de hashes) |
+| T-309 | Catálogo de áreas sugeridas, titular y suplente elegidos de las cuentas, área al crear una persona y panel lateral flotante | P1 | RF-64, RF-65 | ✅ (ADR-069; migración `agregar_areas_sugeridas` con su reversa en `apps/api/src/prisma/reversas/`. Las pantallas de Cargos y Usuarios del manual ya se recapturaron) |
 
 ## Hito 4 · PAAR
 

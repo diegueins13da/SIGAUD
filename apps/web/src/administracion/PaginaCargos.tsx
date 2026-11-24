@@ -4,6 +4,7 @@ import {
   BotonIcono,
   CabeceraPagina,
   CampoAreaTexto,
+  CampoSeleccion,
   CampoTexto,
   EstadoVacio,
   Esqueleto,
@@ -33,6 +34,7 @@ import { t } from '../i18n/textos';
 import {
   useActualizarCargo,
   useAgregarSuplencia,
+  useAreasSugeridas,
   useCambiarTitular,
   useCargosAdministracion,
   useCrearCargo,
@@ -40,8 +42,16 @@ import {
   usePrevisualizarTraspaso,
   useTerminarSuplencia,
 } from './api-cargos';
+import {
+  PERSONA_VACIA,
+  SelectorPersona,
+  entradaDePersona,
+  type PersonaElegida,
+} from './SelectorPersona';
 
 type Cargo = RespuestaCargo;
+/** Valor del selector de área cuando no es una de las sugeridas y se escribe el nombre. */
+const OTRA_AREA = '__otra';
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'UTC' });
 const fecha = (texto: string): string => formatoFecha.format(new Date(`${texto}T00:00:00Z`));
 const hoy = (): string => new Date().toISOString().slice(0, 10);
@@ -232,11 +242,29 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
   const [aliasCorreo, setAliasCorreo] = useState(cargo?.aliasCorreo ?? '');
   const [nombreJefe, setNombreJefe] = useState(cargo?.nombreJefe ?? '');
   const [correoJefe, setCorreoJefe] = useState(cargo?.correoJefe ?? '');
-  const [titularNombre, setTitularNombre] = useState('');
-  const [titularCorreo, setTitularCorreo] = useState('');
+  const [titular, setTitular] = useState<PersonaElegida>(PERSONA_VACIA);
   const [titularDesde, setTitularDesde] = useState(hoy());
   const [error, setError] = useState<string | undefined>(undefined);
   const guardando = crear.isPending || actualizar.isPending;
+
+  // Catálogo de áreas habituales: se ofrecen las que todavía no tienen cargo (ADR-069).
+  const sugerencias = useAreasSugeridas();
+  const disponibles = (sugerencias.data ?? []).filter((sugerida) => !sugerida.existe);
+  const [eleccionArea, setEleccionArea] = useState('');
+  const sugerida = disponibles.find((s) => s.id === eleccionArea);
+  const escribeElArea = cargo !== undefined || eleccionArea === OTRA_AREA;
+
+  function elegirArea(valor: string): void {
+    setEleccionArea(valor);
+    const elegida = disponibles.find((s) => s.id === valor);
+    if (elegida) {
+      setArea(elegida.nombre);
+      setDenominacion(elegida.denominacion);
+    } else {
+      setArea('');
+      setDenominacion('');
+    }
+  }
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -259,8 +287,8 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
           ...(aliasCorreo.trim() !== '' && { aliasCorreo: aliasCorreo.trim() }),
           ...(nombreJefe.trim() !== '' && { nombreJefe: nombreJefe.trim() }),
           ...(correoJefe.trim() !== '' && { correoJefe: correoJefe.trim() }),
-          ...(titularNombre.trim() !== '' && {
-            titular: { nombre: titularNombre, correo: titularCorreo, desde: titularDesde },
+          ...(titular.usuarioId !== '' && {
+            titular: { ...entradaDePersona(titular), desde: titularDesde },
           }),
         });
         avisos.mostrar(t('cargos.formulario.creado'));
@@ -295,13 +323,33 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
       }
     >
       <div className="configuracion__campos">
-        <CampoTexto
-          etiqueta={t('cargos.formulario.area')}
-          value={area}
-          onChange={(e) => {
-            setArea(e.target.value);
-          }}
-        />
+        {cargo ? null : (
+          <CampoSeleccion
+            etiqueta={t('cargos.formulario.areaCatalogo')}
+            ayuda={sugerida?.descripcion ?? t('cargos.formulario.areaCatalogoAyuda')}
+            opciones={[
+              { valor: '', etiqueta: t('cargos.formulario.elegirArea') },
+              ...disponibles.map((s) => ({
+                valor: s.id,
+                etiqueta: `${s.nombre} · ${s.denominacion}`,
+              })),
+              { valor: OTRA_AREA, etiqueta: t('cargos.formulario.otraArea') },
+            ]}
+            value={eleccionArea}
+            onChange={(e) => {
+              elegirArea(e.target.value);
+            }}
+          />
+        )}
+        {escribeElArea ? (
+          <CampoTexto
+            etiqueta={t('cargos.formulario.area')}
+            value={area}
+            onChange={(e) => {
+              setArea(e.target.value);
+            }}
+          />
+        ) : null}
         <CampoTexto
           etiqueta={t('cargos.formulario.denominacion')}
           value={denominacion}
@@ -336,19 +384,13 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
         {cargo ? null : (
           <>
             <h3 className="cargos__subtitulo">{t('cargos.formulario.titularTitulo')}</h3>
-            <CampoTexto
-              etiqueta={t('cargos.formulario.titularNombre')}
-              value={titularNombre}
-              onChange={(e) => {
-                setTitularNombre(e.target.value);
-              }}
-            />
-            <CampoTexto
-              etiqueta={t('cargos.formulario.titularCorreo')}
-              type="email"
-              value={titularCorreo}
-              onChange={(e) => {
-                setTitularCorreo(e.target.value);
+            <SelectorPersona
+              valor={titular}
+              alCambiar={setTitular}
+              etiquetas={{
+                persona: t('cargos.formulario.titularPersona'),
+                nombre: t('cargos.formulario.titularNombre'),
+                correo: t('cargos.formulario.titularCorreo'),
               }}
             />
             <CampoTexto
@@ -372,8 +414,7 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
   const avisos = useAvisos();
   const previsualizar = usePrevisualizarTraspaso();
   const cambiar = useCambiarTitular();
-  const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
+  const [persona, setPersona] = useState<PersonaElegida>(PERSONA_VACIA);
   const [desde, setDesde] = useState(hoy());
   const [error, setError] = useState<string | undefined>(undefined);
   const revision = previsualizar.data;
@@ -381,7 +422,7 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
   async function revisar(): Promise<void> {
     setError(undefined);
     try {
-      await previsualizar.mutateAsync({ id: cargo.id, nombre, correo, desde });
+      await previsualizar.mutateAsync({ id: cargo.id, ...entradaDePersona(persona), desde });
     } catch (fallo) {
       setError(textoDeFallo(fallo));
     }
@@ -390,8 +431,8 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
   async function confirmar(): Promise<void> {
     setError(undefined);
     try {
-      await cambiar.mutateAsync({ id: cargo.id, nombre, correo, desde });
-      avisos.mostrar(t('cargos.traspaso.hecho', { nombre }));
+      await cambiar.mutateAsync({ id: cargo.id, ...entradaDePersona(persona), desde });
+      avisos.mostrar(t('cargos.traspaso.hecho', { nombre: persona.nombre }));
       alCerrar();
     } catch (fallo) {
       setError(textoDeFallo(fallo));
@@ -474,19 +515,13 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
         </div>
       ) : (
         <div className="configuracion__campos">
-          <CampoTexto
-            etiqueta={t('cargos.traspaso.nombre')}
-            value={nombre}
-            onChange={(e) => {
-              setNombre(e.target.value);
-            }}
-          />
-          <CampoTexto
-            etiqueta={t('cargos.traspaso.correo')}
-            type="email"
-            value={correo}
-            onChange={(e) => {
-              setCorreo(e.target.value);
+          <SelectorPersona
+            valor={persona}
+            alCambiar={setPersona}
+            etiquetas={{
+              persona: t('cargos.traspaso.persona'),
+              nombre: t('cargos.traspaso.nombre'),
+              correo: t('cargos.traspaso.correo'),
             }}
           />
           <CampoTexto
@@ -509,8 +544,7 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
   const avisos = useAvisos();
   const agregar = useAgregarSuplencia();
   const terminar = useTerminarSuplencia();
-  const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
+  const [persona, setPersona] = useState<PersonaElegida>(PERSONA_VACIA);
   const [desde, setDesde] = useState(hoy());
   const [hasta, setHasta] = useState(hoy());
   const [error, setError] = useState<string | undefined>(undefined);
@@ -518,10 +552,9 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
   async function enviar(): Promise<void> {
     setError(undefined);
     try {
-      await agregar.mutateAsync({ id: cargo.id, nombre, correo, desde, hasta });
+      await agregar.mutateAsync({ id: cargo.id, ...entradaDePersona(persona), desde, hasta });
       avisos.mostrar(t('cargos.suplencias.agregada'));
-      setNombre('');
-      setCorreo('');
+      setPersona(PERSONA_VACIA);
     } catch (fallo) {
       setError(textoDeFallo(fallo));
     }
@@ -592,19 +625,13 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
         </ul>
       )}
       <div className="configuracion__campos">
-        <CampoTexto
-          etiqueta={t('cargos.suplencias.nombre')}
-          value={nombre}
-          onChange={(e) => {
-            setNombre(e.target.value);
-          }}
-        />
-        <CampoTexto
-          etiqueta={t('cargos.suplencias.correo')}
-          type="email"
-          value={correo}
-          onChange={(e) => {
-            setCorreo(e.target.value);
+        <SelectorPersona
+          valor={persona}
+          alCambiar={setPersona}
+          etiquetas={{
+            persona: t('cargos.suplencias.persona'),
+            nombre: t('cargos.suplencias.nombre'),
+            correo: t('cargos.suplencias.correo'),
           }}
         />
         <CampoTexto

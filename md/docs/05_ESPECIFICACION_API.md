@@ -237,11 +237,12 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 
 ### 4.7 Cargos, titulares y suplencias
 
-Todas las rutas cuelgan de `/administracion` y exigen `sistema.administrar`, salvo el enlace de traspaso, que es público.
+Todas las rutas cuelgan de `/administracion` y exigen `sistema.administrar`, salvo el enlace de traspaso, que es público. Donde se envía `usuarioId` (titular, cambio de titular y suplencia), la persona debe ser una **cuenta activa con el rol de Auditado y con correo** (`422 PERSONA_NO_ES_AUDITADO`) y su nombre y correo se toman de la cuenta, no del cuerpo: así los avisos del cargo no pueden ir a un correo distinto del de la cuenta que gana el acceso (el alcance del Auditado se calcula por `usuario_id`).
 
 | Método y ruta | Descripción |
 |---|---|
 | `GET /administracion/cargos` | `[{id, area, denominacion, aliasCorreo, nombreJefe, correoJefe, version, titular{id, nombre, correo, desde, confirmado, venceTraspasoEn}, suplencias[{id, nombre, correo, desde, hasta, estado}], hallazgosAbiertos, hallazgosTotales}]`. `suplencias` trae las vigentes y las próximas; `confirmado` es `false` mientras el nuevo titular no use su enlace |
+| `GET /administracion/cargos/areas-sugeridas` | `[{id, nombre, denominacion, descripcion, existe}]` ordenado. Catálogo de áreas habituales (ADR-069); `existe` es `true` si ya hay un cargo vigente con ese nombre o con el nombre del puesto |
 | `POST /administracion/cargos` | `{area, denominacion?, aliasCorreo?, nombreJefe?, correoJefe?, titular?{nombre, correo, desde, usuarioId?}}` → `201 {id}`. `409 DUPLICADO` si el área ya existe; si existía eliminada, se reactiva |
 | `PATCH /administracion/cargos/:id` | Campos del alta más `version` → `204`. `409 CONFLICTO_VERSION` |
 | `DELETE /administracion/cargos/:id` | `{motivo}` → `204`. `422 CARGO_CON_HALLAZGOS` si alguna vez tuvo hallazgos |
@@ -304,8 +305,8 @@ Las rutas marcadas con **(R)** exigen reautenticación reciente (`403 REAUTENTIC
 
 | Método y ruta | Notas |
 |---|---|
-| `GET /administracion/usuarios` · `GET /administracion/roles` | Lista de personas `{id, nombreUsuario, nombreCompleto, correo, origenAutenticacion, rol{clave,nombre,claveBase}, activo, bloqueado, dobleFactorInscrito, requiereDobleFactor, sinContrasena, ultimoIngresoEn, version}` y roles disponibles |
-| `POST /administracion/usuarios` | `{nombreUsuario, nombreCompleto, correo, rol, requiereDobleFactor?, origen: 'local'\|'ldap'\|'entra'}` → `201 {id}`. Con `local` la persona recibe un correo con un enlace de 72 horas para definir su contraseña (el Administrador nunca la conoce); con `ldap` ingresa con el mismo nombre de usuario del dominio y con `entra` se reconoce por su correo: no hay enlace. `422 METODO_NO_HABILITADO` si ese método no está habilitado. `422 UN_ROL_POR_PERSONA` si el mismo nombre (sin tildes ni mayúsculas) ya tiene otro rol (SoD-1); `409 DUPLICADO` por usuario, correo o persona repetidos; `422 ROL_NO_EXISTE` |
+| `GET /administracion/usuarios` · `GET /administracion/roles` | Lista de personas `{id, nombreUsuario, nombreCompleto, correo, origenAutenticacion, rol{clave,nombre,claveBase}, activo, bloqueado, dobleFactorInscrito, requiereDobleFactor, sinContrasena, ultimoIngresoEn, areas, version}` y roles disponibles. `areas` son los nombres de las áreas de las que la persona es titular hoy |
+| `POST /administracion/usuarios` | `{nombreUsuario, nombreCompleto, correo, rol, requiereDobleFactor?, origen: 'local'\|'ldap'\|'entra', cargoId?}` → `201 {id}`. `cargoId` (solo con el rol de Auditado y un área sin titular vigente) deja a la persona como titular desde hoy, en la misma transacción, sin traspaso (no hay titular anterior ni hallazgos que pasar): `422 PERSONA_NO_ES_AUDITADO`, `422 CARGO_CON_TITULAR` si el área ya tiene titular (se cambia con «Cambiar titular») o `404` si no existe; en cualquier caso no se crea la cuenta. Registra `cargo.titular_asignado`. Con `local` la persona recibe un correo con un enlace de 72 horas para definir su contraseña (el Administrador nunca la conoce); con `ldap` ingresa con el mismo nombre de usuario del dominio y con `entra` se reconoce por su correo: no hay enlace. `422 METODO_NO_HABILITADO` si ese método no está habilitado. `422 UN_ROL_POR_PERSONA` si el mismo nombre (sin tildes ni mayúsculas) ya tiene otro rol (SoD-1); `409 DUPLICADO` por usuario, correo o persona repetidos; `422 ROL_NO_EXISTE` |
 | `PATCH /administracion/usuarios/:id` | `{nombreCompleto?, correo?, rol?, requiereDobleFactor?, version}` → `204`. Cambiar el rol cierra las sesiones de la persona |
 | `POST …/:id/deshabilitar` · `POST …/:id/habilitar` | `{motivo}` / sin cuerpo → `204`. Deshabilitar cierra las sesiones. `422 ACCION_SOBRE_SI_MISMO` y `422 ULTIMO_ADMINISTRADOR` impiden quedarse sin acceso |
 | `POST …/:id/cerrar-sesiones` | → `200 {cerradas}` |

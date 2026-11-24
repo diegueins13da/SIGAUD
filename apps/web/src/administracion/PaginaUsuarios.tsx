@@ -1,6 +1,7 @@
 import type { RespuestaUsuario } from '@sigaud/shared';
 import {
   Boton,
+  BotonIcono,
   CabeceraPagina,
   CampoAreaTexto,
   CampoSeleccion,
@@ -51,6 +52,7 @@ import {
   useRolesAdministracion,
   useUsuarios,
 } from './api-administracion';
+import { useCargosAdministracion } from './api-cargos';
 
 type Usuario = RespuestaUsuario;
 const formatoMomento = new Intl.DateTimeFormat('es-EC', {
@@ -125,6 +127,12 @@ export default function PaginaUsuarios() {
       celda: (usuario) => usuario.rol.nombre,
     },
     {
+      clave: 'area',
+      titulo: t('usuarios.tabla.area'),
+      celda: (usuario) =>
+        usuario.areas.length > 0 ? usuario.areas.join(', ') : t('usuarios.campos.sinArea'),
+    },
+    {
       clave: 'estado',
       titulo: t('usuarios.tabla.estado'),
       celda: (usuario) => {
@@ -157,6 +165,21 @@ export default function PaginaUsuarios() {
         usuario.ultimoIngresoEn
           ? formatoMomento.format(new Date(usuario.ultimoIngresoEn))
           : t('usuarios.nuncaIngreso'),
+    },
+    {
+      // Editar se hace siempre en una ventana (igual que en Cargos); el panel de la derecha es solo para ver el detalle.
+      clave: 'acciones',
+      titulo: t('usuarios.tabla.acciones'),
+      alineacion: 'derecha',
+      celda: (usuario) => (
+        <BotonIcono
+          etiqueta={`${t('usuarios.acciones.editar')}: ${usuario.nombreCompleto}`}
+          icono={<Pencil />}
+          onClick={() => {
+            setDialogo({ tipo: 'editar', usuario });
+          }}
+        />
+      ),
     },
   ];
 
@@ -314,6 +337,10 @@ function PanelDePersona({
           <dl className="usuarios__datos">
             <dt>{t('usuarios.tabla.rol')}</dt>
             <dd>{usuario.rol.nombre}</dd>
+            <dt>{t('usuarios.tabla.area')}</dt>
+            <dd>
+              {usuario.areas.length > 0 ? usuario.areas.join(', ') : t('usuarios.campos.sinArea')}
+            </dd>
             <dt>{t('usuarios.campos.correo')}</dt>
             <dd>{usuario.correo ?? '—'}</dd>
             <dt>{t('usuarios.campos.origen')}</dt>
@@ -423,8 +450,16 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
   const [rol, setRol] = useState('');
   const [doble, setDoble] = useState(false);
   const [origen, setOrigen] = useState<'local' | 'ldap' | 'entra'>('local');
+  const [cargoId, setCargoId] = useState('');
   const proveedores = useProveedores();
+  const cargos = useCargosAdministracion();
   const [error, setError] = useState<string | undefined>(undefined);
+  // El área solo se ofrece al rol de Auditado y solo entre las que aún no tienen titular (ADR-069).
+  const roles = useRolesAdministracion();
+  const rolElegido = roles.data?.find((r) => r.clave === rol);
+  const esAuditado =
+    rolElegido !== undefined && (rolElegido.claveBase ?? rolElegido.clave) === 'auditado';
+  const areasLibres = (cargos.data ?? []).filter((cargo) => cargo.titular === null);
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -436,6 +471,7 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
         correo,
         rol,
         ...(doble ? { requiereDobleFactor: true } : {}),
+        ...(esAuditado && cargoId !== '' ? { cargoId } : {}),
       });
       avisos.mostrar(t('usuarios.avisos.creado', { correo }));
       alCerrar();
@@ -501,6 +537,20 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
             setRol(e.target.value);
           }}
         />
+        {esAuditado ? (
+          <CampoSeleccion
+            etiqueta={t('usuarios.campos.area')}
+            ayuda={t('usuarios.campos.areaAyuda')}
+            opciones={[
+              { valor: '', etiqueta: t('usuarios.campos.areaNinguna') },
+              ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
+            ]}
+            value={cargoId}
+            onChange={(e) => {
+              setCargoId(e.target.value);
+            }}
+          />
+        ) : null}
         {proveedores && (proveedores.ldap || proveedores.entra) ? (
           <CampoSeleccion
             etiqueta={t('usuarios.campos.origen')}

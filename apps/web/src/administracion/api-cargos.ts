@@ -4,6 +4,7 @@ import type {
   EntradaCrearCargo,
   EntradaSuplencia,
   PrevisualizacionTraspaso,
+  RespuestaAreaSugerida,
   RespuestaCargo,
 } from '@sigaud/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +20,14 @@ export function useCargosAdministracion() {
   });
 }
 
+/** Áreas habituales de una cooperativa (ADR-069). Cuelga de la misma clave: crear un cargo la recarga. */
+export function useAreasSugeridas() {
+  return useQuery({
+    queryKey: [...CLAVE, 'sugeridas'],
+    queryFn: () => solicitar<RespuestaAreaSugerida[]>('GET', `${RUTA}/areas-sugeridas`),
+  });
+}
+
 /** Cualquier cambio sobre los cargos recarga el listado completo (los contadores y la suplencia vigente cambian juntos). */
 function useCambio<Entrada, Salida = unknown>(accion: (entrada: Entrada) => Promise<Salida>) {
   const cliente = useQueryClient();
@@ -26,6 +35,8 @@ function useCambio<Entrada, Salida = unknown>(accion: (entrada: Entrada) => Prom
     mutationFn: accion,
     onSettled: async () => {
       await cliente.invalidateQueries({ queryKey: CLAVE });
+      // Las áreas que representa cada persona salen de los titulares de los cargos.
+      await cliente.invalidateQueries({ queryKey: ['administracion', 'usuarios'] });
     },
   });
 }

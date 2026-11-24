@@ -578,11 +578,17 @@ a:hover {
 .sg-confirmacion__icono--peligro {
   color: var(--estado-vencido-punto);
 }
+/*
+ * El panel flota con un margen y esquinas redondeadas, como la ventana modal: antes era una barra pegada al borde
+ * y con esquinas rectas, distinta del resto del vidrio. `overflow: hidden` recorta el cuerpo sólido a las esquinas.
+ */
 .sg-panel-lateral {
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(560px, 100vw);
+  top: var(--esp-3);
+  right: var(--esp-3);
+  bottom: var(--esp-3);
+  width: min(560px, calc(100vw - 2 * var(--esp-3)));
+  border-radius: var(--radio-panel);
+  overflow: hidden;
 }
 .sg-panel-lateral__cabecera {
   display: flex;
@@ -601,9 +607,12 @@ a:hover {
   font-weight: 700;
   letter-spacing: 0.06em;
 }
+/* En el celular ocupa toda la pantalla, sin margen ni esquinas. */
 @media (width < 768px) {
   .sg-panel-lateral {
+    inset: 0;
     width: 100vw;
+    border-radius: 0;
   }
 }
 

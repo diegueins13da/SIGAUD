@@ -24,8 +24,8 @@ La referencia visual es el **prototipo navegable** (Claude Design). Esta guía f
   - el botón de salir.
 - **Cabecera de página** con título, subtítulo, acciones (botón principal a la derecha) y pestañas o segmentos.
 - **Solo el contenido tiene *scroll***. La página completa nunca se desplaza.
-- **Panel lateral (*drawer*)** a la derecha para el detalle de un hallazgo o de los papeles de trabajo: 560 px en escritorio y pantalla completa en el celular.
-- **Modales** para formularios cortos, y **diálogo de confirmación** para acciones destructivas.
+- **Panel lateral (*drawer*)** a la derecha para **ver el detalle** de un registro (un hallazgo, los papeles de trabajo, una persona): flota con 12 px de margen y las mismas esquinas redondeadas del modal, 560 px de ancho en escritorio y pantalla completa, sin margen ni esquinas, en el celular.
+- **Modales** para **crear y editar** (en todos los módulos, igual en Usuarios que en Cargos) y **diálogo de confirmación** para acciones destructivas. El panel lateral nunca contiene un formulario de edición: ofrece acciones que abren un modal. Toda fila de una tabla de administración lleva su botón de editar.
 
 ### Navegación por rol
 

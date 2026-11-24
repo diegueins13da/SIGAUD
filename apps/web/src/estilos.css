@@ -2377,7 +2377,7 @@ a.reporte__atajo:focus-visible {
 }
 .panel-area__lista {
   display: grid;
-  gap: var(--space-2, 0.5rem);
+  gap: var(--esp-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2385,11 +2385,11 @@ a.reporte__atajo:focus-visible {
 .panel-area__fila {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2, 0.5rem) var(--space-4, 1rem);
+  gap: var(--esp-2) var(--esp-4);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-2, 0.5rem) 0;
-  border-bottom: 1px solid var(--border-subtle, rgb(0 0 0 / 8%));
+  padding: var(--esp-2) 0;
+  border-bottom: 1px solid var(--line-soft);
 }
 .panel-area__texto {
   display: grid;
@@ -2400,16 +2400,16 @@ a.reporte__atajo:focus-visible {
 .panel-area__marcas {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2, 0.5rem);
+  gap: var(--esp-2);
   align-items: center;
 }
 .panel-area__fecha {
   font-size: 0.875rem;
-  color: var(--text-muted, inherit);
+  color: var(--muted);
 }
 .paar__acciones-fila {
   display: inline-flex;
-  gap: var(--space-2, 0.5rem);
+  gap: var(--esp-2);
   align-items: center;
 }
 .asistente__enlace {

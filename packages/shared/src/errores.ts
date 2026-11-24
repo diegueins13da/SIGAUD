@@ -63,6 +63,10 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'REPROGRAMACION_PENDIENTE',
   'INTEGRANTE_CON_HORAS',
   'CARGO_CON_HALLAZGOS',
+  /** La persona elegida como titular o suplente no tiene cuenta activa con el rol de Auditado. */
+  'PERSONA_NO_ES_AUDITADO',
+  /** El área ya tiene titular: el cambio se hace con «Cambiar titular», que avisa y traspasa los hallazgos. */
+  'CARGO_CON_TITULAR',
   /** Quien administra no puede desactivarse ni cambiarse el rol a sí mismo: se quedaría sin acceso. */
   'ACCION_SOBRE_SI_MISMO',
   /** Siempre debe quedar al menos un Administrador activo. */

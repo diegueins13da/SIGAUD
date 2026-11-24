@@ -31,6 +31,13 @@ export class CargosAdminControlador {
     return { datos: await this.cargos.listar() };
   }
 
+  /** Catálogo de áreas habituales; va antes de las rutas con `:id`. */
+  @RequierePermiso('sistema.administrar')
+  @Get('areas-sugeridas')
+  async areasSugeridas() {
+    return { datos: await this.cargos.areasSugeridas() };
+  }
+
   @RequierePermiso('sistema.administrar')
   @Post()
   async crear(

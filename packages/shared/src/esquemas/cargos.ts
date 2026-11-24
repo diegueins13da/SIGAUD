@@ -31,6 +31,19 @@ export const esquemaActualizarCargo = z.object({
 });
 export type EntradaActualizarCargo = z.infer<typeof esquemaActualizarCargo>;
 
+/** Área habitual en una cooperativa, ofrecida como sugerencia al crear un cargo (no es un cargo hasta que se crea). */
+export const esquemaAreaSugerida = z.object({
+  id: z.string(),
+  nombre: z.string(),
+  /** Nombre habitual del puesto que encabeza el área, por ejemplo «Contador General». */
+  denominacion: z.string(),
+  /** Qué cubre el área, para que quien administra elija con criterio. */
+  descripcion: z.string(),
+  /** Ya existe un cargo con este nombre: no se vuelve a ofrecer. */
+  existe: z.boolean(),
+});
+export type RespuestaAreaSugerida = z.infer<typeof esquemaAreaSugerida>;
+
 export const esquemaEliminarCargo = z.object({ motivo: texto(500) });
 export type EntradaEliminarCargo = z.infer<typeof esquemaEliminarCargo>;
 

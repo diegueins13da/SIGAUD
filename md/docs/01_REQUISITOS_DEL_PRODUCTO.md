@@ -146,6 +146,8 @@ En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es
 | RF-61 | **Cambio de titular:** al registrar la nueva persona, se le traspasan todos los hallazgos abiertos del cargo y se le envía un correo con el detalle. La persona debe confirmar la recepción. El auditor recibe copia y queda constancia en cada hallazgo. |
 | RF-62 | **Suplencias:** un suplente por periodo (desde–hasta) recibe las alertas del cargo con copia al titular. |
 | RF-63 | Un cargo con hallazgos no se elimina; se edita o se cambia su titular. |
+| RF-64 | **Áreas sugeridas:** al crear un cargo se ofrece un catálogo de las áreas habituales de una cooperativa (con el puesto que las encabeza y qué cubren). Las que ya tienen cargo no se repiten y siempre se puede escribir un área propia. |
+| RF-65 | **Titular desde las cuentas:** el titular y el suplente se eligen de las cuentas activas con el rol de Auditado, para que la persona vea los hallazgos de su área al ingresar; quien no tiene cuenta se escribe a mano. Al crear una persona con el rol de Auditado puede quedar como titular de un área que aún no tiene titular. |
 
 ### M6 · Notificaciones
 

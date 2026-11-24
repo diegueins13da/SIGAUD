@@ -121,6 +121,7 @@ Todo el proyecto se escribe en **español** (ADR-020): variables, constantes, fu
 | Cargo (área responsable) | `Cargo` | `cargos` |
 | Titular de un cargo | `TitularCargo` | `titulares_cargo` |
 | Suplencia | `Suplencia` | `suplencias` |
+| Área sugerida del catálogo | `AreaSugerida` | `areas_sugeridas` |
 | PAAR | `PlanAuditoria` | `planes_auditoria` |
 | Capacidad del plan | `CapacidadPlan` | `capacidad_plan` |
 | Horas adicionales del plan | `HorasAdicionalesPlan` | `horas_adicionales_plan` |
@@ -190,6 +191,8 @@ Columnas comunes: `creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`
 | `REPROGRAMACION_PENDIENTE` | 422 | `RESCHEDULE_PENDING` |
 | `INTEGRANTE_CON_HORAS` | 422 | `MEMBER_HAS_HOURS` |
 | `CARGO_CON_HALLAZGOS` | 422 | `POSITION_HAS_FINDINGS` |
+| `PERSONA_NO_ES_AUDITADO` | 422 | `PERSON_NOT_AUDITEE` |
+| `CARGO_CON_TITULAR` | 422 | `POSITION_HAS_HOLDER` |
 | `NIVELES_RIESGO_INVALIDOS` | 422 | `RISK_LEVELS_INVALID` |
 | `UN_ROL_POR_PERSONA` | 422 | `ONE_ROLE_PER_PERSON` |
 | `TIPO_ARCHIVO_NO_PERMITIDO`, `ARCHIVO_MUY_GRANDE`, `DOMINIO_URL_NO_PERMITIDO` | 422 | `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `URL_DOMAIN_NOT_ALLOWED` |

@@ -14,6 +14,7 @@ import {
   ErrorNoEncontrado,
   conflictoDeVersion,
 } from '../../comun/errores.js';
+import { fechaDeNegocio } from '../../comun/fechas.js';
 import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
@@ -60,7 +61,23 @@ export class UsuariosAdminServicio {
       orderBy: { nombreCompleto: 'asc' },
       include: incluirRol,
     });
-    return usuarios.map((usuario) => this.presentar(usuario));
+    // Áreas de las que cada persona es titular hoy (el titular vigente es el que no tiene fecha final).
+    const titulares = await this.prisma.titularCargo.findMany({
+      where: { hasta: null, usuarioId: { not: null }, cargo: { eliminadoEn: null } },
+      select: { usuarioId: true, cargo: { select: { area: true } } },
+      orderBy: { cargo: { area: 'asc' } },
+    });
+    const areasPorUsuario = new Map<string, string[]>();
+    for (const titular of titulares) {
+      if (titular.usuarioId === null) continue;
+      areasPorUsuario.set(titular.usuarioId, [
+        ...(areasPorUsuario.get(titular.usuarioId) ?? []),
+        titular.cargo.area,
+      ]);
+    }
+    return usuarios.map((usuario) =>
+      this.presentar(usuario, areasPorUsuario.get(usuario.id) ?? []),
+    );
   }
 
   async roles(): Promise<RespuestaRolAdministracion[]> {
@@ -72,7 +89,7 @@ export class UsuariosAdminServicio {
     }));
   }
 
-  private presentar(usuario: UsuarioConRol): RespuestaUsuario {
+  private presentar(usuario: UsuarioConRol, areas: string[]): RespuestaUsuario {
     const rol = usuario.rolUsuario?.rol;
     const ahora = this.reloj.ahora();
     return {
@@ -92,6 +109,7 @@ export class UsuariosAdminServicio {
       requiereDobleFactor: usuario.requiereDobleFactor,
       sinContrasena: usuario.origenAutenticacion === 'local' && usuario.hashContrasena === null,
       ultimoIngresoEn: usuario.ultimoIngresoEn?.toISOString() ?? null,
+      areas,
       version: usuario.version,
     };
   }
@@ -197,7 +215,48 @@ export class UsuariosAdminServicio {
 
   // ───── Alta y edición ─────
 
+  /**
+   * Deja a la persona recién creada como titular de un área que todavía no tiene (ADR-069). Si el área ya tiene
+   * titular, el cambio pasa por «Cambiar titular» de Cargos, que avisa y traspasa los hallazgos abiertos.
+   */
+  private async asignarComoTitular(
+    cargoId: string,
+    usuario: { id: string; nombreCompleto: string; correo: string | null },
+    actor: Actor,
+    tx: ClienteBaseDatos,
+  ): Promise<void> {
+    const cargo = await tx.cargo.findFirst({ where: { id: cargoId, eliminadoEn: null } });
+    if (!cargo) throw new ErrorNoEncontrado('El área no existe');
+    const vigente = await tx.titularCargo.findFirst({ where: { cargoId, hasta: null } });
+    if (vigente) {
+      throw new ErrorDeNegocio(
+        'CARGO_CON_TITULAR',
+        'El área ya tiene titular: cámbielo desde Cargos para que se avise y se traspasen los hallazgos',
+      );
+    }
+    await tx.titularCargo.create({
+      data: {
+        cargoId,
+        nombreTitular: usuario.nombreCompleto,
+        correoTitular: usuario.correo ?? '',
+        usuarioId: usuario.id,
+        desde: fechaDeNegocio(this.reloj.ahora(), this.configuracion.zonaHoraria),
+      },
+    });
+    await this.bitacora.registrar(
+      {
+        accion: 'cargo.titular_asignado',
+        entidad: 'cargos',
+        entidadId: cargoId,
+        despues: { area: cargo.area, titular: usuario.nombreCompleto },
+        actor,
+      },
+      tx,
+    );
+  }
+
   async crear(entrada: EntradaCrearUsuario, actor: Actor): Promise<string> {
+    const { cargoId } = entrada;
     const token = randomBytes(32).toString('base64url');
     const organizacion = await this.prisma.organizacion.findUniqueOrThrow({
       where: { id: 1 },
@@ -214,6 +273,12 @@ export class UsuariosAdminServicio {
     }
     return this.prisma.$transaction(async (tx) => {
       const rol = await this.rolPorClave(entrada.rol, tx);
+      if (cargoId !== undefined && (rol.claveRolBase ?? rol.clave) !== 'auditado') {
+        throw new ErrorDeNegocio(
+          'PERSONA_NO_ES_AUDITADO',
+          'Solo una persona con el rol de Auditado puede representar un área',
+        );
+      }
       const existente = await tx.usuario.findFirst({
         where: { nombreUsuario: { equals: entrada.nombreUsuario, mode: 'insensitive' } },
       });
@@ -246,6 +311,7 @@ export class UsuariosAdminServicio {
         },
         tx,
       );
+      if (cargoId !== undefined) await this.asignarComoTitular(cargoId, usuario, actor, tx);
       return usuario.id;
     });
   }

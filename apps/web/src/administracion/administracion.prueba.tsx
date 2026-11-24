@@ -1,4 +1,5 @@
 import type {
+  RespuestaCargo,
   RespuestaReglaAlerta,
   RespuestaSistema,
   RespuestaSmtp,
@@ -34,6 +35,7 @@ const usuario = (extra: Partial<RespuestaUsuario> = {}): RespuestaUsuario => ({
   requiereDobleFactor: false,
   sinContrasena: false,
   ultimoIngresoEn: '2027-03-01T15:00:00.000Z',
+  areas: [],
   version: 1,
   ...extra,
 });
@@ -81,7 +83,7 @@ describe('usuarios (RF-100)', () => {
     expect(screen.getByText('Invitación pendiente')).toBeInTheDocument();
     expect(screen.getByText('Desactivado')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /Carolina Ríos/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Carolina Ríos/ }));
     const panel = await screen.findByRole('dialog');
     expect(within(panel).getByRole('button', { name: 'Editar datos y rol' })).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Desactivar la cuenta' })).toBeInTheDocument();
@@ -113,6 +115,88 @@ describe('usuarios (RF-100)', () => {
     ).toBeInTheDocument();
     const envio = llamadas.find((l) => l.clave === `POST ${BASE}/usuarios`);
     expect(envio?.cuerpo).toMatchObject({ nombreUsuario: 'lcondor', rol: 'auditado' });
+  });
+
+  it('editar es un botón de la fila que abre la ventana directamente, sin pasar por el panel', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: {
+        cuerpo: { datos: [usuario({ areas: ['Tesorería', 'Cartera'] })] },
+      },
+      [`GET ${BASE}/roles`]: ROLES,
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    // La fila muestra el área que representa.
+    expect(await screen.findByText('Tesorería, Cartera')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Editar datos y rol: Carolina Ríos' }),
+    );
+    const ventana = await screen.findByRole('dialog');
+    expect(
+      within(ventana).getByRole('heading', { name: 'Editar a Carolina Ríos' }),
+    ).toBeInTheDocument();
+  });
+
+  it('al crear un Auditado se le puede dar un área que aún no tiene titular', async () => {
+    const cargoDe = (
+      id: string,
+      area: string,
+      titular: RespuestaCargo['titular'],
+    ): RespuestaCargo => ({
+      id,
+      area,
+      denominacion: '',
+      aliasCorreo: null,
+      nombreJefe: null,
+      correoJefe: null,
+      version: 1,
+      titular,
+      suplencias: [],
+      hallazgosAbiertos: 0,
+      hallazgosTotales: 0,
+    });
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`GET ${BASE}/cargos`]: {
+        cuerpo: {
+          datos: [
+            cargoDe('c-libre', 'Tesorería', null),
+            cargoDe('c-ocupado', 'Cartera', {
+              id: 't',
+              nombre: 'Marta',
+              correo: 'marta@ejemplo.test',
+              desde: '2027-01-01',
+              confirmado: true,
+              venceTraspasoEn: null,
+            }),
+          ],
+        },
+      },
+      [`POST ${BASE}/usuarios`]: { estado: 201, cuerpo: { datos: { id: 'nuevo' } } },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva persona' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Lucía Cóndor');
+    await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'lcondor');
+    await userEvent.type(within(dialogo).getByLabelText('Correo'), 'lucia@ejemplo.test');
+    // Con un rol que no es Auditado, no se pregunta por el área.
+    await userEvent.selectOptions(await within(dialogo).findByLabelText('Rol'), 'auditor');
+    expect(within(dialogo).queryByLabelText('Área que representa')).not.toBeInTheDocument();
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Rol'), 'auditado');
+    const area = await within(dialogo).findByLabelText('Área que representa');
+    // Solo se ofrece el área sin titular.
+    expect(within(area).getByRole('option', { name: 'Tesorería' })).toBeInTheDocument();
+    expect(within(area).queryByRole('option', { name: 'Cartera' })).not.toBeInTheDocument();
+    await userEvent.selectOptions(area, 'Tesorería');
+    await userEvent.click(
+      within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
+    );
+    await screen.findByText(/Se envió la invitación/);
+    const envio = llamadas.find((l) => l.clave === `POST ${BASE}/usuarios`);
+    expect(envio?.cuerpo).toMatchObject({ rol: 'auditado', cargoId: 'c-libre' });
   });
 
   it('SoD-1: dice con palabras que la persona ya tiene una cuenta con otro rol', async () => {
@@ -148,7 +232,7 @@ describe('usuarios (RF-100)', () => {
       'POST /api/v1/autenticacion/reautenticar': { estado: 204 },
     });
     renderizarAplicacion('/administracion/usuarios');
-    await userEvent.click(await screen.findByRole('button', { name: /Carolina Ríos/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Carolina Ríos/ }));
     const panel = await screen.findByRole('dialog');
     await userEvent.click(
       within(panel).getByRole('button', { name: 'Restablecer el doble factor' }),

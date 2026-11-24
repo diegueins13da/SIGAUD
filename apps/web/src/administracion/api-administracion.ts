@@ -51,6 +51,8 @@ function useCambioUsuarios<Entrada, Salida = unknown>(
     mutationFn: accion,
     onSettled: async () => {
       await cliente.invalidateQueries({ queryKey: CLAVE_USUARIOS });
+      // Crear una persona con área la deja como titular: los cargos cambian junto con los usuarios.
+      await cliente.invalidateQueries({ queryKey: ['administracion', 'cargos'] });
     },
   });
 }

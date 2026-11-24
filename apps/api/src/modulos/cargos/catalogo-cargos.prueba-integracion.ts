@@ -1,0 +1,203 @@
+import 'reflect-metadata';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { RespuestaAreaSugerida, RespuestaCargo, RespuestaUsuario } from '@sigaud/shared';
+import {
+  RelojPrueba,
+  iniciarEntornoHttp,
+  type Conexion,
+  type EntornoHttp,
+} from '../../soporte-pruebas/entorno-http.js';
+
+/** Catálogo de áreas sugeridas y vinculación de cargos con cuentas de usuario (ADR-069). */
+
+const CARGOS = '/api/v1/administracion/cargos';
+const USUARIOS = '/api/v1/administracion/usuarios';
+const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
+let entorno: EntornoHttp;
+let admin: Conexion;
+let jefatura: Conexion;
+
+async function usuarios(): Promise<RespuestaUsuario[]> {
+  return (await entorno.peticion('GET', USUARIOS, admin)).cuerpo.datos as RespuestaUsuario[];
+}
+
+async function cargos(): Promise<RespuestaCargo[]> {
+  return (await entorno.peticion('GET', CARGOS, admin)).cuerpo.datos as RespuestaCargo[];
+}
+
+async function idDe(nombreUsuario: string): Promise<string> {
+  const usuario = (await usuarios()).find((u) => u.nombreUsuario === nombreUsuario);
+  if (!usuario) throw new Error(`No existe ${nombreUsuario}`);
+  return usuario.id;
+}
+
+async function crearAuditado(nombreUsuario: string, extra: object = {}) {
+  return entorno.peticion('POST', USUARIOS, admin, {
+    nombreUsuario,
+    nombreCompleto: `Persona ${nombreUsuario}`,
+    correo: `${nombreUsuario}@ejemplo.test`,
+    rol: 'auditado',
+    ...extra,
+  });
+}
+
+beforeAll(async () => {
+  entorno = await iniciarEntornoHttp(reloj);
+  admin = await entorno.ingresar('admin');
+  jefatura = await entorno.ingresar('pvega');
+}, 120_000);
+
+afterAll(async () => {
+  await entorno.cerrar();
+});
+
+describe('catálogo de áreas sugeridas', () => {
+  it('solo lo consulta el Administrador', async () => {
+    expect((await entorno.peticion('GET', `${CARGOS}/areas-sugeridas`, jefatura)).estado).toBe(403);
+    expect((await entorno.peticion('GET', `${CARGOS}/areas-sugeridas`, admin)).estado).toBe(200);
+  });
+
+  it('trae las áreas habituales ordenadas y marca las que ya tienen cargo', async () => {
+    const respuesta = await entorno.peticion('GET', `${CARGOS}/areas-sugeridas`, admin);
+    const areas = respuesta.cuerpo.datos as RespuestaAreaSugerida[];
+    expect(areas.length).toBeGreaterThanOrEqual(20);
+    expect(areas[0]?.nombre).toBe('Gerencia General');
+    const por = (nombre: string) => areas.find((a) => a.nombre === nombre);
+    // La demostración tiene el cargo «Contador General»: cubre la sugerencia «Contabilidad».
+    expect(por('Contabilidad')?.existe).toBe(true);
+    expect(por('Tesorería')?.existe).toBe(false);
+    expect(por('Tesorería')?.descripcion).not.toBe('');
+  });
+
+  it('al crear el cargo, la sugerencia deja de ofrecerse (aunque cambien mayúsculas o tildes)', async () => {
+    const creado = await entorno.peticion('POST', CARGOS, admin, { area: 'TESORERIA' });
+    expect(creado.estado).toBe(201);
+    const areas = (await entorno.peticion('GET', `${CARGOS}/areas-sugeridas`, admin)).cuerpo
+      .datos as RespuestaAreaSugerida[];
+    expect(areas.find((a) => a.nombre === 'Tesorería')?.existe).toBe(true);
+  });
+});
+
+describe('titular elegido de la lista de cuentas', () => {
+  it('usa el nombre y el correo de la cuenta, no los que mande el cliente', async () => {
+    expect((await crearAuditado('mtorres')).estado).toBe(201);
+    const usuarioId = await idDe('mtorres');
+    const creado = await entorno.peticion('POST', CARGOS, admin, {
+      area: 'Marketing',
+      titular: {
+        nombre: 'Otro Nombre',
+        correo: 'otro.correo@ejemplo.test',
+        usuarioId,
+        desde: '2027-03-10',
+      },
+    });
+    expect(creado.estado).toBe(201);
+    const cargo = (await cargos()).find((c) => c.area === 'Marketing');
+    expect(cargo?.titular?.nombre).toBe('Persona mtorres');
+    expect(cargo?.titular?.correo).toBe('mtorres@ejemplo.test');
+    // El área aparece en la lista de usuarios.
+    expect((await usuarios()).find((u) => u.id === usuarioId)?.areas).toEqual(['Marketing']);
+  });
+
+  it('rechaza a quien no es Auditado: ve datos de otros roles y no debe responder por un área', async () => {
+    const auditorId = await idDe('amolina');
+    const respuesta = await entorno.peticion('POST', CARGOS, admin, {
+      area: 'Planificación',
+      titular: { nombre: 'x', correo: 'x@ejemplo.test', usuarioId: auditorId, desde: '2027-03-10' },
+    });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+  });
+
+  it('rechaza una cuenta desactivada como titular o suplente', async () => {
+    expect((await crearAuditado('inactivo1')).estado).toBe(201);
+    const usuarioId = await idDe('inactivo1');
+    const deshabilitada = await entorno.peticion(
+      'POST',
+      `${USUARIOS}/${usuarioId}/deshabilitar`,
+      admin,
+      {
+        motivo: 'Prueba',
+      },
+    );
+    // Puede exigir confirmar la identidad: en ese caso se intenta de nuevo ya confirmada.
+    if (deshabilitada.estado === 403) {
+      await entorno.peticion('POST', '/api/v1/autenticacion/reautenticar', admin, {
+        contrasena: 'demo',
+      });
+      await entorno.peticion('POST', `${USUARIOS}/${usuarioId}/deshabilitar`, admin, {
+        motivo: 'Prueba',
+      });
+    }
+    const cargoId = (await cargos())[0]?.id ?? '';
+    const suplente = await entorno.peticion('POST', `${CARGOS}/${cargoId}/suplencias`, admin, {
+      nombre: 'x',
+      correo: 'x@ejemplo.test',
+      usuarioId,
+      desde: '2027-03-11',
+      hasta: '2027-03-20',
+    });
+    expect(suplente.estado).toBe(422);
+    expect(suplente.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+  });
+
+  it('sigue permitiendo a una persona sin cuenta, escrita a mano', async () => {
+    const creado = await entorno.peticion('POST', CARGOS, admin, {
+      area: 'Secretaría General',
+      titular: { nombre: 'Persona Externa', correo: 'externa@ejemplo.test', desde: '2027-03-10' },
+    });
+    expect(creado.estado).toBe(201);
+    const cargo = (await cargos()).find((c) => c.area === 'Secretaría General');
+    expect(cargo?.titular?.nombre).toBe('Persona Externa');
+  });
+});
+
+describe('área al crear una persona', () => {
+  it('queda como titular de un área que todavía no tiene titular', async () => {
+    const cargo = await entorno.peticion('POST', CARGOS, admin, { area: 'Inversiones' });
+    const cargoId = (cargo.cuerpo.datos as { id: string }).id;
+    expect((await crearAuditado('inversionista', { cargoId })).estado).toBe(201);
+    const creada = (await cargos()).find((c) => c.id === cargoId);
+    expect(creada?.titular?.nombre).toBe('Persona inversionista');
+    expect(creada?.titular?.correo).toBe('inversionista@ejemplo.test');
+    expect((await usuarios()).find((u) => u.nombreUsuario === 'inversionista')?.areas).toEqual([
+      'Inversiones',
+    ]);
+    // Queda en la bitácora.
+    const bitacora = await entorno.baseDatos.prisma.bitacora.findFirst({
+      where: { accion: 'cargo.titular_asignado', entidadId: cargoId },
+    });
+    expect(bitacora).not.toBeNull();
+  });
+
+  it('no reemplaza al titular de un área que ya lo tiene: eso se hace con «Cambiar titular»', async () => {
+    const cargoId = (await cargos()).find((c) => c.area === 'Marketing')?.id ?? '';
+    const respuesta = await crearAuditado('segundo', { cargoId });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('CARGO_CON_TITULAR');
+    // Nada quedó a medias: la cuenta tampoco se creó.
+    expect((await usuarios()).some((u) => u.nombreUsuario === 'segundo')).toBe(false);
+  });
+
+  it('solo una persona con el rol de Auditado puede representar un área', async () => {
+    const cargo = await entorno.peticion('POST', CARGOS, admin, { area: 'Proyectos' });
+    const cargoId = (cargo.cuerpo.datos as { id: string }).id;
+    const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
+      nombreUsuario: 'otroauditor',
+      nombreCompleto: 'Otro Auditor',
+      correo: 'otroauditor@ejemplo.test',
+      rol: 'auditor',
+      cargoId,
+    });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+  });
+
+  it('un área que no existe responde 404 y no crea la cuenta', async () => {
+    const respuesta = await crearAuditado('fantasma', {
+      cargoId: '00000000-0000-4000-8000-000000000000',
+    });
+    expect(respuesta.estado).toBe(404);
+    expect((await usuarios()).some((u) => u.nombreUsuario === 'fantasma')).toBe(false);
+  });
+});
