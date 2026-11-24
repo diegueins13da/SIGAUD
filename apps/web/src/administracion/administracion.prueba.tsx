@@ -235,11 +235,16 @@ describe('usuarios (RF-100)', () => {
     await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Lucía Cóndor');
     await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'lcondor');
     await userEvent.type(within(dialogo).getByLabelText('Correo'), 'lucia@ejemplo.test');
-    // Con un rol que no es Auditado, no se pregunta por el área.
+    // El área se ve siempre; con un rol que no es Auditado está desactivada y dice por qué.
+    expect(within(dialogo).getByLabelText('Área que representa')).toBeDisabled();
     await userEvent.selectOptions(await within(dialogo).findByLabelText('Rol'), 'auditor');
-    expect(within(dialogo).queryByLabelText('Área que representa')).not.toBeInTheDocument();
+    expect(within(dialogo).getByLabelText('Área que representa')).toBeDisabled();
+    expect(
+      within(dialogo).getByText(/Solo las personas con el rol de Auditado/),
+    ).toBeInTheDocument();
     await userEvent.selectOptions(within(dialogo).getByLabelText('Rol'), 'auditado');
     const area = await within(dialogo).findByLabelText('Área que representa');
+    expect(area).toBeEnabled();
     // Solo se ofrece el área sin titular.
     expect(within(area).getByRole('option', { name: 'Tesorería' })).toBeInTheDocument();
     expect(within(area).queryByRole('option', { name: 'Cartera' })).not.toBeInTheDocument();

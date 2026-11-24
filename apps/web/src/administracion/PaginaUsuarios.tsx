@@ -536,20 +536,20 @@ function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
             setRol(e.target.value);
           }}
         />
-        {esAuditado ? (
-          <CampoSeleccion
-            etiqueta={t('usuarios.campos.area')}
-            ayuda={t('usuarios.campos.areaAyuda')}
-            opciones={[
-              { valor: '', etiqueta: t('usuarios.campos.areaNinguna') },
-              ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
-            ]}
-            value={cargoId}
-            onChange={(e) => {
-              setCargoId(e.target.value);
-            }}
-          />
-        ) : null}
+        {/* El área se ve siempre, para que se sepa que se pide aquí; solo el rol de Auditado representa un área. */}
+        <CampoSeleccion
+          etiqueta={t('usuarios.campos.area')}
+          ayuda={t(esAuditado ? 'usuarios.campos.areaAyuda' : 'usuarios.campos.areaSoloAuditado')}
+          disabled={!esAuditado}
+          opciones={[
+            { valor: '', etiqueta: t('usuarios.campos.areaNinguna') },
+            ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
+          ]}
+          value={esAuditado ? cargoId : ''}
+          onChange={(e) => {
+            setCargoId(e.target.value);
+          }}
+        />
         {proveedores && (proveedores.ldap || proveedores.entra) ? (
           <CampoSeleccion
             etiqueta={t('usuarios.campos.origen')}
@@ -674,28 +674,27 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
             setRol(e.target.value);
           }}
         />
-        {esAuditado ? (
-          <>
-            {usuario.areas.length > 0 ? (
-              <p className="configuracion__ayuda">
-                {t('usuarios.edicion.areaActual', { areas: usuario.areas.join(', ') })}
-              </p>
-            ) : null}
-            {areasLibres.length > 0 ? (
-              <CampoSeleccion
-                etiqueta={t('usuarios.edicion.areaSumar')}
-                ayuda={t('usuarios.edicion.areaSumarAyuda')}
-                opciones={[
-                  { valor: '', etiqueta: t('usuarios.edicion.areaNinguna') },
-                  ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
-                ]}
-                value={cargoId}
-                onChange={(e) => {
-                  setCargoId(e.target.value);
-                }}
-              />
-            ) : null}
-          </>
+        {esAuditado && usuario.areas.length > 0 ? (
+          <p className="configuracion__ayuda">
+            {t('usuarios.edicion.areaActual', { areas: usuario.areas.join(', ') })}
+          </p>
+        ) : null}
+        {!esAuditado || areasLibres.length > 0 ? (
+          <CampoSeleccion
+            etiqueta={t('usuarios.edicion.areaSumar')}
+            ayuda={t(
+              esAuditado ? 'usuarios.edicion.areaSumarAyuda' : 'usuarios.campos.areaSoloAuditado',
+            )}
+            disabled={!esAuditado}
+            opciones={[
+              { valor: '', etiqueta: t('usuarios.edicion.areaNinguna') },
+              ...areasLibres.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
+            ]}
+            value={esAuditado ? cargoId : ''}
+            onChange={(e) => {
+              setCargoId(e.target.value);
+            }}
+          />
         ) : null}
         <CasillaVerificacion
           etiqueta={t('usuarios.campos.exigirDoble')}

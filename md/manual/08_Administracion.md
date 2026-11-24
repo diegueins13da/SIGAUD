@@ -122,7 +122,7 @@ Esta pestaña es **el único lugar donde se escribe la información de una perso
 | **Usuario** | Con él ingresa. Use letras, números, punto, guion o guion bajo (de 3 a 50 caracteres) |
 | **Correo** | Donde recibirá las invitaciones y los avisos |
 | **Rol** | *Define lo que la persona puede ver y hacer. Solo puede tener uno.* |
-| **Área que representa** | **Solo aparece si el rol es Auditado.** Opcional: elija el área de la que será titular, y verá sus hallazgos desde el primer ingreso. Solo se ofrecen las áreas que **aún no tienen titular**; para reemplazar a un titular que ya existe use **Cambiar el titular** en la pestaña Áreas (8.1), que avisa y traspasa los hallazgos abiertos |
+| **Área que representa** | **Se ve siempre, pero solo se puede elegir si el rol es Auditado** (con otro rol aparece desactivada y lo explica). Opcional: elija el área de la que será titular, y verá sus hallazgos desde el primer ingreso. Solo se ofrecen las áreas que **aún no tienen titular**; para reemplazar a un titular que ya existe use **Cambiar el titular** en la pestaña Áreas (8.1), que avisa y traspasa los hallazgos abiertos |
 | **Tipo de cuenta** | **Cuenta de SIGAUD** (contraseña propia), **Directorio activo** (la contraseña del dominio) o **Microsoft Entra ID** (cuenta de Microsoft). Con las dos últimas, SIGAUD **nunca** conoce la contraseña |
 | **Exigir doble factor** | Además de lo que pida la política general, a esta persona se le exigirá siempre |
 

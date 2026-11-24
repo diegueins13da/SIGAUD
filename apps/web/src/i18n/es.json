@@ -2128,6 +2128,7 @@
       "area": "Área que representa",
       "areaAyuda": "Opcional. Quedará como titular de esa área y verá sus hallazgos al ingresar. Solo aparecen las áreas que aún no tienen titular; para cambiar uno existente use Cargos.",
       "areaNinguna": "Sin área por ahora",
+      "areaSoloAuditado": "Solo las personas con el rol de Auditado representan un área. Elija ese rol para poder asignarla.",
       "origen": "Tipo de cuenta",
       "origenAyuda": "Dónde se valida la contraseña. Con el directorio o con Microsoft, SIGAUD nunca la conoce.",
       "origenLocal": "Cuenta de SIGAUD (contraseña propia)",
