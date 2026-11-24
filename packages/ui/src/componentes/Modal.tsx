@@ -37,6 +37,14 @@ export function Modal({
         <Dialogo.Overlay className="sg-capa" />
         <Dialogo.Content
           className="sg-modal"
+          // Un clic fuera de la ventana no la cierra: un toque por error no debe hacer perder lo escrito. Se cierra con
+          // sus botones (Cancelar) o con Esc, que es una decisión de teclado.
+          onPointerDownOutside={(evento) => {
+            evento.preventDefault();
+          }}
+          onInteractOutside={(evento) => {
+            evento.preventDefault();
+          }}
           onCloseAutoFocus={devolverFoco}
           {...(descripcion ? {} : { 'aria-describedby': undefined })}
         >

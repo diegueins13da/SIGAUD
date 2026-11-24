@@ -50,7 +50,18 @@ export function DialogoConfirmacion({
     >
       <Dialogo.Portal>
         <Dialogo.Overlay className="sg-capa" />
-        <Dialogo.Content className="sg-modal" role="alertdialog" onCloseAutoFocus={devolverFoco}>
+        <Dialogo.Content
+          className="sg-modal"
+          role="alertdialog"
+          // Un clic fuera no cierra la confirmación: se decide con sus botones.
+          onPointerDownOutside={(evento) => {
+            evento.preventDefault();
+          }}
+          onInteractOutside={(evento) => {
+            evento.preventDefault();
+          }}
+          onCloseAutoFocus={devolverFoco}
+        >
           <div className="sg-capa__cabecera">
             <span
               className={`sg-confirmacion__icono${peligro ? ' sg-confirmacion__icono--peligro' : ''}`}

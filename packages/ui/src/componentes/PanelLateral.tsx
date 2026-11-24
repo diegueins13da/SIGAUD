@@ -47,6 +47,13 @@ export function PanelLateral({
         <Dialogo.Content
           className="sg-panel-lateral"
           aria-describedby={undefined}
+          // Un clic fuera no cierra el panel: se cierra con su botón «Cerrar» (o Esc).
+          onPointerDownOutside={(evento) => {
+            evento.preventDefault();
+          }}
+          onInteractOutside={(evento) => {
+            evento.preventDefault();
+          }}
           // El foco entra al panel y no al primer botón (el de cerrar): con ese botón enfocado se abre su
           // sugerencia y la primera pulsación de Escape solo la ocultaría, en vez de cerrar el panel.
           onOpenAutoFocus={(evento) => {

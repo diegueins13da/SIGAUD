@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
@@ -144,6 +144,22 @@ describe('Modal', () => {
     await userEvent.keyboard('{Escape}');
     expect(alCerrar).toHaveBeenCalledOnce();
   });
+
+  it('un clic fuera de la ventana no la cierra: lo escrito no se pierde por un toque por error', () => {
+    const alCerrar = vi.fn();
+    render(<Ejemplo alCerrar={alCerrar} />);
+    const fondo = document.querySelector('.sg-capa');
+    expect(fondo).not.toBeNull();
+    if (fondo) {
+      fireEvent.pointerDown(fondo);
+      fireEvent.mouseDown(fondo);
+      fireEvent.click(fondo);
+    }
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(alCerrar).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Rechazar' })).toBeInTheDocument();
+  });
 });
 
 describe('DialogoConfirmacion', () => {
@@ -168,6 +184,26 @@ describe('DialogoConfirmacion', () => {
     expect(alConfirmar).toHaveBeenCalledOnce();
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(alCerrar).toHaveBeenCalledOnce();
+  });
+
+  it('un clic fuera de la confirmación no la cierra: se decide con sus botones', () => {
+    const alCerrar = vi.fn();
+    render(
+      <DialogoConfirmacion
+        abierto
+        alCerrar={alCerrar}
+        titulo="Eliminar informe"
+        descripcion="Se eliminará."
+      />,
+    );
+    const fondo = document.querySelector('.sg-capa');
+    if (fondo) {
+      fireEvent.pointerDown(fondo);
+      fireEvent.click(fondo);
+    }
+    fireEvent.pointerDown(document.body);
+    expect(alCerrar).not.toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog', { name: 'Eliminar informe' })).toBeInTheDocument();
   });
 
   it('la variante informativa solo ofrece "Entendido"', () => {
@@ -205,6 +241,23 @@ describe('PanelLateral', () => {
     expect(screen.getByText('Por vencer')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Volver' }));
     expect(alVolver).toHaveBeenCalledOnce();
+  });
+
+  it('un clic fuera del panel no lo cierra: se cierra con su botón «Cerrar»', async () => {
+    const alCerrar = vi.fn();
+    render(
+      <PanelLateral abierto alCerrar={alCerrar} titulo="Detalle">
+        contenido
+      </PanelLateral>,
+    );
+    const fondo = document.querySelector('.sg-capa');
+    if (fondo) {
+      fireEvent.pointerDown(fondo);
+      fireEvent.click(fondo);
+    }
+    expect(alCerrar).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(alCerrar).toHaveBeenCalledOnce();
   });
 });
 
