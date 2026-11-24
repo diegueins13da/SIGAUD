@@ -11,8 +11,8 @@ Su menú tiene ocho opciones. Al ingresar, SIGAUD lo lleva a la primera: **Perso
 >
 > | Pestaña | Qué hace |
 > |---|---|
-> | **Personas** | Crear y editar cuentas, asignarles rol y dar de baja (secciones 8.2) |
-> | **Áreas** | Crear áreas, elegir su titular y suplente, y eliminarlas (sección 8.1) |
+> | **Personas** | **Toda la información de la persona:** nombre, usuario, correo, rol, doble factor y el área que representa. Aquí se crean, editan y dan de baja (sección 8.2) |
+> | **Áreas** | Solo **relaciona**: crea las áreas y elige, de la lista de personas, su titular, su suplente y su jefe (sección 8.1) |
 
 ---
 
@@ -24,7 +24,7 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 
 ![Cargos y titulares](img/08-01-cargos.webp)
 
-> ℹ️ **Primero las cuentas, después los cargos.** Para que una persona pueda responder por un área, necesita una **cuenta con el rol Auditado** (8.2). Al crear el cargo, o al cambiar su titular, la persona se **elige de la lista de cuentas**: así queda vinculada y ve los hallazgos de su área al ingresar.
+> ℹ️ **Aquí solo se relaciona; las personas se escriben en la pestaña Personas.** El nombre, el correo y el rol de una persona se piden **una sola vez**, en *Personas* (8.2). En *Áreas* el titular, el suplente y el jefe **se eligen de la lista**, sin volver a escribir nada: así la persona queda vinculada y ve los hallazgos de su área al ingresar. Si la persona que busca no aparece, **créela primero en la pestaña Personas**. Si después cambia su nombre o su correo, el área se actualiza sola.
 
 | Columna | Significado |
 |---|---|
@@ -48,13 +48,13 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 | **Otra área (escribir el nombre)** | Última opción de la lista: para un área propia de su cooperativa que no está en el catálogo. Aparece el campo **Nombre del área** |
 | **Denominación del puesto** | El nombre del puesto (viene sugerido; puede cambiarlo) |
 | **Correo del área** | Opcional. Si existe, los avisos del área llegan **también** a este correo |
-| **Jefe del área** / **Correo del jefe** | Quién dirige el área |
-| **Persona titular** | Elija a la persona **de la lista de cuentas** (solo aparecen las cuentas **activas con el rol Auditado**). Se completan su nombre y su correo. Si todavía no tiene cuenta, elija **Otra persona (sin cuenta en SIGAUD)** y escriba sus datos |
+| **Jefe del área** | Quién dirige el área. Se elige de la lista de cuentas (de **cualquier rol**: una jefatura, la Gerencia…), o *Sin jefe indicado*. Recibe copia de los traspasos del área |
+| **Persona titular** | Elija a la persona **de la lista de cuentas** (solo aparecen las cuentas **activas con el rol Auditado**), o *Sin titular por ahora*. No se escribe nada más: su nombre y su correo salen de su cuenta |
 | **Titular desde** | La fecha desde la que asume |
 
 3. Pulse **Guardar**.
 
-> 💡 **Cargo, titular y usuario son cosas distintas.** El *cargo* es el área; el *titular* es quien responde por ella; el *usuario* es la cuenta con la que ingresa. Una persona elegida de la lista ya tiene las tres cosas unidas. Quien se escribe con **Otra persona** recibe los correos, pero **no puede actuar ni ver nada en SIGAUD** hasta que tenga una cuenta y se la vincule como titular.
+> 💡 **Área, titular y usuario son cosas distintas, pero van unidas.** El *área* es el cargo; el *titular* es quien responde por ella; el *usuario* es la cuenta con la que ingresa. Como el titular siempre se elige de las cuentas, las tres cosas quedan unidas desde el primer momento. Por eso **no existe «escribir una persona a mano»**: quien deba ser titular necesita su cuenta con el rol Auditado.
 >
 > ℹ️ **El catálogo es una sugerencia, no una lista de cargos creados.** Crear un cargo es siempre una decisión suya: así no quedan áreas vacías recibiendo hallazgos sin nadie a quien avisar.
 
@@ -66,7 +66,7 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 
 ![Cambiar el titular](img/08-03-cargo-cambiar-titular.webp)
 
-2. En **Nuevo titular** elija a la persona de la lista de cuentas (o **Otra persona (sin cuenta en SIGAUD)** y escriba su nombre y correo) y complete **Es titular desde** (la fecha desde la que asume). Si la persona ya es titular de otra área, la lista se lo recuerda debajo.
+2. En **Nuevo titular** elija a la persona de la lista de cuentas y complete **Es titular desde** (la fecha desde la que asume). Si la persona ya es titular de otra área, la lista se lo recuerda debajo.
 3. Pulse **Revisar el aviso**: verá **exactamente lo que se enviará** (*Para*, *Con copia*) y la lista de **hallazgos abiertos que se traspasan** (o *«El cargo no tiene hallazgos abiertos: el nuevo titular empieza sin pendientes»*).
 4. Si está bien, pulse **Confirmar el cambio** (o **Volver** para corregir). Aparece *«Titular cambiado. Se avisó a …»*.
 
@@ -82,7 +82,7 @@ Una **suplencia** permite que otra persona reciba los avisos y **actúe sobre lo
 
 ![Suplencias](img/08-04-cargo-suplencias.webp)
 
-2. Elija al **Suplente** de la lista de cuentas (o escriba a quien no tenga cuenta) y complete las fechas **Desde** y **Hasta**.
+2. Elija al **Suplente** de la lista de cuentas y complete las fechas **Desde** y **Hasta**.
 3. Pulse **Agregar suplencia**: *«Suplencia registrada»*.
 
 Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes de tiempo, pulse **Terminar la suplencia de…**. Al llegar la fecha final, la persona **pierde el acceso** automáticamente.
@@ -100,6 +100,8 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 **Dónde:** *Personas y áreas* → pestaña **Personas** (es la que se abre primero).
 
 *«Una cuenta por persona y un solo rol por cuenta. Nadie puede aprobar su propio trabajo.»*
+
+Esta pestaña es **el único lugar donde se escribe la información de una persona**. Todo lo demás (áreas, titulares, suplentes, jefes) la toma de aquí.
 
 ![Usuarios y roles](img/08-06-usuarios.webp)
 
