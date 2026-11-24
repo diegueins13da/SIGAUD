@@ -715,16 +715,21 @@ export const capitulos = {
       await captura('cargo-nuevo', async () => {
         await pagina.pulsar('Nuevo cargo', { exacto: true });
         await pagina.esperarTexto('Denominación del puesto');
+        // Con un área del catálogo elegida se ve cómo se rellena el puesto y la explicación de lo que cubre.
+        await pagina.escribir('Área', 'Tesorería');
+        await pagina.pausa(500);
       });
       await cerrarVentana();
       await captura('cargo-cambiar-titular', async () => {
         await pagina.pulsar('Cambiar el titular de');
-        await pagina.esperarTexto('Nombre del nuevo titular');
+        await pagina.esperarTexto('Nuevo titular');
+        await pagina.escribir('Nuevo titular', 'Carolina');
+        await pagina.pausa(500);
       });
       await cerrarVentana();
       await captura('cargo-suplencias', async () => {
         await pagina.pulsar('Suplencias de');
-        await pagina.esperarTexto('Nombre del suplente');
+        await pagina.esperarTexto('Suplente');
       });
       await cerrarVentana();
       await captura('cargo-eliminar', async () => {
@@ -738,6 +743,9 @@ export const capitulos = {
       await captura('usuario-nuevo', async () => {
         await pagina.pulsar('Nueva persona', { exacto: true });
         await pagina.esperarTexto('Crear y enviar invitación');
+        // Con el rol de Auditado aparece la pregunta por el área que representará.
+        await pagina.escribir('Rol', 'Auditado');
+        await pagina.esperarTexto('Área que representa');
       });
       await cerrarVentana();
       await captura('usuario-panel', async () => {

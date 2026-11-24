@@ -15,6 +15,8 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 
 ![Cargos y titulares](img/08-01-cargos.webp)
 
+> ℹ️ **Primero las cuentas, después los cargos.** Para que una persona pueda responder por un área, necesita una **cuenta con el rol Auditado** (8.2). Al crear el cargo, o al cambiar su titular, la persona se **elige de la lista de cuentas**: así queda vinculada y ve los hallazgos de su área al ingresar.
+
 | Columna | Significado |
 |---|---|
 | **Área** | El nombre del área o cargo (por ejemplo «Jefatura de TI») |
@@ -33,15 +35,19 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 
 | Campo | Qué poner |
 |---|---|
-| **Nombre del área** | El área responsable que recibirá los hallazgos |
-| **Denominación del puesto** | El nombre del puesto |
+| **Área** | Elija una de las **áreas habituales de una cooperativa** (Tesorería, Contabilidad, Cumplimiento, Riesgos, Crédito, Cobranzas, Talento Humano…). Al elegirla, la lista le explica qué cubre y se rellena el **puesto** que suele encabezarla. Las áreas que **ya tienen cargo no aparecen** |
+| **Otra área (escribir el nombre)** | Última opción de la lista: para un área propia de su cooperativa que no está en el catálogo. Aparece el campo **Nombre del área** |
+| **Denominación del puesto** | El nombre del puesto (viene sugerido; puede cambiarlo) |
 | **Correo del área** | Opcional. Si existe, los avisos del área llegan **también** a este correo |
 | **Jefe del área** / **Correo del jefe** | Quién dirige el área |
-| **Titular actual** — *Nombre*, *Correo*, *Titular desde* | La persona que hoy responde por el cargo |
+| **Persona titular** | Elija a la persona **de la lista de cuentas** (solo aparecen las cuentas **activas con el rol Auditado**). Se completan su nombre y su correo. Si todavía no tiene cuenta, elija **Otra persona (sin cuenta en SIGAUD)** y escriba sus datos |
+| **Titular desde** | La fecha desde la que asume |
 
 3. Pulse **Guardar**.
 
-> 💡 **Cargo, titular y usuario son cosas distintas.** El *titular* es quien responde por el cargo; para que pueda **ingresar a SIGAUD** además necesita una cuenta en *Usuarios y roles* (8.2) con rol **Auditado** y el **mismo correo**. Sin cuenta, recibe los correos pero no puede actuar en el sistema.
+> 💡 **Cargo, titular y usuario son cosas distintas.** El *cargo* es el área; el *titular* es quien responde por ella; el *usuario* es la cuenta con la que ingresa. Una persona elegida de la lista ya tiene las tres cosas unidas. Quien se escribe con **Otra persona** recibe los correos, pero **no puede actuar ni ver nada en SIGAUD** hasta que tenga una cuenta y se la vincule como titular.
+>
+> ℹ️ **El catálogo es una sugerencia, no una lista de cargos creados.** Crear un cargo es siempre una decisión suya: así no quedan áreas vacías recibiendo hallazgos sin nadie a quien avisar.
 
 ### Cambiar el titular de un cargo
 
@@ -51,7 +57,7 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 
 ![Cambiar el titular](img/08-03-cargo-cambiar-titular.webp)
 
-2. Escriba el **Nombre**, el **Correo** y **Es titular desde** (la fecha desde la que asume).
+2. En **Nuevo titular** elija a la persona de la lista de cuentas (o **Otra persona (sin cuenta en SIGAUD)** y escriba su nombre y correo) y complete **Es titular desde** (la fecha desde la que asume). Si la persona ya es titular de otra área, la lista se lo recuerda debajo.
 3. Pulse **Revisar el aviso**: verá **exactamente lo que se enviará** (*Para*, *Con copia*) y la lista de **hallazgos abiertos que se traspasan** (o *«El cargo no tiene hallazgos abiertos: el nuevo titular empieza sin pendientes»*).
 4. Si está bien, pulse **Confirmar el cambio** (o **Volver** para corregir). Aparece *«Titular cambiado. Se avisó a …»*.
 
@@ -67,7 +73,7 @@ Una **suplencia** permite que otra persona reciba los avisos y **actúe sobre lo
 
 ![Suplencias](img/08-04-cargo-suplencias.webp)
 
-2. Escriba el **Nombre** y el **Correo del suplente**, y las fechas **Desde** y **Hasta**.
+2. Elija al **Suplente** de la lista de cuentas (o escriba a quien no tenga cuenta) y complete las fechas **Desde** y **Hasta**.
 3. Pulse **Agregar suplencia**: *«Suplencia registrada»*.
 
 Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes de tiempo, pulse **Terminar la suplencia de…**. Al llegar la fecha final, la persona **pierde el acceso** automáticamente.
@@ -87,7 +93,7 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 ![Usuarios y roles](img/08-06-usuarios.webp)
 
 - **Buscar por nombre, usuario o rol:** escriba y la lista se filtra.
-- Cada persona muestra su **estado** (*Activo*, *Desactivado*, *Bloqueado*, *Invitación pendiente*), su **rol**, su **doble factor** (*Activo*, *Falta registrarlo*, *No exigido*) y cuándo ingresó por última vez (*«Nunca ingresó»*).
+- Cada persona muestra su **rol**, el **área que representa** (si es titular de alguna), su **estado** (*Activo*, *Desactivado*, *Bloqueado*, *Invitación pendiente*), su **doble factor** (*Activo*, *Falta registrarlo*, *No exigido*) y cuándo ingresó por última vez (*«Nunca ingresó»*).
 
 ### Crear una persona
 
@@ -103,6 +109,7 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 | **Usuario** | Con él ingresa. Use letras, números, punto, guion o guion bajo (de 3 a 50 caracteres) |
 | **Correo** | Donde recibirá las invitaciones y los avisos |
 | **Rol** | *Define lo que la persona puede ver y hacer. Solo puede tener uno.* |
+| **Área que representa** | **Solo aparece si el rol es Auditado.** Opcional: elija el área de la que será titular, y verá sus hallazgos desde el primer ingreso. Solo se ofrecen las áreas que **aún no tienen titular**; para reemplazar a un titular que ya existe use **Cambiar el titular** en Cargos (8.1), que avisa y traspasa los hallazgos abiertos |
 | **Tipo de cuenta** | **Cuenta de SIGAUD** (contraseña propia), **Directorio activo** (la contraseña del dominio) o **Microsoft Entra ID** (cuenta de Microsoft). Con las dos últimas, SIGAUD **nunca** conoce la contraseña |
 | **Exigir doble factor** | Además de lo que pida la política general, a esta persona se le exigirá siempre |
 
@@ -112,7 +119,8 @@ Las suplencias aparecen como **Vigente** o **Próxima**. Para terminar una antes
 
 ### Acciones sobre una persona
 
-Pulse el nombre de la persona: se abre un **panel** con cada acción y su explicación.
+- **Editar:** pulse el **lápiz** al final de la fila. Se abre una ventana, igual que en Cargos.
+- **Ver el detalle y las demás acciones:** pulse el **nombre** de la persona. Se abre un **panel** flotante con sus datos (rol, área, correo, origen, último ingreso) y cada acción con su explicación.
 
 ![Panel de una persona](img/08-08-usuario-panel.webp)
 

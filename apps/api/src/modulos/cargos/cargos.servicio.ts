@@ -10,6 +10,7 @@ import {
   type EntradaSuplencia,
   type DatosDelTraspaso,
   type PrevisualizacionTraspaso,
+  type RespuestaAreaSugerida,
   type RespuestaCargo,
 } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
@@ -30,6 +31,7 @@ import {
   periodoEsValido,
   periodosSeSolapan,
   puedeEliminarseElCargo,
+  sugerenciaYaExiste,
 } from '../../dominio/cargo.js';
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
@@ -84,6 +86,52 @@ export class CargosServicio {
     });
     const abiertosPorCargo = new Map(abiertos.map((fila) => [fila.cargoId, fila._count.id]));
     return filas.map((cargo) => this.presentar(cargo, hoy, abiertosPorCargo.get(cargo.id) ?? 0));
+  }
+
+  /** Áreas habituales de una cooperativa; marca las que ya tienen un cargo para no ofrecerlas otra vez (ADR-069). */
+  async areasSugeridas(): Promise<RespuestaAreaSugerida[]> {
+    const [sugeridas, cargos] = await Promise.all([
+      this.prisma.areaSugerida.findMany({ orderBy: { orden: 'asc' } }),
+      this.prisma.cargo.findMany({ where: { eliminadoEn: null }, select: { area: true } }),
+    ]);
+    const areas = cargos.map((cargo) => cargo.area);
+    return sugeridas.map((sugerida) => ({
+      id: sugerida.id,
+      nombre: sugerida.nombre,
+      denominacion: sugerida.denominacion,
+      descripcion: sugerida.descripcion,
+      existe: sugerenciaYaExiste(areas, sugerida),
+    }));
+  }
+
+  /**
+   * Lo que un Auditado ve depende de los cargos de los que es titular o suplente (alcance de datos), así que la persona
+   * elegida debe ser una cuenta activa con ese rol. Nombre y correo salen de la cuenta, no de lo que mande el cliente:
+   * los avisos del cargo no pueden ir a un correo distinto del de la cuenta que gana el acceso.
+   */
+  private async resolverPersona(
+    persona: { nombre: string; correo: string; usuarioId?: string | undefined },
+    cliente: ClienteBaseDatos,
+  ): Promise<{ nombre: string; correo: string; usuarioId: string | null }> {
+    if (persona.usuarioId === undefined) {
+      return { nombre: persona.nombre, correo: persona.correo, usuarioId: null };
+    }
+    const usuario = await cliente.usuario.findUnique({
+      where: { id: persona.usuarioId },
+      include: { rolUsuario: { include: { rol: true } } },
+    });
+    const rol = usuario?.rolUsuario?.rol;
+    if (
+      !usuario?.activo ||
+      usuario.correo === null ||
+      (rol?.claveRolBase ?? rol?.clave) !== 'auditado'
+    ) {
+      throw new ErrorDeNegocio(
+        'PERSONA_NO_ES_AUDITADO',
+        'La persona debe tener una cuenta activa con el rol de Auditado y un correo',
+      );
+    }
+    return { nombre: usuario.nombreCompleto, correo: usuario.correo, usuarioId: usuario.id };
   }
 
   private presentar(
@@ -164,13 +212,14 @@ export class CargosServicio {
               correoJefe: entrada.correoJefe ?? null,
             },
           });
-      if (entrada.titular) {
+      const titular = entrada.titular ? await this.resolverPersona(entrada.titular, tx) : undefined;
+      if (entrada.titular && titular) {
         await tx.titularCargo.create({
           data: {
             cargoId: cargo.id,
-            nombreTitular: entrada.titular.nombre,
-            correoTitular: entrada.titular.correo,
-            usuarioId: entrada.titular.usuarioId ?? null,
+            nombreTitular: titular.nombre,
+            correoTitular: titular.correo,
+            usuarioId: titular.usuarioId,
             desde: alDia(entrada.titular.desde),
           },
         });
@@ -180,7 +229,7 @@ export class CargosServicio {
           accion: 'cargo.creado',
           entidad: 'cargos',
           entidadId: cargo.id,
-          despues: { area: cargo.area, titular: entrada.titular?.nombre ?? null },
+          despues: { area: cargo.area, titular: titular?.nombre ?? null },
           actor,
         },
         tx,
@@ -302,9 +351,10 @@ export class CargosServicio {
   ): Promise<PrevisualizacionTraspaso> {
     const cargo = await this.cargoVigente(id);
     const hallazgos = await this.hallazgosAbiertosDelCargo(id);
+    const persona = await this.resolverPersona(entrada, this.prisma);
     return {
       asunto: `Traspaso de hallazgos del cargo ${cargo.area}`,
-      destinatarios: [entrada.correo],
+      destinatarios: [persona.correo],
       conCopia: await this.copiasDelTraspaso(cargo.correoJefe),
       hallazgos: hallazgos.map((h) => ({
         codigo: h.codigo,
@@ -328,6 +378,7 @@ export class CargosServicio {
     });
     await this.prisma.$transaction(async (tx) => {
       const cargo = await this.cargoVigente(id, tx);
+      const persona = await this.resolverPersona(entrada, tx);
       const anterior = await tx.titularCargo.findFirst({
         where: { cargoId: id, hasta: null },
         orderBy: { desde: 'desc' },
@@ -341,9 +392,9 @@ export class CargosServicio {
       await tx.titularCargo.create({
         data: {
           cargoId: id,
-          nombreTitular: entrada.nombre,
-          correoTitular: entrada.correo,
-          usuarioId: entrada.usuarioId ?? null,
+          nombreTitular: persona.nombre,
+          correoTitular: persona.correo,
+          usuarioId: persona.usuarioId,
           desde: alDia(entrada.desde),
           hashTokenTraspaso: hashDeToken(token),
           venceTraspasoEn: new Date(ahora.getTime() + DIAS_DE_VIGENCIA_DEL_TRASPASO * 86_400_000),
@@ -360,21 +411,21 @@ export class CargosServicio {
             datos: {
               cargo: cargo.area,
               anterior: anterior?.nombreTitular ?? null,
-              nuevo: entrada.nombre,
+              nuevo: persona.nombre,
             },
           })),
         });
       }
       await this.bandeja.encolar(
         {
-          destinatarios: [entrada.correo],
+          destinatarios: [persona.correo],
           conCopia: await this.copiasDelTraspaso(cargo.correoJefe),
           asunto: `Traspaso de hallazgos del cargo ${cargo.area}`,
           html: armarCorreoHtml({
             organizacion: organizacion.nombre,
             titulo: `Traspaso de hallazgos del cargo ${cargo.area}`,
             parrafos: [
-              `Hola ${entrada.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${cargo.area}.`,
+              `Hola ${persona.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${cargo.area}.`,
               hallazgos.length === 0
                 ? 'Por ahora el cargo no tiene hallazgos abiertos.'
                 : `Se le traspasan ${String(hallazgos.length)} hallazgos abiertos: ${hallazgos.map((h) => h.codigo).join(', ')}.`,
@@ -395,7 +446,7 @@ export class CargosServicio {
           entidadId: id,
           antes: { titular: anterior?.nombreTitular ?? null },
           despues: {
-            titular: entrada.nombre,
+            titular: persona.nombre,
             desde: entrada.desde,
             hallazgosTraspasados: hallazgos.length,
           },
@@ -417,6 +468,7 @@ export class CargosServicio {
     }
     return this.prisma.$transaction(async (tx) => {
       await this.cargoVigente(id, tx);
+      const persona = await this.resolverPersona(entrada, tx);
       const vigentes = await tx.suplencia.findMany({ where: { cargoId: id, terminadaEn: null } });
       if (
         vigentes.some((s) =>
@@ -431,9 +483,9 @@ export class CargosServicio {
       const suplencia = await tx.suplencia.create({
         data: {
           cargoId: id,
-          nombre: entrada.nombre,
-          correo: entrada.correo,
-          usuarioId: entrada.usuarioId ?? null,
+          nombre: persona.nombre,
+          correo: persona.correo,
+          usuarioId: persona.usuarioId,
           desde: alDia(entrada.desde),
           hasta: alDia(entrada.hasta),
         },
@@ -443,7 +495,7 @@ export class CargosServicio {
           accion: 'cargo.suplencia_agregada',
           entidad: 'cargos',
           entidadId: id,
-          despues: { suplente: entrada.nombre, desde: entrada.desde, hasta: entrada.hasta },
+          despues: { suplente: persona.nombre, desde: entrada.desde, hasta: entrada.hasta },
           actor,
         },
         tx,

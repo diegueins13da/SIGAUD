@@ -31,6 +31,25 @@ export function periodosSeSolapan(a: Periodo, b: Periodo): boolean {
 /** Un cargo con hallazgos (abiertos o no) no se elimina: se edita o se le cambia el titular (RF-63). */
 export const puedeEliminarseElCargo = (hallazgos: number): boolean => hallazgos === 0;
 
+/** Nombre de un área sin mayúsculas, tildes ni espacios sobrantes, para compararla con otra. */
+export const claveDeArea = (nombre: string): string =>
+  nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Una sugerencia del catálogo ya está cubierta si existe un cargo con su nombre o con el nombre habitual de su
+ * puesto (por ejemplo «Contador General» cubre la sugerencia «Contabilidad»): no se vuelve a ofrecer.
+ */
+export function sugerenciaYaExiste(
+  areasDeLosCargos: readonly string[],
+  sugerencia: { readonly nombre: string; readonly denominacion: string },
+): boolean {
+  const existentes = new Set(areasDeLosCargos.map(claveDeArea));
+  return (
+    existentes.has(claveDeArea(sugerencia.nombre)) ||
+    existentes.has(claveDeArea(sugerencia.denominacion))
+  );
+}
+
 /** Estado de una suplencia respecto de hoy. */
 export type EstadoDeSuplencia = 'vigente' | 'proxima' | 'vencida';
 

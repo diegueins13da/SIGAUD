@@ -1,11 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import {
+  claveDeArea,
   estadoDeLaSuplencia,
   hastaDelTitularAnterior,
   periodoEsValido,
   periodosSeSolapan,
   puedeEliminarseElCargo,
+  sugerenciaYaExiste,
 } from './cargo.js';
+
+describe('catálogo de áreas sugeridas', () => {
+  it('compara sin mayúsculas, tildes ni espacios de más', () => {
+    expect(claveDeArea('  Tecnología   de la Información ')).toBe('tecnologia de la informacion');
+  });
+
+  const contabilidad = { nombre: 'Contabilidad', denominacion: 'Contador General' };
+
+  it('una sugerencia ya existe si hay un cargo con su nombre', () => {
+    expect(sugerenciaYaExiste(['contabilidad'], contabilidad)).toBe(true);
+    expect(sugerenciaYaExiste(['CONTABILIDAD '], contabilidad)).toBe(true);
+  });
+
+  it('también existe si hay un cargo con el nombre habitual de su puesto', () => {
+    expect(sugerenciaYaExiste(['Contador General'], contabilidad)).toBe(true);
+  });
+
+  it('no existe si ningún cargo se le parece', () => {
+    expect(sugerenciaYaExiste(['Tesorería', 'Cobranzas'], contabilidad)).toBe(false);
+    expect(sugerenciaYaExiste([], contabilidad)).toBe(false);
+  });
+});
 
 describe('hastaDelTitularAnterior', () => {
   it('es el día anterior al que empieza el nuevo', () => {

@@ -704,3 +704,18 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Decisión:** (1) `AvisoEventoHallazgoServicio` se llama desde el registro de eventos de cada servicio de hallazgos y consulta una tabla pura (`dominio/aviso-evento-hallazgo.ts`); (2) `AvisoPlanServicio` cubre el PAAR; (3) `AlertasServicio.ejecutarPaar` agrega las fechas del plan (trabajos y envío al ente de control); (4) `DestinoAviso.excluirUsuarioIds` evita avisar a quien hizo la acción; (5) los informes avisan al devolverse, retirarse y revertirse.
 - **Sin reglas nuevas:** los avisos nuevos usan `avisarDirecto` con texto fijo y las alertas de fechas del plan, la clave de deduplicación; no se agregaron claves a `reglas_alerta` para no duplicar la pantalla de reglas. Si la cooperativa pide editar esos textos o apagarlos, se convierten en reglas.
 - **Pendiente:** que la Jefatura pueda elegir qué avisos recibe por correo (hoy todo llega también a la campana); avisar a las personas del equipo cuando una solicitud de cambio aprobada les modifica horas.
+
+## ADR-069 — Catálogo de áreas sugeridas, titular elegido de las cuentas y área al crear la persona
+
+- **Contexto:** «Nuevo cargo» empezaba vacío y cada cooperativa inventaba sus áreas. El titular se escribía a mano (nombre y correo) sin vincularlo a una cuenta, pero lo que un Auditado ve se calcula por `titulares_cargo.usuario_id`: un titular escrito a mano **no veía los hallazgos de su área**. Además Usuarios editaba con panel lateral y Cargos con ventanas, y el panel era una barra pegada al borde con esquinas rectas, distinta del resto del vidrio.
+- **Decisión:**
+  1. Tabla `areas_sugeridas` con 26 áreas genéricas (datos iniciales de la migración). Son **sugerencias, no cargos**: crear el cargo es un acto aparte, y la API marca como existente la sugerencia cuyo nombre o puesto coincide con un cargo vigente.
+  2. El titular, el titular nuevo y el suplente se **eligen de las cuentas activas con el rol de Auditado**; «Otra persona» permite escribir a quien no tiene cuenta. El servidor valida la cuenta (`PERSONA_NO_ES_AUDITADO`) y toma nombre y correo de ella, no del cuerpo de la petición.
+  3. `POST /administracion/usuarios` acepta `cargoId` (Auditado y área sin titular): la persona queda como titular desde hoy, en la misma transacción. `GET /administracion/usuarios` devuelve `areas`.
+  4. Interfaz: crear y editar siempre en ventanas, con botón de editar en cada fila; el panel lateral solo muestra detalle y ahora flota con esquinas redondeadas.
+- **Alternativas descartadas:** precrear todas las áreas como cargos (un área sin titular recibiría hallazgos sin nadie a quien avisar); hacer obligatoria la cuenta (hay titulares sin cuenta, como un tercero de otra institución); un catálogo editable en pantalla (no hace falta: el área propia se crea como cargo).
+- **Límite:** el catálogo no se edita desde la interfaz. Reemplazar a un titular existente al crear una persona no se permite: pasa por «Cambiar titular», que avisa y traspasa los hallazgos.
+- **Cómo revertir (rollback):**
+  - *Código:* el trabajo está en la rama `feature/catalogo-cargos` y el punto de partida lleva la etiqueta `antes-catalogo-cargos`. Para volver: `git checkout antes-catalogo-cargos`, o `git revert` de los commits de la rama si ya se integraron.
+  - *Base de datos:* Prisma no tiene migración «hacia atrás». `apps/api/src/prisma/reversas/20261124150000_agregar_areas_sugeridas.sql` elimina la tabla y la fila de `_prisma_migrations` (hacer antes un respaldo desde Administración → Respaldos). No toca cargos, titulares ni hallazgos.
+  - *Datos:* los titulares que se asignaron al crear personas son registros válidos y se conservan al revertir.

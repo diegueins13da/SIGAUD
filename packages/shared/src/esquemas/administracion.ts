@@ -27,6 +27,11 @@ export const esquemaCrearUsuario = z.object({
    * (`ldap`, con su mismo nombre de usuario) o en Microsoft Entra ID (`entra`, se reconoce por su correo).
    */
   origen: z.enum(['local', 'ldap', 'entra']).default('local'),
+  /**
+   * Área (cargo) que representará la persona. Solo para el rol de Auditado y solo si el área aún no tiene titular:
+   * la persona queda como titular desde hoy.
+   */
+  cargoId: z.uuid().optional(),
 });
 export type EntradaCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 
@@ -57,6 +62,8 @@ export const esquemaRespuestaUsuario = z.object({
   /** Todavía no definió su contraseña: el enlace de invitación sigue pendiente. */
   sinContrasena: z.boolean(),
   ultimoIngresoEn: z.string().nullable(),
+  /** Áreas de las que es titular hoy (vacío si no representa a ninguna). */
+  areas: z.array(z.string()),
   version: z.number().int(),
 });
 export type RespuestaUsuario = z.infer<typeof esquemaRespuestaUsuario>;

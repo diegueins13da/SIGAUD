@@ -147,6 +147,8 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 **`suplencias`**: `cargo_id`, `nombre`, `correo`, `usuario_id NULL`, `desde`, `hasta`, `terminada_en NULL`. `CHECK (hasta >= desde)`.
 
+**`areas_sugeridas`** (ADR-069): `nombre text UNIQUE`, `denominacion text` (nombre habitual del puesto que encabeza el área), `descripcion text`, `orden smallint`. Es un catálogo de sugerencias con 26 áreas habituales de una cooperativa, cargadas por la migración; **no son cargos** hasta que se crea el cargo, y por eso no tiene relación con `cargos`: la API marca como ya existente la sugerencia cuyo `nombre` o `denominacion` coincide (sin mayúsculas ni tildes) con un cargo vigente. No se edita desde la interfaz.
+
 ### 3.4 PAAR
 
 **`planes_auditoria`**

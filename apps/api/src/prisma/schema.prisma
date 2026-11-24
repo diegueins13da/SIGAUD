@@ -301,6 +301,17 @@ model Cargo {
   @@map("cargos")
 }
 
+/// Áreas habituales de una cooperativa, sugeridas al crear un cargo. No son cargos hasta que se crean (ADR-069).
+model AreaSugerida {
+  id           String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre       String @unique
+  denominacion String
+  descripcion  String
+  orden        Int    @db.SmallInt
+
+  @@map("areas_sugeridas")
+}
+
 model TitularCargo {
   id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   cargoId                String    @map("cargo_id") @db.Uuid

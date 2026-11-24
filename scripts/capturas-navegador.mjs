@@ -210,7 +210,9 @@ export async function abrirNavegador({
       const intentar = () =>
         evaluar(`(() => {
         const t = ${JSON.stringify(etiqueta.toLowerCase())};
-        const campos = [...document.querySelectorAll('input, textarea, select')].filter((c) => c.getClientRects().length > 0);
+        // Si hay una ventana abierta, el campo se busca dentro de ella (la página de atrás tiene sus propios campos).
+        const raiz = document.querySelector('[role=dialog]') ?? document;
+        const campos = [...raiz.querySelectorAll('input, textarea, select')].filter((c) => c.getClientRects().length > 0);
         const nombre = (c) => {
           const etiquetas = c.labels ? [...c.labels].map((l) => l.textContent) : [];
           return (etiquetas.join(' ') + ' ' + (c.getAttribute('aria-label') ?? '') + ' ' + (c.placeholder ?? '')).toLowerCase();
@@ -218,7 +220,11 @@ export async function abrirNavegador({
         const campo = campos.find((c) => nombre(c).includes(t));
         if (!campo) return false;
         const proto = campo.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : campo.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-        Object.getOwnPropertyDescriptor(proto, 'value').set.call(campo, ${JSON.stringify(valor)});
+        // En una lista desplegable se puede dar el texto de la opción además de su valor.
+        const opcion = campo.tagName === 'SELECT'
+          ? [...campo.options].find((o) => o.value === ${JSON.stringify(valor)} || o.textContent.includes(${JSON.stringify(valor)}))
+          : undefined;
+        Object.getOwnPropertyDescriptor(proto, 'value').set.call(campo, opcion ? opcion.value : ${JSON.stringify(valor)});
         campo.dispatchEvent(new Event('input', { bubbles: true }));
         campo.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
