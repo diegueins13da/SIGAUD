@@ -166,7 +166,7 @@ Debajo de los indicadores hay pestañas para cambiar de sección:
 |---|---|
 | Auditor, Jefatura, Gerencia, Consejo | Dashboard |
 | Auditado | Mi panel |
-| Administrador | Administración → Cargos y titulares |
+| Administrador | Administración → Personas y áreas |
 
 ---
 

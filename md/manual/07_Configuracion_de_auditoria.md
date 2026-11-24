@@ -230,7 +230,7 @@ Cada persona tiene un rol. Aquí puede **renombrarlos** y **crear otros** con lo
 ![Nuevo rol](img/07-15-roles-nuevo.webp)
 
 2. Escriba el **Nombre**, una **Descripción** y elija **Con los permisos de** (el rol base). *No se puede copiar el rol Administrador.*
-3. Pulse **Guardar**. Después se lo asigna a las personas en *Administración → Usuarios y roles* (capítulo 8).
+3. Pulse **Guardar**. Después se lo asigna a las personas en *Administración → Personas y áreas*, pestaña Personas (capítulo 8).
 
 Por ejemplo: un rol «Auditor informático» con los permisos de *Auditor*.
 

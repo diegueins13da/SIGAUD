@@ -132,7 +132,7 @@ Los demás avisos (plan aprobado, programa devuelto, etc.) tienen **texto fijo**
 | **No aparece en la campana** | Recargue la página (se actualiza sola cada minuto). Si tampoco hay correo, quizá usted fue quien ejecutó la acción (no se avisa a sí mismo) o el evento no le corresponde por su rol |
 | **No llega el correo, pero sí la campana** | Revise la carpeta de *correo no deseado*. Pida al Administrador mirar *Sistema → Correo saliente*: si dice **Con fallos** o **Sin configurar**, los correos están esperando |
 | **No le llegan avisos de un área** | Compruebe que usted es el **titular o suplente vigente** del cargo (Administración → Cargos). Si cambió el titular, el nuevo debe tener su correo registrado |
-| **Su correo cambió** | Pida al Administrador actualizarlo en *Usuarios y roles* |
+| **Su correo cambió** | Pida al Administrador actualizarlo en *Personas y áreas* |
 | **Le llegan dos copias** | Puede ser titular y estar en copia por una suplencia; es normal |
 | **Un aviso por fecha no se repite** | Es a propósito: cada alerta sale **una sola vez**. Si se reprograma la fecha, se envía de nuevo |
 
