@@ -11,7 +11,7 @@ Su menú tiene ocho opciones. Al ingresar, SIGAUD lo lleva a la primera: **Perso
 >
 > | Pestaña | Qué hace |
 > |---|---|
-> | **Personas** | **Toda la información de la persona:** nombre, usuario, correo, rol, doble factor y el área que representa. Aquí se crean, editan y dan de baja (sección 8.2) |
+> | **Personas** | **Toda la información de la persona:** nombre, usuario, correo, rol, doble factor y el área. Aquí se crean, editan y dan de baja (sección 8.2) |
 > | **Áreas** | Solo **relaciona**: crea las áreas y elige, de la lista de personas, su titular, su suplente y su jefe (sección 8.1) |
 
 ---
@@ -106,7 +106,7 @@ Esta pestaña es **el único lugar donde se escribe la información de una perso
 ![Usuarios y roles](img/08-06-usuarios.webp)
 
 - **Buscar por nombre, usuario o rol:** escriba y la lista se filtra.
-- Cada persona muestra su **rol**, el **área que representa** (si es titular de alguna), su **estado** (*Activo*, *Desactivado*, *Bloqueado*, *Invitación pendiente*), su **doble factor** (*Activo*, *Falta registrarlo*, *No exigido*) y cuándo ingresó por última vez (*«Nunca ingresó»*).
+- Cada persona muestra su **rol**, el **área** (si es titular de alguna), su **estado** (*Activo*, *Desactivado*, *Bloqueado*, *Invitación pendiente*), su **doble factor** (*Activo*, *Falta registrarlo*, *No exigido*) y cuándo ingresó por última vez (*«Nunca ingresó»*).
 
 ### Crear una persona
 
@@ -122,7 +122,7 @@ Esta pestaña es **el único lugar donde se escribe la información de una perso
 | **Usuario** | Con él ingresa. Use letras, números, punto, guion o guion bajo (de 3 a 50 caracteres) |
 | **Correo** | Donde recibirá las invitaciones y los avisos |
 | **Rol** | *Define lo que la persona puede ver y hacer. Solo puede tener uno.* |
-| **Área que representa** | **Se ve siempre, pero solo se puede elegir si el rol es Auditado** (con otro rol aparece desactivada y lo explica). Opcional: elija el área de la que será titular, y verá sus hallazgos desde el primer ingreso. Solo se ofrecen las áreas que **aún no tienen titular**; para reemplazar a un titular que ya existe use **Cambiar el titular** en la pestaña Áreas (8.1), que avisa y traspasa los hallazgos abiertos |
+| **Área** | **Se ve siempre y es aquí donde se carga el área.** Opcional: elija el área de la que será titular y verá sus hallazgos desde el primer ingreso. La lista trae las áreas **que ya existen sin titular** y las **del catálogo** de una cooperativa que todavía no se han creado (marcadas *«se crea al guardar»*: se crean en el mismo momento). **Al elegir un área, el rol pasa solo a Auditado**; si después elige otro rol, el área se descarta. Para reemplazar a un titular que ya existe use **Cambiar el titular** en la pestaña Áreas (8.1), que avisa y traspasa los hallazgos abiertos |
 | **Tipo de cuenta** | **Cuenta de SIGAUD** (contraseña propia), **Directorio activo** (la contraseña del dominio) o **Microsoft Entra ID** (cuenta de Microsoft). Con las dos últimas, SIGAUD **nunca** conoce la contraseña |
 | **Exigir doble factor** | Además de lo que pida la política general, a esta persona se le exigirá siempre |
 
@@ -139,7 +139,7 @@ Esta pestaña es **el único lugar donde se escribe la información de una perso
 
 | Acción | Qué hace |
 |---|---|
-| **Editar datos y rol** | Nombre, correo, rol y si se le exige el doble factor. A un Auditado se le puede **sumar otra área** que aún no tenga titular (la ventana indica *«Hoy representa: …»*). *Al cambiar el rol se cierran sus sesiones abiertas* |
+| **Editar datos y rol** | Nombre, correo, rol y si se le exige el doble factor. A un Auditado se le puede **sumar otra área** que aún no tenga titular (la ventana indica *«Área actual: …»*). *Al cambiar el rol se cierran sus sesiones abiertas* |
 | **Reenviar la invitación** | Si la persona aún no definió su contraseña |
 | **Enviar enlace de contraseña** | Le llega un enlace de **72 horas** y de **un solo uso**; los anteriores dejan de servir. No aplica a cuentas de directorio |
 | **Cerrar sus sesiones** | La saca de todos sus dispositivos |
