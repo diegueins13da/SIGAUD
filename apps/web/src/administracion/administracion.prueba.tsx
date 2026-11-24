@@ -246,9 +246,10 @@ describe('usuarios (RF-100)', () => {
     await userEvent.selectOptions(within(dialogo).getByLabelText('Rol'), 'auditado');
     const area = await within(dialogo).findByLabelText('Área');
     expect(area).toBeEnabled();
-    // Solo se ofrece el área sin titular.
-    expect(within(area).getByRole('option', { name: 'Tesorería' })).toBeInTheDocument();
-    expect(within(area).queryByRole('option', { name: 'Cartera' })).not.toBeInTheDocument();
+    // Se ven todas las áreas ya creadas; la que tiene titular aparece atenuada y dice quién es.
+    expect(within(area).getByRole('option', { name: 'Tesorería' })).toBeEnabled();
+    const ocupada = within(area).getByRole('option', { name: 'Cartera — titular: Marta' });
+    expect(ocupada).toBeDisabled();
     await userEvent.selectOptions(area, 'Tesorería');
     await userEvent.click(
       within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
@@ -295,9 +296,13 @@ describe('usuarios (RF-100)', () => {
     const area = await within(dialogo).findByLabelText('Área');
     // Se ofrece el catálogo (menos lo que ya es un cargo) y se avisa que el área se crea al guardar.
     const opcion = await within(area).findByRole('option', {
-      name: 'Tesorería · Tesorero (se crea al guardar)',
+      name: 'Tesorería · Tesorero',
     });
     expect(within(area).queryByRole('option', { name: /Contabilidad/ })).not.toBeInTheDocument();
+    // Las áreas nuevas van en su propio grupo, que dice que se crean al guardar.
+    expect(
+      within(area).getByRole('group', { name: 'Áreas nuevas del catálogo (se crean al guardar)' }),
+    ).toContainElement(opcion);
     expect(within(dialogo).getByLabelText('Rol')).toHaveValue('');
     await userEvent.selectOptions(area, opcion);
     // Al elegir el área, el rol pasa a Auditado sin tener que adivinarlo.
@@ -341,7 +346,7 @@ describe('usuarios (RF-100)', () => {
     await userEvent.type(within(dialogo).getByLabelText('Correo'), 'rosa@ejemplo.test');
     const area = await within(dialogo).findByLabelText('Área');
     await within(area).findByRole('option', { name: /Tesorería/ });
-    await userEvent.selectOptions(area, 'Tesorería · Tesorero (se crea al guardar)');
+    await userEvent.selectOptions(area, 'Tesorería · Tesorero');
     await userEvent.selectOptions(within(dialogo).getByLabelText('Rol'), 'auditor');
     expect(area).toBeDisabled();
     expect(area).toHaveValue('');

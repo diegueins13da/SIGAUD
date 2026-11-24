@@ -3,6 +3,21 @@ import { useId, type ComponentProps } from 'react';
 export interface OpcionSeleccion {
   valor: string;
   etiqueta: string;
+  /** Título del grupo en el que se muestra. Las opciones sin grupo van primero, sueltas. */
+  grupo?: string;
+  /** Se ve pero no se puede elegir (por ejemplo, algo que ya está ocupado). */
+  deshabilitada?: boolean;
+}
+
+/** Agrupa las opciones conservando el orden: primero las sueltas y luego cada grupo en el orden en que aparece. */
+function agruparOpciones(opciones: readonly OpcionSeleccion[]) {
+  const sueltas = opciones.filter((opcion) => opcion.grupo === undefined);
+  const grupos = new Map<string, OpcionSeleccion[]>();
+  for (const opcion of opciones) {
+    if (opcion.grupo === undefined) continue;
+    grupos.set(opcion.grupo, [...(grupos.get(opcion.grupo) ?? []), opcion]);
+  }
+  return { sueltas, grupos: [...grupos.entries()] };
 }
 
 export interface PropiedadesCampoSeleccion extends Omit<
@@ -28,6 +43,7 @@ export function CampoSeleccion({
   const idAyuda = `${id}-ayuda`;
   const idError = `${id}-error`;
   const descritoPor = [error ? idError : '', ayuda ? idAyuda : ''].filter(Boolean).join(' ');
+  const { sueltas, grupos } = agruparOpciones(opciones);
   return (
     <div className="sg-campo">
       <label htmlFor={id} className="sg-campo__etiqueta">
@@ -40,10 +56,19 @@ export function CampoSeleccion({
         aria-describedby={descritoPor || undefined}
         {...resto}
       >
-        {opciones.map((opcion) => (
-          <option key={opcion.valor} value={opcion.valor}>
+        {sueltas.map((opcion) => (
+          <option key={opcion.valor} value={opcion.valor} disabled={opcion.deshabilitada}>
             {opcion.etiqueta}
           </option>
+        ))}
+        {grupos.map(([titulo, delGrupo]) => (
+          <optgroup key={titulo} label={titulo}>
+            {delGrupo.map((opcion) => (
+              <option key={opcion.valor} value={opcion.valor} disabled={opcion.deshabilitada}>
+                {opcion.etiqueta}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
       {ayuda ? (

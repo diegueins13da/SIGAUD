@@ -365,6 +365,39 @@ describe('CampoTexto', () => {
   });
 });
 
+describe('CampoSeleccion con grupos y opciones atenuadas', () => {
+  it('muestra las sueltas primero, luego cada grupo, y no deja elegir las atenuadas', async () => {
+    render(
+      <CampoSeleccion
+        etiqueta="Área"
+        opciones={[
+          { valor: '', etiqueta: 'Sin área' },
+          { valor: 'a', etiqueta: 'Tesorería', grupo: 'Ya creadas' },
+          {
+            valor: 'b',
+            etiqueta: 'Cartera — titular: Marta',
+            grupo: 'Ya creadas',
+            deshabilitada: true,
+          },
+          { valor: 'c', etiqueta: 'Riesgos', grupo: 'Nuevas' },
+        ]}
+        defaultValue=""
+      />,
+    );
+    const campo = screen.getByLabelText('Área');
+    expect(screen.getByRole('group', { name: 'Ya creadas' })).toContainElement(
+      screen.getByRole('option', { name: 'Tesorería' }),
+    );
+    expect(screen.getByRole('group', { name: 'Nuevas' })).toContainElement(
+      screen.getByRole('option', { name: 'Riesgos' }),
+    );
+    expect(screen.getByRole('option', { name: 'Sin área' })).toBeEnabled();
+    expect(screen.getByRole('option', { name: 'Cartera — titular: Marta' })).toBeDisabled();
+    await userEvent.selectOptions(campo, 'Riesgos');
+    expect(campo).toHaveValue('c');
+  });
+});
+
 describe('CampoSeleccion y CasillaVerificacion', () => {
   it('la lista se elige por su etiqueta y cambia de valor', async () => {
     render(

@@ -15,6 +15,7 @@ import {
   Tarjeta,
   useAvisos,
   type ColumnaTabla,
+  type OpcionSeleccion,
   type TonoPildora,
 } from '@sigaud/ui';
 import {
@@ -440,22 +441,40 @@ function useOpcionesDeRol() {
 }
 
 /**
- * Las áreas que se pueden asignar a una persona: los cargos que aún no tienen titular y las áreas del catálogo que
- * todavía no son un cargo (se crean al guardar, ADR-072). El valor lleva el origen: `c:` (cargo) o `s:` (sugerencia).
+ * Las áreas del formulario de la persona, en dos grupos (ADR-072):
+ * - «Áreas ya creadas»: todas las de la cooperativa. Las que ya tienen titular se ven atenuadas, con su nombre, para que
+ *   se sepa que existen y por qué no se pueden elegir; para cambiar un titular se usa la pestaña Áreas.
+ * - «Áreas nuevas del catálogo»: las habituales que todavía no son un cargo; se crean al guardar a la persona.
+ * El valor lleva el origen: `c:` (cargo) o `s:` (sugerencia).
  */
-function useOpcionesDeArea(textoNinguna: string) {
+function useOpcionesDeArea(textoNinguna: string): OpcionSeleccion[] {
   const cargos = useCargosAdministracion();
   const sugeridas = useAreasSugeridas();
+  const existentes = t('usuarios.campos.areaGrupoExistentes');
+  const nuevas = t('usuarios.campos.areaGrupoNuevas');
   return [
     { valor: '', etiqueta: textoNinguna },
-    ...(cargos.data ?? [])
-      .filter((cargo) => cargo.titular === null)
-      .map((cargo) => ({ valor: `c:${cargo.id}`, etiqueta: cargo.area })),
+    ...(cargos.data ?? []).map((cargo) => {
+      const puesto =
+        cargo.denominacion !== '' && cargo.denominacion !== cargo.area
+          ? ` · ${cargo.denominacion}`
+          : '';
+      const ocupada = cargo.titular
+        ? ` — ${t('usuarios.campos.areaOcupada', { nombre: cargo.titular.nombre })}`
+        : '';
+      return {
+        valor: `c:${cargo.id}`,
+        etiqueta: `${cargo.area}${puesto}${ocupada}`,
+        grupo: existentes,
+        deshabilitada: cargo.titular !== null,
+      };
+    }),
     ...(sugeridas.data ?? [])
       .filter((sugerida) => !sugerida.existe)
       .map((sugerida) => ({
         valor: `s:${sugerida.id}`,
-        etiqueta: `${sugerida.nombre} · ${sugerida.denominacion} (${t('usuarios.campos.areaSeCrea')})`,
+        etiqueta: `${sugerida.nombre} · ${sugerida.denominacion}`,
+        grupo: nuevas,
       })),
   ];
 }
