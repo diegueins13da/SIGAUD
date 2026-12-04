@@ -10,8 +10,8 @@
 | **Interfaz (componentes)** | Vitest + Testing Library | Formularios, estados vacíos, permisos en la interfaz, accesibilidad (`jest-axe`) | Componentes de `packages/ui` y formularios críticos |
 | **Punta a punta** | Playwright (Chromium y Firefox) | Flujos F-01 a F-13 con los usuarios de demostración | Los flujos de §3 en verde antes de cada versión |
 | **Instalación** | Script en una VM limpia (Windows Server 2022 y Ubuntu 24.04) | Instalador, asistente, actualización desde la versión anterior y restauración de un respaldo | En cada versión candidata |
-| **Rendimiento** | k6 | RNF-03 con 10 000 hallazgos y 50 usuarios | Antes de 1.0 y en cada versión mayor |
-| **Seguridad** | Suite dedicada + OWASP ZAP (*baseline*) | Ver 08 §9 | Sin hallazgos altos |
+| **Rendimiento** | Prueba propia en Node (`npm run rendimiento`, ADR-073) | RNF-03 con 10 000 hallazgos y 50 usuarios | Antes de 1.0 y en cada versión mayor |
+| **Seguridad** | Suite dedicada (`apps/api/src/seguridad/`) + auditoría de dependencias de producción; OWASP ZAP (*baseline*) pendiente | Ver 08 §9 | Sin hallazgos altos |
 
 ## 2. Datos de prueba
 

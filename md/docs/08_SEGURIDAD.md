@@ -47,7 +47,7 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 
 ## 5. Subida de archivos
 
-- Lista blanca de extensiones (pdf, docx, xlsx, pptx, png, jpg, txt, csv, zip, msg y eml) **y** verificación del tipo real por los *magic bytes*.
+- Lista blanca de extensiones (pdf, docx, xlsx, pptx, png, jpg, txt, csv, zip, msg y eml) **y** verificación del tipo real por los *magic bytes* (`contenidoCoincideConExtension`, ADR-073): un programa o una página web renombrados a `.pdf` se rechazan con `422 CONTENIDO_NO_COINCIDE` y no dejan nada en el disco. Los textos no pueden traer bytes nulos; una extensión que la cooperativa agregó y no tiene regla se acepta porque no se puede verificar.
 - Tamaño máximo configurable (50 MB por defecto). Las subidas van en *streaming*, sin cargar el archivo en memoria.
 - Nombre guardado normalizado; se rechazan `..`, rutas absolutas y caracteres de control. El nombre original solo se guarda como metadato.
 - **SHA-256** de cada archivo. Verificación semanal por muestreo (`files.integrity`).
@@ -83,9 +83,9 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 
 ## 9. Desarrollo seguro
 
-- `npm audit` y Dependabot o Renovate en el repositorio. No se publica con vulnerabilidades altas.
+- `npm audit` y Dependabot o Renovate en el repositorio. No se publica con vulnerabilidades altas. `npm run release` ejecuta `scripts/auditar-produccion.mjs`, que cruza los hallazgos de `npm audit` con lo que **realmente se instala** en el paquete de producción (ADR-073): falla si hay algo grave instalado que no esté aceptado por escrito, con su razón, en la lista `ACEPTADOS` del script.
 - SAST: ESLint con `eslint-plugin-security`; CodeQL en la CI.
-- Pruebas de seguridad en la CI: autorización por rol (cada endpoint × cada rol), CSRF, alcance por fila, segregación de funciones y subida de archivos maliciosos (ver 09).
+- Pruebas de seguridad en la CI: autorización por rol (cada endpoint × cada rol), CSRF, alcance por fila, segregación de funciones y subida de archivos maliciosos (ver 09). La suite dedicada `apps/api/src/seguridad/seguridad-web.prueba-integracion.ts` cubre además las cabeceras en toda respuesta, CORS y métodos, entradas hostiles (JSON mal formado, `__proto__`, cuerpos enormes, bytes nulos, inyección SQL en los filtros de texto, identificadores que intentan salir de la ruta), asignación masiva, enlaces de correo (el encabezado `Host` no los cambia), escape del HTML de los correos, fórmulas en el CSV, fijación de sesión y el límite de 300 peticiones por minuto con `Retry-After`.
 - Los secretos nunca van en el repositorio. `.env` está en `.gitignore`; `.env.example` solo lleva valores de ejemplo.
 - Prueba de penetración externa antes de la versión 1.0.
 
