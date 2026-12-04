@@ -148,7 +148,7 @@ Los **papeles de trabajo** son la evidencia del auditor: hojas de cálculo, acta
 | **Subido por** | La persona y el tamaño |
 | **Visto bueno** | *Pendiente*, o quién lo dio y cuándo |
 | **Descargar** / **Abrir enlace** | Abre el papel |
-| **Dar visto bueno** | Solo Jefatura (y solo en revisión) |
+| **Dar visto bueno** | Solo la Jefatura, mientras el informe no esté emitido (normalmente al revisarlo) |
 | **Quitar** | Deja de verse en el informe (el archivo se conserva en el almacenamiento) |
 
 > ℹ️ Cada descarga de un papel queda registrada en la bitácora.

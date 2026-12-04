@@ -346,7 +346,7 @@ El hallazgo está en **«Aprobación de la Jefatura»**.
 
 ### Reabrir un hallazgo completado
 
-Si se descubre un error, el auditor o la Jefatura pueden pulsar **Reabrir el hallazgo** y escribir un **Motivo**. *«El hallazgo vuelve al área para que complete sus evidencias. Se descarta la verificación posterior programada.»* Se avisa al área.
+Si se descubre un error, **quien levantó el hallazgo** (su dueño: un auditor o la Jefatura) puede pulsar **Reabrir el hallazgo** y escribir un **Motivo**. Solo se puede mientras el hallazgo esté *Completado* y todavía **no se haya registrado su verificación posterior**. *«El hallazgo vuelve al área para que complete sus evidencias. Se descarta la verificación posterior programada.»* Se avisa al área.
 
 ---
 
@@ -418,7 +418,7 @@ La tarjeta **Historial del hallazgo** lista, en orden, **cada movimiento**: *«H
 | Aprobar reprogramaciones | — | ✓ (1.ª) | ✓ (2.ª) | ✓ (3.ª) | — |
 | Validar o devolver evidencias | — | ✓ | — | — | — |
 | Aprobar el cierre (riesgo alto) | — | — | ✓ | — | — |
-| Reabrir | — | ✓ | ✓ | — | — |
+| Reabrir (solo quien lo levantó) | — | ✓ | ✓ | — | — |
 | Registrar la verificación posterior | — | ✓ | — | — | — |
 
 ---

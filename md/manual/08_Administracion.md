@@ -3,7 +3,7 @@
 > **Para quién es:** el **Administrador** (normalmente de Tecnología). Es el único rol que ve estas opciones; **no ve informes, hallazgos ni el PAAR**.
 > **Qué aprenderá:** a dar de alta cargos y personas, configurar el correo, el almacenamiento, la autenticación, las alertas y los respaldos, y a revisar la bitácora y el estado del sistema.
 
-> ⚠️ **Acciones sensibles.** Cambiar el correo, el almacenamiento, la autenticación o los respaldos, o restablecer el doble factor de otra persona, le pedirá **«Confirmar su identidad»** (su contraseña o un código del doble factor). La confirmación vale unos 10 minutos. Ver el capítulo 1, sección 1.10.
+> ⚠️ **Acciones sensibles.** Cambiar el correo, el almacenamiento, la autenticación o los respaldos, o restablecer el doble factor de otra persona, le pedirá **«Confirme su identidad»** (su contraseña o un código del doble factor). La confirmación vale unos 10 minutos. Ver el capítulo 1, sección 1.10.
 
 Su menú tiene ocho opciones. Al ingresar, SIGAUD lo lleva a la primera: **Personas y áreas**.
 
