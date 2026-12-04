@@ -110,6 +110,8 @@ Actualice el estado en el mismo PR que completa la tarea. Cada tarea indica los 
 
 ## Hito 7 · Empaquetado y publicación
 
+> **Orden decidido (4/12/2026):** fuera de los instaladores la plataforma está funcionalmente terminada. Los instaladores y lo que depende de ellos (T-702, T-703, T-705, T-706 y el manual de instalación de T-708) se hacen **al final de todo**, después de las pruebas de rendimiento y seguridad (T-707) y de los pendientes técnicos y de producto de abajo.
+
 | ID | Tarea | Prioridad | Cubre | Estado |
 |---|---|---|---|---|
 | T-701 | *Build* de producción y servicio estático de la interfaz desde la API. `npm run release -- --version x.y.z` compila, arma el paquete con las dependencias de producción, Node.js, migraciones e interfaz, lo prueba arrancando y genera `.tar.gz` y `.sha256` (ADR-066). **Falta:** rotación de registros y HTTPS directo (pendientes técnicos) y armarlo en Linux (la CI lo hará) | P0 | 03 | ✅ |
