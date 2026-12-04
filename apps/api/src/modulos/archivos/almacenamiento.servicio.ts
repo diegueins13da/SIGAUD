@@ -11,6 +11,9 @@ import { z } from 'zod';
 import { ErrorDeNegocio, ErrorNoEncontrado } from '../../comun/errores.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 import {
+  BYTES_PARA_RECONOCER,
+  contenidoCoincideConExtension,
+  extensionDe,
   extensionPermitida,
   nombreConNumero,
   nombreDeCarpeta,
@@ -202,8 +205,16 @@ export class AlmacenamientoServicio {
 
     const hash = createHash('sha256');
     let bytes = 0;
+    // El inicio del archivo, para comprobar que es lo que dice su extensión (08 §5).
+    const inicio: Buffer[] = [];
+    let guardadoDelInicio = 0;
     const medidor = new Transform({
       transform(trozo: Buffer, _codificacion, listo) {
+        if (guardadoDelInicio < BYTES_PARA_RECONOCER) {
+          const parte = trozo.subarray(0, BYTES_PARA_RECONOCER - guardadoDelInicio);
+          inicio.push(parte);
+          guardadoDelInicio += parte.length;
+        }
         bytes += trozo.length;
         if (bytes > configuracion.tamanoMaximoBytes) {
           listo(
@@ -225,6 +236,14 @@ export class AlmacenamientoServicio {
         throw new ErrorDeNegocio('ARCHIVO_MUY_GRANDE', 'El archivo supera el tamaño máximo', {
           maximoBytes: configuracion.tamanoMaximoBytes,
         });
+      }
+      // Un programa renombrado a `.pdf` no entra: el contenido debe corresponder a la extensión.
+      if (!contenidoCoincideConExtension(extensionDe(nombre), Buffer.concat(inicio))) {
+        throw new ErrorDeNegocio(
+          'CONTENIDO_NO_COINCIDE',
+          'El contenido del archivo no corresponde a su tipo',
+          { extension: extensionDe(nombre) },
+        );
       }
     } catch (error) {
       await unlink(rutaFinal).catch(() => undefined);

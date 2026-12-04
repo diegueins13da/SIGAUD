@@ -33,6 +33,25 @@ function valorEnRuta(valor: unknown, ruta: readonly PropertyKey[]): unknown {
   return actual;
 }
 
+/** Hasta dónde se baja al buscar bytes nulos: más profundo que cualquier cuerpo legítimo de la API. */
+const PROFUNDIDAD_MAXIMA = 12;
+
+/**
+ * `true` si algún texto del valor (o alguna clave) trae el carácter nulo. PostgreSQL no lo admite en un texto y la base
+ * responde con un error que llegaba al cliente como un 500: se rechaza antes con un 400 (ASVS 5.1.3, CWE-158).
+ */
+export function contieneByteNulo(valor: unknown, profundidad = 0): boolean {
+  if (typeof valor === 'string') return valor.includes(String.fromCharCode(0));
+  if (profundidad >= PROFUNDIDAD_MAXIMA || typeof valor !== 'object' || valor === null)
+    return false;
+  if (Array.isArray(valor))
+    return valor.some((elemento) => contieneByteNulo(elemento, profundidad + 1));
+  return Object.entries(valor).some(
+    ([clave, elemento]) =>
+      contieneByteNulo(clave, profundidad + 1) || contieneByteNulo(elemento, profundidad + 1),
+  );
+}
+
 /**
  * Valida y convierte la entrada con un esquema de `packages/shared` (07 §3). Si no cumple, lanza
  * `ErrorDeValidacion` con el código de cada campo inválido.
@@ -41,6 +60,7 @@ export class TuberiaZod<T> implements PipeTransform<unknown, T> {
   constructor(private readonly esquema: z.ZodType<T>) {}
 
   transform(valor: unknown): T {
+    if (contieneByteNulo(valor)) throw new ErrorDeValidacion({ '(cuerpo)': 'TEXTO_INVALIDO' });
     const resultado = this.esquema.safeParse(valor);
     if (resultado.success) return resultado.data;
 

@@ -32,6 +32,12 @@ export class FiltroExcepciones implements ExceptionFilter {
   catch(excepcion: unknown, anfitrion: ArgumentsHost): void {
     const respuesta = anfitrion.switchToHttp().getResponse<FastifyReply>();
     const { estado, cuerpo } = this.traducir(excepcion);
+    // RFC 6585: el 429 dice cuánto esperar (los clientes bien hechos lo respetan).
+    const espera = (cuerpo.error.detalles as { reintentarEnSegundos?: unknown } | undefined)
+      ?.reintentarEnSegundos;
+    if (estado === 429 && typeof espera === 'number') {
+      void respuesta.header('Retry-After', String(espera));
+    }
     void respuesta.status(estado).send(cuerpo);
   }
 
