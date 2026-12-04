@@ -85,7 +85,7 @@ export class TableroServicio {
     const delOrigen = origen === null ? {} : { origen };
     const delInforme = { informe: { estado: 'emitido', eliminadoEn: null } };
 
-    const [configuracion, filas, riesgos, cargos, plan, encuestas, definiciones] =
+    const [configuracion, filas, riesgos, cargos, plan, encuestas, definiciones, informesEmitidos] =
       await Promise.all([
         this.prisma.configuracionAuditoria.findUniqueOrThrow({
           where: { id: 1 },
@@ -96,11 +96,11 @@ export class TableroServicio {
           select: {
             id: true,
             codigo: true,
-            titulo: true,
             estado: true,
             riesgo: true,
             cargoId: true,
-            informe: { select: { id: true, codigo: true, asunto: true } },
+            // Solo el identificador: el informe (200 filas) se trae aparte, no unido a cada uno de los hallazgos.
+            informeId: true,
             fechaCompromiso: true,
             cerradoEl: true,
             creadoEn: true,
@@ -124,6 +124,10 @@ export class TableroServicio {
         this.prisma.definicionIndicador.findMany({
           where: { activo: true, clave: { in: ['recomendaciones_en_plazo', 'cumplimiento'] } },
           select: { clave: true, meta: true, operador: true },
+        }),
+        this.prisma.informeAuditoria.findMany({
+          where: { estado: 'emitido', eliminadoEn: null, ...delOrigen },
+          select: { id: true, codigo: true, asunto: true },
         }),
       ]);
 
@@ -330,23 +334,53 @@ export class TableroServicio {
     );
     const publicable = calificadas.length >= MINIMO_RESPUESTAS_SATISFACCION;
 
+    const informePorId = new Map(informesEmitidos.map((informe) => [informe.id, informe]));
     const paraAccion: HallazgoParaAccion[] = filas.map((fila) => ({
       id: fila.id,
       codigo: fila.codigo,
-      titulo: fila.titulo,
+      // El título solo importa a los pocos que se muestran: se completa abajo.
+      titulo: '',
       riesgo: fila.riesgo as RiesgoHallazgo,
       area: nombres.get(fila.cargoId) ?? '',
       estado: fila.estado as EstadoHallazgo,
       fechaCompromiso: fila.fechaCompromiso ? formatearFechaNegocio(fila.fechaCompromiso) : null,
-      informe: fila.informe,
+      informe: informePorId.get(fila.informeId) ?? { id: fila.informeId, codigo: '', asunto: '' },
     }));
-    const criticos = hallazgosCriticos(paraAccion, hoy, umbralDias, MAXIMO_DE_ACCION);
-    const proximos = vencimientosProximos(
+    const criticosSinTitulo = hallazgosCriticos(paraAccion, hoy, umbralDias, MAXIMO_DE_ACCION);
+    const proximosSinTitulo = vencimientosProximos(
       paraAccion,
       hoy,
       VENTANA_DE_VENCIMIENTOS,
       MAXIMO_DE_ACCION,
     );
+    const idsMostrados = [
+      ...new Set([
+        ...criticosSinTitulo.filas.map((fila) => fila.id),
+        ...proximosSinTitulo.filas.map((fila) => fila.id),
+      ]),
+    ];
+    const titulos = new Map(
+      idsMostrados.length === 0
+        ? []
+        : (
+            await this.prisma.hallazgo.findMany({
+              where: { id: { in: idsMostrados } },
+              select: { id: true, titulo: true },
+            })
+          ).map((fila) => [fila.id, fila.titulo]),
+    );
+    const conTitulo = <T extends { id: string; titulo: string }>(fila: T): T => ({
+      ...fila,
+      titulo: titulos.get(fila.id) ?? fila.titulo,
+    });
+    const criticos = {
+      ...criticosSinTitulo,
+      filas: criticosSinTitulo.filas.map((fila) => conTitulo(fila)),
+    };
+    const proximos = {
+      ...proximosSinTitulo,
+      filas: proximosSinTitulo.filas.map((fila) => conTitulo(fila)),
+    };
 
     let cobertura: RespuestaTablero['cobertura'] = null;
     if (plan && actividades) {
