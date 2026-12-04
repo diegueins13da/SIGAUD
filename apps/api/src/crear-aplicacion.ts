@@ -38,6 +38,7 @@ export async function crearAplicacion(
     AplicacionModulo.registrar(configuracion, reloj),
     adaptador,
     // Sin abortar el proceso: un error al iniciar (por ejemplo, falta la clave maestra) se informa y se registra.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest declara las opciones como clase, pero solo las usa como un objeto de valores
     { logger: new RegistroNest(registro), abortOnError: false },
   );
   aplicacion.setGlobalPrefix('api/v1', { exclude: ['salud', 'instalacion', 'instalacion/*ruta'] });

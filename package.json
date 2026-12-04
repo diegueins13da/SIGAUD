@@ -31,7 +31,8 @@
     "manual:capturas": "node scripts/capturar-manual.mjs",
     "bd:generar": "npm run bd:generar -w @sigaud/api",
     "bd:restaurar": "npm run bd:restaurar -w @sigaud/api --",
-    "bd:sembrar:demo": "npm run bd:sembrar:demo -w @sigaud/api"
+    "bd:sembrar:demo": "npm run bd:sembrar:demo -w @sigaud/api",
+    "rendimiento": "npm run rendimiento -w @sigaud/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

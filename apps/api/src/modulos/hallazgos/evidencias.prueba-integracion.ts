@@ -13,6 +13,7 @@ import {
   type CuerpoRespuesta,
   type EntornoHttp,
 } from '../../soporte-pruebas/entorno-http.js';
+import { conFirmaValida } from '../../soporte-pruebas/archivos.js';
 
 const BASE = '/api/v1/hallazgos';
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
@@ -87,7 +88,9 @@ const subir = (id: string, conexion: Conexion, nombreArchivo: string, contenido:
     'POST',
     `${BASE}/${id}/evidencias`,
     conexion,
-    cuerpoMultipart([{ campo: 'archivo', nombreArchivo, contenido }]),
+    cuerpoMultipart([
+      { campo: 'archivo', nombreArchivo, contenido: conFirmaValida(nombreArchivo, contenido) },
+    ]),
   );
 
 interface CuerpoSubida {
@@ -214,8 +217,8 @@ describe('avance (RF-45)', () => {
 describe('evidencias con huella y versiones (RF-46, CA-06.2)', () => {
   it('guarda el archivo en 03_Evidencias con su SHA-256 y cada repetido es una versión nueva', async () => {
     const hallazgo = await hallazgoEnCurso();
-    const v1 = Buffer.from('Política de tesorería, primera versión');
-    const v2 = Buffer.from('Política de tesorería, segunda versión');
+    const v1 = Buffer.from('%PDF-1.4 Política de tesorería, primera versión');
+    const v2 = Buffer.from('%PDF-1.4 Política de tesorería, segunda versión');
     const primera = await subir(hallazgo.id, area, 'politica.pdf', v1);
     expect(primera.estado).toBe(201);
     expect(cuerpoDe(primera).datos.evidencias).toEqual([
@@ -373,7 +376,7 @@ describe('abrir una evidencia deja el rastro (RF-46)', () => {
 
   it('el área y la auditoría descargan el archivo y cada apertura queda registrada', async () => {
     const hallazgo = await hallazgoEnCurso();
-    const contenido = Buffer.from('%PDF contenido de la evidencia');
+    const contenido = Buffer.from('%PDF-1.4 contenido de la evidencia');
     await subir(hallazgo.id, area, 'Evidencia Final.pdf', contenido);
     const [evidencia] = (await detalle(hallazgo.id)).entregable.evidencias;
     const ruta = `/api/v1/evidencias/${evidencia?.id ?? ''}/abrir`;

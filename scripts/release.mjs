@@ -108,6 +108,8 @@ escribir('apps/api/package.json', {
 ejecutar('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
   cwd: destino,
 });
+// Auditoría de lo que realmente se instala (ADR-073): falla si hay algo grave sin aceptar por escrito.
+ejecutar('node', ['scripts/auditar-produccion.mjs', destino]);
 // `--ignore-scripts` evita compilar nada en el equipo: el cliente de Prisma generado se copia ya hecho.
 for (const relativo of ['node_modules/.prisma', 'node_modules/@prisma/client']) {
   cpSync(path.join(raiz, relativo), path.join(destino, relativo), { recursive: true });

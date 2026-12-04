@@ -127,7 +127,7 @@ Las respuestas de éxito van en `{ "datos": ... }`. La cookie de sesión `sigaud
 | `REAUTENTICACION_REQUERIDA` | 403 | La acción sensible exige confirmar la identidad en los últimos 10 minutos |
 | `CONTRASENA_DEBIL` | 422 | `detalles.motivos`: `MUY_CORTA`, `COMUN`, `SECUENCIA`, `POCOS_CARACTERES_DISTINTOS`, `CONTIENE_DATOS_PERSONALES` |
 | `TOKEN_RECUPERACION_INVALIDO` | 422 | El enlace de recuperación no existe, venció, ya se usó o fue reemplazado por uno nuevo |
-| `LIMITE_EXCEDIDO` | 429 | Más de 10 intentos de ingreso por minuto (por dirección y por usuario), 5 solicitudes de recuperación cada 10 minutos o 300 peticiones por minuto por sesión; `detalles.reintentarEnSegundos` |
+| `LIMITE_EXCEDIDO` | 429 | Más de 10 intentos de ingreso por minuto (por dirección y por usuario), 5 solicitudes de recuperación cada 10 minutos o 300 peticiones por minuto por sesión; `detalles.reintentarEnSegundos`, y la respuesta lleva la cabecera `Retry-After` con ese valor (RFC 6585) |
 
 **Token CSRF.** Toda petición que cambia datos (`POST`, `PUT`, `PATCH`, `DELETE`) con una sesión debe enviar la cabecera `X-CSRF-Token` con el valor entregado en el ingreso o en `GET /autenticacion/sesion`. Además, si el navegador envía `Origin`, debe ser uno de los orígenes permitidos (la dirección pública de SIGAUD y los configurados en `SIGAUD_ORIGENES_PERMITIDOS`). Se exceptúan del token el ingreso y la recuperación de contraseña, que se llaman sin sesión; el control de `Origin` se mantiene.
 

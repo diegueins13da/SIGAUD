@@ -97,3 +97,56 @@ export function rutaDentroDeRaiz(raiz: string, relativa: string): string {
   }
   return destino;
 }
+
+/** Cuántos bytes del inicio se miran para reconocer el tipo real de un archivo. */
+export const BYTES_PARA_RECONOCER = 8192;
+
+const FIRMA_ZIP = [0x50, 0x4b, 0x03, 0x04];
+const FIRMA_ZIP_VACIO = [0x50, 0x4b, 0x05, 0x06];
+const FIRMA_OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+const FIRMA_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const FIRMA_JPG = [0xff, 0xd8, 0xff];
+
+/** Firmas (los primeros bytes) válidas para cada extensión con formato binario conocido. */
+const FIRMAS_POR_EXTENSION: Readonly<Record<string, readonly (readonly number[])[]>> = {
+  png: [FIRMA_PNG],
+  jpg: [FIRMA_JPG],
+  jpeg: [FIRMA_JPG],
+  // Los formatos de Office modernos y de OpenDocument son archivos zip.
+  zip: [FIRMA_ZIP, FIRMA_ZIP_VACIO],
+  docx: [FIRMA_ZIP],
+  xlsx: [FIRMA_ZIP],
+  pptx: [FIRMA_ZIP],
+  odt: [FIRMA_ZIP],
+  ods: [FIRMA_ZIP],
+  // Los de Office antiguos y los mensajes de Outlook son contenedores OLE.
+  doc: [FIRMA_OLE],
+  xls: [FIRMA_OLE],
+  ppt: [FIRMA_OLE],
+  msg: [FIRMA_OLE],
+};
+
+/** Los archivos de texto no tienen firma: se reconocen porque no traen bytes nulos (salvo UTF-16 con su marca). */
+const EXTENSIONES_DE_TEXTO = new Set(['txt', 'csv', 'eml']);
+
+const empiezaCon = (contenido: Buffer, firma: readonly number[]): boolean =>
+  contenido.length >= firma.length && firma.every((byte, posicion) => contenido[posicion] === byte);
+
+/**
+ * `true` si el inicio del archivo corresponde a lo que dice su extensión (08 §5): un programa renombrado a `.pdf` no
+ * pasa. Una extensión que la cooperativa agregó y no tiene regla aquí no se puede verificar y se acepta.
+ */
+export function contenidoCoincideConExtension(extension: string, inicio: Buffer): boolean {
+  const ext = extension.toLowerCase();
+  if (ext === 'pdf') {
+    // La especificación admite basura antes del encabezado, pero solo en el primer kilobyte.
+    return inicio.subarray(0, 1024).includes('%PDF-');
+  }
+  const firmas = FIRMAS_POR_EXTENSION[ext];
+  if (firmas) return firmas.some((firma) => empiezaCon(inicio, firma));
+  if (EXTENSIONES_DE_TEXTO.has(ext)) {
+    const conMarcaUtf16 = empiezaCon(inicio, [0xff, 0xfe]) || empiezaCon(inicio, [0xfe, 0xff]);
+    return conMarcaUtf16 || !inicio.includes(0);
+  }
+  return true;
+}

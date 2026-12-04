@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/out/
+build/rendimiento/
 coverage/
 .env
 .env.*

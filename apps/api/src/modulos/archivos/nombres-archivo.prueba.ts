@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  contenidoCoincideConExtension,
   extensionPermitida,
   nombreConNumero,
   nombreDeCarpeta,
@@ -97,5 +98,56 @@ describe('rutaDentroDeRaiz', () => {
 
   it('una carpeta vecina con el mismo prefijo tampoco cuenta como dentro', () => {
     expect(() => rutaDentroDeRaiz(raiz, '../almacen-otro/a.pdf')).toThrow();
+  });
+});
+
+describe('contenidoCoincideConExtension (08 §5)', () => {
+  const bytes = (...valores: number[]) => Buffer.from(valores);
+
+  it('reconoce el PDF por su encabezado, aunque traiga unos bytes antes', () => {
+    expect(contenidoCoincideConExtension('pdf', Buffer.from('%PDF-1.7\n...'))).toBe(true);
+    expect(contenidoCoincideConExtension('pdf', Buffer.from('\ufeff\n%PDF-1.4'))).toBe(true);
+  });
+
+  it('rechaza un programa o un texto con extensión de documento', () => {
+    expect(contenidoCoincideConExtension('pdf', bytes(0x4d, 0x5a, 0x90, 0x00, 0x03))).toBe(false);
+    expect(
+      contenidoCoincideConExtension('pdf', Buffer.from('<html><script>alert(1)</script>')),
+    ).toBe(false);
+    expect(contenidoCoincideConExtension('docx', Buffer.from('%PDF-1.4'))).toBe(false);
+    expect(contenidoCoincideConExtension('png', bytes(0x4d, 0x5a, 0x90, 0x00))).toBe(false);
+    expect(contenidoCoincideConExtension('pdf', Buffer.alloc(0))).toBe(false);
+  });
+
+  it('los formatos de Office modernos y OpenDocument son zip; los antiguos y .msg, OLE', () => {
+    const zip = bytes(0x50, 0x4b, 0x03, 0x04, 0x14);
+    const ole = bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+    for (const extension of ['docx', 'xlsx', 'pptx', 'odt', 'ods', 'zip']) {
+      expect(contenidoCoincideConExtension(extension, zip), extension).toBe(true);
+      expect(contenidoCoincideConExtension(extension, ole), extension).toBe(false);
+    }
+    for (const extension of ['doc', 'xls', 'ppt', 'msg']) {
+      expect(contenidoCoincideConExtension(extension, ole), extension).toBe(true);
+      expect(contenidoCoincideConExtension(extension, zip), extension).toBe(false);
+    }
+  });
+
+  it('PNG y JPG por su firma, sin importar mayúsculas en la extensión', () => {
+    const png = bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    expect(contenidoCoincideConExtension('PNG', png)).toBe(true);
+    expect(contenidoCoincideConExtension('jpg', bytes(0xff, 0xd8, 0xff, 0xe0))).toBe(true);
+    expect(contenidoCoincideConExtension('jpeg', bytes(0x89, 0x50, 0x4e, 0x47))).toBe(false);
+  });
+
+  it('un texto no puede traer bytes nulos, salvo el UTF-16 con su marca', () => {
+    expect(contenidoCoincideConExtension('txt', Buffer.from('Hola, mundo\n'))).toBe(true);
+    expect(contenidoCoincideConExtension('csv', Buffer.alloc(0))).toBe(true);
+    expect(contenidoCoincideConExtension('eml', Buffer.from('From: a@b.test\r\n'))).toBe(true);
+    expect(contenidoCoincideConExtension('txt', bytes(0x4d, 0x5a, 0x00, 0x00))).toBe(false);
+    expect(contenidoCoincideConExtension('csv', bytes(0xff, 0xfe, 0x41, 0x00))).toBe(true);
+  });
+
+  it('una extensión que la cooperativa agregó y no tiene regla se acepta: no se puede verificar', () => {
+    expect(contenidoCoincideConExtension('rtf', Buffer.from('cualquier cosa'))).toBe(true);
   });
 });

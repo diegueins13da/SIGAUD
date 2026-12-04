@@ -18,6 +18,7 @@ import {
   type CuerpoRespuesta,
   type EntornoHttp,
 } from '../../soporte-pruebas/entorno-http.js';
+import { conFirmaValida } from '../../soporte-pruebas/archivos.js';
 
 const BASE = '/api/v1/informes';
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
@@ -69,7 +70,9 @@ const subir = (id: string, conexion: Conexion, nombreArchivo: string, contenido:
     'POST',
     `${BASE}/${id}/papeles-trabajo`,
     conexion,
-    cuerpoMultipart([{ campo: 'archivo', nombreArchivo, contenido }]),
+    cuerpoMultipart([
+      { campo: 'archivo', nombreArchivo, contenido: conFirmaValida(nombreArchivo, contenido) },
+    ]),
   );
 
 const reunion = (id: string, conexion: Conexion) =>
@@ -214,7 +217,7 @@ describe('registro del informe (RF-30)', () => {
 describe('papeles de trabajo (RF-32, RF-46)', () => {
   it('guarda el archivo en el NAS con su huella SHA-256 y sin pisar uno del mismo nombre', async () => {
     const id = await crearId(auditor);
-    const contenido = Buffer.from('Papel de trabajo: conciliación de cartera');
+    const contenido = Buffer.from('PKPapel de trabajo: conciliación de cartera');
     const primero = await subir(id, auditor, 'conciliacion.xlsx', contenido);
     expect(primero.estado).toBe(201);
     const segundo = await subir(id, auditor, 'conciliacion.xlsx', 'Otra versión del papel');
@@ -233,6 +236,35 @@ describe('papeles de trabajo (RF-32, RF-46)', () => {
     const enDisco = path.join(raiz, informe.carpetaNas ?? '', '02_Papeles de trabajo');
     expect(readdirSync(enDisco).sort()).toEqual(['conciliacion (2).xlsx', 'conciliacion.xlsx']);
     expect(readFileSync(path.join(enDisco, 'conciliacion.xlsx'))).toEqual(contenido);
+  });
+
+  it('rechaza un archivo cuyo contenido no es lo que dice su extensión, sin dejar nada en el disco (08 §5)', async () => {
+    const id = await crearId(auditor);
+    const informe = await detalle(id);
+    const carpeta = path.join(raiz, informe.carpetaNas ?? '', '02_Papeles de trabajo');
+    const casos: [string, Buffer][] = [
+      // Un programa de Windows y un script web renombrados a documentos.
+      ['factura.pdf', Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00])],
+      ['balance.xlsx', Buffer.from('<html><script>alert(1)</script></html>')],
+      ['foto.png', Buffer.from('%PDF-1.4 esto no es una imagen')],
+      ['vacio.pdf', Buffer.alloc(0)],
+    ];
+    for (const [nombre, contenido] of casos) {
+      // Se arma el envío a mano: el ayudante `subir` completaría la firma que falta.
+      const respuesta = await entorno.peticionCruda(
+        'POST',
+        `${BASE}/${id}/papeles-trabajo`,
+        auditor,
+        cuerpoMultipart([{ campo: 'archivo', nombreArchivo: nombre, contenido }]),
+      );
+      expect(respuesta.estado, nombre).toBe(422);
+      expect(
+        (JSON.parse(respuesta.cuerpo.toString()) as CuerpoRespuesta).error.codigo,
+        nombre,
+      ).toBe('CONTENIDO_NO_COINCIDE');
+    }
+    expect(await papelesDe(id)).toEqual([]);
+    expect(readdirSync(carpeta)).toEqual([]);
   });
 
   it('rechaza un tipo de archivo no permitido sin dejar nada en el disco', async () => {

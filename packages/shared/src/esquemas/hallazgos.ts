@@ -48,7 +48,7 @@ export const esquemaActualizarHallazgo = z
     version: z.number().int().min(1),
   })
   .refine((datos) => Object.keys(datos).some((clave) => clave !== 'version'), {
-    message: 'Indique al menos un dato para cambiar',
+    error: 'Indique al menos un dato para cambiar',
   });
 export type EntradaActualizarHallazgo = z.infer<typeof esquemaActualizarHallazgo>;
 
