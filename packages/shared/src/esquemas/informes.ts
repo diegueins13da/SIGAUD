@@ -29,7 +29,7 @@ export const esquemaActualizarInforme = z
     version: z.number().int().min(1),
   })
   .refine((datos) => datos.asunto !== undefined || datos.actividadId !== undefined, {
-    message: 'Indique al menos un dato para cambiar',
+    error: 'Indique al menos un dato para cambiar',
   });
 export type EntradaActualizarInforme = z.infer<typeof esquemaActualizarInforme>;
 

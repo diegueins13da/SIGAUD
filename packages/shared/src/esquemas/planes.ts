@@ -36,7 +36,7 @@ export const esquemaCrearPlan = z
     copiarDesdeAnio: esquemaAnioPlan.optional(),
   })
   .refine((plan) => plan.origen !== 'copia' || plan.copiarDesdeAnio !== undefined, {
-    message: 'Indique el año del plan que se copia',
+    error: 'Indique el año del plan que se copia',
     path: ['copiarDesdeAnio'],
   });
 export type EntradaCrearPlan = z.infer<typeof esquemaCrearPlan>;
