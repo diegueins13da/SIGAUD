@@ -58,6 +58,7 @@
     "LIMITE_EXCEDIDO": "Hizo demasiados intentos. Espere un momento e intente de nuevo.",
     "ERROR_VALIDACION": "Revise los datos ingresados.",
     "DUPLICADO": "Esa información ya existe.",
+    "duplicado": "Ya existe otro registro con este «{campo}». Use uno distinto.",
     "NO_INSTALADO": "SIGAUD todavía no está instalado en este servidor.",
     "ERROR_INTERNO": "Ocurrió un error inesperado. Intente de nuevo; si continúa, avise al Administrador.",
     "SIN_CONEXION": "No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.",
@@ -137,6 +138,7 @@
       "VALOR_MUY_BAJO": "El valor de «{campo}» es demasiado bajo.",
       "VALOR_MUY_ALTO": "El valor de «{campo}» es demasiado alto.",
       "NO_EXISTE": "«{campo}» no existe.",
+      "FECHA_FUTURA": "«{campo}» no puede ser posterior a hoy.",
       "NO_EDITABLE": "«{campo}» no se puede cambiar en este indicador.",
       "PATRON_REPETIDO": "Los dos tipos de informe no pueden usar el mismo patrón de código.",
       "CAMPO_DESCONOCIDO": "Hay un dato que no corresponde.",
@@ -166,7 +168,35 @@
       "meses": "Meses",
       "mesDestino": "Nuevo mes de inicio",
       "datos": "Cambios",
-      "fechaNueva": "Fecha compromiso nueva"
+      "fechaNueva": "Fecha compromiso nueva",
+      "nombreUsuario": "Nombre de usuario",
+      "correo": "Correo",
+      "area": "Área",
+      "asunto": "Asunto",
+      "origen": "Origen",
+      "codigo": "Código",
+      "actividadId": "Actividad del PAAR",
+      "accion": "Acción",
+      "ejecutor": "Quién la ejecuta",
+      "argumento": "Argumento de la discrepancia",
+      "justificacion": "Justificación",
+      "fechaPropuesta": "Fecha propuesta",
+      "postura": "Postura",
+      "titulo": "Título",
+      "condicion": "Condición",
+      "criterio": "Criterio",
+      "causaRaiz": "Causa raíz",
+      "recomendacion": "Recomendación",
+      "riesgo": "Nivel de riesgo",
+      "cargoId": "Área responsable",
+      "entregable": "Entregable esperado",
+      "motivo": "Motivo",
+      "url": "Dirección del enlace",
+      "porcentajeAvance": "Avance (%)",
+      "realizadaEl": "Fecha de la reunión",
+      "numeroActa": "Número de acta",
+      "asistentes": "Asistentes",
+      "respuestaEscrita": "Respuesta escrita"
     },
     "CAMBIO_PENDIENTE": "Esa actividad ya tiene un cambio por aprobar. Espere a que la Jefatura lo resuelva.",
     "ACTIVIDAD_CERRADA": "La actividad ya se ejecutó o se canceló y no admite más cambios.",
@@ -632,6 +662,7 @@
     "detalle": {
       "cargando": "Cargando el informe…",
       "errorCarga": "No se pudo cargar el informe.",
+      "noEncontrado": "No encontramos este informe. Puede que no exista o que no tenga acceso a él.",
       "volver": "Volver a los informes",
       "devueltoTitulo": "Devuelto con una observación",
       "datos": "Datos del informe",
@@ -815,7 +846,7 @@
     "cargando": "Cargando hallazgos…",
     "errorCarga": "No se pudieron cargar los hallazgos.",
     "reintentar": "Reintentar",
-    "exportar": "Exportar a Excel",
+    "exportar": "Exportar a CSV",
     "riesgo": {
       "alto": "Alto",
       "medio": "Medio",
@@ -904,6 +935,7 @@
     "detalle": {
       "cargando": "Cargando el hallazgo…",
       "errorCarga": "No se pudo cargar el hallazgo.",
+      "noEncontrado": "No encontramos este hallazgo. Puede que no exista o que no tenga acceso a él.",
       "volver": "Volver a los hallazgos",
       "datos": "Datos del hallazgo",
       "informe": "Informe",
@@ -1193,6 +1225,7 @@
       "verificadoEn": "Verificada el {fecha}",
       "hallazgoNuevo": "Hallazgo de reincidencia",
       "registrarTitulo": "Registrar la verificación posterior",
+      "elijaParaRegistrar": "Elija el resultado para poder registrar la verificación.",
       "registrarDescripcion": "Indique si la corrección se mantiene. Si el hallazgo reincide, se crea uno nuevo de riesgo alto (<código>-R), vinculado a este, y se avisa al responsable.",
       "elegir": "Elija el resultado",
       "notaConfirmada": "Nota (opcional)",
@@ -2835,8 +2868,8 @@
       "descripcion": "Intente de nuevo en un momento. Si el problema sigue, avise al Administrador."
     },
     "vacio": {
-      "titulo": "Todavía no hay hallazgos que mostrar",
-      "descripcion": "Cuando se emita un informe con hallazgos, aquí verá su seguimiento."
+      "titulo": "No hay hallazgos abiertos",
+      "descripcion": "Todos los hallazgos emitidos están cerrados, o todavía no hay informes emitidos con hallazgos."
     },
     "semaforo": {
       "verde": "Cumple la meta",
@@ -3013,7 +3046,7 @@
       "alDia": "Ningún trabajo atrasado.",
       "atrasadas": "Trabajos atrasados",
       "debiaMes": "(debía terminar en el mes {mes})",
-      "sinPlan": "Este año todavía no hay un plan aprobado o enviado."
+      "sinPlan": "Todavía no hay un plan aprobado o enviado para {anio}."
     },
     "tramo": {
       "1_30": "De 1 a 30 días",

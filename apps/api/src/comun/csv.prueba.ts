@@ -18,6 +18,6 @@ describe('tablaACsv', () => {
   it('antepone la marca UTF-8 y separa las líneas con CRLF', () => {
     const csv = tablaACsv(['A', 'B'], [['1', 'ñandú']]);
     expect(csv.startsWith(String.fromCodePoint(0xfeff))).toBe(true);
-    expect(csv.slice(1)).toBe('"A","B"\r\n"1","ñandú"\r\n');
+    expect(csv.slice(1)).toBe('"A";"B"\r\n"1";"ñandú"\r\n');
   });
 });

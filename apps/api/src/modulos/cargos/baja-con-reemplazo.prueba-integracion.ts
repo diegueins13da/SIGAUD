@@ -33,11 +33,15 @@ async function persona(nombreUsuario: string): Promise<RespuestaUsuario> {
 async function nuevoAuditado(): Promise<{ id: string; nombreUsuario: string }> {
   contador += 1;
   const nombreUsuario = `baja${String(contador)}`;
+  // Un Auditado representa un área (A-04, ADR-075): se crea el cargo primero y se asigna a la cuenta.
+  const area = await entorno.peticion('POST', CARGOS, admin, { area: `Área ${nombreUsuario}` });
+  const cargoId = (area.cuerpo.datos as { id: string }).id;
   const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
     nombreUsuario,
     nombreCompleto: `Persona ${nombreUsuario}`,
     correo: `${nombreUsuario}@ejemplo.test`,
     rol: 'auditado',
+    cargoId,
   });
   expect(respuesta.estado).toBe(201);
   return { id: (respuesta.cuerpo.datos as { id: string }).id, nombreUsuario };
@@ -83,7 +87,8 @@ describe('responsabilidades de una persona', () => {
     const respuesta = await entorno.peticion('GET', `${USUARIOS}/${a.id}/responsabilidades`, admin);
     expect(respuesta.estado).toBe(200);
     const datos = respuesta.cuerpo.datos as RespuestaResponsabilidades;
-    expect(datos.areas).toHaveLength(2);
+    // Tres áreas: el Auditado trae la suya (se crea con la cuenta, A-04) y las dos de la prueba.
+    expect(datos.areas).toHaveLength(3);
     expect(datos.areas.find((x) => x.cargoId === conHallazgos)).toMatchObject({
       hallazgosAbiertos: 1,
       obligatorio: true,
@@ -96,8 +101,15 @@ describe('responsabilidades de una persona', () => {
   });
 
   it('una persona sin áreas no tiene nada que resolver', async () => {
-    const a = await nuevoAuditado();
-    const datos = (await entorno.peticion('GET', `${USUARIOS}/${a.id}/responsabilidades`, admin))
+    // Un Auditado siempre tiene área (A-04); una persona sin áreas es, p. ej., un auditor.
+    const creada = await entorno.peticion('POST', USUARIOS, admin, {
+      nombreUsuario: 'sinarea',
+      nombreCompleto: 'Persona sin área',
+      correo: 'sinarea@ejemplo.test',
+      rol: 'auditor',
+    });
+    const id = (creada.cuerpo.datos as { id: string }).id;
+    const datos = (await entorno.peticion('GET', `${USUARIOS}/${id}/responsabilidades`, admin))
       .cuerpo.datos as RespuestaResponsabilidades;
     expect(datos).toEqual({ areas: [], suplencias: 0 });
   });
@@ -244,7 +256,8 @@ describe('asignar un área al editar una persona', () => {
     });
     expect(respuesta.estado).toBe(204);
     expect((await cargoPorId(libre.id))?.titular?.nombre).toBe(`Persona ${a.nombreUsuario}`);
-    expect((await persona(a.nombreUsuario)).areas).toHaveLength(1);
+    // Dos áreas: la que trae la cuenta al crearse (A-04) y la que se suma ahora.
+    expect((await persona(a.nombreUsuario)).areas).toHaveLength(2);
   });
 
   it('no reemplaza a un titular existente', async () => {

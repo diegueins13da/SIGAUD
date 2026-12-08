@@ -7,7 +7,7 @@ import {
 import { Boton, CampoAreaTexto, CampoSeleccion, Modal, Pildora, Tarjeta } from '@sigaud/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
 
@@ -121,7 +121,7 @@ function DialogoVerificacion({
       ...(nota.trim() !== '' ? { nota } : {}),
     });
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     if (analizado.data.resultado === 'reincidente' && nota.trim() === '') {
@@ -182,6 +182,7 @@ function DialogoVerificacion({
           onChange={(evento) => {
             setResultado(evento.target.value);
           }}
+          {...(resultado === '' ? { ayuda: t('hallazgos.verificacion.elijaParaRegistrar') } : {})}
         />
         <CampoAreaTexto
           etiqueta={

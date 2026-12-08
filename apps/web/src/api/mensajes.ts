@@ -10,6 +10,44 @@ function textoDeProblemas(problemas: unknown): string {
     .join(' ');
 }
 
+/** Fragmento de un problema de validación de Zod: lo que basta para decir qué campo falla y por qué. */
+export interface ProblemaDeValidacion {
+  readonly code: string;
+  readonly path: readonly PropertyKey[];
+  readonly received?: string;
+  readonly validation?: string;
+}
+
+/** Código de `errores.problemas` que corresponde a un problema de Zod (el mismo que usa la API). */
+function codigoDeProblema(problema: ProblemaDeValidacion): string {
+  if (problema.code === 'invalid_union_discriminator' || problema.received === 'undefined') {
+    return 'REQUERIDO';
+  }
+  if (problema.code === 'too_small') return 'REQUERIDO';
+  if (problema.code === 'too_big') return 'VALOR_MUY_ALTO';
+  if (problema.code === 'invalid_string' && problema.validation === 'url')
+    return 'FORMATO_INVALIDO';
+  return 'INVALIDO';
+}
+
+/**
+ * Mensaje para un formulario que no pasó la validación del navegador: dice el campo y el motivo, como
+ * hace la API, en vez de un «Revise los datos ingresados.» genérico (UX, evaluación del 7 dic 2026).
+ */
+export function textoDeValidacion(problemas: readonly ProblemaDeValidacion[]): string {
+  const base = t('errores.ERROR_VALIDACION');
+  const detalle = problemas
+    .filter((problema) => problema.path.length > 0 && problema.code !== 'unrecognized_keys')
+    .slice(0, 3)
+    .map((problema) =>
+      t(`errores.problemas.${codigoDeProblema(problema)}`, {
+        campo: etiquetaDeCampo(String(problema.path[0])),
+      }),
+    )
+    .join(' ');
+  return [base, detalle].filter(Boolean).join(' ');
+}
+
 /**
  * Mensaje en español para un fallo de la API. Añade el detalle que ayuda a corregir: los motivos de
  * una contraseña débil, los problemas de los niveles de riesgo o los campos que no pasaron la validación.
@@ -23,6 +61,9 @@ export function textoDeFallo(error: unknown): string {
       .filter((motivo): motivo is string => typeof motivo === 'string')
       .map((motivo) => t(`errores.motivosContrasena.${motivo}`));
     return [base, ...textos].join(' ');
+  }
+  if (error.codigo === 'DUPLICADO' && typeof error.detalles?.campo === 'string') {
+    return t('errores.duplicado', { campo: etiquetaDeCampo(error.detalles.campo) });
   }
   if (error.codigo === 'NIVELES_RIESGO_INVALIDOS') {
     return [base, textoDeProblemas(error.detalles?.problemas)].filter(Boolean).join(' ');

@@ -208,7 +208,11 @@ export class UsuariosAdminServicio {
         ...(excluirId ? { id: { not: excluirId } } : {}),
       },
     });
-    if (repetido) throw new ErrorDeConflicto('DUPLICADO', 'Ese correo ya lo usa otra cuenta');
+    if (repetido) {
+      throw new ErrorDeConflicto('DUPLICADO', 'Ese correo ya lo usa otra cuenta', {
+        campo: 'correo',
+      });
+    }
   }
 
   private async rolPorClave(clave: string, cliente: ClienteBaseDatos) {
@@ -325,7 +329,11 @@ export class UsuariosAdminServicio {
       const existente = await tx.usuario.findFirst({
         where: { nombreUsuario: { equals: entrada.nombreUsuario, mode: 'insensitive' } },
       });
-      if (existente) throw new ErrorDeConflicto('DUPLICADO', 'Ese nombre de usuario ya existe');
+      if (existente) {
+        throw new ErrorDeConflicto('DUPLICADO', 'Ese nombre de usuario ya existe', {
+          campo: 'nombreUsuario',
+        });
+      }
       await this.verificarCorreoLibre(entrada.correo, undefined, tx);
       await this.verificarPersonaUnica(entrada.nombreCompleto, rol.clave, undefined, tx);
 

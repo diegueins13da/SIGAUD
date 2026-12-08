@@ -16,7 +16,7 @@ import {
   type ColumnaTabla,
 } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { DialogoTexto } from '../informes/Dialogos';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
@@ -224,7 +224,7 @@ function DialogoSolicitar({
     setError(undefined);
     const analizado = esquemaSolicitarReprogramacion.safeParse({ fechaNueva: fecha, motivo });
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     try {

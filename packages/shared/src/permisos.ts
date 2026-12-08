@@ -140,7 +140,7 @@ const ROLES_POR_PERMISO: MatrizPermisos = {
   'revision_acceso.certificar': [JEFATURA],
   'configuracion_auditoria.administrar': [JEFATURA],
   'sistema.administrar': [ADMINISTRADOR],
-  'bitacora_sistema.ver': [JEFATURA, ADMINISTRADOR],
+  'bitacora_sistema.ver': [ADMINISTRADOR],
 };
 
 /** Permisos de cada rol base, derivados de la matriz anterior. */

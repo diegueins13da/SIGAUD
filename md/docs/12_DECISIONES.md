@@ -771,3 +771,58 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   5. **No se agregó k6.** La prueba propia reutiliza la semilla y la aplicación real sin binarios nuevos. Cliente y servidor comparten proceso y procesador, así que la cifra es más severa que la de un servidor dedicado; con 12 muestras del dashboard su p95 es orientativo (se puede alargar con `SIGAUD_RENDIMIENTO_SEGUNDOS`).
 - **Pendiente de T-707:** OWASP ZAP (*baseline*): necesita descargar la herramienta (y Java), lo que requiere autorización expresa. También la lista de 100 000 contraseñas comprometidas.
 - **Cómo revertir (rollback):** punto de partida con la etiqueta `antes-seguridad-t707` y rama `feature/seguridad-t707`. No hay cambios de base de datos. La firma de archivos se puede quitar sin riesgo de datos (los archivos ya guardados no cambian).
+
+### ADR-074 · Mejoras de experiencia tras la evaluación funcional (7 dic 2026)
+
+- **Contexto:** la evaluación por interfaz con los seis roles (`build/evaluacion/INFORME_FINAL_EVALUACION.md`) encontró mensajes genéricos que no decían el campo, sesiones que terminaban sin aviso, un acceso denegado que parecía un error, y «Mis hallazgos» del auditor que no mostraba los hallazgos de informes en borrador.
+- **Decisión:**
+  - **Validación de formularios:** el mensaje dice el campo y el motivo (`textoDeValidacion`, en `api/mensajes.ts`), con los mismos códigos de `errores.problemas` que usa la API.
+  - **Duplicados:** la API indica el campo repetido (`detalles.campo`) y la interfaz lo nombra («Ya existe otro registro con este «Nombre de usuario»»).
+  - **Sesión:** la pestaña recuerda que tenía sesión (`sessionStorage`). Si al recargar la API dice que no hay sesión, la pantalla de ingreso explica que terminó. Al ingresar se vuelve a la página pedida, solo si es una ruta interna.
+  - **Hallazgo o informe no encontrado:** «No encontramos… Puede que no exista o que no tenga acceso». La API responde 404 también a los ajenos, a propósito, para no revelar que existen. `/informes/nuevo` cuenta como no encontrado.
+  - **«Mis hallazgos» del auditor:** incluye los abiertos de informes en borrador, como dice ADR-052 (B2). El área sigue viendo solo lo emitido.
+  - **Cabecera del hallazgo:** no repite «Cerrado» cuando el estado ya lo dice. El paso de verificación posterior explica qué falta para registrarla. El dashboard sin abiertos dice «No hay hallazgos abiertos» con la explicación de los dos casos.
+- **Pendiente de decisión, sin cambios:** exportar un `.xlsx` real o usar punto y coma en el CSV (requiere librería y su ADR; 05 §3 fija el CSV con coma); quién ve la bitácora del sistema (la Jefatura hoy la lee); si el Consejo debe ver el detalle de un hallazgo.
+- **Lint:** se excluye `build/evaluacion/**`, que son scripts de evaluación fuera del producto.
+
+### ADR-075 · Aplicación de la revisión de la plataforma (8 dic 2026)
+
+- **Contexto:** la revisión del 8 dic 2026 (`build/evaluacion/REVISION_PLATAFORMA_8_DIC_2026.md`) y el informe de evaluación (`INFORME_FINAL_EVALUACION.md`) dejaron decisiones pendientes. La persona responsable pidió aplicarlas todas.
+- **Decisiones:**
+  - **Exportación CSV:** separador punto y coma (`SEPARADOR_CSV` en `comun/csv.ts`), con BOM UTF-8. En configuración española Excel espera «;», y con coma todo cae en una columna. Se aplica a todos los CSV del sistema (hallazgos, bitácora, historial del PAAR y solicitudes de cambio). Los estados se exportan con los nombres de la pantalla y las fechas como DD/MM/AAAA. El botón dice «Exportar a CSV». El `.xlsx` real queda para una decisión posterior, porque exige una dependencia y su propio ADR. La importación del PAAR ya acepta «;» y no cambia.
+  - **Bitácora del sistema (G-01):** solo la ve el Administrador (`bitacora_sistema.ver`). La Jefatura deja de leerla; el informe de cambios para la Jefatura queda como pendiente.
+  - **Auditado sin área (A-04):** el usuario con rol Auditado debe tener un área (`cargoId` o `areaSugeridaId`).
+  - **Reunión de cierre (fecha futura):** la fecha real no puede ser posterior a hoy (fecha de negocio). La API responde `FECHA_FUTURA`.
+  - **Nombres de persona (A-05):** no se aceptan los caracteres `<` ni `>`. Se rechaza en lugar de guardarlo y mostrarlo literal.
+  - **Consulta de informe con identificador no UUID (R-01):** no se consulta a la API; la pantalla dice «No encontramos este informe» al instante.
+  - **Etiqueta del PAAR en el dashboard (R-02):** dice el año del tablero («Todavía no hay un plan aprobado o enviado para 2026»), en vez de «Este año».
+- **No aplicado (decisión pendiente):** el aviso de reprogramación «fuera de plazo» (C-01). La regla vigente (`12_DECISIONES`, ADR de reprogramaciones) no tiene tope de plazo: el escalonamiento por número de reprogramaciones es el control. El tope de 90, 180 o 365 días aplica a la respuesta del plan de acción, no a la reprogramación.
+- **Verificado sin cambio:** R-03 (`/bitacora`): el menú usa `/administracion/bitacora`; no es un defecto.
+- **Pruebas:** lint (0 errores), typecheck y suite completa, ver sección de la revisión.
+
+### ADR-076 · Acento teal de marca y lenguaje vidrio (8 dic 2026)
+
+- **Contexto:** la persona responsable pidió que toda la plataforma (ingreso, cambio de contraseña y el resto) siga un estilo teal estandarizado. La guía (§10) ya fija el lenguaje «vidrio ligero» y la paleta teal de marca; el acento era ámbar.
+- **Decisión:**
+  - Se mantiene el lenguaje vidrio (§10) y no se adopta el estilo de superficies sólidas del catálogo propuesto.
+  - El acento `--accent` pasa de ámbar a teal de marca (`#0E7C7B`), con texto `--accent-texto` blanco. Se usa en la marca del menú y en los contadores de pendientes.
+  - El fondo ambiental pierde el tono ámbar y queda en teal. Los tokens siguen siendo la única fuente de color.
+- **Pendiente:** no existe una pantalla de cambio de contraseña dentro de la sesión (solo «olvidé mi contraseña» y restablecer). Si se necesita, requiere un endpoint nuevo en la API (05 §3) y su pantalla.
+- **Verificación:** pruebas de tokens y de contraste en `packages/ui`, y revisión visual de ingreso y panel.
+
+### ADR-077 · Fuera de alcance: T-703, lo que queda de T-707 y LDAP/Entra ID (T-205/T-206)
+
+- **Contexto:** la persona responsable indicó que no se deben hacer estas tareas en esta entrega.
+- **Decisión:**
+  - T-703 (paquete de Linux `install.sh` + systemd) queda fuera de alcance. Por eso el manual de instalación de T-708 para Linux tampoco se hace.
+  - De T-707 se dan por cerrados OWASP ZAP (*baseline*), la lista de 100 000 contraseñas comprometidas y la migración a Prisma 7. Lo hecho en ADR-073 se mantiene.
+  - LDAP y Entra ID (T-205/T-206) quedan fuera de alcance para la entrega. Su código y pruebas simuladas siguen en ADR-064.
+- **Consecuencias:** T-705 (actualización) y T-706 (pruebas en VM) se hacen solo para Windows, según confirmó la persona responsable. T-706 queda solo con Windows Server 2022 y T-705 no incluye la ruta de Linux. Siguen pendientes el instalador de Windows (T-702), esas dos tareas y la parte de Windows del manual de instalación (T-708).
+
+### ADR-078 · Pendientes fuera de alcance para esta versión y descarga de herramientas del instalador (T-702)
+
+- **Contexto:** la persona responsable revisó los pendientes y autorizó solo la descarga de los instaladores. Indicó que la aplicación es local, de Windows, y no se expone a internet.
+- **Decisión:**
+  - Se descargan Inno Setup, WinSW y Node.js portable para armar el instalador de Windows (T-702).
+  - Quedan **fuera de alcance para esta versión**: la escucha HTTPS directa, la rotación de registros, el `.xlsx`, las fechas de entrega de lo normativo, el memorando de inicio de trabajo y la firma de código del instalador (certificado).
+- **Consecuencias:** estos puntos salen de los pendientes del backlog. Si la escucha HTTPS vuelve a ser necesaria, se abre una tarea nueva con su ADR.

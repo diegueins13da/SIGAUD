@@ -6,7 +6,7 @@ import {
 } from '@sigaud/shared';
 import { Boton, CampoAreaTexto, CampoSeleccion, CampoTexto, Modal } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCargos } from '../paar/api';
 import { useCambioHallazgo, useHallazgo } from './api';
@@ -104,7 +104,7 @@ function Cuerpo({
       if (hallazgo && version !== undefined) {
         const analizado = esquemaActualizarHallazgo.safeParse({ ...valores, version });
         if (!analizado.success) {
-          setError(t('errores.ERROR_VALIDACION'));
+          setError(textoDeValidacion(analizado.error.issues));
           return;
         }
         await ejecutar(
@@ -114,7 +114,7 @@ function Cuerpo({
       } else {
         const analizado = esquemaCrearHallazgo.safeParse({ ...valores, informeId });
         if (!analizado.success) {
-          setError(t('errores.ERROR_VALIDACION'));
+          setError(textoDeValidacion(analizado.error.issues));
           return;
         }
         await ejecutar<{ codigo: string }>(

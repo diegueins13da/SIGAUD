@@ -574,7 +574,7 @@ describe('historial del plan (RF-19)', () => {
     expect(respuesta.headers['content-disposition']).toContain('historial-paar-2033.csv');
     const texto = respuesta.body;
     expect(texto.codePointAt(0)).toBe(0xfeff);
-    expect(texto).toContain('"Fecha","Persona","Rol","Acción"');
+    expect(texto).toContain('"Fecha";"Persona";"Rol";"Acción"');
     // Las fórmulas se neutralizan con un apóstrofo y no quedan al inicio de ninguna celda.
     expect(texto).toContain(`"'=HYPERLINK(""http://ejemplo.invalido"")`);
     expect(texto).not.toContain('"=HYPERLINK');

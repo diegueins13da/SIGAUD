@@ -18,7 +18,7 @@ import {
 import { Link2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ErrorApi } from '../api/cliente';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
 
@@ -65,7 +65,7 @@ export function TarjetaEvidencias({
   async function guardarAvance(): Promise<void> {
     const analizado = esquemaActualizarAvance.safeParse({ porcentajeAvance: Number(avance) });
     if (!analizado.success || avance.trim() === '') {
-      avisos.mostrar(t('errores.ERROR_VALIDACION'), 'error');
+      avisos.mostrar(textoDeValidacion(analizado.success ? [] : analizado.error.issues), 'error');
       return;
     }
     await ejecutarConAviso(
@@ -338,7 +338,7 @@ function DialogoEnlaceEvidencia({
     setError(undefined);
     const analizado = esquemaAgregarEnlacePapel.safeParse({ nombre, url: url.trim() });
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     try {

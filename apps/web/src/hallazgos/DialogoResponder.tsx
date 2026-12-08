@@ -7,7 +7,7 @@ import {
 } from '@sigaud/shared';
 import { Boton, CampoAreaTexto, CampoSeleccion, CampoTexto, Modal } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
 
@@ -44,7 +44,7 @@ export function DialogoResponder({
           : { postura, justificacion };
     const analizado = esquemaResponderHallazgo.safeParse(cuerpo);
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     try {

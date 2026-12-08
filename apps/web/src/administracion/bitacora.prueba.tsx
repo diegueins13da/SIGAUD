@@ -69,7 +69,7 @@ describe('bitácora del sistema (RF-105)', () => {
 
   it('verificar la cadena dice con palabras si está íntegra', async () => {
     instalarServidorFalso({
-      [SESION]: respuestaSesion(sesionDe('jefatura_auditoria')),
+      [SESION]: respuestaSesion(sesionDe('administrador')),
       [LISTA]: { cuerpo: { datos: [], pagina: 1, tamanoPagina: 25, total: 0 } },
       'GET /api/v1/bitacora/verificar': {
         cuerpo: { datos: { valida: true, revisadas: 120, idRoto: null } },

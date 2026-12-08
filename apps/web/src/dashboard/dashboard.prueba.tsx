@@ -482,7 +482,7 @@ describe('dashboard gerencial (RF-80)', () => {
       }),
     );
     expect(
-      screen.getByText('Este año todavía no hay un plan aprobado o enviado.'),
+      screen.getByText('Todavía no hay un plan aprobado o enviado para 2027.'),
     ).toBeInTheDocument();
     expect(
       within(tarjeta(screen.getByRole('main'), 'PAAR a la fecha')).getByText('—'),
@@ -507,7 +507,7 @@ describe('dashboard gerencial (RF-80)', () => {
       },
     });
     renderizarAplicacion('/dashboard');
-    expect(await screen.findByText('Todavía no hay hallazgos que mostrar')).toBeInTheDocument();
+    expect(await screen.findByText('No hay hallazgos abiertos')).toBeInTheDocument();
   });
 
   it('el filtro por tipo de auditoría vuelve a pedir las cifras con ese origen', async () => {

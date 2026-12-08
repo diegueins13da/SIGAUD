@@ -31,12 +31,25 @@ async function idDe(nombreUsuario: string): Promise<string> {
   return usuario.id;
 }
 
+/** Un Auditado representa un área (A-04, ADR-075): si no se indica, se crea un cargo para la cuenta. */
 async function crearAuditado(nombreUsuario: string, extra: object = {}) {
+  // Si la prueba indica su área (`cargoId` o `areaSugeridaId`), no se crea otra.
+  const tieneArea = 'cargoId' in extra || 'areaSugeridaId' in extra;
+  const cargoId = tieneArea
+    ? undefined
+    : (
+        (
+          await entorno.peticion('POST', '/api/v1/administracion/cargos', admin, {
+            area: `Área ${nombreUsuario}`,
+          })
+        ).cuerpo.datos as { id: string }
+      ).id;
   return entorno.peticion('POST', USUARIOS, admin, {
     nombreUsuario,
     nombreCompleto: `Persona ${nombreUsuario}`,
     correo: `${nombreUsuario}@ejemplo.test`,
     rol: 'auditado',
+    ...(cargoId ? { cargoId } : {}),
     ...extra,
   });
 }
@@ -100,7 +113,8 @@ describe('titular elegido de la lista de cuentas', () => {
     expect(cargo?.titular?.nombre).toBe('Persona mtorres');
     expect(cargo?.titular?.correo).toBe('mtorres@ejemplo.test');
     // El área aparece en la lista de usuarios.
-    expect((await usuarios()).find((u) => u.id === usuarioId)?.areas).toEqual(['Marketing']);
+    // La cuenta trae también su propia área (A-04); la de Marketing se suma.
+    expect((await usuarios()).find((u) => u.id === usuarioId)?.areas).toContain('Marketing');
   });
 
   it('rechaza a quien no es Auditado: ve datos de otros roles y no debe responder por un área', async () => {

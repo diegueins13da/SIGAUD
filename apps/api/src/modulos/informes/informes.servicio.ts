@@ -16,7 +16,7 @@ import {
   ErrorProhibido,
   conflictoDeVersion,
 } from '../../comun/errores.js';
-import { fechaDeNegocio } from '../../comun/fechas.js';
+import { fechaDeNegocio, formatearFechaNegocio } from '../../comun/fechas.js';
 import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
@@ -528,6 +528,13 @@ export class InformesServicio {
     entrada: EntradaReunionCierre,
     actor: Actor,
   ): Promise<void> {
+    // Una reunión que aún no ocurrió no puede registrarse como realizada (evaluación del 7 dic 2026).
+    const hoy = formatearFechaNegocio(
+      fechaDeNegocio(this.reloj.ahora(), this.configuracion.zonaHoraria),
+    );
+    if (entrada.realizadaEl > hoy) {
+      throw new ErrorDeValidacion({ realizadaEl: 'FECHA_FUTURA' });
+    }
     await this.prisma.$transaction(async (tx) => {
       const { informe } = await this.cargarDelDueno(tx, id, actor);
       if (informe.estado === 'emitido') {

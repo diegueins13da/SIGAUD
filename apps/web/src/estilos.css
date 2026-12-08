@@ -121,7 +121,7 @@
   height: 32px;
   border-radius: var(--radio-campo);
   background: var(--accent);
-  color: var(--brand-900);
+  color: var(--accent-texto);
 }
 .barra-lateral__navegacion {
   flex: 1;
@@ -518,7 +518,7 @@
   padding: 0 6px;
   border-radius: 11px;
   background: var(--accent);
-  color: var(--ink);
+  color: var(--accent-texto);
   font-size: var(--texto-xs);
   font-weight: 700;
   line-height: 22px;

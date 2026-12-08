@@ -12,6 +12,7 @@ import {
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { ErrorApi } from '../api/cliente';
 import { DialogoTexto } from '../informes/Dialogos';
 import { t } from '../i18n/textos';
 import { useMigas } from '../shell/migas';
@@ -121,7 +122,11 @@ export default function PaginaHallazgo() {
     return (
       <EstadoVacio
         icono={<AlertCircle size={32} />}
-        titulo={t('hallazgos.detalle.errorCarga')}
+        titulo={
+          consulta.error instanceof ErrorApi && consulta.error.codigo === 'NO_ENCONTRADO'
+            ? t('hallazgos.detalle.noEncontrado')
+            : t('hallazgos.detalle.errorCarga')
+        }
         accion={
           <Boton
             onClick={() => {
@@ -167,7 +172,8 @@ export function DetalleHallazgo({
   const botones = (
     <div className="informes__acciones">
       <RiesgoDeHallazgo riesgo={hallazgo.riesgo} />
-      <AlertaDeHallazgo alerta={hallazgo.alerta} />
+      {/* «Cerrado» ya lo dice el estado de abajo («Completado», «Desestimado»…): no se repite. */}
+      {hallazgo.alerta === 'cerrado' ? null : <AlertaDeHallazgo alerta={hallazgo.alerta} />}
       {acciones.responder ? (
         <Boton
           onClick={() => {

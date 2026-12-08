@@ -19,12 +19,11 @@ describe('menú por rol', () => {
     ]);
   });
 
-  it('la Jefatura de Auditoría ve lo mismo y además la Revisión de accesos, Configuración y la Bitácora', () => {
+  it('la Jefatura de Auditoría ve lo mismo y además la Revisión de accesos y Configuración (la bitácora es solo del Administrador, ADR-075)', () => {
     expect(claves('jefatura_auditoria')).toEqual([
       ...claves('auditor'),
       'revisionAccesos',
       'configuracion',
-      'bitacora',
     ]);
   });
 

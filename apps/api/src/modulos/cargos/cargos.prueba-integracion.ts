@@ -29,11 +29,14 @@ let ana: Cuenta;
 
 async function crearCuenta(nombreUsuario: string, nombre: string): Promise<Cuenta> {
   const correo = `${nombreUsuario}@ejemplo.test`;
+  // Un Auditado representa un área (A-04, ADR-075): se crea el cargo y se asigna a la cuenta.
+  const area = await entorno.peticion('POST', RUTA, admin, { area: `Área ${nombreUsuario}` });
   const respuesta = await entorno.peticion('POST', '/api/v1/administracion/usuarios', admin, {
     nombreUsuario,
     nombreCompleto: nombre,
     correo,
     rol: 'auditado',
+    cargoId: (area.cuerpo.datos as { id: string }).id,
   });
   expect(respuesta.estado).toBe(201);
   return { id: (respuesta.cuerpo.datos as { id: string }).id, nombre, correo };

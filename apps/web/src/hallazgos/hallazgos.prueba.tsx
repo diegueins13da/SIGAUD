@@ -170,7 +170,7 @@ describe('lista de hallazgos', () => {
     });
     renderizarAplicacion('/hallazgos');
     await screen.findByRole('table', { name: 'Hallazgos' });
-    expect(screen.getByRole('link', { name: /Exportar a Excel/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Exportar a CSV/ })).toHaveAttribute(
       'href',
       '/api/v1/hallazgos?formato=csv',
     );
@@ -178,7 +178,7 @@ describe('lista de hallazgos', () => {
     await waitFor(() => {
       expect(llamadasA(llamadas, CON_ALERTA)).toHaveLength(1);
     });
-    expect(screen.getByRole('link', { name: /Exportar a Excel/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Exportar a CSV/ })).toHaveAttribute(
       'href',
       '/api/v1/hallazgos?alerta=vencido&formato=csv',
     );
@@ -214,7 +214,7 @@ describe('hallazgos de un informe', () => {
     const modal = await screen.findByRole('dialog', { name: 'Nuevo hallazgo' });
 
     await userEvent.click(within(modal).getByRole('button', { name: 'Agregar hallazgo' }));
-    expect(await within(modal).findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(await within(modal).findByText(/Revise los datos ingresados/)).toBeInTheDocument();
     expect(llamadasA(llamadas, 'POST /api/v1/hallazgos')).toHaveLength(0);
 
     await userEvent.type(within(modal).getByLabelText('Título'), 'Conciliaciones sin revisar');
@@ -396,7 +396,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
     expect(within(modal).getByText(/Plazo máximo para este riesgo: 90 días/)).toBeInTheDocument();
 
     await userEvent.click(within(modal).getByRole('button', { name: 'Enviar respuesta' }));
-    expect(await within(modal).findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(await within(modal).findByText(/Revise los datos ingresados/)).toBeInTheDocument();
     expect(llamadasA(llamadas, `POST ${RUTA}/respuesta`)).toHaveLength(0);
 
     await userEvent.type(within(modal).getByLabelText('Acción que se tomará'), 'Revisar cada mes');
@@ -1195,7 +1195,7 @@ describe('reprogramación escalonada', () => {
     expect(within(modal).getByText(/La aprobará: El auditor dueño/)).toBeInTheDocument();
 
     await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
-    expect(await within(modal).findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(await within(modal).findByText(/Revise los datos ingresados/)).toBeInTheDocument();
     expect(llamadasA(llamadas, `POST ${RUTA}/reprogramaciones`)).toHaveLength(0);
 
     await userEvent.type(within(modal).getByLabelText('Fecha compromiso nueva'), '2027-06-01');

@@ -22,12 +22,25 @@ let admin: Conexion;
 let jefatura: Conexion;
 let auditor: Conexion;
 
-const nueva = {
+/** Un Auditado representa un área (A-04, ADR-075): el identificador del cargo se pide en `beforeAll`. */
+const nueva: {
+  nombreUsuario: string;
+  nombreCompleto: string;
+  correo: string;
+  rol: string;
+  cargoId?: string;
+} = {
   nombreUsuario: 'lcondor',
   nombreCompleto: 'Lucía Cóndor',
   correo: 'lucia.condor@ejemplo.test',
   rol: 'auditado',
 };
+
+/** Crea un cargo sin titular y devuelve su identificador. */
+async function crearArea(nombre: string): Promise<string> {
+  const respuesta = await entorno.peticion('POST', `${BASE}/cargos`, admin, { area: nombre });
+  return (respuesta.cuerpo.datos as { id: string }).id;
+}
 
 /** Pasa el tiempo suficiente para que el ingreso deje de contar como «acaba de confirmar su identidad». */
 function envejecerReautenticacion(): void {
@@ -57,6 +70,7 @@ beforeAll(async () => {
   admin = await entorno.ingresar('admin');
   jefatura = await entorno.ingresar('pvega');
   auditor = await entorno.ingresar('amolina');
+  nueva.cargoId = await crearArea('Área Lucía');
 }, 120_000);
 
 afterAll(async () => {
@@ -117,7 +131,6 @@ describe('usuarios (RF-100, SoD-1)', () => {
 
   it('SoD-1: la misma persona no puede tener otra cuenta con otro rol', async () => {
     const otraCuenta = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
-      ...nueva,
       nombreUsuario: 'lucia2',
       nombreCompleto: 'LUCIA   condor',
       correo: 'otra@ejemplo.test',
@@ -261,6 +274,7 @@ describe('usuarios (RF-100, SoD-1)', () => {
       nombreCompleto: 'Cuenta Temporal',
       correo: 'temporal@ejemplo.test',
       rol: 'auditado',
+      cargoId: await crearArea('Área temporal'),
     });
     const id = (creada.cuerpo.datos as { id: string }).id;
     const sinHistorial = await entorno.peticion('DELETE', `${BASE}/usuarios/${id}`, admin, {

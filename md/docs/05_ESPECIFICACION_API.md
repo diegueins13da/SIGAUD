@@ -256,7 +256,7 @@ Todas las rutas cuelgan de `/administracion` y exigen `sistema.administrar`, sal
 
 | Método y ruta | Permiso | Descripción |
 |---|---|---|
-| `GET /bitacora?accion=&actor=&entidad=&desde=&hasta=&pagina=&tamanoPagina=&formato=json\|csv` | bitacora_sistema.ver | Registros del más reciente al más antiguo, con filtros (la acción y la persona por coincidencia parcial; `desde` y `hasta` son días de negocio inclusivos). `csv` descarga todo lo filtrado (hasta 50 000 filas) y registra `bitacora.exportada`. Fecha inválida → `400` |
+| `GET /bitacora?accion=&actor=&entidad=&desde=&hasta=&pagina=&tamanoPagina=&formato=json\|csv` | bitacora_sistema.ver (solo Administrador, ADR-075) | Registros del más reciente al más antiguo, con filtros (la acción y la persona por coincidencia parcial; `desde` y `hasta` son días de negocio inclusivos). `csv` descarga todo lo filtrado (hasta 50 000 filas, separador `;`, BOM UTF-8; ADR-075) y registra `bitacora.exportada`. Fecha inválida → `400` |
 | `GET /bitacora/acciones` | bitacora_sistema.ver | Las acciones distintas que existen, para el filtro |
 | `GET /bitacora/verificar` | bitacora_sistema.ver | Recorre la cadena de hashes: `{valida, revisadas, idRoto}` |
 

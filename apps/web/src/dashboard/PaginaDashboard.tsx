@@ -428,7 +428,9 @@ function Graficos({
       {tablero.paar ? (
         <AvancePaar paar={tablero.paar} />
       ) : (
-        <p className="dashboard__vacio">{t('dashboard.paar.sinPlan')}</p>
+        <p className="dashboard__vacio">
+          {t('dashboard.paar.sinPlan', { anio: tablero.hoy.slice(0, 4) })}
+        </p>
       )}
     </Tarjeta>
   );

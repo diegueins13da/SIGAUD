@@ -4,7 +4,7 @@ import { Boton, CampoTexto } from '@sigaud/ui';
 import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { LogIn } from 'lucide-react';
 import { ErrorApi } from '../api/cliente';
 import { mensajeDeError, t } from '../i18n/textos';
@@ -29,6 +29,16 @@ const MOTIVOS_ENTRA = [
   'entra_sin_cuenta',
 ];
 
+/**
+ * Página a la que volver tras ingresar: la que pidió antes de la pantalla de ingreso. Solo se acepta una
+ * ruta interna (empieza con «/» y no con «//»), para no redirigir a otro sitio.
+ */
+function destinoTrasIngresar(estadoUbicacion: unknown): string {
+  const desde = (estadoUbicacion as { desde?: unknown } | null)?.desde;
+  if (typeof desde !== 'string' || !desde.startsWith('/') || desde.startsWith('//')) return '/';
+  return desde.startsWith('/ingreso') ? '/' : desde;
+}
+
 function textoDeError(error: unknown): string {
   return error instanceof ErrorApi ? mensajeDeError(error.codigo) : mensajeDeError('ERROR_INTERNO');
 }
@@ -43,6 +53,7 @@ export function PaginaIngreso() {
   const [errorGeneral, setErrorGeneral] = useState<string | undefined>(undefined);
   const proveedores = useProveedores();
   const [parametros] = useSearchParams();
+  const ubicacion = useLocation();
   const errorDeUrl = parametros.get('error');
   const avisoEntra =
     errorDeUrl !== null && MOTIVOS_ENTRA.includes(errorDeUrl)
@@ -56,7 +67,9 @@ export function PaginaIngreso() {
       : etapaElegida;
 
   // Con la sesión completa y sin códigos pendientes de guardar, se entra a la aplicación.
-  if (estado === 'activa' && etapa !== 'recuperacion') return <Navigate to="/" replace />;
+  if (estado === 'activa' && etapa !== 'recuperacion') {
+    return <Navigate to={destinoTrasIngresar(ubicacion.state)} replace />;
+  }
 
   return (
     <main className="ingreso">

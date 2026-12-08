@@ -272,6 +272,29 @@ export function presentarDetalleHallazgo(
 }
 
 /** Texto de cada columna de la exportación. */
+/** Nombres de estado como los ve la persona en la pantalla (mismos textos que la interfaz). */
+const ESTADO_EXPORTACION: Readonly<Record<string, string>> = {
+  esperando_respuesta: 'Sin plan · responder',
+  plan_por_aprobar_auditor: 'Plan por aprobar',
+  plan_por_aprobar_jefatura: 'Plan · aprueba la Jefatura',
+  plan_devuelto: 'Plan devuelto',
+  discrepancia: 'Discrepa',
+  riesgo_por_aprobar_gerencia: 'Riesgo por aprobar',
+  en_curso: 'En curso',
+  evidencia_por_validar_auditor: 'Por validar',
+  evidencia_por_aprobar_jefatura: 'Aprobación de la Jefatura',
+  completado: 'Completado',
+  riesgo_asumido: 'Riesgo asumido',
+  desestimado: 'Desestimado',
+};
+
+/** Fecha AAAA-MM-DD como DD/MM/AAAA, la forma en que se lee en Ecuador. */
+function fechaExportacion(fecha: string | null): string {
+  if (fecha === null) return '';
+  const [anio, mes, dia] = fecha.split('-');
+  return `${dia ?? ''}/${mes ?? ''}/${anio ?? ''}`;
+}
+
 export function filaDeExportacion(hallazgo: HallazgoResumen, contexto: ContextoAlertas): string[] {
   const alerta = alertaDeHallazgo(
     hallazgo.estado as EstadoHallazgo,
@@ -286,9 +309,9 @@ export function filaDeExportacion(hallazgo: HallazgoResumen, contexto: ContextoA
     hallazgo.titulo,
     hallazgo.riesgo,
     hallazgo.cargo.area,
-    hallazgo.estado,
+    ESTADO_EXPORTACION[hallazgo.estado] ?? hallazgo.estado,
     alerta ?? '',
-    fechaONulo(hallazgo.fechaCompromiso) ?? '',
+    fechaExportacion(fechaONulo(hallazgo.fechaCompromiso)),
     String(hallazgo.porcentajeAvance),
     String(hallazgo.cantidadReprogramaciones),
   ];

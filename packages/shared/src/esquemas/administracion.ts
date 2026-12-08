@@ -7,38 +7,61 @@ import {
 
 const texto = (maximo: number) => z.string().trim().min(1).max(maximo);
 
+/** Un nombre de persona no lleva etiquetas HTML: se rechaza en vez de guardarlo y mostrarlo literal (ADR-075). */
+const nombrePersona = z
+  .string()
+  .trim()
+  .min(3)
+  .max(150)
+  .refine((valor) => !/[<>]/.test(valor), { error: 'El nombre no puede contener < ni >' });
+
 // ───── Usuarios (RF-100, SoD-1) ─────
 
-export const esquemaCrearUsuario = z.object({
-  nombreUsuario: z
-    .string()
-    .trim()
-    .regex(
-      /^[a-z0-9._-]{3,50}$/i,
-      'Use letras, números, punto, guion o guion bajo (3 a 50 caracteres)',
-    ),
-  nombreCompleto: z.string().trim().min(3).max(150),
-  correo: z.email().max(200),
-  /** Clave del rol: un rol base o uno derivado. Cada persona tiene un solo rol (SoD-1). */
-  rol: texto(60),
-  requiereDobleFactor: z.boolean().optional(),
-  /**
-   * Dónde se valida su contraseña: en SIGAUD (`local`, la persona la define con un enlace), en el directorio activo
-   * (`ldap`, con su mismo nombre de usuario) o en Microsoft Entra ID (`entra`, se reconoce por su correo).
-   */
-  origen: z.enum(['local', 'ldap', 'entra']).default('local'),
-  /**
-   * Área (cargo) que representará la persona. Solo para el rol de Auditado y solo si el área aún no tiene titular:
-   * la persona queda como titular desde hoy.
-   */
-  cargoId: z.uuid().optional(),
-  /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
-  areaSugeridaId: z.uuid().optional(),
-});
+export const esquemaCrearUsuario = z
+  .object({
+    nombreUsuario: z
+      .string()
+      .trim()
+      .regex(
+        /^[a-z0-9._-]{3,50}$/i,
+        'Use letras, números, punto, guion o guion bajo (3 a 50 caracteres)',
+      ),
+    nombreCompleto: nombrePersona,
+    correo: z.email().max(200),
+    /** Clave del rol: un rol base o uno derivado. Cada persona tiene un solo rol (SoD-1). */
+    rol: texto(60),
+    requiereDobleFactor: z.boolean().optional(),
+    /**
+     * Dónde se valida su contraseña: en SIGAUD (`local`, la persona la define con un enlace), en el directorio activo
+     * (`ldap`, con su mismo nombre de usuario) o en Microsoft Entra ID (`entra`, se reconoce por su correo).
+     */
+    origen: z.enum(['local', 'ldap', 'entra']).default('local'),
+    /**
+     * Área (cargo) que representará la persona. Solo para el rol de Auditado y solo si el área aún no tiene titular:
+     * la persona queda como titular desde hoy.
+     */
+    cargoId: z.uuid().optional(),
+    /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
+    areaSugeridaId: z.uuid().optional(),
+  })
+  .superRefine((datos, contexto) => {
+    // Un auditado representa un área: sin área no tiene sobre qué responder (ADR-075, evaluación del 7 dic 2026).
+    if (
+      datos.rol === 'auditado' &&
+      datos.cargoId === undefined &&
+      datos.areaSugeridaId === undefined
+    ) {
+      contexto.addIssue({
+        code: 'custom',
+        path: ['cargoId'],
+        message: 'El auditado debe tener un área',
+      });
+    }
+  });
 export type EntradaCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 
 export const esquemaActualizarUsuario = z.object({
-  nombreCompleto: z.string().trim().min(3).max(150).optional(),
+  nombreCompleto: nombrePersona.optional(),
   correo: z.email().max(200).optional(),
   rol: texto(60).optional(),
   requiereDobleFactor: z.boolean().optional(),

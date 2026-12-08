@@ -5,7 +5,7 @@ import {
 } from '@sigaud/shared';
 import { Boton, CampoAreaTexto, CampoTexto, CasillaVerificacion, Modal } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioInforme } from './api';
 
@@ -175,7 +175,7 @@ export function DialogoReunion({
       respuestaEscrita,
     });
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     try {
@@ -265,7 +265,7 @@ export function DialogoEnlace({
     setError(undefined);
     const analizado = esquemaAgregarEnlacePapel.safeParse({ nombre, url: url.trim() });
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     try {

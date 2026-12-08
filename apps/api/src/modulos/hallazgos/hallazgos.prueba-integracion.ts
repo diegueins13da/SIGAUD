@@ -383,7 +383,7 @@ describe('lista, alertas y exportación (RF-50, RF-53)', () => {
     const texto = respuesta.cuerpo.toString('utf-8');
     expect(texto.startsWith(String.fromCodePoint(0xfeff))).toBe(true);
     const lineas = texto.trim().split('\r\n');
-    expect(lineas[0]).toContain('"Código","Informe","Origen"');
+    expect(lineas[0]).toContain('"Código";"Informe";"Origen"');
     const esperados = (await todos(jefatura, '&alerta=vencido&riesgo=alto')).length;
     expect(lineas.length - 1).toBe(esperados);
 

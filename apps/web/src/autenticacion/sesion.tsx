@@ -48,6 +48,17 @@ const Contexto = createContext<ContextoSesion | undefined>(undefined);
 
 const RUTA = '/api/v1/autenticacion';
 
+/**
+ * Marca de la pestaña: hubo una sesión activa. Si al recargar la página la API dice que no hay sesión,
+ * la sesión terminó (cierre remoto, inactividad) y la pantalla de ingreso lo explica.
+ */
+const CLAVE_SESION_ACTIVA = 'sigaud.sesionActiva';
+
+function marcarSesionActiva(activa: boolean): void {
+  if (activa) sessionStorage.setItem(CLAVE_SESION_ACTIVA, '1');
+  else sessionStorage.removeItem(CLAVE_SESION_ACTIVA);
+}
+
 interface ResultadoConsulta {
   estado: EstadoSesion;
   sesion: RespuestaSesion | undefined;
@@ -77,6 +88,7 @@ export function SesionProveedor({ children }: { children: ReactNode }) {
   /** Aplica el resultado de consultar la sesión al estado de la pantalla. */
   const aplicar = useCallback((resultado: ResultadoConsulta): void => {
     if (resultado.sesion) establecerTokenCsrf(resultado.sesion.tokenCsrf);
+    marcarSesionActiva(resultado.estado === 'activa');
     setSesion(resultado.sesion);
     setEstado(resultado.estado);
   }, []);
@@ -88,7 +100,10 @@ export function SesionProveedor({ children }: { children: ReactNode }) {
   useEffect(() => {
     let vigente = true;
     void consultarSesion().then((resultado) => {
-      if (vigente) aplicar(resultado);
+      if (!vigente) return;
+      const habiaSesion = sessionStorage.getItem(CLAVE_SESION_ACTIVA) === '1';
+      if (habiaSesion && resultado.estado === 'anonima') setSesionExpirada(true);
+      aplicar(resultado);
     });
     return () => {
       vigente = false;
@@ -99,6 +114,7 @@ export function SesionProveedor({ children }: { children: ReactNode }) {
   useEffect(() => {
     registrarAlExpirarSesion(() => {
       establecerTokenCsrf(undefined);
+      marcarSesionActiva(false);
       clienteConsultas.clear();
       setSesion(undefined);
       setSesionExpirada(true);
@@ -156,6 +172,7 @@ export function SesionProveedor({ children }: { children: ReactNode }) {
       await solicitar('POST', `${RUTA}/salida`, { sinAvisoDeExpiracion: true });
     } finally {
       establecerTokenCsrf(undefined);
+      marcarSesionActiva(false);
       clienteConsultas.clear();
       setSesion(undefined);
       setSesionExpirada(false);

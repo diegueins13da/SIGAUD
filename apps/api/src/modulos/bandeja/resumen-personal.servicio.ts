@@ -41,7 +41,8 @@ export class ResumenPersonalServicio {
     const filas = await this.prisma.hallazgo.findMany({
       where: {
         eliminadoEn: null,
-        informe: { estado: 'emitido', eliminadoEn: null },
+        // El auditor ve también los suyos en un informe aún en borrador (ADR-052, B2); el área solo lo emitido.
+        informe: delAuditor ? { eliminadoEn: null } : { estado: 'emitido', eliminadoEn: null },
         ...(delAuditor ? { levantadoPor: actor.usuarioId } : { cargoId: { in: cargos } }),
       },
       select: {

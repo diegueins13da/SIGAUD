@@ -196,7 +196,7 @@ describe('lista de informes', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo informe' }));
     const modal = await screen.findByRole('dialog', { name: 'Nuevo informe' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Registrar informe' }));
-    expect(await within(modal).findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(await within(modal).findByText(/Revise los datos ingresados/)).toBeInTheDocument();
     expect(llamadasA(llamadas, `POST ${BASE}`)).toHaveLength(0);
   });
 
@@ -584,7 +584,7 @@ describe('acuse de recibo y encuesta', () => {
     expect(await screen.findByText('Área: Gerencia de Negocios')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }));
-    expect(await screen.findByText('Revise los datos ingresados.')).toBeInTheDocument();
+    expect(await screen.findByText(/Revise los datos ingresados/)).toBeInTheDocument();
     expect(llamadasA(llamadas, 'POST /api/v1/encuestas/enc-1/responder')).toHaveLength(0);
 
     await userEvent.selectOptions(screen.getByLabelText('Claridad del informe'), '5');

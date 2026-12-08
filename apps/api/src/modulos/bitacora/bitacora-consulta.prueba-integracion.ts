@@ -37,14 +37,12 @@ afterAll(async () => {
 });
 
 describe('bitácora del sistema (RF-105)', () => {
-  it('la ven el Administrador y la Jefatura; los demás roles y quien no ingresó, no', async () => {
+  it('solo la ve el Administrador; los demás roles, incluida la Jefatura, y quien no ingresó, no (ADR-075)', async () => {
     expect((await entorno.peticion('GET', RUTA, nuevaConexion())).estado).toBe(401);
-    for (const conexion of [auditor, gerencia, area]) {
+    for (const conexion of [auditor, gerencia, area, jefatura]) {
       expect((await entorno.peticion('GET', RUTA, conexion)).estado).toBe(403);
     }
-    for (const conexion of [admin, jefatura]) {
-      expect((await entorno.peticion('GET', RUTA, conexion)).estado).toBe(200);
-    }
+    expect((await entorno.peticion('GET', RUTA, admin)).estado).toBe(200);
   });
 
   it('pagina y filtra por acción, por quién la hizo y por día', async () => {
@@ -75,7 +73,7 @@ describe('bitácora del sistema (RF-105)', () => {
     const csv = await entorno.peticionCruda(
       'GET',
       `${RUTA}?formato=csv&accion=informe.creado`,
-      jefatura,
+      admin,
     );
     expect(csv.estado).toBe(200);
     expect(String(csv.cabeceras['content-type'])).toContain('text/csv');

@@ -16,7 +16,9 @@
   --brand-500: #1a9795;
   --brand-100: #d5ebea;
   --brand-50: #eaf5f4;
-  --accent: #f2b544;
+  /* Acento de marca: teal (ADR-076). Antes era ámbar; ya no se usa en el fondo ni en las insignias. */
+  --accent: #0e7c7b;
+  --accent-texto: #ffffff;
 
   /* ───── Neutros ───── */
   --ink: #172426;
@@ -101,7 +103,7 @@
 
   /* Fondo ambiental: solo en el shell, detrás de los vidrios. Nunca detrás de contenido denso. */
   --ambiente-verde: rgb(14 124 123 / 0.42);
-  --ambiente-ambar: rgb(242 181 68 / 0.4);
+  --ambiente-ambar: rgb(26 151 149 / 0.34);
   --ambiente-azul: rgb(46 111 183 / 0.3);
   --ambiente:
     radial-gradient(640px 540px at 0% 14%, var(--ambiente-verde), transparent 70%),

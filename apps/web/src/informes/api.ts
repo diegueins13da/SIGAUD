@@ -43,10 +43,16 @@ export function useInformes(filtro: FiltroInformes) {
   });
 }
 
+/** Un identificador de informe es un UUID; otra cosa (p. ej. «nuevo») no puede ser un informe. */
+export const IDENTIFICADOR_INFORME =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function useInforme(id: string) {
   return useQuery({
     queryKey: claveInformes('detalle', id),
     queryFn: () => solicitar<RespuestaDetalleInforme>('GET', `${RUTA}/${id}`),
+    // Sin consulta cuando el identificador no es un UUID: no hay nada que pedir a la API.
+    enabled: IDENTIFICADOR_INFORME.test(id),
   });
 }
 

@@ -54,12 +54,17 @@ async function crearCuenta(
   rol: string,
   origen: string,
 ) {
+  // Un Auditado representa un área (A-04, ADR-075): se crea el cargo y se asigna a la cuenta.
+  const area = await entorno.peticion('POST', `${BASE}/cargos`, admin, {
+    area: `Área ${nombreUsuario}`,
+  });
   const respuesta = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
     nombreUsuario,
     nombreCompleto,
     correo,
     rol,
     origen,
+    ...(rol === 'auditado' ? { cargoId: (area.cuerpo.datos as { id: string }).id } : {}),
   });
   expect(respuesta.estado).toBe(201);
 }
@@ -277,7 +282,7 @@ describe('ingreso con el directorio activo (RF-02)', () => {
       nombreUsuario: 'otra',
       nombreCompleto: 'Otra Persona',
       correo: 'otra@coac.test',
-      rol: 'auditado',
+      rol: 'auditor',
       origen: 'ldap',
     });
     expect(creada.estado).toBe(422);

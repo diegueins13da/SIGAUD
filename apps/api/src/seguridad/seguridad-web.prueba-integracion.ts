@@ -255,7 +255,7 @@ describe('asignación masiva (ASVS 5.1.2)', () => {
       nombreUsuario: 'masiva1',
       nombreCompleto: 'Persona Masiva',
       correo: 'masiva1@ejemplo.test',
-      rol: 'auditado',
+      rol: 'auditor',
       hashContrasena: '$argon2id$v=19$m=65536,t=3,p=1$AAAA$BBBB',
       activo: false,
       intentosFallidos: 99,

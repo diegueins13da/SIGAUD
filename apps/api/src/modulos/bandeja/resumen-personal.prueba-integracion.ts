@@ -49,7 +49,7 @@ describe('resumen personal de la bandeja (B2, B4 y B5)', () => {
       where: {
         levantadoPor: usuario.id,
         eliminadoEn: null,
-        informe: { estado: 'emitido', eliminadoEn: null },
+        informe: { eliminadoEn: null },
         estado: { notIn: ['completado', 'riesgo_asumido', 'desestimado'] },
       },
     });

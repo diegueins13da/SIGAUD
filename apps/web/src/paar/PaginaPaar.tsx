@@ -13,7 +13,7 @@ import {
 import { AlertCircle, ClipboardList, FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { usePlanes, useCambioPlan, type ResumenPlan } from './api';
@@ -194,7 +194,7 @@ function NuevoPlan({
     };
     const analizado = esquemaCrearPlan.safeParse(cuerpo);
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     try {

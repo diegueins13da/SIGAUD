@@ -19,7 +19,7 @@ import { ErrorApi } from '../api/cliente';
 import { textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useMigas } from '../shell/migas';
-import { direccionDeArchivo, useCambioInforme, useInforme } from './api';
+import { IDENTIFICADOR_INFORME, direccionDeArchivo, useCambioInforme, useInforme } from './api';
 import { ControlDeEmision, motivosParaEmitir } from './ControlDeEmision';
 import { DialogoEditarInforme, DialogoEnlace, DialogoReunion, DialogoTexto } from './Dialogos';
 import { EstadoInforme } from './EstadoInforme';
@@ -59,6 +59,12 @@ export default function PaginaInforme() {
   const consulta = useInforme(id);
   useMigas(consulta.data ? [{ texto: consulta.data.codigo }] : []);
 
+  // «/informes/nuevo» no es un identificador: es un informe no encontrado, sin consultar a la API.
+  if (!IDENTIFICADOR_INFORME.test(id)) {
+    return (
+      <EstadoVacio icono={<AlertCircle size={32} />} titulo={t('informes.detalle.noEncontrado')} />
+    );
+  }
   if (consulta.isPending) {
     return <Esqueleto forma="lineas" etiqueta={t('informes.detalle.cargando')} />;
   }
@@ -66,7 +72,11 @@ export default function PaginaInforme() {
     return (
       <EstadoVacio
         icono={<AlertCircle size={32} />}
-        titulo={t('informes.detalle.errorCarga')}
+        titulo={
+          consulta.error instanceof ErrorApi && consulta.error.codigo === 'NO_ENCONTRADO'
+            ? t('informes.detalle.noEncontrado')
+            : t('informes.detalle.errorCarga')
+        }
         accion={
           <Boton
             onClick={() => {

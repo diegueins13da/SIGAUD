@@ -52,7 +52,7 @@ Resumen · Matriz de riesgos · Cronograma · Actividades · Recursos · Indicad
 | `--brand-900` | `#0B3B3C` | Barra lateral, títulos fuertes |
 | `--brand-600` | `#0E7C7B` | Botón principal, enlaces, foco |
 | `--brand-700` | `#0B6665` | *Hover* del botón principal |
-| `--accent` | `#F2B544` | Contadores, acentos de marca (con moderación) |
+| `--accent` | `#0E7C7B` (teal de marca, ADR-076) | Marca del menú, contadores de pendientes; texto `--accent-texto` (blanco) encima |
 | `--ink` | `#172426` | Texto principal |
 | `--ink-2` | `#3B4C4E` | Texto secundario |
 | `--muted` | `#5A6B6D` | Texto auxiliar (contraste ≥ 4.5:1 sobre blanco) |

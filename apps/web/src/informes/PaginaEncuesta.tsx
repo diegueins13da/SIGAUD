@@ -14,7 +14,7 @@ import { AlertCircle, CheckCircle2, ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { solicitar } from '../api/cliente';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useMigas } from '../shell/migas';
 import { useCambioInforme } from './api';
@@ -87,7 +87,7 @@ function EncuestaDelArea({ encuesta }: { encuesta: RespuestaEncuestaDelArea }) {
       ...(comentario.trim() !== '' ? { comentario } : {}),
     });
     if (!analizado.success) {
-      setError(t('errores.ERROR_VALIDACION'));
+      setError(textoDeValidacion(analizado.error.issues));
       return;
     }
     try {
