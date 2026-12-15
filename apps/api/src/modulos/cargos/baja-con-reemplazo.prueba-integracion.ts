@@ -141,7 +141,6 @@ describe('desactivar a un titular', () => {
     expect((await persona(a.nombreUsuario)).activo).toBe(false);
     const cargo = await cargoPorId(area);
     expect(cargo?.titular?.nombre).toBe(`Persona ${b.nombreUsuario}`);
-    expect(cargo?.titular?.confirmado).toBe(false);
     // Cada hallazgo abierto deja constancia del cambio y el nuevo titular recibe el aviso.
     const eventos = await entorno.baseDatos.prisma.eventoHallazgo.count({
       where: { tipo: 'titular_cambiado', hallazgo: { cargoId: area } },

@@ -10,14 +10,11 @@ const CONTEXTO_CIFRADO = 'configuracion_sistema:autenticacion_secretos';
 
 const esquemaGuardado = z.object({
   ldapContrasenaCifrada: z.string().optional(),
-  entraSecretoCifrado: z.string().optional(),
 });
 
 export interface SecretosDeAutenticacion {
   /** Contraseña de la cuenta de servicio con la que SIGAUD busca a las personas en el directorio. */
   readonly ldapContrasena?: string;
-  /** Secreto del cliente (la aplicación registrada en Microsoft Entra ID). */
-  readonly entraSecreto?: string;
 }
 
 /**
@@ -39,30 +36,24 @@ export class SecretosAutenticacionServicio {
 
   async obtener(): Promise<SecretosDeAutenticacion> {
     const guardado = await this.leer(this.prisma);
-    const descifrar = (valor: string | undefined): string | undefined =>
-      valor === undefined
+    const ldapContrasena =
+      guardado.ldapContrasenaCifrada === undefined
         ? undefined
-        : this.cifrado.descifrar(Buffer.from(valor, 'base64'), CONTEXTO_CIFRADO).toString('utf-8');
-    const ldapContrasena = descifrar(guardado.ldapContrasenaCifrada);
-    const entraSecreto = descifrar(guardado.entraSecretoCifrado);
-    return {
-      ...(ldapContrasena !== undefined ? { ldapContrasena } : {}),
-      ...(entraSecreto !== undefined ? { entraSecreto } : {}),
-    };
+        : this.cifrado
+            .descifrar(Buffer.from(guardado.ldapContrasenaCifrada, 'base64'), CONTEXTO_CIFRADO)
+            .toString('utf-8');
+    return ldapContrasena !== undefined ? { ldapContrasena } : {};
   }
 
-  async resumen(): Promise<{ ldapTieneContrasena: boolean; entraTieneSecreto: boolean }> {
+  async resumen(): Promise<{ ldapTieneContrasena: boolean }> {
     const guardado = await this.leer(this.prisma);
-    return {
-      ldapTieneContrasena: guardado.ldapContrasenaCifrada !== undefined,
-      entraTieneSecreto: guardado.entraSecretoCifrado !== undefined,
-    };
+    return { ldapTieneContrasena: guardado.ldapContrasenaCifrada !== undefined };
   }
 
-  /** Cambia solo los secretos que llegan; los demás se conservan. Un texto vacío borra el secreto. */
+  /** Cambia solo el secreto que llega; los demás se conservan. Un texto vacío lo borra. */
   async guardar(
     cliente: ClienteBaseDatos,
-    cambios: { ldapContrasena?: string | undefined; entraSecreto?: string | undefined },
+    cambios: { ldapContrasena?: string | undefined },
     actorId: string,
   ): Promise<void> {
     const actual = await this.leer(cliente);
@@ -72,10 +63,6 @@ export class SecretosAutenticacionServicio {
     if (cambios.ldapContrasena !== undefined) {
       if (cambios.ldapContrasena === '') delete siguiente.ldapContrasenaCifrada;
       else siguiente.ldapContrasenaCifrada = cifrar(cambios.ldapContrasena);
-    }
-    if (cambios.entraSecreto !== undefined) {
-      if (cambios.entraSecreto === '') delete siguiente.entraSecretoCifrado;
-      else siguiente.entraSecretoCifrado = cifrar(cambios.entraSecreto);
     }
     const valor = siguiente as Prisma.InputJsonObject;
     await cliente.configuracionSistema.upsert({

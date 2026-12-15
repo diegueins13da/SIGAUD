@@ -63,10 +63,14 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'REPROGRAMACION_PENDIENTE',
   'INTEGRANTE_CON_HORAS',
   'CARGO_CON_HALLAZGOS',
+  /** Las áreas que vienen del directorio no se eliminan; se apagan para hallazgos (ADR-090). */
+  'CARGO_DEL_DIRECTORIO',
   /** La persona elegida como titular o suplente no tiene cuenta activa con el rol de Auditado. */
   'PERSONA_NO_ES_AUDITADO',
   /** El área ya tiene titular: el cambio se hace con «Cambiar titular», que avisa y traspasa los hallazgos. */
   'CARGO_CON_TITULAR',
+  /** El área está apagada para hallazgos: no se le asignan hallazgos nuevos. */
+  'AREA_NO_USA_HALLAZGOS',
   /** El jefe del área debe ser una cuenta activa con correo. */
   'JEFE_NO_VALIDO',
   /** La persona es titular de un área con hallazgos abiertos: hay que elegir quién la reemplaza. */
@@ -81,7 +85,7 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'USUARIO_CON_HISTORIAL',
   /** El rol indicado no existe. */
   'ROL_NO_EXISTE',
-  /** El método de ingreso de la cuenta (directorio activo o Entra) no está habilitado. */
+  /** El método de ingreso de la cuenta (directorio activo) no está habilitado. */
   'METODO_NO_HABILITADO',
   /** Ya hay un respaldo en curso. */
   'RESPALDO_EN_CURSO',
@@ -129,6 +133,16 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'TOKEN_RECUPERACION_INVALIDO',
   /** La base indicada ya la usa una instalación de SIGAUD en funcionamiento. */
   'BASE_DATOS_EN_USO',
+  /** La cuenta viene del directorio activo: sus datos no se editan ni se eliminan en SIGAUD. */
+  'CUENTA_DEL_DIRECTORIO',
+  /** El directorio activo no está habilitado, así que no hay nada que sincronizar. */
+  'DIRECTORIO_NO_HABILITADO',
+  /** Ya hay una sincronización con el directorio en curso. */
+  'SINCRONIZACION_EN_CURSO',
+  /** Solo la Jefatura de Auditoría puede tener también el rol de auditora. */
+  'DOBLE_ROL_REQUIERE_JEFATURA',
+  /** Otra persona ya tiene los dos roles: solo puede haber una a la vez. */
+  'DOBLE_ROL_YA_ASIGNADO',
 ] as const;
 
 export type CodigoErrorTecnico = keyof typeof ERRORES_TECNICOS;

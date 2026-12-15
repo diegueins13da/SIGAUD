@@ -89,8 +89,8 @@ describe('lectura', () => {
     expect(configuracion.equipo.map((integrante) => integrante.codigo).sort()).toEqual([
       'A1',
       'A2',
+      'A3',
       'AI',
-      'JA',
     ]);
     expect(configuracion.indicadores.some((indicador) => indicador.clave === 'cumplimiento')).toBe(
       true,
@@ -221,17 +221,17 @@ describe('logo (RF-90)', () => {
 describe('equipo de auditoría (RF-91, CA-13.2)', () => {
   it('agrega un integrante, lo edita con control de versión y lo quita si no tiene horas', async () => {
     const creado = await entorno.peticion('POST', `${BASE}/integrantes`, jefatura, {
-      codigo: 'a3',
-      nombre: 'Tercer Auditor',
-      puesto: 'Auditor 3',
+      nombre: 'Cuarto Auditor',
+      puesto: 'Auditor 4',
     });
     expect(creado.estado).toBe(201);
     const id = (creado.cuerpo.datos as { id: string }).id;
 
     let integrante = (await leerConfiguracion()).equipo.find((candidato) => candidato.id === id);
+    // La demostración ya tiene A1, A2, A3 y AI: el código automático sigue la numeración.
     expect(integrante).toMatchObject({
-      codigo: 'A3',
-      nombre: 'Tercer Auditor',
+      codigo: 'A4',
+      nombre: 'Cuarto Auditor',
       activo: true,
       conHoras: false,
       version: 1,
@@ -263,15 +263,8 @@ describe('equipo de auditoría (RF-91, CA-13.2)', () => {
     expect((await leerConfiguracion()).equipo.some((candidato) => candidato.id === id)).toBe(false);
   });
 
-  it('no permite repetir el código ni vincular un usuario inexistente', async () => {
-    const repetido = await entorno.peticion('POST', `${BASE}/integrantes`, jefatura, {
-      codigo: 'A1',
-      nombre: 'Otra Persona',
-    });
-    expect(repetido.estado).toBe(409);
-    expect(codigo(repetido.cuerpo)).toBe('DUPLICADO');
+  it('no permite vincular un usuario inexistente', async () => {
     const huerfano = await entorno.peticion('POST', `${BASE}/integrantes`, jefatura, {
-      codigo: 'A9',
       nombre: 'Sin Usuario',
       usuarioId: '00000000-0000-4000-8000-000000000000',
     });
@@ -296,7 +289,6 @@ describe('equipo de auditoría (RF-91, CA-13.2)', () => {
 
   it('al quitar un integrante sin horas, sus actividades normativas quedan sin responsable', async () => {
     const creado = await entorno.peticion('POST', `${BASE}/integrantes`, jefatura, {
-      codigo: 'ZZ',
       nombre: 'Persona Temporal',
     });
     const id = (creado.cuerpo.datos as { id: string }).id;

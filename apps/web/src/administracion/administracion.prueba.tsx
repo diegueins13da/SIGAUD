@@ -33,9 +33,13 @@ const usuario = (extra: Partial<RespuestaUsuario> = {}): RespuestaUsuario => ({
   bloqueado: false,
   dobleFactorInscrito: false,
   requiereDobleFactor: false,
+  auditorAdicional: false,
   sinContrasena: false,
   ultimoIngresoEn: '2027-03-01T15:00:00.000Z',
   areas: [],
+  atributosDirectorio: null,
+  sincronizadoEn: null,
+  editable: true,
   version: 1,
   ...extra,
 });
@@ -57,6 +61,8 @@ describe('personas y áreas en una sola pantalla (ADR-070)', () => {
     aliasCorreo: null,
     nombreJefe: null,
     correoJefe: null,
+    usaParaHallazgos: true,
+    origen: 'local',
     version: 1,
     titular: null,
     suplencias: [],
@@ -134,7 +140,8 @@ describe('usuarios (RF-100)', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('Carolina Ríos')).toBeInTheDocument();
     expect(screen.getByText('Invitación pendiente')).toBeInTheDocument();
-    expect(screen.getByText('Desactivado')).toBeInTheDocument();
+    // «Desactivado» aparece también como opción del filtro: se busca dentro de la tabla.
+    expect(within(screen.getByRole('table')).getByText('Desactivado')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /^Carolina Ríos/ }));
     const panel = await screen.findByRole('dialog');
@@ -202,6 +209,8 @@ describe('usuarios (RF-100)', () => {
       aliasCorreo: null,
       nombreJefe: null,
       correoJefe: null,
+      usaParaHallazgos: true,
+      origen: 'local',
       version: 1,
       titular,
       suplencias: [],
@@ -221,8 +230,6 @@ describe('usuarios (RF-100)', () => {
               nombre: 'Marta',
               correo: 'marta@ejemplo.test',
               desde: '2027-01-01',
-              confirmado: true,
-              venceTraspasoEn: null,
             }),
           ],
         },
@@ -303,9 +310,9 @@ describe('usuarios (RF-100)', () => {
     expect(
       within(area).getByRole('group', { name: 'Áreas nuevas del catálogo (se crean al guardar)' }),
     ).toContainElement(opcion);
-    expect(within(dialogo).getByLabelText('Rol')).toHaveValue('');
+    // Toda persona nueva es Auditado por defecto; al elegir un área, el rol se mantiene en Auditado.
+    expect(within(dialogo).getByLabelText('Rol')).toHaveValue('auditado');
     await userEvent.selectOptions(area, opcion);
-    // Al elegir el área, el rol pasa a Auditado sin tener que adivinarlo.
     expect(within(dialogo).getByLabelText('Rol')).toHaveValue('auditado');
     await userEvent.click(
       within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
@@ -521,6 +528,8 @@ describe('usuarios (RF-100)', () => {
       aliasCorreo: null,
       nombreJefe: null,
       correoJefe: null,
+      usaParaHallazgos: true,
+      origen: 'local',
       version: 1,
       titular: null,
       suplencias: [],
@@ -616,7 +625,7 @@ describe('reglas de alerta, autenticación y sistema', () => {
     });
   });
 
-  it('la autenticación configura el directorio y Entra, prueba la conexión y no pide los secretos guardados', async () => {
+  it('la autenticación configura el directorio, prueba la conexión y no pide la contraseña guardada', async () => {
     const base = {
       cuentasLocales: true,
       ldap: {
@@ -628,11 +637,9 @@ describe('reglas de alerta, autenticación y sistema', () => {
         cuentaServicioDn: '',
         verificarCertificado: true,
       },
-      entra: { habilitado: false, tenantId: '', clientId: '' },
       politicaDobleFactor: 'roles_auditoria_y_administrador',
       inactividadMinutos: 30,
       ldapTieneContrasena: true,
-      entraTieneSecreto: false,
     };
     const { llamadas } = instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('administrador')),
@@ -663,7 +670,6 @@ describe('reglas de alerta, autenticación y sistema', () => {
     const guardado = llamadas.find((l) => l.clave === `PUT ${BASE}/configuracion/autenticacion`)
       ?.cuerpo as object;
     expect(guardado).not.toHaveProperty('ldapContrasenaServicio');
-    expect(guardado).not.toHaveProperty('entraSecretoCliente');
   });
 
   it('el estado del sistema resume la versión, el correo y los archivos', async () => {

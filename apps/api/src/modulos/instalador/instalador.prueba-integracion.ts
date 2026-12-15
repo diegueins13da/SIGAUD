@@ -566,7 +566,7 @@ describe('Asistente de instalación (T-201)', () => {
         const integrante = await cliente.query<{ codigo: string; nombre: string }>(
           `SELECT codigo, nombre FROM integrantes_equipo_auditoria`,
         );
-        expect(integrante.rows).toEqual([{ codigo: 'JA', nombre: 'Paola Vega' }]);
+        expect(integrante.rows).toEqual([{ codigo: 'AI', nombre: 'Paola Vega' }]);
       }, conexion.baseDatos);
     });
   });

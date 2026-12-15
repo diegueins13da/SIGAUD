@@ -18,13 +18,6 @@ import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
 import { AutenticacionServicio, type ContextoConexion } from './autenticacion.servicio.js';
-import { ErrorAplicacion } from '../../comun/errores.js';
-import {
-  EntraServicio,
-  ErrorEntra,
-  NOMBRE_COOKIE_ENTRA,
-  RUTA_COOKIE_ENTRA,
-} from './entra.servicio.js';
 import { RecuperacionContrasenaServicio } from './recuperacion-contrasena.servicio.js';
 import { NOMBRE_COOKIE_SESION, type SesionCreada } from './sesiones.servicio.js';
 
@@ -36,7 +29,6 @@ export class AutenticacionControlador {
   constructor(
     private readonly autenticacion: AutenticacionServicio,
     private readonly recuperacion: RecuperacionContrasenaServicio,
-    private readonly entra: EntraServicio,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
 
@@ -44,48 +36,6 @@ export class AutenticacionControlador {
   @Get('proveedores')
   async proveedores() {
     return { datos: await this.autenticacion.proveedores() };
-  }
-
-  /** Manda a la persona a Microsoft para que ingrese allí (RF-03). Una navegación normal: no lleva token CSRF. */
-  @Publico()
-  @SinTokenCsrf()
-  @Get('entra/inicio')
-  async entraInicio(@Res() respuesta: FastifyReply): Promise<void> {
-    try {
-      const flujo = await this.entra.iniciar();
-      void respuesta.setCookie(NOMBRE_COOKIE_ENTRA, flujo.cookie, {
-        httpOnly: true,
-        secure: this.configuracion.cookiesSeguras,
-        // `Lax` deja pasar la cookie en el regreso desde Microsoft, que es una navegación de nivel superior.
-        sameSite: 'lax',
-        path: RUTA_COOKIE_ENTRA,
-        maxAge: flujo.vigenciaSegundos,
-      });
-      void respuesta.redirect(flujo.url, 302);
-    } catch (error) {
-      void respuesta.redirect(rutaDeError(error), 302);
-    }
-  }
-
-  /** A donde regresa Microsoft: cierra el flujo, crea la sesión y lleva a la persona a la aplicación. */
-  @Publico()
-  @SinTokenCsrf()
-  @Get('entra/retorno')
-  async entraRetorno(
-    @Req() solicitud: FastifyRequest,
-    @Res() respuesta: FastifyReply,
-  ): Promise<void> {
-    const consulta = solicitud.query as { code?: string; state?: string; error?: string };
-    // El flujo es de un solo uso: la cookie se borra pase lo que pase.
-    void respuesta.clearCookie(NOMBRE_COOKIE_ENTRA, { path: RUTA_COOKIE_ENTRA });
-    try {
-      const identidad = await this.entra.retornar(consulta, solicitud.cookies[NOMBRE_COOKIE_ENTRA]);
-      const resultado = await this.autenticacion.ingresarConEntra(identidad, conexionDe(solicitud));
-      this.establecerCookie(respuesta, resultado.sesion);
-      void respuesta.redirect('/', 302);
-    } catch (error) {
-      void respuesta.redirect(rutaDeError(error), 302);
-    }
   }
 
   @Publico()
@@ -242,11 +192,4 @@ function conexionDe(solicitud: FastifyRequest): ContextoConexion {
 function sesionRequerida(solicitud: FastifyRequest): SesionSolicitud {
   if (!solicitud.sesion) throw new ErrorNoAutenticado();
   return solicitud.sesion;
-}
-
-/** Adónde se lleva a la persona si el ingreso con Microsoft no se pudo completar: a la pantalla de ingreso, con el motivo. */
-function rutaDeError(error: unknown): string {
-  if (error instanceof ErrorEntra) return `/ingreso?error=entra_${error.motivo}`;
-  if (error instanceof ErrorAplicacion) return '/ingreso?error=entra_sin_cuenta';
-  return '/ingreso?error=entra_invalido';
 }

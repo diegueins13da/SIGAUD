@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfiguracionLdap, ResultadoPruebaAdministracion } from '@sigaud/shared';
 import { Client, InvalidCredentialsError } from 'ldapts';
+import { ErrorDeNegocio } from '../../comun/errores.js';
 import { ConfiguracionAutenticacionServicio } from './configuracion-autenticacion.servicio.js';
 import { SecretosAutenticacionServicio } from './secretos-autenticacion.servicio.js';
 
@@ -11,6 +12,31 @@ export interface IdentidadLdap {
   readonly nombreCompleto: string | null;
   readonly correo: string | null;
 }
+
+/**
+ * Una persona tal como la trae el directorio en la sincronización. `usuario` es el nombre de inicio de sesión
+ * (`sAMAccountName`); `activa` es `false` si la cuenta está deshabilitada en el directorio.
+ */
+export interface PersonaDirectorio {
+  readonly dn: string;
+  readonly usuario: string;
+  readonly nombreCompleto: string | null;
+  readonly correo: string | null;
+  readonly activa: boolean;
+  /** Atributos adicionales del directorio, por su nombre en SIGAUD (cargo, departamento…); `null` si no tienen valor. */
+  readonly atributos: Readonly<Record<string, string | null>>;
+}
+
+/**
+ * Atributos del directorio que SIGAUD muestra junto a cada persona: nombre en SIGAUD → atributo de Active Directory.
+ * Para leer otro atributo basta con agregarlo aquí.
+ */
+export const ATRIBUTOS_DIRECTORIO = {
+  cargo: 'title',
+  departamento: 'department',
+  telefono: 'telephoneNumber',
+  oficina: 'physicalDeliveryOfficeName',
+} as const;
 
 /**
  * Conexión con el directorio activo. Se reemplaza en las pruebas: no hay un servidor LDAP real contra el cual probar
@@ -30,12 +56,21 @@ export interface ClienteLdap {
     contrasenaServicio: string | undefined,
     usuarioPrueba: string | undefined,
   ): Promise<ResultadoPruebaAdministracion>;
+  /** Todas las personas que cumplen el filtro de personas, paginadas. Lanza un error si no se pudo leer el directorio. */
+  listarPersonas(
+    config: ConfiguracionLdap,
+    contrasenaServicio: string | undefined,
+  ): Promise<PersonaDirectorio[]>;
 }
 
 export const TOKEN_CLIENTE_LDAP = Symbol('TOKEN_CLIENTE_LDAP');
 
 const ESPERA_MAXIMA_MS = 8_000;
 const ATRIBUTOS = ['dn', 'displayName', 'cn', 'mail'] as const;
+/** Tamaño de página al listar personas: el directorio puede tener miles y un solo resultado tendría un límite. */
+const TAMANO_PAGINA_PERSONAS = 500;
+/** Bit de `userAccountControl` que indica una cuenta deshabilitada (RFC de Active Directory). */
+const BIT_CUENTA_DESHABILITADA = 0x0002;
 
 /**
  * Escapa un valor para ponerlo dentro de un filtro LDAP (RFC 4515). Sin esto, quien escribe `*)(uid=*` como usuario
@@ -192,6 +227,54 @@ export class ClienteLdapReal implements ClienteLdap {
       await servicio?.unbind().catch(() => undefined);
     }
   }
+
+  async listarPersonas(
+    config: ConfiguracionLdap,
+    contrasenaServicio: string | undefined,
+  ): Promise<PersonaDirectorio[]> {
+    const servicio = await this.conectarComoServicio(config, contrasenaServicio);
+    try {
+      const { searchEntries } = await servicio.search(config.baseBusqueda, {
+        scope: 'sub',
+        filter: config.filtroPersonas,
+        attributes: [
+          'dn',
+          'sAMAccountName',
+          'displayName',
+          'cn',
+          'mail',
+          'userAccountControl',
+          ...Object.values(ATRIBUTOS_DIRECTORIO),
+        ],
+        paged: { pageSize: TAMANO_PAGINA_PERSONAS },
+      });
+      return searchEntries.flatMap((entrada) => {
+        const persona = personaDeEntrada(entrada);
+        return persona ? [persona] : [];
+      });
+    } finally {
+      await servicio.unbind().catch(() => undefined);
+    }
+  }
+}
+
+/** Convierte una entrada del directorio en una persona; sin nombre de inicio de sesión no se puede sincronizar. */
+export function personaDeEntrada(entrada: Record<string, unknown>): PersonaDirectorio | null {
+  const usuario = texto(entrada.sAMAccountName);
+  if (usuario === null) return null;
+  const control = Number(texto(entrada.userAccountControl) ?? '0');
+  const atributos: Record<string, string | null> = {};
+  for (const [nombre, atributo] of Object.entries(ATRIBUTOS_DIRECTORIO)) {
+    atributos[nombre] = texto(entrada[atributo]);
+  }
+  return {
+    dn: String(entrada.dn),
+    usuario,
+    nombreCompleto: texto(entrada.displayName) ?? texto(entrada.cn),
+    correo: texto(entrada.mail),
+    activa: (control & BIT_CUENTA_DESHABILITADA) === 0,
+    atributos,
+  };
 }
 
 /** Ingreso con el directorio activo (RF-02): lee la configuración y los secretos guardados por el Administrador. */
@@ -234,5 +317,21 @@ export class LdapServicio {
     }
     const guardada = contrasenaServicio ?? (await this.secretos.obtener()).ldapContrasena;
     return this.cliente.probar(config, guardada, usuarioPrueba);
+  }
+
+  /**
+   * Las personas del directorio, para la sincronización. A diferencia del ingreso, aquí un error sí se muestra:
+   * quien sincroniza debe saber que no se pudo leer el directorio y no dar de baja a nadie por ello.
+   */
+  async listarPersonas(): Promise<PersonaDirectorio[]> {
+    const { ldap } = await this.configuracion.obtener();
+    if (!ldap.habilitado) {
+      throw new ErrorDeNegocio(
+        'DIRECTORIO_NO_HABILITADO',
+        'El directorio activo no está habilitado',
+      );
+    }
+    const { ldapContrasena } = await this.secretos.obtener();
+    return this.cliente.listarPersonas(ldap, ldapContrasena);
   }
 }

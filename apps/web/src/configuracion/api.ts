@@ -1,4 +1,4 @@
-import type { RespuestaConfiguracionAuditoria } from '@sigaud/shared';
+import type { PersonaDelDirectorio, RespuestaConfiguracionAuditoria } from '@sigaud/shared';
 import { useAvisos } from '@sigaud/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorApi, solicitar } from '../api/cliente';
@@ -12,6 +12,14 @@ export function useConfiguracion() {
   return useQuery({
     queryKey: CLAVE_CONFIGURACION,
     queryFn: () => solicitar<RespuestaConfiguracionAuditoria>('GET', `${RUTA}/auditoria`),
+  });
+}
+
+/** Cuentas del directorio disponibles para agregar al equipo (solo activas y que aún no integran el equipo). */
+export function usePersonasDelDirectorio() {
+  return useQuery({
+    queryKey: ['configuracion', 'personas-directorio'] as const,
+    queryFn: () => solicitar<PersonaDelDirectorio[]>('GET', `${RUTA}/personas-directorio`),
   });
 }
 

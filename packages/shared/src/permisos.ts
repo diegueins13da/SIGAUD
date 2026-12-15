@@ -66,6 +66,7 @@ export const PERMISOS = [
   'encuesta.responder',
   'revision_acceso.certificar',
   'configuracion_auditoria.administrar',
+  'usuarios.crear_local',
   'sistema.administrar',
   'bitacora_sistema.ver',
 ] as const;
@@ -139,6 +140,8 @@ const ROLES_POR_PERMISO: MatrizPermisos = {
   'encuesta.responder': [AUDITADO],
   'revision_acceso.certificar': [JEFATURA],
   'configuracion_auditoria.administrar': [JEFATURA],
+  // La Jefatura crea cuentas locales (no de Administrador: lo impide el servicio). Queda en la bitácora con su nombre.
+  'usuarios.crear_local': [ADMINISTRADOR, JEFATURA],
   'sistema.administrar': [ADMINISTRADOR],
   'bitacora_sistema.ver': [ADMINISTRADOR],
 };
@@ -159,12 +162,28 @@ export function tienePermiso(rol: ClaveRolBase, permiso: Permiso): boolean {
   return PERMISOS_POR_ROL[rol].has(permiso);
 }
 
+/**
+ * Permisos efectivos de una persona. Si la Jefatura de Auditoría es también auditora (ADR-085), suma los
+ * permisos del rol Auditor. La segregación de funciones no depende del rol sino de quién creó cada cosa.
+ */
+export function permisosEfectivos(
+  rol: ClaveRolBase,
+  auditorAdicional: boolean,
+): ReadonlySet<Permiso> {
+  if (!auditorAdicional) return PERMISOS_POR_ROL[rol];
+  return new Set([...PERMISOS_POR_ROL[rol], ...PERMISOS_POR_ROL[AUDITOR]]);
+}
+
 /** Roles base que tienen el permiso (útil para pruebas y mensajes). */
 export function rolesConPermiso(permiso: Permiso): readonly ClaveRolBase[] {
   return ROLES_POR_PERMISO[permiso];
 }
 
 /** El Administrador no accede al contenido de auditoría (SoD-2): estos permisos nunca se le conceden. */
+// El Administrador conserva la gestión de cuentas (usuarios.crear_local, ADR-084): no es contenido de auditoría.
 export const PERMISOS_DE_CONTENIDO_DE_AUDITORIA: readonly Permiso[] = PERMISOS.filter(
-  (permiso) => permiso !== 'sistema.administrar' && permiso !== 'bitacora_sistema.ver',
+  (permiso) =>
+    permiso !== 'sistema.administrar' &&
+    permiso !== 'bitacora_sistema.ver' &&
+    permiso !== 'usuarios.crear_local',
 );

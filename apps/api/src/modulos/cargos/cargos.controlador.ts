@@ -14,7 +14,7 @@ import {
 } from '@sigaud/shared';
 import type { Actor } from '../../comun/actor.js';
 import { ActorActual } from '../../comun/actor-actual.js';
-import { Publico, RequierePermiso } from '../../comun/permisos.js';
+import { RequierePermiso } from '../../comun/permisos.js';
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { CargosServicio } from './cargos.servicio.js';
 
@@ -114,27 +114,5 @@ export class SuplenciasControlador {
     @Param('id', identificador()) id: string,
   ): Promise<void> {
     await this.cargos.terminarSuplencia(id, actor);
-  }
-}
-
-/**
- * Enlace que recibe el nuevo titular por correo (05 §4.7): público, de un solo uso y con 15 días de vigencia. No hay
- * sesión: el enlace mismo es la prueba, y uno inexistente o vencido responde siempre `404`.
- */
-@Controller('traspaso')
-export class TraspasoControlador {
-  constructor(private readonly cargos: CargosServicio) {}
-
-  @Publico()
-  @Get(':token')
-  async ver(@Param('token') token: string) {
-    return { datos: await this.cargos.verTraspaso(token) };
-  }
-
-  @Publico()
-  @Post(':token/confirmar')
-  @HttpCode(204)
-  async confirmar(@Param('token') token: string): Promise<void> {
-    await this.cargos.confirmarTraspaso(token);
   }
 }

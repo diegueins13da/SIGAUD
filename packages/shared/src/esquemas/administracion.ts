@@ -28,14 +28,11 @@ export const esquemaCrearUsuario = z
       ),
     nombreCompleto: nombrePersona,
     correo: z.email().max(200),
-    /** Clave del rol: un rol base o uno derivado. Cada persona tiene un solo rol (SoD-1). */
-    rol: texto(60),
-    requiereDobleFactor: z.boolean().optional(),
     /**
-     * Dónde se valida su contraseña: en SIGAUD (`local`, la persona la define con un enlace), en el directorio activo
-     * (`ldap`, con su mismo nombre de usuario) o en Microsoft Entra ID (`entra`, se reconoce por su correo).
+     * Clave del rol: un rol base o uno derivado. Cada persona tiene un solo rol (SoD-1). Por defecto, Auditado.
      */
-    origen: z.enum(['local', 'ldap', 'entra']).default('local'),
+    rol: texto(60).default('auditado'),
+    requiereDobleFactor: z.boolean().optional(),
     /**
      * Área (cargo) que representará la persona. Solo para el rol de Auditado y solo si el área aún no tiene titular:
      * la persona queda como titular desde hoy.
@@ -69,6 +66,8 @@ export const esquemaActualizarUsuario = z.object({
   cargoId: z.uuid().optional(),
   /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
   areaSugeridaId: z.uuid().optional(),
+  /** Solo para la Jefatura de Auditoría: también es auditora (una sola persona a la vez, si la cooperativa lo permite). */
+  auditorAdicional: z.boolean().optional(),
   version: z.number().int(),
 });
 export type EntradaActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;
@@ -118,14 +117,38 @@ export const esquemaRespuestaUsuario = z.object({
   /** La persona ya registró su aplicación de códigos. */
   dobleFactorInscrito: z.boolean(),
   requiereDobleFactor: z.boolean(),
+  /** Jefatura de Auditoría que también es auditora (ADR-085). */
+  auditorAdicional: z.boolean(),
   /** Todavía no definió su contraseña: el enlace de invitación sigue pendiente. */
   sinContrasena: z.boolean(),
   ultimoIngresoEn: z.string().nullable(),
   /** Áreas de las que es titular hoy (vacío si no representa a ninguna). */
   areas: z.array(z.string()),
+  /** Atributos que trajo el directorio (cargo, departamento…). `null` en las cuentas locales. */
+  atributosDirectorio: z.record(z.string(), z.string().nullable()).nullable(),
+  /** Última vez que el directorio confirmó la cuenta. `null` en las cuentas locales. */
+  sincronizadoEn: z.string().nullable(),
+  /** Solo las cuentas locales se editan y se eliminan aquí; las del directorio se cambian en el directorio. */
+  editable: z.boolean(),
   version: z.number().int(),
 });
 export type RespuestaUsuario = z.infer<typeof esquemaRespuestaUsuario>;
+
+/** Lo que dejó la última sincronización con el directorio activo. */
+export const esquemaResultadoSincronizacionDirectorio = z.object({
+  creadas: z.number().int(),
+  actualizadas: z.number().int(),
+  desactivadas: z.number().int(),
+  reactivadas: z.number().int(),
+  /** Nombres de usuario que ya existían como cuenta local: no se tocan y se deben resolver a mano. */
+  conflictos: z.array(z.string()),
+  /** Personas dadas de baja que tenían hallazgos o actividades: se avisó para cambiar el responsable. */
+  avisosCambioResponsable: z.number().int(),
+  sincronizadoEn: z.string(),
+});
+export type ResultadoSincronizacionDirectorio = z.infer<
+  typeof esquemaResultadoSincronizacionDirectorio
+>;
 
 export const esquemaRespuestaRolAdministracion = z.object({
   clave: z.string(),
@@ -177,14 +200,12 @@ export type ResultadoPruebaAdministracion = z.infer<typeof esquemaResultadoPrueb
 /** Lo que se guarda: la configuración y, aparte y cifrados, los secretos. Un secreto ausente conserva el guardado. */
 export const esquemaGuardarAutenticacion = esquemaConfiguracionAutenticacion.extend({
   ldapContrasenaServicio: z.string().max(256).optional(),
-  entraSecretoCliente: z.string().max(512).optional(),
 });
 export type EntradaGuardarAutenticacion = z.infer<typeof esquemaGuardarAutenticacion>;
 
 /** Lo que se devuelve: la configuración y si hay secretos guardados; nunca los secretos. */
 export const esquemaRespuestaAutenticacion = esquemaConfiguracionAutenticacion.extend({
   ldapTieneContrasena: z.boolean(),
-  entraTieneSecreto: z.boolean(),
 });
 export type RespuestaAutenticacion = z.infer<typeof esquemaRespuestaAutenticacion>;
 
@@ -196,12 +217,6 @@ export const esquemaProbarLdap = z.object({
   usuarioPrueba: z.string().trim().max(100).optional(),
 });
 export type EntradaProbarLdap = z.infer<typeof esquemaProbarLdap>;
-
-export const esquemaProbarEntra = z.object({
-  tenantId: z.string().trim().min(1).max(100),
-  clientId: z.string().trim().min(1).max(100),
-});
-export type EntradaProbarEntra = z.infer<typeof esquemaProbarEntra>;
 
 // ───── Almacenamiento (RF-103) ─────
 

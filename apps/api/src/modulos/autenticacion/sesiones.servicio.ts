@@ -80,7 +80,11 @@ export class SesionesServicio {
     const id = hashDeToken(token);
     const sesion = await this.prisma.sesion.findUnique({
       where: { id },
-      include: { usuario: { include: { rolUsuario: { include: { rol: true } } } } },
+      include: {
+        usuario: {
+          include: { rolUsuario: { include: { rol: true } }, dobleRolJefatura: true },
+        },
+      },
     });
     if (!sesion) return null;
 
@@ -111,6 +115,7 @@ export class SesionesServicio {
       claveRol: rol.clave,
       nombreRol: rol.nombre,
       rolBase: (rol.claveRolBase ?? rol.clave) as ClaveRolBase,
+      auditorAdicional: sesion.usuario.dobleRolJefatura !== null,
     };
   }
 

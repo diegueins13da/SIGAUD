@@ -14,7 +14,7 @@ export const CLAVES_ROL_BASE = [
 ] as const;
 export type ClaveRolBase = (typeof CLAVES_ROL_BASE)[number];
 
-export const ORIGENES_AUTENTICACION = ['local', 'ldap', 'entra'] as const;
+export const ORIGENES_AUTENTICACION = ['local', 'ldap'] as const;
 export type OrigenAutenticacion = (typeof ORIGENES_AUTENTICACION)[number];
 
 // ── Configuración ──

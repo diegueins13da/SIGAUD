@@ -2,6 +2,17 @@ import { CampoSeleccion } from '@sigaud/ui';
 import { t } from '../i18n/textos';
 import { useUsuarios } from './api-administracion';
 
+/** Mismo criterio que la API para reconocer un área ya existente (sin tildes ni mayúsculas, «Jefa» = «Jefe»). */
+export function claveDeArea(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\bjefa\b/g, 'jefe')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
  * Las áreas solo **relacionan** con una persona: se elige de la lista de cuentas y nunca se vuelven a escribir su nombre
  * ni su correo, que se piden una sola vez en «Personas» (ADR-071).
@@ -18,6 +29,8 @@ interface Propiedades {
   quienes?: 'auditados' | 'todas';
   /** Texto de la opción vacía; sin él, hay que elegir a alguien. */
   opcionVacia?: string;
+  /** Área cuyo departamento del directorio limita la lista. Si ninguna persona de ese departamento sirve, se muestran todas. */
+  departamento?: string;
 }
 
 export function SelectorPersona({
@@ -26,14 +39,25 @@ export function SelectorPersona({
   etiqueta,
   quienes = 'auditados',
   opcionVacia,
+  departamento,
 }: Propiedades) {
   const usuarios = useUsuarios();
-  const cuentas = (usuarios.data ?? []).filter(
+  const elegibles = (usuarios.data ?? []).filter(
     (usuario) =>
       usuario.activo &&
       usuario.correo !== null &&
       (quienes === 'todas' || (usuario.rol.claveBase ?? usuario.rol.clave) === 'auditado'),
   );
+  // Un área de departamento del directorio: primero las personas de ese departamento, si hay alguna.
+  const delDepartamento =
+    departamento === undefined
+      ? []
+      : elegibles.filter(
+          (usuario) =>
+            usuario.atributosDirectorio?.departamento != null &&
+            claveDeArea(usuario.atributosDirectorio.departamento) === claveDeArea(departamento),
+        );
+  const cuentas = delDepartamento.length > 0 ? delDepartamento : elegibles;
   const elegida = cuentas.find((cuenta) => cuenta.id === valor);
 
   const ayuda =
@@ -60,10 +84,10 @@ export function SelectorPersona({
           alCambiar(e.target.value);
         }}
       />
-      {elegida ? (
+      {elegida && quienes !== 'todas' ? (
         <p className="configuracion__ayuda">
           {elegida.correo}
-          {quienes === 'auditados' && elegida.areas.length > 0
+          {elegida.areas.length > 0
             ? ` · ${t('cargos.persona.yaEsTitular', { areas: elegida.areas.join(', ') })}`
             : ''}
         </p>

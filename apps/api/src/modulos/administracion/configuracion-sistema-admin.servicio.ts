@@ -4,7 +4,6 @@ import type { Prisma } from '@prisma/client';
 import {
   esquemaConfiguracionAutenticacion,
   type EntradaGuardarAutenticacion,
-  type EntradaProbarEntra,
   type EntradaProbarLdap,
   type RespuestaAutenticacion,
   type EntradaAlmacenamientoAdministracion,
@@ -22,7 +21,6 @@ import { Reloj } from '../../comun/reloj.js';
 import { VERSION_APLICACION } from '../../version.js';
 import { AlmacenamientoServicio } from '../archivos/almacenamiento.servicio.js';
 import { ConfiguracionAutenticacionServicio } from '../autenticacion/configuracion-autenticacion.servicio.js';
-import { EntraServicio } from '../autenticacion/entra.servicio.js';
 import { LdapServicio } from '../autenticacion/ldap.servicio.js';
 import { SecretosAutenticacionServicio } from '../autenticacion/secretos-autenticacion.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
@@ -54,7 +52,6 @@ export class ConfiguracionSistemaAdminServicio {
     private readonly autenticacion: ConfiguracionAutenticacionServicio,
     private readonly secretos: SecretosAutenticacionServicio,
     private readonly ldap: LdapServicio,
-    private readonly entra: EntraServicio,
     private readonly reloj: Reloj,
     @Inject(TOKEN_CONFIGURACION) private readonly configuracion: ConfiguracionAplicacion,
   ) {}
@@ -223,21 +220,21 @@ export class ConfiguracionSistemaAdminServicio {
   }
 
   /**
-   * Guarda la política de ingreso. Habilitar el directorio o Entra exige tenerlos configurados por completo, y los
-   * secretos (contraseña de la cuenta de servicio, secreto del cliente) se guardan cifrados y aparte, sin volver a
-   * mostrarse nunca. Un secreto que no llega se conserva; uno vacío se borra.
+   * Guarda la política de ingreso. Habilitar el directorio exige tenerlo configurado por completo, y la contraseña de
+   * la cuenta de servicio se guarda cifrada y aparte, sin volver a mostrarse nunca. Un secreto que no llega se
+   * conserva; uno vacío se borra.
    */
   async guardarAutenticacion(entrada: EntradaGuardarAutenticacion, actor: Actor): Promise<void> {
-    const { ldapContrasenaServicio, entraSecretoCliente, ...config } = entrada;
+    const { ldapContrasenaServicio, ...config } = entrada;
     const nueva = esquemaConfiguracionAutenticacion.parse(config);
-    if (!nueva.cuentasLocales && !nueva.ldap.habilitado && !nueva.entra.habilitado) {
+    if (!nueva.cuentasLocales && !nueva.ldap.habilitado) {
       throw new ErrorDeNegocio(
         'AUTENTICACION_SIN_METODO',
         'Debe quedar habilitado al menos un método de ingreso',
       );
     }
     const antes = await this.obtenerAutenticacion();
-    const { ldap, entra } = nueva;
+    const { ldap } = nueva;
     if (ldap.habilitado) {
       const incompleto: Record<string, string> = {};
       if (ldap.url === '') incompleto.url = 'REQUERIDO';
@@ -252,29 +249,13 @@ export class ConfiguracionSistemaAdminServicio {
       }
       if (Object.keys(incompleto).length > 0) throw new ErrorDeValidacion(incompleto);
     }
-    if (entra.habilitado) {
-      const incompleto: Record<string, string> = {};
-      if (entra.tenantId === '') incompleto.tenantId = 'REQUERIDO';
-      if (entra.clientId === '') incompleto.clientId = 'REQUERIDO';
-      if (
-        !(antes.entraTieneSecreto || (entraSecretoCliente ?? '') !== '') ||
-        entraSecretoCliente === ''
-      ) {
-        incompleto.entraSecretoCliente = 'REQUERIDO';
-      }
-      if (Object.keys(incompleto).length > 0) throw new ErrorDeValidacion(incompleto);
-    }
     await this.prisma.$transaction(async (tx) => {
       await tx.configuracionSistema.upsert({
         where: { clave: 'autenticacion' },
         create: { clave: 'autenticacion', valor: nueva, actualizadoPor: actor.usuarioId },
         update: { valor: nueva, actualizadoPor: actor.usuarioId },
       });
-      await this.secretos.guardar(
-        tx,
-        { ldapContrasena: ldapContrasenaServicio, entraSecreto: entraSecretoCliente },
-        actor.usuarioId,
-      );
+      await this.secretos.guardar(tx, { ldapContrasena: ldapContrasenaServicio }, actor.usuarioId);
       // `parse` descarta las marcas «tiene secreto»: en la bitácora solo va la configuración.
       const configuracionAntes = esquemaConfiguracionAutenticacion.parse(antes);
       await this.bitacora.registrar(
@@ -286,7 +267,6 @@ export class ConfiguracionSistemaAdminServicio {
           despues: {
             ...nueva,
             ldapContrasenaCambiada: ldapContrasenaServicio !== undefined,
-            entraSecretoCambiado: entraSecretoCliente !== undefined,
           },
           actor,
         },
@@ -299,11 +279,6 @@ export class ConfiguracionSistemaAdminServicio {
   /** Comprueba la cuenta de servicio del directorio (y busca a una persona, si se indica), sin guardar nada. */
   probarLdap(entrada: EntradaProbarLdap): Promise<ResultadoPruebaAdministracion> {
     return this.ldap.probar(entrada.ldap, entrada.contrasenaServicio, entrada.usuarioPrueba);
-  }
-
-  /** Comprueba que el inquilino de Microsoft existe y dice qué dirección de retorno registrar en Entra. */
-  probarEntra(entrada: EntradaProbarEntra): Promise<ResultadoPruebaAdministracion> {
-    return this.entra.probar(entrada.tenantId, entrada.clientId);
   }
 
   // ───── Estado del sistema ─────

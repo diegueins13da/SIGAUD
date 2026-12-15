@@ -15,6 +15,7 @@ import {
   type EntradaCrearActividadNormativa,
   type EntradaCrearIndicador,
   type EntradaCrearIntegrante,
+  type PersonaDelDirectorio,
   type EntradaCrearRol,
   type EntradaNivelRiesgo,
   type EntradaSubirLogo,
@@ -28,6 +29,7 @@ import {
   ErrorDeValidacion,
   ErrorNoEncontrado,
 } from '../../comun/errores.js';
+import { siguienteCodigoIntegrante } from '../../dominio/codigo-integrante.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { PrismaServicio } from '../base-datos/prisma.servicio.js';
 
@@ -306,18 +308,68 @@ export class ConfiguracionAuditoriaServicio {
 
   // ───────────── Equipo de auditoría ─────────────
 
+  /**
+   * Cuentas activas que todavía no integran el equipo: las del directorio (con cargo y departamento)
+   * y las locales. La Jefatura las ve aunque no administre usuarios: la pestaña Equipo las necesita.
+   */
+
+  async personasDelDirectorio(): Promise<PersonaDelDirectorio[]> {
+    const [usuarios, integrantes] = await Promise.all([
+      this.prisma.usuario.findMany({
+        where: { activo: true },
+        select: {
+          id: true,
+          nombreCompleto: true,
+          correo: true,
+          origenAutenticacion: true,
+          atributosDirectorio: true,
+        },
+        orderBy: { nombreCompleto: 'asc' },
+      }),
+      this.prisma.integranteEquipoAuditoria.findMany({
+        where: { usuarioId: { not: null } },
+        select: { usuarioId: true },
+      }),
+    ]);
+    const enEquipo = new Set(integrantes.map((integrante) => integrante.usuarioId));
+    return usuarios
+      .filter((usuario) => !enEquipo.has(usuario.id))
+      .map((usuario) => {
+        const atributos = usuario.atributosDirectorio;
+        const registro =
+          typeof atributos === 'object' && atributos !== null && !Array.isArray(atributos)
+            ? atributos
+            : {};
+        const texto = (valor: unknown): string | null =>
+          typeof valor === 'string' && valor !== '' ? valor : null;
+        return {
+          id: usuario.id,
+          nombreCompleto: usuario.nombreCompleto,
+          correo: usuario.correo,
+          origen: usuario.origenAutenticacion === 'ldap' ? 'ldap' : 'local',
+          cargo: texto(registro.cargo),
+          departamento: texto(registro.departamento),
+        };
+      });
+  }
+
+  /**
+   * El código lo asigna el servidor (A1, A2…; AI para la Jefatura). La entrada no lo trae, así
+   * que el integrante nunca choca con uno existente salvo por una carrera entre dos altas.
+   */
   async crearIntegrante(entrada: EntradaCrearIntegrante, actor: Actor): Promise<string> {
     return this.prisma.$transaction(async (tx) => {
-      if (await tx.integranteEquipoAuditoria.findUnique({ where: { codigo: entrada.codigo } })) {
-        throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un integrante con ese código', {
-          campo: 'codigo',
-        });
-      }
-      await this.exigirUsuario(tx, entrada.usuarioId);
-      const creado = await tx.integranteEquipoAuditoria.create({ data: entrada });
+      const usuario = await this.exigirUsuario(tx, entrada.usuarioId);
+      const existentes = await tx.integranteEquipoAuditoria.findMany({ select: { codigo: true } });
+      const codigo = siguienteCodigoIntegrante(
+        existentes.map((integrante) => integrante.codigo),
+        usuario?.rolUsuario?.rol.claveRolBase === 'jefatura_auditoria',
+      );
+      const datos = { ...entrada, codigo };
+      const creado = await tx.integranteEquipoAuditoria.create({ data: datos });
       await this.registrar(tx, actor, 'integrantes_equipo_auditoria', creado.id, {
         antes: null,
-        despues: entrada,
+        despues: datos,
       });
       return creado.id;
     });
@@ -369,13 +421,15 @@ export class ConfiguracionAuditoriaServicio {
     });
   }
 
-  private async exigirUsuario(
-    tx: Transaccion,
-    usuarioId: string | null | undefined,
-  ): Promise<void> {
-    if (usuarioId && !(await tx.usuario.findUnique({ where: { id: usuarioId } }))) {
-      throw new ErrorDeValidacion({ usuarioId: 'NO_EXISTE' });
-    }
+  /** Devuelve la cuenta con su rol (o `null` si el integrante es externo) y valida que exista. */
+  private async exigirUsuario(tx: Transaccion, usuarioId: string | null | undefined) {
+    if (!usuarioId) return null;
+    const usuario = await tx.usuario.findUnique({
+      where: { id: usuarioId },
+      include: { rolUsuario: { include: { rol: true } } },
+    });
+    if (!usuario) throw new ErrorDeValidacion({ usuarioId: 'NO_EXISTE' });
+    return usuario;
   }
 
   // ───────────── Metodología de riesgo ─────────────

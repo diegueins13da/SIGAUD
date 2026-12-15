@@ -4,7 +4,6 @@ import type {
   ResultadoVerificacionRespaldo,
   ResumenRespaldo,
   EntradaGuardarAutenticacion,
-  EntradaProbarEntra,
   EntradaProbarLdap,
   RespuestaAutenticacion,
   EntradaActualizarReglaAlerta,
@@ -21,6 +20,7 @@ import type {
   RespuestaSmtp,
   RespuestaUsuario,
   ResultadoPruebaAdministracion,
+  ResultadoSincronizacionDirectorio,
 } from '@sigaud/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { solicitar } from '../api/cliente';
@@ -61,6 +61,12 @@ function useCambioUsuarios<Entrada, Salida = unknown>(
 export const useCrearUsuario = () =>
   useCambioUsuarios((cuerpo: EntradaCrearUsuario) =>
     solicitar<{ id: string }>('POST', `${BASE}/usuarios`, { cuerpo }),
+  );
+
+/** Botón «Sincronizar desde AD»: trae ahora las personas del directorio (sin esperar al intervalo). */
+export const useSincronizarDirectorio = () =>
+  useCambioUsuarios(() =>
+    solicitar<ResultadoSincronizacionDirectorio>('POST', `${BASE}/usuarios/sincronizar-directorio`),
   );
 
 export const useActualizarUsuario = () =>
@@ -202,16 +208,6 @@ export const useProbarLdap = () =>
       solicitar<ResultadoPruebaAdministracion>(
         'POST',
         `${BASE}/configuracion/autenticacion/ldap/probar`,
-        { cuerpo },
-      ),
-  });
-
-export const useProbarEntra = () =>
-  useMutation({
-    mutationFn: (cuerpo: EntradaProbarEntra) =>
-      solicitar<ResultadoPruebaAdministracion>(
-        'POST',
-        `${BASE}/configuracion/autenticacion/entra/probar`,
         { cuerpo },
       ),
   });

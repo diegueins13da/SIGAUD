@@ -4,7 +4,6 @@ import {
   esquemaActualizarUsuario,
   esquemaAlmacenamientoAdministracion,
   esquemaGuardarAutenticacion,
-  esquemaProbarEntra,
   esquemaProbarLdap,
   esquemaCrearUsuario,
   esquemaIdentificador,
@@ -13,7 +12,6 @@ import {
   esquemaProbarSmtp,
   esquemaSmtpAdministracion,
   type EntradaGuardarAutenticacion,
-  type EntradaProbarEntra,
   type EntradaProbarLdap,
   type EntradaActualizarReglaAlerta,
   type EntradaActualizarUsuario,
@@ -30,6 +28,7 @@ import { RequierePermiso, RequiereReautenticacion } from '../../comun/permisos.j
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { ConfiguracionSistemaAdminServicio } from './configuracion-sistema-admin.servicio.js';
 import { ReglasAlertaAdminServicio } from './reglas-alerta-admin.servicio.js';
+import { SincronizacionDirectorioServicio } from './sincronizacion-directorio.servicio.js';
 import { UsuariosAdminServicio } from './usuarios-admin.servicio.js';
 
 const identificador = () => new TuberiaZod(esquemaIdentificador);
@@ -38,12 +37,23 @@ const claveDeRegla = () => new TuberiaZod(z.string().regex(/^[a-z_]{3,60}$/));
 /** Usuarios y roles (RF-100, SoD-1). Las acciones que cambian el acceso de otra persona piden reautenticación. */
 @Controller('administracion')
 export class AdministracionUsuariosControlador {
-  constructor(private readonly usuarios: UsuariosAdminServicio) {}
+  constructor(
+    private readonly usuarios: UsuariosAdminServicio,
+    private readonly sincronizacion: SincronizacionDirectorioServicio,
+  ) {}
 
   @RequierePermiso('sistema.administrar')
   @Get('usuarios')
   async listar() {
     return { datos: await this.usuarios.listar() };
+  }
+
+  /** Botón «Sincronizar desde AD»: trae ahora las personas del directorio, sin esperar al intervalo. */
+  @RequierePermiso('sistema.administrar')
+  @Post('usuarios/sincronizar-directorio')
+  @HttpCode(200)
+  async sincronizarDirectorio(@ActorActual() actor: Actor) {
+    return { datos: await this.sincronizacion.sincronizar(actor) };
   }
 
   @RequierePermiso('sistema.administrar')
@@ -52,7 +62,7 @@ export class AdministracionUsuariosControlador {
     return { datos: await this.usuarios.roles() };
   }
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('usuarios.crear_local')
   @Post('usuarios')
   async crear(
     @ActorActual() actor: Actor,
@@ -225,13 +235,6 @@ export class AdministracionSistemaControlador {
   @HttpCode(200)
   async probarLdap(@Body(new TuberiaZod(esquemaProbarLdap)) entrada: EntradaProbarLdap) {
     return { datos: await this.configuracion.probarLdap(entrada) };
-  }
-
-  @RequierePermiso('sistema.administrar')
-  @Post('configuracion/autenticacion/entra/probar')
-  @HttpCode(200)
-  async probarEntra(@Body(new TuberiaZod(esquemaProbarEntra)) entrada: EntradaProbarEntra) {
-    return { datos: await this.configuracion.probarEntra(entrada) };
   }
 
   // Reglas de alerta

@@ -30,7 +30,6 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 |---|---|
 | **Área** | El nombre del área o cargo (por ejemplo «Jefatura de TI») |
 | **Titular** | La persona que hoy responde por el cargo, y **desde cuándo** |
-| **Confirmación** | *Recibido* o *Falta confirmar* (ver «Cambiar el titular») |
 | **Suplente** | Quien lo suple ahora, o próximamente (con fechas) |
 | **Acciones** | Editar · Cambiar el titular · Suplencias · Eliminar |
 
@@ -70,9 +69,7 @@ Los **hallazgos se asignan a un cargo (un área), no a una persona**. Así, cuan
 3. Pulse **Revisar el aviso**: verá **exactamente lo que se enviará** (*Para*, *Con copia*) y la lista de **hallazgos abiertos que se traspasan** (o *«El cargo no tiene hallazgos abiertos: el nuevo titular empieza sin pendientes»*).
 4. Si está bien, pulse **Confirmar el cambio** (o **Volver** para corregir). Aparece *«Titular cambiado. Se avisó a …»*.
 
-**Qué pasa:** los hallazgos abiertos pasan al nuevo titular, que recibe un **correo con la lista y un enlace**. Debe **confirmar** que recibió el traspaso: mientras no lo haga, el cargo muestra **«Falta confirmar»**; cuando lo haga, **«Recibido»**.
-
-> ℹ️ **Lo que ve el nuevo titular.** El enlace del correo abre la página **«Traspaso de hallazgos»**: *«Desde el … usted es titular del cargo …»*, la lista de **hallazgos abiertos que ahora son suyos** y el botón **Confirmo que recibí el traspaso**. El enlace tiene vencimiento (*«Este enlace sirve hasta el …»*); si venció, pida que lo reenvíen.
+**Qué pasa:** los hallazgos **abiertos** pasan al nuevo responsable, que recibe un **correo de aviso con la lista**. Él **no tiene que aceptar ni confirmar nada**. Los hallazgos **cerrados** se quedan con el responsable anterior, para la trazabilidad.
 
 ### Suplencias
 
@@ -164,7 +161,7 @@ Los hallazgos pertenecen al **área**, no a la persona. Por eso, cuando alguien 
 
 3. Escriba el **Motivo** y confirme.
 
-**Qué pasa al confirmar (todo junto, o nada):** cada área pasa a su reemplazo, que recibe el **correo de traspaso** con los hallazgos y debe confirmar que los recibió (igual que en «Cambiar el titular de…»); cada hallazgo deja constancia del cambio; las **suplencias** de la persona, si tenía, **se terminan**; y la cuenta se desactiva. Si algo falla, no queda nada a medias.
+**Qué pasa al confirmar (todo junto, o nada):** cada área pasa a su reemplazo, que recibe el **aviso** con los hallazgos abiertos y no tiene que aceptar nada (igual que en «Cambiar el responsable de…»); los hallazgos abiertos quedan a nombre del reemplazo y los cerrados con la persona dada de baja; las **suplencias** de la persona, si tenía, **se terminan**; y la cuenta se desactiva. Si algo falla, no queda nada a medias.
 
 > ⚠️ **Si no hay otra cuenta de Auditado** que pueda recibir los hallazgos, el sistema no permite la baja y lo explica. Cree primero la cuenta de quien reemplazará a la persona.
 

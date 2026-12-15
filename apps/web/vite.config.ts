@@ -1,7 +1,11 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv } from 'vite';
 
-const API = 'http://127.0.0.1:3000';
+// El puerto del API de desarrollo sale de `SIGAUD_PUERTO` en apps/api/.env (local, sin git). Así no choca con
+// una instalación de SIGAUD que ya use el 3000 en la misma máquina.
+const env = loadEnv('development', fileURLToPath(new URL('../api', import.meta.url)), '');
+const API = `http://127.0.0.1:${env.SIGAUD_PUERTO ?? '3000'}`;
 
 export default defineConfig({
   plugins: [react()],

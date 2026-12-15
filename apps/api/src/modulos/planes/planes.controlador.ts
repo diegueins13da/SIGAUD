@@ -330,6 +330,16 @@ export class PlanesControlador {
     await this.servicio.anularAprobacion(anio, entrada.motivo, actor);
   }
 
+  @RequierePermiso('plan.editar_borrador')
+  @Post(':anio/listo')
+  @HttpCode(204)
+  async avisarListo(
+    @Param('anio', anioDeRuta()) anio: number,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    await this.servicio.avisarListo(anio, actor);
+  }
+
   @RequierePermiso('plan.registrar_envio')
   @Post(':anio/envio')
   @HttpCode(200)

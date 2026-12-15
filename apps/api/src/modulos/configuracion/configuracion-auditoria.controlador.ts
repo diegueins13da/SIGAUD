@@ -107,6 +107,12 @@ export class ConfiguracionAuditoriaControlador {
   // ───── Equipo de auditoría ─────
 
   @RequierePermiso('configuracion_auditoria.administrar')
+  @Get('personas-directorio')
+  async personasDelDirectorio() {
+    return { datos: await this.configuracion.personasDelDirectorio() };
+  }
+
+  @RequierePermiso('configuracion_auditoria.administrar')
   @Post('integrantes')
   async crearIntegrante(
     @Body(new TuberiaZod(esquemaCrearIntegrante)) entrada: EntradaCrearIntegrante,

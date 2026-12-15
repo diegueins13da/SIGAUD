@@ -3,6 +3,7 @@ import type { RespuestaConfiguracionAuditoria } from '@sigaud/shared';
 import {
   Boton,
   BotonIcono,
+  CampoSeleccion,
   CampoTexto,
   DialogoConfirmacion,
   Modal,
@@ -13,53 +14,81 @@ import {
 } from '@sigaud/ui';
 import { Pencil, Power, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { DialogoAlta } from '../administracion/PaginaUsuarios';
 import { textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
-import { useGuardarConfiguracion } from './api';
+import { useGuardarConfiguracion, usePersonasDelDirectorio } from './api';
 
 type Integrante = RespuestaConfiguracionAuditoria['equipo'][number];
 
 interface Formulario {
-  codigo: string;
   nombre: string;
   puesto: string;
   especialidad: string;
 }
-const FORMULARIO_VACIO: Formulario = { codigo: '', nombre: '', puesto: '', especialidad: '' };
+const FORMULARIO_VACIO: Formulario = { nombre: '', puesto: '', especialidad: '' };
 
 /** Pestaña «Equipo» (RF-91, CA-13.2): quién integra Auditoría Interna y cuál es su columna de horas. */
 export function PestanaEquipo({ equipo }: { equipo: Integrante[] }) {
   const { guardar, guardarConAviso } = useGuardarConfiguracion();
+  const personas = usePersonasDelDirectorio();
   // `undefined` = cerrado; `'nuevo'` = alta; un integrante = edición.
   const [editando, setEditando] = useState<Integrante | 'nuevo' | undefined>(undefined);
   const [quitando, setQuitando] = useState<Integrante | undefined>(undefined);
   const [formulario, setFormulario] = useState<Formulario>(FORMULARIO_VACIO);
+  const [personaId, setPersonaId] = useState<string>('');
+  const [altaUsuario, setAltaUsuario] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [guardando, setGuardando] = useState(false);
 
+  const persona = (personas.data ?? []).find((candidata) => candidata.id === personaId);
+
   function abrir(destino: Integrante | 'nuevo'): void {
-    setFormulario(destino === 'nuevo' ? FORMULARIO_VACIO : { ...destino });
+    if (destino === 'nuevo') {
+      setFormulario(FORMULARIO_VACIO);
+      setPersonaId('');
+    } else {
+      setFormulario({
+        nombre: destino.nombre,
+        puesto: destino.puesto,
+        especialidad: destino.especialidad,
+      });
+    }
     setError(undefined);
     setEditando(destino);
   }
 
+  function elegirPersona(id: string): void {
+    setPersonaId(id);
+    const elegida = (personas.data ?? []).find((candidata) => candidata.id === id);
+    // Nombre y cargo vienen de la cuenta (AD o local); la especialidad sigue siendo editable.
+    setFormulario((anterior) => ({
+      ...anterior,
+      nombre: elegida?.nombreCompleto ?? '',
+      puesto: elegida?.cargo ?? '',
+    }));
+  }
+
   async function enviar(): Promise<void> {
     if (!editando) return;
+    if (editando === 'nuevo' && personaId === '') {
+      setError(t('configuracion.equipo.sinPersonaElegida'));
+      return;
+    }
     setGuardando(true);
     setError(undefined);
     try {
       if (editando === 'nuevo') {
-        await guardar({ metodo: 'POST', ruta: '/integrantes', cuerpo: formulario });
+        await guardar({
+          metodo: 'POST',
+          ruta: '/integrantes',
+          cuerpo: { ...formulario, usuarioId: personaId },
+        });
       } else {
         await guardar({
           metodo: 'PATCH',
           ruta: `/integrantes/${editando.id}`,
-          cuerpo: {
-            version: editando.version,
-            nombre: formulario.nombre,
-            puesto: formulario.puesto,
-            especialidad: formulario.especialidad,
-          },
+          cuerpo: { version: editando.version, ...formulario },
         });
       }
       setEditando(undefined);
@@ -201,22 +230,92 @@ export function PestanaEquipo({ equipo }: { equipo: Integrante[] }) {
           </>
         }
       >
-        <div className="configuracion__campos">
-          <CampoTexto
-            etiqueta={t('configuracion.equipo.codigo')}
-            ayuda={t('configuracion.equipo.codigoAyuda')}
-            disabled={editando !== 'nuevo'}
-            maxLength={10}
-            {...campo('codigo')}
-          />
-          <CampoTexto etiqueta={t('configuracion.equipo.nombre')} {...campo('nombre')} />
-          <CampoTexto etiqueta={t('configuracion.equipo.puesto')} {...campo('puesto')} />
-          <CampoTexto
-            etiqueta={t('configuracion.equipo.especialidad')}
-            {...campo('especialidad')}
-          />
-        </div>
+        {editando === 'nuevo' ? (
+          <div className="configuracion__campos">
+            <div className="configuracion__persona">
+              <CampoSeleccion
+                etiqueta={t('configuracion.equipo.persona')}
+                ayuda={
+                  (personas.data ?? []).length === 0
+                    ? t('configuracion.equipo.sinPersonas')
+                    : t('configuracion.equipo.personaAyuda')
+                }
+                opciones={[
+                  { valor: '', etiqueta: '—' },
+                  ...(personas.data ?? []).map((candidata) => ({
+                    valor: candidata.id,
+                    etiqueta:
+                      candidata.origen === 'ldap'
+                        ? `${candidata.nombreCompleto} (AD)`
+                        : candidata.nombreCompleto,
+                  })),
+                ]}
+                value={personaId}
+                onChange={(evento) => {
+                  elegirPersona(evento.target.value);
+                }}
+              />
+              <Boton
+                variante="secundario"
+                icono={<UserPlus size={16} />}
+                onClick={() => {
+                  setEditando(undefined);
+                  setAltaUsuario(true);
+                }}
+              >
+                {t('configuracion.equipo.nuevoUsuario')}
+              </Boton>
+            </div>
+            <CampoTexto
+              etiqueta={t('configuracion.equipo.nombre')}
+              value={formulario.nombre}
+              disabled
+              onChange={() => undefined}
+            />
+            <CampoTexto
+              etiqueta={t('configuracion.equipo.puesto')}
+              value={formulario.puesto}
+              disabled
+              onChange={() => undefined}
+            />
+            <CampoTexto
+              etiqueta={t('configuracion.equipo.area')}
+              value={persona?.departamento ?? ''}
+              disabled
+              onChange={() => undefined}
+            />
+            <CampoTexto
+              etiqueta={t('configuracion.equipo.especialidad')}
+              {...campo('especialidad')}
+            />
+          </div>
+        ) : (
+          <div className="configuracion__campos">
+            <CampoTexto
+              etiqueta={t('configuracion.equipo.codigoAutomatico')}
+              ayuda={t('configuracion.equipo.codigoAyuda')}
+              value={editando?.codigo ?? ''}
+              disabled
+              onChange={() => undefined}
+            />
+            <CampoTexto etiqueta={t('configuracion.equipo.nombre')} {...campo('nombre')} />
+            <CampoTexto etiqueta={t('configuracion.equipo.puesto')} {...campo('puesto')} />
+            <CampoTexto
+              etiqueta={t('configuracion.equipo.especialidad')}
+              {...campo('especialidad')}
+            />
+          </div>
+        )}
       </Modal>
+
+      {altaUsuario ? (
+        <DialogoAlta
+          alCerrar={() => {
+            setAltaUsuario(false);
+            void personas.refetch();
+          }}
+        />
+      ) : null}
 
       <DialogoConfirmacion
         abierto={quitando !== undefined}

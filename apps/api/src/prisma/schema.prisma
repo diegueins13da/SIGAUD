@@ -164,6 +164,14 @@ model Usuario {
   correo                 String?
   origenAutenticacion    String                        @default("local") @map("origen_autenticacion")
   idExterno              String?                       @map("id_externo")
+  /**
+   * Atributos que trajo el directorio (cargo, departamento, teléfono…); solo las cuentas de origen `ldap` los tienen.
+   */
+  atributosDirectorio    Json?                         @map("atributos_directorio")
+  /**
+   * Última vez que el directorio confirmó esta cuenta (o la dio de baja).
+   */
+  sincronizadoEn         DateTime?                     @map("sincronizado_en") @db.Timestamptz(6)
   hashContrasena         String?                       @map("hash_contrasena")
   requiereDobleFactor    Boolean                       @default(false) @map("requiere_doble_factor")
   activo                 Boolean                       @default(true)
@@ -177,6 +185,7 @@ model Usuario {
   actualizadoPor         String?                       @map("actualizado_por") @db.Uuid
   version                Int                           @default(1)
   rolUsuario             RolUsuario?
+  dobleRolJefatura       DobleRolJefatura?
   secretoDobleFactor     SecretoDobleFactor?
   sesiones               Sesion[]
   integrantesEquipo      IntegranteEquipoAuditoria[]
@@ -197,6 +206,17 @@ model Rol {
   usuarios     RolUsuario[]
 
   @@map("roles")
+}
+
+/// Jefatura de Auditoría que además es auditora. Como mucho una fila: la base impide dos personas con los dos roles.
+model DobleRolJefatura {
+  id        Boolean  @id @default(true)
+  usuarioId String   @unique @map("usuario_id") @db.Uuid
+  creadoPor String?  @map("creado_por") @db.Uuid
+  creadoEn  DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("doble_rol_jefatura")
 }
 
 model RolUsuario {
@@ -292,6 +312,10 @@ model Cargo {
   actualizadoEn    DateTime          @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   eliminadoEn      DateTime?         @map("eliminado_en") @db.Timestamptz(6)
   version          Int               @default(1)
+  /// Solo las áreas que usan hallazgos reciben responsables de hallazgos. Las que llegan del AD nacen apagadas.
+  usaParaHallazgos Boolean           @default(true) @map("usa_para_hallazgos")
+  /// De dónde nació el área: "directorio" (departamento del AD) o "local" (creada en SIGAUD). ADR-088.
+  origen           String            @default("local")
   titulares        TitularCargo[]
   suplencias       Suplencia[]
   hallazgos        Hallazgo[]
@@ -320,11 +344,9 @@ model TitularCargo {
   usuarioId              String?   @map("usuario_id") @db.Uuid
   desde                  DateTime  @db.Date
   hasta                  DateTime? @db.Date
-  confirmacionTraspasoEn DateTime? @map("confirmacion_traspaso_en") @db.Timestamptz(6)
-  hashTokenTraspaso      String?   @map("hash_token_traspaso")
-  /// Hasta cuándo sirve el enlace de confirmación del traspaso (15 días).
-  venceTraspasoEn        DateTime? @map("vence_traspaso_en") @db.Timestamptz(6)
   cargo                  Cargo     @relation(fields: [cargoId], references: [id])
+  /// Hallazgos que esta persona tuvo a su cargo. Los abiertos se reasignan al cambiar el responsable; los cerrados no.
+  hallazgos              Hallazgo[]
 
   @@index([cargoId])
   @@map("titulares_cargo")
@@ -675,6 +697,10 @@ model Hallazgo {
   recomendacion            String                  @default("")
   riesgo                   String
   cargoId                  String                  @map("cargo_id") @db.Uuid
+  /// Responsable que responde por el hallazgo. Al cambiar el responsable del área, los abiertos pasan al nuevo y los
+  /// cerrados conservan al anterior (trazabilidad, ADR-090).
+  titularId                String?                 @map("titular_id") @db.Uuid
+  titular                  TitularCargo?           @relation(fields: [titularId], references: [id], onDelete: Restrict)
   /// Usuario auditor que levantó el hallazgo (su dueño); `nombreLevantadoPor` conserva el nombre mostrado.
   levantadoPor             String?                 @map("levantado_por") @db.Uuid
   nombreLevantadoPor       String                  @map("nombre_levantado_por")
@@ -704,6 +730,7 @@ model Hallazgo {
   eventos                  EventoHallazgo[]
 
   @@index([cargoId, estado])
+  @@index([titularId])
   @@index([informeId])
   @@index([estado, fechaCompromiso])
   @@map("hallazgos")

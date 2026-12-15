@@ -11,7 +11,7 @@ const ACTIVIDADES_NORMATIVAS: readonly {
     nombre: 'Prevención de lavado de activos',
     periodicidad: 'Todo el año, informes trimestrales',
     horasSugeridas: 500,
-    responsable: 'AI',
+    responsable: 'A3',
   },
   {
     nombre: 'Revisión de EE. FF. para la SEPS',
@@ -23,7 +23,7 @@ const ACTIVIDADES_NORMATIVAS: readonly {
     nombre: 'Plan de recuperación',
     periodicidad: 'Según calendario SEPS',
     horasSugeridas: 250,
-    responsable: 'JA',
+    responsable: 'AI',
   },
   {
     nombre: 'Conducta de mercado',

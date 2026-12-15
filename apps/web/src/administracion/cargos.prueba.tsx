@@ -1,10 +1,4 @@
-import type {
-  DatosDelTraspaso,
-  PrevisualizacionTraspaso,
-  RespuestaAreaSugerida,
-  RespuestaCargo,
-  RespuestaUsuario,
-} from '@sigaud/shared';
+import type { PrevisualizacionTraspaso, RespuestaCargo, RespuestaUsuario } from '@sigaud/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -29,14 +23,14 @@ const cargo = (extra: Partial<RespuestaCargo> = {}): RespuestaCargo => ({
   aliasCorreo: null,
   nombreJefe: null,
   correoJefe: null,
+  usaParaHallazgos: true,
+  origen: 'local',
   version: 1,
   titular: {
     id: 't1',
     nombre: 'Luis Andrade',
     correo: 'luis@ejemplo.test',
     desde: '2026-01-01',
-    confirmado: true,
-    venceTraspasoEn: null,
   },
   suplencias: [],
   hallazgosAbiertos: 2,
@@ -55,9 +49,13 @@ const cuenta = (extra: Partial<RespuestaUsuario> = {}): RespuestaUsuario => ({
   bloqueado: false,
   dobleFactorInscrito: false,
   requiereDobleFactor: false,
+  auditorAdicional: false,
   sinContrasena: false,
   ultimoIngresoEn: null,
   areas: [],
+  atributosDirectorio: null,
+  sincronizadoEn: null,
+  editable: true,
   version: 1,
   ...extra,
 });
@@ -65,30 +63,118 @@ const cuenta = (extra: Partial<RespuestaUsuario> = {}): RespuestaUsuario => ({
 const USUARIOS = 'GET /api/v1/administracion/usuarios';
 const SUGERIDAS = 'GET /api/v1/administracion/cargos/areas-sugeridas';
 
-const sugerida = (extra: Partial<RespuestaAreaSugerida>): RespuestaAreaSugerida => ({
-  id: 'a1',
-  nombre: 'Tesorería',
-  denominacion: 'Tesorero',
-  descripcion: 'Efectivo, bancos, liquidez y pagos.',
-  existe: false,
-  ...extra,
-});
-
 describe('catálogo de áreas y titular desde las cuentas (ADR-069)', () => {
-  it('ofrece las áreas habituales que aún no tienen cargo y rellena el puesto al elegir una', async () => {
+  it('si el área ya existe (la trajo el directorio), al guardar se le asigna el jefe y no se duplica', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: { datos: [cargo({ id: 'c9', area: 'Jefatura Administrativa', titular: null })] },
+      },
+      [USUARIOS]: {
+        cuerpo: {
+          datos: [
+            cuenta({
+              id: 'u4',
+              nombreCompleto: 'Abel Pacari',
+              nombreUsuario: 'apacari',
+              correo: 'abel@ejemplo.test',
+              atributosDirectorio: {
+                cargo: 'Jefe Administrativo',
+                departamento: 'Jefatura Administrativa',
+              },
+            }),
+          ],
+        },
+      },
+      'PATCH /api/v1/administracion/cargos/c9': { estado: 204 },
+      'POST /api/v1/administracion/cargos/c9/cambio-titular': { estado: 204 },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo cargo' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(
+      within(dialogo).getByLabelText('Nombre del área'),
+      'Jefatura Administrativa',
+    );
+    await userEvent.selectOptions(
+      within(dialogo).getByLabelText('Responsable del área'),
+      'Abel Pacari (apacari)',
+    );
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Cargo actualizado.');
+    expect(llamadas.some((l) => l.clave === 'POST /api/v1/administracion/cargos')).toBe(false);
+    expect(llamadas.some((l) => l.clave === 'PATCH /api/v1/administracion/cargos/c9')).toBe(true);
+    expect(
+      llamadas.find((l) => l.clave === 'POST /api/v1/administracion/cargos/c9/cambio-titular')
+        ?.cuerpo,
+    ).toMatchObject({ usuarioId: 'u4' });
+  });
+
+  it('el responsable del área se elige entre las personas de su departamento, si hay varias', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: { datos: [cargo({ id: 'c7', area: 'Asesores de crédito', titular: null })] },
+      },
+      [USUARIOS]: {
+        cuerpo: {
+          datos: [
+            cuenta({
+              id: 'u5',
+              nombreCompleto: 'Ana Crédito',
+              nombreUsuario: 'acredito',
+              atributosDirectorio: { cargo: 'Asesora', departamento: 'Asesores de crédito' },
+            }),
+            cuenta({
+              id: 'u6',
+              nombreCompleto: 'Beto Crédito',
+              nombreUsuario: 'bcredito',
+              atributosDirectorio: { cargo: 'Asesor', departamento: 'Asesores de crédito' },
+            }),
+            cuenta({
+              id: 'u7',
+              nombreCompleto: 'Carla Otra',
+              nombreUsuario: 'cotra',
+              atributosDirectorio: { cargo: 'Contadora', departamento: 'Contabilidad' },
+            }),
+          ],
+        },
+      },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Cambiar el responsable de Asesores de crédito' }),
+    );
+    const dialogo = await screen.findByRole('dialog');
+    const persona = within(dialogo).getByLabelText('Nuevo responsable');
+    expect(
+      await within(dialogo).findByRole('option', { name: 'Ana Crédito (acredito)' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialogo).getByRole('option', { name: 'Beto Crédito (bcredito)' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialogo).queryByRole('option', { name: 'Carla Otra (cotra)' }),
+    ).not.toBeInTheDocument();
+    expect(persona).toBeInTheDocument();
+  });
+
+  it('al elegir al responsable no se llenan datos: el área, el puesto y el correo se escriben a mano', async () => {
     const { llamadas } = instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('administrador')),
       [LISTA]: { cuerpo: { datos: [] } },
-      [USUARIOS]: { cuerpo: { datos: [] } },
-      [SUGERIDAS]: {
+      [USUARIOS]: {
         cuerpo: {
           datos: [
-            sugerida({}),
-            sugerida({
-              id: 'a2',
-              nombre: 'Contabilidad',
-              denominacion: 'Contador General',
-              existe: true,
+            cuenta({
+              id: 'u3',
+              nombreCompleto: 'Pablo Mora',
+              nombreUsuario: 'pmora',
+              correo: 'pmora@ejemplo.test',
+              atributosDirectorio: {
+                cargo: 'Asesor de crédito',
+                departamento: 'Asesores de crédito',
+              },
             }),
           ],
         },
@@ -98,42 +184,114 @@ describe('catálogo de áreas y titular desde las cuentas (ADR-069)', () => {
     renderizarAplicacion('/administracion/cargos');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo cargo' }));
     const dialogo = await screen.findByRole('dialog');
-    const area = within(dialogo).getByLabelText('Área');
-    // Solo se ofrece la que todavía no tiene cargo, más la opción de escribir otra.
-    expect(
-      within(dialogo).getByRole('option', { name: 'Tesorería · Tesorero' }),
-    ).toBeInTheDocument();
-    expect(within(dialogo).queryByRole('option', { name: /Contabilidad/ })).not.toBeInTheDocument();
-    await userEvent.selectOptions(area, 'Tesorería · Tesorero');
-    expect(within(dialogo).getByText('Efectivo, bancos, liquidez y pagos.')).toBeInTheDocument();
-    expect(within(dialogo).getByLabelText('Denominación del puesto')).toHaveValue('Tesorero');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre del área'), 'Asesores de crédito');
+    await userEvent.selectOptions(
+      within(dialogo).getByLabelText('Responsable del área'),
+      'Pablo Mora (pmora)',
+    );
+    expect(within(dialogo).getByLabelText('Nombre del área')).toHaveValue('Asesores de crédito');
+    expect(within(dialogo).getByLabelText('Correo del área')).toHaveValue('');
+    expect(within(dialogo).getByLabelText('Denominación del puesto')).toHaveValue('');
+    await userEvent.type(
+      within(dialogo).getByLabelText('Denominación del puesto'),
+      'Asesor de crédito',
+    );
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
     await screen.findByText('Cargo creado.');
     const envio = llamadas.find((l) => l.clave === 'POST /api/v1/administracion/cargos');
-    expect(envio?.cuerpo).toMatchObject({ area: 'Tesorería', denominacion: 'Tesorero' });
+    expect(envio?.cuerpo).toMatchObject({
+      area: 'Asesores de crédito',
+      denominacion: 'Asesor de crédito',
+      titular: { usuarioId: 'u3' },
+    });
+    expect(envio?.cuerpo).not.toHaveProperty('aliasCorreo');
   });
 
-  it('permite escribir un área propia con «Otra área»', async () => {
+  it('un área nueva (que no está en el AD) se escribe a mano: nombre, puesto y correo', async () => {
     const { llamadas } = instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('administrador')),
       [LISTA]: { cuerpo: { datos: [] } },
       [USUARIOS]: { cuerpo: { datos: [] } },
-      [SUGERIDAS]: { cuerpo: { datos: [sugerida({})] } },
       'POST /api/v1/administracion/cargos': { estado: 201, cuerpo: { datos: { id: 'nuevo' } } },
     });
     renderizarAplicacion('/administracion/cargos');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo cargo' }));
     const dialogo = await screen.findByRole('dialog');
-    expect(within(dialogo).queryByLabelText('Nombre del área')).not.toBeInTheDocument();
-    await userEvent.selectOptions(
-      within(dialogo).getByLabelText('Área'),
-      'Otra área (escribir el nombre)',
+    const area = within(dialogo).getByLabelText('Nombre del área');
+    expect(area).not.toHaveAttribute('readonly');
+    await userEvent.type(area, 'Gerencia de Riesgos');
+    await userEvent.type(
+      within(dialogo).getByLabelText('Denominación del puesto'),
+      'Gerente de Riesgos',
     );
-    await userEvent.type(within(dialogo).getByLabelText('Nombre del área'), 'Fideicomisos');
+    await userEvent.type(within(dialogo).getByLabelText('Correo del área'), 'riesgos@ejemplo.test');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
     await screen.findByText('Cargo creado.');
     const envio = llamadas.find((l) => l.clave === 'POST /api/v1/administracion/cargos');
-    expect(envio?.cuerpo).toMatchObject({ area: 'Fideicomisos' });
+    expect(envio?.cuerpo).toMatchObject({
+      area: 'Gerencia de Riesgos',
+      denominacion: 'Gerente de Riesgos',
+      aliasCorreo: 'riesgos@ejemplo.test',
+    });
+  });
+
+  it('un área nueva exige su nombre antes de guardar', async () => {
+    const { llamadas } = instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: { cuerpo: { datos: [] } },
+      [USUARIOS]: { cuerpo: { datos: [] } },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo cargo' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
+    expect(await within(dialogo).findByText('Escriba el nombre del área.')).toBeInTheDocument();
+    expect(llamadas.some((l) => l.clave === 'POST /api/v1/administracion/cargos')).toBe(false);
+  });
+
+  it('un área que viene del AD no se reescribe al editarla', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: { datos: [cargo({ id: 'c3', area: 'Contabilidad', origen: 'directorio' })] },
+      },
+      [USUARIOS]: { cuerpo: { datos: [] } },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Contabilidad' }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByLabelText('Nombre del área')).toHaveAttribute('readonly');
+    expect(within(dialogo).getByLabelText('Correo del área')).toHaveAttribute('readonly');
+  });
+
+  it('el listado se filtra por origen y por responsable, y muestra el resumen', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: {
+          datos: [
+            cargo({ id: 'c1', area: 'Tesorería', origen: 'local' }),
+            cargo({ id: 'c2', area: 'Contabilidad', origen: 'directorio', titular: null }),
+          ],
+        },
+      },
+      [USUARIOS]: { cuerpo: { datos: [] } },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    expect(await screen.findByRole('button', { name: /Todas 2/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Del AD 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sin responsable 1/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Del AD/ }));
+    expect(screen.getByText('Contabilidad')).toBeInTheDocument();
+    expect(screen.queryByText('Tesorería')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Todas/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Sin responsable/ }));
+    expect(screen.getByText('Contabilidad')).toBeInTheDocument();
+    expect(screen.queryByText('Tesorería')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sin responsable/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('el titular se elige de las cuentas de Auditado y se envía vinculado a su cuenta', async () => {
@@ -181,10 +339,10 @@ describe('catálogo de áreas y titular desde las cuentas (ADR-069)', () => {
     });
     renderizarAplicacion('/administracion/cargos');
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Cambiar el titular de Tesorería' }),
+      await screen.findByRole('button', { name: 'Cambiar el responsable de Tesorería' }),
     );
     const dialogo = await screen.findByRole('dialog');
-    const persona = within(dialogo).getByLabelText('Nuevo titular');
+    const persona = within(dialogo).getByLabelText('Nuevo responsable');
     expect(
       await within(dialogo).findByRole('option', { name: 'Marta Paredes (mparedes)' }),
     ).toBeInTheDocument();
@@ -196,12 +354,14 @@ describe('catálogo de áreas y titular desde las cuentas (ADR-069)', () => {
     ).toEqual(['Elija una persona…', 'Marta Paredes (mparedes)']);
     await userEvent.selectOptions(persona, 'Marta Paredes (mparedes)');
     // Con una cuenta no se escribe nada a mano.
-    expect(within(dialogo).queryByLabelText('Nombre del nuevo titular')).not.toBeInTheDocument();
+    expect(
+      within(dialogo).queryByLabelText('Nombre del nuevo responsable'),
+    ).not.toBeInTheDocument();
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Revisar el aviso' }));
     await userEvent.click(
       await within(dialogo).findByRole('button', { name: 'Confirmar el cambio' }),
     );
-    await screen.findByText(/Titular cambiado/);
+    await screen.findByText(/Responsable cambiado/);
     const envio = llamadas.find(
       (l) => l.clave === 'POST /api/v1/administracion/cargos/c1/cambio-titular',
     );
@@ -210,57 +370,58 @@ describe('catálogo de áreas y titular desde las cuentas (ADR-069)', () => {
     expect(Object.keys(envio?.cuerpo ?? {}).sort()).toEqual(['desde', 'usuarioId']);
   });
 
-  it('el jefe del área también se elige de las cuentas, de cualquier rol, y se puede dejar sin jefe', async () => {
+  it('al editar un área sin responsable, el que se elige queda como responsable', async () => {
     const { llamadas } = instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('administrador')),
-      [LISTA]: {
-        cuerpo: {
-          datos: [cargo({ nombreJefe: 'Héctor Benítez', correoJefe: 'hector@ejemplo.test' })],
-        },
-      },
+      [LISTA]: { cuerpo: { datos: [cargo({ titular: null })] } },
       [SUGERIDAS]: { cuerpo: { datos: [] } },
       [USUARIOS]: {
         cuerpo: {
           datos: [
-            cuenta(),
             cuenta({
               id: 'u9',
               nombreCompleto: 'Héctor Benítez',
-              nombreUsuario: 'gerencia',
+              nombreUsuario: 'hbenitez',
               correo: 'hector@ejemplo.test',
-              rol: { clave: 'gerencia', nombre: 'Gerencia General', claveBase: 'gerencia' },
-            }),
-            cuenta({
-              id: 'u3',
-              nombreCompleto: 'Pedro Baja',
-              nombreUsuario: 'pbaja',
-              activo: false,
+              atributosDirectorio: { cargo: 'Jefe de Tesorería', departamento: 'Tesorería' },
             }),
           ],
         },
       },
       'PATCH /api/v1/administracion/cargos/c1': { estado: 204 },
+      'POST /api/v1/administracion/cargos/c1/cambio-titular': { estado: 204 },
     });
     renderizarAplicacion('/administracion/cargos');
     await userEvent.click(await screen.findByRole('button', { name: 'Editar Tesorería' }));
     const dialogo = await screen.findByRole('dialog');
-    // No se pide escribir el nombre ni el correo del jefe.
-    expect(within(dialogo).queryByLabelText('Correo del jefe')).not.toBeInTheDocument();
-    const jefe = within(dialogo).getByLabelText('Jefe del área');
-    // El jefe actual se reconoce por su correo y se ofrecen cuentas de cualquier rol, no las desactivadas.
-    await within(dialogo).findByRole('option', { name: 'Héctor Benítez (gerencia)' });
-    expect(jefe).toHaveValue('u9');
-    expect(
-      within(jefe)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Sin jefe indicado', 'Marta Paredes (mparedes)', 'Héctor Benítez (gerencia)']);
-    await userEvent.selectOptions(jefe, 'Sin jefe indicado');
+    await userEvent.selectOptions(
+      within(dialogo).getByLabelText('Responsable del área'),
+      'Héctor Benítez (hbenitez)',
+    );
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
     await screen.findByText('Cargo actualizado.');
     expect(
+      llamadas.find((l) => l.clave === 'POST /api/v1/administracion/cargos/c1/cambio-titular')
+        ?.cuerpo,
+    ).toMatchObject({ usuarioId: 'u9' });
+    expect(
       llamadas.find((l) => l.clave === 'PATCH /api/v1/administracion/cargos/c1')?.cuerpo,
-    ).toMatchObject({ jefeUsuarioId: null });
+    ).not.toHaveProperty('jefeUsuarioId');
+  });
+
+  it('un área con responsable no permite elegir otro al editar: se cambia con el botón Cambiar el responsable', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: { cuerpo: { datos: [cargo()] } },
+      [USUARIOS]: { cuerpo: { datos: [] } },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Tesorería' }));
+    const dialogo = await screen.findByRole('dialog');
+    const responsable = within(dialogo).getByLabelText('Responsable del área');
+    expect(responsable.tagName).toBe('INPUT');
+    expect(responsable).toHaveValue('Luis Andrade');
+    expect(responsable).toHaveAttribute('readonly');
   });
 
   it('al editar sin tocar el jefe no se envía nada de él: un jefe escrito a mano en datos antiguos se conserva', async () => {
@@ -303,8 +464,6 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
                 nombre: 'Marta Paredes',
                 correo: 'marta@ejemplo.test',
                 desde: '2027-03-10',
-                confirmado: false,
-                venceTraspasoEn: '2027-03-25T00:00:00.000Z',
               },
               suplencias: [
                 {
@@ -327,7 +486,6 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('Tesorería')).toBeInTheDocument();
     expect(screen.getByText('Luis Andrade')).toBeInTheDocument();
-    expect(screen.getByText('Falta confirmar')).toBeInTheDocument();
     expect(screen.getByText(/Ana Zambrano \(hasta el/)).toBeInTheDocument();
   });
 
@@ -356,12 +514,12 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     });
     renderizarAplicacion('/administracion/cargos');
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Cambiar el titular de Tesorería' }),
+      await screen.findByRole('button', { name: 'Cambiar el responsable de Tesorería' }),
     );
     const dialogo = await screen.findByRole('dialog');
     // La persona se elige de las cuentas: nada se escribe a mano.
     await userEvent.selectOptions(
-      await within(dialogo).findByLabelText('Nuevo titular'),
+      await within(dialogo).findByLabelText('Nuevo responsable'),
       'Marta Paredes (mparedes)',
     );
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Revisar el aviso' }));
@@ -372,7 +530,7 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
       llamadas.some((l) => l.clave === 'POST /api/v1/administracion/cargos/c1/cambio-titular'),
     ).toBe(false);
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar el cambio' }));
-    await screen.findByText(/Titular cambiado/);
+    await screen.findByText(/Responsable cambiado/);
     const envio = llamadas.find(
       (l) => l.clave === 'POST /api/v1/administracion/cargos/c1/cambio-titular',
     );
@@ -380,10 +538,45 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     expect(Object.keys(envio?.cuerpo ?? {}).sort()).toEqual(['desde', 'usuarioId']);
   });
 
-  it('un cargo con hallazgos no se elimina y el motivo es obligatorio', async () => {
+  it('el icono de eliminar solo aparece en áreas locales', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: {
+          datos: [
+            cargo({ id: 'c1', area: 'Tesorería', titular: null, origen: 'local' }),
+            cargo({ id: 'c2', area: 'Contabilidad', titular: null, origen: 'directorio' }),
+          ],
+        },
+      },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    expect(await screen.findByRole('button', { name: 'Eliminar Tesorería' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Eliminar Contabilidad' })).not.toBeInTheDocument();
+  });
+
+  it('un área con hallazgos no se elimina: la ventana dice por qué', async () => {
     instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('administrador')),
       [LISTA]: { cuerpo: { datos: [cargo()] } },
+    });
+    renderizarAplicacion('/administracion/cargos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Eliminar Tesorería' }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByText('No se puede eliminar Tesorería')).toBeInTheDocument();
+    expect(within(dialogo).queryByText(/Un responsable asignado/)).not.toBeInTheDocument();
+    expect(within(dialogo).getByText('3 hallazgos registrados')).toBeInTheDocument();
+    expect(
+      within(dialogo).queryByRole('button', { name: 'Eliminar el cargo' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('un área sin hallazgos se elimina con motivo; si la API la rechaza, se muestra el motivo', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [LISTA]: {
+        cuerpo: { datos: [cargo({ titular: null, hallazgosTotales: 0, hallazgosAbiertos: 0 })] },
+      },
       'DELETE /api/v1/administracion/cargos/c1': errorApi(422, 'CARGO_CON_HALLAZGOS'),
     });
     renderizarAplicacion('/administracion/cargos');
@@ -404,45 +597,5 @@ describe('cargos, titulares y suplencias (RF-60 a RF-63)', () => {
     expect(
       await screen.findByText('No tiene acceso a esta sección', { selector: 'p' }),
     ).toBeInTheDocument();
-  });
-});
-
-describe('enlace de traspaso (F-09)', () => {
-  const datos = (extra: Partial<DatosDelTraspaso> = {}): DatosDelTraspaso => ({
-    cargo: 'Tesorería',
-    titular: 'Marta Paredes',
-    desde: '2027-03-10',
-    vence: '2027-03-25T00:00:00.000Z',
-    confirmado: false,
-    hallazgos: [
-      {
-        codigo: 'H-001',
-        titulo: 'Conciliaciones sin firma',
-        estado: 'abierto',
-        fechaCompromiso: null,
-      },
-    ],
-    ...extra,
-  });
-
-  it('muestra los hallazgos que pasan al cargo y confirma la recepción sin iniciar sesión', async () => {
-    const { llamadas } = instalarServidorFalso({
-      [SESION]: errorApi(401, 'NO_AUTENTICADO'),
-      'GET /api/v1/traspaso/abc123': { cuerpo: { datos: datos() } },
-      'POST /api/v1/traspaso/abc123/confirmar': { estado: 204 },
-    });
-    renderizarAplicacion('/traspaso/abc123');
-    expect(await screen.findByText(/Conciliaciones sin firma/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmo que recibí el traspaso' }));
-    expect(llamadas.some((l) => l.clave === 'POST /api/v1/traspaso/abc123/confirmar')).toBe(true);
-  });
-
-  it('un enlace vencido o inventado lo dice con palabras', async () => {
-    instalarServidorFalso({
-      [SESION]: errorApi(401, 'NO_AUTENTICADO'),
-      'GET /api/v1/traspaso/malo': errorApi(404, 'NO_ENCONTRADO'),
-    });
-    renderizarAplicacion('/traspaso/malo');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no es válido o ya venció/);
   });
 });

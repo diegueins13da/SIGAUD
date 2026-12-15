@@ -1,5 +1,4 @@
 import type {
-  DatosDelTraspaso,
   EntradaCambioDeTitular,
   EntradaCrearCargo,
   EntradaSuplencia,
@@ -74,15 +73,3 @@ export const useAgregarSuplencia = () =>
 
 export const useTerminarSuplencia = () =>
   useCambio((id: string) => solicitar('DELETE', `/api/v1/administracion/suplencias/${id}`));
-
-// ───── Enlace público de traspaso ─────
-
-export const verTraspaso = (token: string) =>
-  solicitar<DatosDelTraspaso>('GET', `/api/v1/traspaso/${encodeURIComponent(token)}`, {
-    sinAvisoDeExpiracion: true,
-  });
-
-export const confirmarTraspaso = (token: string) =>
-  solicitar<unknown>('POST', `/api/v1/traspaso/${encodeURIComponent(token)}/confirmar`, {
-    sinAvisoDeExpiracion: true,
-  });

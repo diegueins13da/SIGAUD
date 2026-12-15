@@ -11,6 +11,7 @@ import {
 import type { Actor } from '../../comun/actor.js';
 import { fechaDeNegocio } from '../../comun/fechas.js';
 import {
+  ErrorDeConflicto,
   ErrorDeNegocio,
   ErrorDeValidacion,
   ErrorNoEncontrado,
@@ -781,6 +782,19 @@ export class PlanesServicio {
       );
       await this.avisosPlan.planEnviado(tx, { anio: plan.anio }, enviadoEl, fueraDePlazo, actor);
       return { fueraDePlazo };
+    });
+  }
+
+  /** Avisa a la Jefatura que el borrador del PAAR está listo para su revisión (F-01, paso 6). Solo en borrador. */
+  async avisarListo(anio: number, actor: Actor): Promise<void> {
+    return this.prisma.$transaction(async (tx) => {
+      const plan = await this.buscarVigente(tx, anio);
+      if (plan.estado !== 'borrador') {
+        throw new ErrorDeConflicto('TRANSICION_INVALIDA', `El plan está en estado ${plan.estado}`, {
+          estadoActual: plan.estado,
+        });
+      }
+      await this.avisosPlan.planListoParaRevision(tx, { anio: plan.anio }, actor);
     });
   }
 

@@ -1,13 +1,9 @@
 import { Module } from '@nestjs/common';
-import {
-  CargosAdminControlador,
-  SuplenciasControlador,
-  TraspasoControlador,
-} from './cargos.controlador.js';
+import { CargosAdminControlador, SuplenciasControlador } from './cargos.controlador.js';
 import { CargosServicio } from './cargos.servicio.js';
 
 @Module({
-  controllers: [CargosAdminControlador, SuplenciasControlador, TraspasoControlador],
+  controllers: [CargosAdminControlador, SuplenciasControlador],
   providers: [CargosServicio],
   // La baja de una persona (Administración) traspasa sus áreas con este mismo servicio, en una sola transacción.
   exports: [CargosServicio],

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  PERMISOS_POR_ROL,
+  permisosEfectivos,
   type ClaveRolBase,
   type EntradaIngreso,
   type RespuestaSesion,
@@ -22,7 +22,6 @@ import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { ConfiguracionAutenticacionServicio } from './configuracion-autenticacion.servicio.js';
 import { ContrasenasServicio } from './contrasenas.servicio.js';
 import { DobleFactorServicio, type InscripcionDobleFactor } from './doble-factor.servicio.js';
-import type { IdentidadEntra } from './entra.servicio.js';
 import { LdapServicio } from './ldap.servicio.js';
 import { SesionesServicio, type SesionCreada } from './sesiones.servicio.js';
 
@@ -135,57 +134,6 @@ export class AutenticacionServicio {
     return this.completarIngreso(usuario, origen, conexion, politica);
   }
 
-  /**
-   * Ingreso con Microsoft Entra ID (RF-03). La cuenta debe existir en SIGAUD, creada por el Administrador con su rol:
-   * Entra solo dice quién es la persona (su identificador `oid` y su correo), nunca qué puede hacer.
-   */
-  async ingresarConEntra(
-    identidad: IdentidadEntra,
-    conexion: ContextoConexion,
-  ): Promise<ResultadoIngreso> {
-    const politica = await this.configuracion.obtener();
-    const correos = [identidad.correo, identidad.usuarioPrincipal].filter(
-      (correo): correo is string => correo !== null && correo !== '',
-    );
-    const usuario = politica.entra.habilitado
-      ? await this.prisma.usuario.findFirst({
-          where: {
-            activo: true,
-            origenAutenticacion: 'entra',
-            OR: [
-              { idExterno: identidad.oid },
-              {
-                idExterno: null,
-                OR: correos.map((correo) => ({
-                  correo: { equals: correo, mode: 'insensitive' as const },
-                })),
-              },
-            ],
-          },
-          include: { rolUsuario: { include: { rol: true } } },
-        })
-      : null;
-    if (!usuario) {
-      await this.registrarFallo(
-        identidad.usuarioPrincipal ?? identidad.oid,
-        undefined,
-        'cuenta_entra_no_registrada',
-        conexion,
-      );
-      throw new ErrorAplicacion('CREDENCIALES_INVALIDAS', 'La cuenta no está registrada en SIGAUD');
-    }
-    const estado = estadoDeIntentos(usuario);
-    if (estaBloqueada(estado, this.reloj.ahora()))
-      throw this.errorCuentaBloqueada(estado.bloqueadoHasta);
-    if (usuario.idExterno === null) {
-      await this.prisma.usuario.update({
-        where: { id: usuario.id },
-        data: { idExterno: identidad.oid },
-      });
-    }
-    return this.completarIngreso(usuario, 'entra', conexion, politica);
-  }
-
   /** Lo que sigue a una identidad ya comprobada, venga de donde venga: rol, doble factor, sesión y bitácora. */
   private async completarIngreso(
     usuario: {
@@ -194,7 +142,7 @@ export class AutenticacionServicio {
       requiereDobleFactor: boolean;
       rolUsuario: { rol: { clave: string; claveRolBase: string | null } } | null;
     },
-    via: 'local' | 'ldap' | 'entra',
+    via: 'local' | 'ldap',
     conexion: ContextoConexion,
     politica: ConfiguracionAutenticacion,
   ): Promise<ResultadoIngreso> {
@@ -363,12 +311,13 @@ export class AutenticacionServicio {
       usuario: { ...sesion.usuario },
       rol: sesion.claveRol,
       nombreRol: sesion.nombreRol,
-      permisos: [...PERMISOS_POR_ROL[sesion.rolBase]].sort(),
+      permisos: [...permisosEfectivos(sesion.rolBase, sesion.auditorAdicional)].sort(),
       tokenCsrf: sesion.tokenCsrf,
       organizacion: {
         nombre: organizacion?.nombre ?? 'SIGAUD',
         nombreCorto: organizacion?.nombreCorto ?? null,
         siglaEnteControl: organizacion?.siglaEnteControl ?? '',
+        tieneLogo: (organizacion?.archivoLogoId ?? null) !== null,
       },
       dobleFactor: {
         activo: inscrito,
@@ -383,12 +332,11 @@ export class AutenticacionServicio {
   }
 
   /** Lo que ve la pantalla de ingreso: qué métodos de autenticación hay habilitados. */
-  async proveedores(): Promise<{ local: boolean; ldap: boolean; entra: boolean }> {
+  async proveedores(): Promise<{ local: boolean; ldap: boolean }> {
     const politica = await this.configuracion.obtener();
     return {
       local: politica.cuentasLocales,
       ldap: politica.ldap.habilitado,
-      entra: politica.entra.habilitado,
     };
   }
 
@@ -489,11 +437,14 @@ function actorDe(
 }
 
 function actorDeSesion(sesion: SesionSolicitud, ip: string | undefined): Actor {
-  return actorDe(
-    sesion.usuario.id,
-    sesion.usuario.nombreCompleto,
-    sesion.claveRol,
-    sesion.rolBase,
-    ip,
-  );
+  return {
+    ...actorDe(
+      sesion.usuario.id,
+      sesion.usuario.nombreCompleto,
+      sesion.claveRol,
+      sesion.rolBase,
+      ip,
+    ),
+    auditorAdicional: sesion.auditorAdicional,
+  };
 }

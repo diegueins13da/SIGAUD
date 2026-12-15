@@ -33,7 +33,7 @@ export async function sembrarDemostracion(
     prisma,
     hoy: fechaReferencia,
     usuarios: {},
-    integrantes: { JA: '', A1: '', A2: '', AI: '' },
+    integrantes: { AI: '', A1: '', A2: '', A3: '' },
     cargos: {},
   };
 

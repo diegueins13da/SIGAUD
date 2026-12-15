@@ -11,11 +11,9 @@ import path from 'node:path';
 
 /**
  * Hallazgos que se aceptan, cada uno con la razón. Se revisan al actualizar la dependencia que los trae.
- * Una entrada sin razón no se acepta.
+ * Una entrada sin razón no se acepta. Hoy no hay ninguna: `uuid` salió del árbol al quitar ExcelJS (ADR-080).
  */
-const ACEPTADOS = {
-  uuid: 'exceljs solo llama a uuid.v4() sin `buf`; el hallazgo (GHSA-w5hq-g745-h8pq) afecta a v3, v5 y v6 con `buf` y no es alcanzable.',
-};
+const ACEPTADOS = {};
 
 const carpeta = path.resolve(process.argv[2] ?? '.');
 const exigirRed = process.argv.includes('--exigir-red');
@@ -69,7 +67,7 @@ if (ausentes.length > 0) console.log(`  No instalados (se ignoran): ${ausentes.j
 let falla = false;
 for (const { nombre, severidad, donde } of expuestos) {
   const hallazgo = informe.vulnerabilities[nombre];
-  // Un paquete que solo es vulnerable por otro ya aceptado (exceljs → uuid) hereda esa aceptación.
+  // Un paquete que solo es vulnerable por otro ya aceptado hereda esa aceptación (p. ej. A → B, con B aceptado).
   const derivadoDeAceptado =
     hallazgo.via.length > 0 && hallazgo.via.every((v) => typeof v === 'string' && ACEPTADOS[v]);
   const razon =

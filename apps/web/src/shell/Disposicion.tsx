@@ -119,6 +119,7 @@ function DisposicionInterna() {
       </a>
       <BarraLateral
         marca={marca}
+        tieneLogo={sesion.organizacion.tieneLogo}
         elementos={elementos}
         plegada={plegada}
         alAlternarPlegado={() => {

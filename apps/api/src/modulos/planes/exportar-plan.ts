@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import type { Row } from 'write-excel-file/node';
 import {
   describirMeses,
   nombreCortoDelMes,
@@ -8,7 +8,13 @@ import {
   type RespuestaUnidad,
 } from '@sigaud/shared';
 import type { DocumentoDeReporte } from '../reportes/documento.js';
-import { PAPEL_A4, textoSeguro } from '../reportes/exportar-xlsx.js';
+import { textoSeguro } from '../reportes/exportar-xlsx.js';
+import {
+  celda,
+  escribirLibro,
+  type EstiloCelda,
+  type HojaDeLibro,
+} from '../reportes/libro-excel.js';
 
 /**
  * Exportación del PAAR (RF-22): el libro de Excel con la misma estructura de hojas que el archivo de ejemplo (así lo
@@ -57,42 +63,52 @@ export const TITULOS_TABLAS_TRABAJOS = {
   solicitud_direccion: 'Solicitudes de la dirección',
 } as const;
 
-const COLOR_TITULO = 'FF0B3B3C';
-const COLOR_ENCABEZADO = 'FF0B3B3C';
-const COLOR_TEXTO_ENCABEZADO = 'FFFFFFFF';
-const COLOR_MES = 'FF0E7C7B';
+const COLOR_TITULO = '#0B3B3C';
+const COLOR_SUBTITULO = '#566769';
+const COLOR_ENCABEZADO = '#0B3B3C';
+const COLOR_TEXTO_ENCABEZADO = '#FFFFFF';
+const COLOR_MES = '#0E7C7B';
 
 const porcentaje = (valor: number): string => `${String(Math.round(valor * 1000) / 10)} %`;
 const horas = (valor: number): string => `${valor.toLocaleString('es-EC')} h`;
 
-function titulo(hoja: ExcelJS.Worksheet, texto: string, subtitulo: string): void {
-  hoja.getCell('A1').value = textoSeguro(texto);
-  hoja.getCell('A1').font = { bold: true, size: 14, color: { argb: COLOR_TITULO } };
-  hoja.getCell('A2').value = textoSeguro(subtitulo);
-  hoja.getCell('A2').font = { italic: true, color: { argb: 'FF566769' } };
+const ESTILO_ENCABEZADO: EstiloCelda = {
+  fontWeight: 'bold',
+  textColor: COLOR_TEXTO_ENCABEZADO,
+  backgroundColor: COLOR_ENCABEZADO,
+  alignVertical: 'center',
+  wrap: true,
+};
+
+/** Título y subtítulo de la hoja, como sus dos primeras filas. */
+function filasDeTitulo(texto: string, subtitulo: string): Row[] {
+  return [
+    [celda(textoSeguro(texto), { fontSize: 14, fontWeight: 'bold', textColor: COLOR_TITULO })],
+    [celda(textoSeguro(subtitulo), { fontStyle: 'italic', textColor: COLOR_SUBTITULO })],
+  ];
 }
 
-function encabezado(fila: ExcelJS.Row): void {
-  fila.font = { bold: true, color: { argb: COLOR_TEXTO_ENCABEZADO } };
-  fila.alignment = { vertical: 'middle', wrapText: true };
-  fila.eachCell((celda) => {
-    celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_ENCABEZADO } };
-  });
-}
+const encabezado = (textos: readonly string[]): Row =>
+  textos.map((texto) => celda(texto, ESTILO_ENCABEZADO));
 
-function hojaNueva(libro: ExcelJS.Workbook, nombre: string, ancho: number[]): ExcelJS.Worksheet {
-  const hoja = libro.addWorksheet(nombre, {
-    views: [{ showGridLines: false }],
-    pageSetup: {
-      orientation: 'landscape',
-      paperSize: PAPEL_A4,
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-    },
-  });
-  hoja.columns = ancho.map((width) => ({ width }));
-  return hoja;
+/** Fila completa en negrita: totales y subtotales. */
+const negrita = (valores: readonly (string | number)[]): Row =>
+  valores.map((valor) => celda(valor, { fontWeight: 'bold' }));
+
+/** Par etiqueta y valor de la portada, con el valor ajustado al texto. */
+const par = (etiqueta: string, valor: string): Row => [
+  celda(etiqueta),
+  celda(valor, { wrap: true, alignVertical: 'top' }),
+];
+
+function hojaDelPlan(nombre: string, ancho: readonly number[], data: Row[]): HojaDeLibro {
+  return {
+    sheet: nombre,
+    data,
+    columns: ancho.map((width) => ({ width })),
+    showGridLines: false,
+    orientation: 'landscape',
+  };
 }
 
 const nivelDe = (unidad: RespuestaUnidad): string => unidad.nivel?.nombre ?? '';
@@ -106,41 +122,35 @@ export function unidadesPorPrioridad(unidades: readonly RespuestaUnidad[]): Resp
 
 /** El libro de Excel del PAAR, con las hojas del archivo de ejemplo. */
 export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
-  const libro = new ExcelJS.Workbook();
-  libro.creator = datos.organizacion;
-  libro.created = new Date(datos.generadoEn);
-  libro.title = `PAAR ${String(datos.anio)}`;
   const integrantes = datos.capacidad.integrantes;
 
   // ───── Portada ─────
-  const portada = hojaNueva(libro, 'Portada', [28, 90]);
-  titulo(
-    portada,
-    `PAAR ${String(datos.anio)} – ${datos.organizacion}`,
-    'Plan Anual de Auditoría basado en Riesgos',
-  );
-  portada.addRow([]);
-  encabezado(portada.addRow(['Aspecto', 'Situación']));
-  portada.addRow(['Estado', ESTADO_TEXTO[datos.estado] ?? datos.estado]);
-  if (datos.numeroActa) portada.addRow(['Acta de aprobación', textoSeguro(datos.numeroActa)]);
-  for (const par of datos.contexto) {
-    portada.addRow([textoSeguro(par.etiqueta), textoSeguro(par.valor)]);
+  const portada: Row[] = [
+    ...filasDeTitulo(
+      `PAAR ${String(datos.anio)} – ${datos.organizacion}`,
+      'Plan Anual de Auditoría basado en Riesgos',
+    ),
+    [],
+    encabezado(['Aspecto', 'Situación']),
+    par('Estado', ESTADO_TEXTO[datos.estado] ?? datos.estado),
+  ];
+  if (datos.numeroActa) portada.push(par('Acta de aprobación', textoSeguro(datos.numeroActa)));
+  for (const fila of datos.contexto) {
+    portada.push(par(textoSeguro(fila.etiqueta), textoSeguro(fila.valor)));
   }
-  portada.addRow([]);
-  portada.addRow(['Objetivos']).font = { bold: true };
+  portada.push([], [celda('Objetivos', { fontWeight: 'bold' })]);
   datos.objetivos.forEach((objetivo, indice) => {
-    portada.addRow([`${String(indice + 1)}.`, textoSeguro(objetivo)]);
-  });
-  portada.eachRow((fila) => {
-    fila.getCell(2).alignment = { wrapText: true, vertical: 'top' };
+    portada.push([
+      celda(`${String(indice + 1)}.`),
+      celda(textoSeguro(objetivo), { wrap: true, alignVertical: 'top' }),
+    ]);
   });
 
   // ───── Matriz de riesgos ─────
-  const matriz = hojaNueva(libro, 'Matriz riesgos', [10, 9, 36, 26, 28, 12, 14, 8, 11, 16, 11, 60]);
-  titulo(matriz, 'Universo auditable y matriz de riesgos', 'Riesgo = Impacto × Probabilidad.');
-  matriz.addRow([]);
-  encabezado(
-    matriz.addRow([
+  const matriz: Row[] = [
+    ...filasDeTitulo('Universo auditable y matriz de riesgos', 'Riesgo = Impacto × Probabilidad.'),
+    [],
+    encabezado([
       'Prioridad',
       'Código',
       'Unidad auditable',
@@ -154,9 +164,9 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
       'Normativo',
       'Justificación',
     ]),
-  );
+  ];
   unidadesPorPrioridad(datos.unidades).forEach((unidad, indice) => {
-    matriz.addRow([
+    matriz.push([
       indice + 1,
       textoSeguro(unidad.codigo),
       textoSeguro(unidad.nombre),
@@ -173,21 +183,13 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
   });
 
   // ───── Trabajos ─────
-  const trabajos = hojaNueva(libro, 'Trabajos', [
-    9,
-    38,
-    44,
-    34,
-    24,
-    ...integrantes.map(() => 9),
-    10,
-  ]);
-  titulo(
-    trabajos,
-    'Trabajos planificados',
-    integrantes.map((i) => `${i.codigo} = ${i.nombre}`).join(' · '),
-  );
-  trabajos.addRow([]);
+  const trabajos: Row[] = [
+    ...filasDeTitulo(
+      'Trabajos planificados',
+      integrantes.map((i) => `${i.codigo} = ${i.nombre}`).join(' · '),
+    ),
+    [],
+  ];
   const tablaDeTrabajos = (
     clave: keyof typeof TITULOS_TABLAS_TRABAJOS,
     nombreColumna: string,
@@ -195,10 +197,12 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
   ): void => {
     const filas = datos.actividades.filter((actividad) => actividad.tipo === clave);
     if (filas.length === 0 && clave !== 'basada_en_riesgo' && clave !== 'normativa') return;
-    trabajos.addRow([]);
-    trabajos.addRow([textoSeguro(TITULOS_TABLAS_TRABAJOS[clave])]).font = { bold: true, size: 12 };
-    encabezado(
-      trabajos.addRow([
+    trabajos.push(
+      [],
+      [celda(textoSeguro(TITULOS_TABLAS_TRABAJOS[clave]), { fontWeight: 'bold', fontSize: 12 })],
+    );
+    trabajos.push(
+      encabezado([
         'Código',
         nombreColumna,
         'Objetivo',
@@ -213,7 +217,7 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
         (integrante) =>
           actividad.horas.find((registro) => registro.integranteId === integrante.id)?.horas ?? 0,
       );
-      trabajos.addRow([
+      trabajos.push([
         textoSeguro(actividad.codigoUnidad ?? '—'),
         textoSeguro(actividad.nombre),
         textoSeguro(actividad.objetivo),
@@ -234,16 +238,17 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
         0,
       ),
     );
-    const total = trabajos.addRow([
-      '',
-      `Total ${TITULOS_TABLAS_TRABAJOS[clave].toLowerCase()}`,
-      '',
-      '',
-      '',
-      ...totales,
-      totales.reduce((suma, valor) => suma + valor, 0),
-    ]);
-    total.font = { bold: true };
+    trabajos.push(
+      negrita([
+        '',
+        `Total ${TITULOS_TABLAS_TRABAJOS[clave].toLowerCase()}`,
+        '',
+        '',
+        '',
+        ...totales,
+        totales.reduce((suma, valor) => suma + valor, 0),
+      ]),
+    );
   };
   tablaDeTrabajos('basada_en_riesgo', 'Trabajo');
   tablaDeTrabajos('normativa', 'Actividad');
@@ -251,19 +256,13 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
   tablaDeTrabajos('solicitud_direccion', 'Solicitud', ['Solicitada por']);
 
   // ───── Cronograma ─────
-  const cronograma = hojaNueva(libro, 'Cronograma', [
-    44,
-    12,
-    ...Array.from({ length: 12 }, () => 5),
-  ]);
-  titulo(
-    cronograma,
-    `Cronograma anual ${String(datos.anio)}`,
-    'Un 1 marca el mes en que se trabaja.',
-  );
-  cronograma.addRow([]);
-  encabezado(
-    cronograma.addRow([
+  const cronograma: Row[] = [
+    ...filasDeTitulo(
+      `Cronograma anual ${String(datos.anio)}`,
+      'Un 1 marca el mes en que se trabaja.',
+    ),
+    [],
+    encabezado([
       'Trabajo',
       'Nivel',
       ...Array.from({ length: 12 }, (_, i) => {
@@ -271,7 +270,7 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
         return nombre.charAt(0).toUpperCase() + nombre.slice(1);
       }),
     ]),
-  );
+  ];
   const unidadPorCodigo = new Map(datos.unidades.map((unidad) => [unidad.codigo, unidad]));
   const ordenTipo = ['basada_en_riesgo', 'normativa', 'continua', 'solicitud_direccion'];
   const NIVEL_POR_TIPO: Readonly<Record<string, string>> = {
@@ -286,81 +285,79 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
   );
   for (const actividad of porTipo) {
     const unidad = actividad.codigoUnidad ? unidadPorCodigo.get(actividad.codigoUnidad) : undefined;
-    const fila = cronograma.addRow([
+    cronograma.push([
       textoSeguro(`${actividad.codigoUnidad ?? actividad.codigo} ${actividad.nombre}`),
       actividad.tipo === 'basada_en_riesgo'
         ? unidad
           ? nivelDe(unidad)
           : ''
         : (NIVEL_POR_TIPO[actividad.tipo] ?? ''),
-      ...Array.from({ length: 12 }, (_, i) => (actividad.meses.includes(i + 1) ? 1 : null)),
+      ...Array.from({ length: 12 }, (_, i) =>
+        actividad.meses.includes(i + 1)
+          ? celda(1, {
+              backgroundColor: COLOR_MES,
+              textColor: COLOR_TEXTO_ENCABEZADO,
+              fontWeight: 'bold',
+              align: 'center',
+            })
+          : null,
+      ),
     ]);
-    actividad.meses.forEach((mes) => {
-      fila.getCell(mes + 2).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: COLOR_MES },
-      };
-      fila.getCell(mes + 2).font = { bold: true, color: { argb: COLOR_TEXTO_ENCABEZADO } };
-      fila.getCell(mes + 2).alignment = { horizontal: 'center' };
-    });
   }
 
   // ───── Recursos ─────
-  const recursos = hojaNueva(libro, 'Recursos', [44, 14, 18]);
-  titulo(
-    recursos,
-    'Capacidad y distribución de horas',
-    'Supuestos del plan y uso de las horas disponibles.',
-  );
-  recursos.addRow([]);
+  const recursos: Row[] = [
+    ...filasDeTitulo(
+      'Capacidad y distribución de horas',
+      'Supuestos del plan y uso de las horas disponibles.',
+    ),
+    [],
+  ];
   const s = datos.capacidad.supuestos;
-  recursos.addRow(['Auditores (personas)', s.personas]);
-  recursos.addRow(['Días laborables al año', s.diasLaborables]);
-  recursos.addRow(['Horas por día', s.horasPorDia]);
-  recursos.addRow(['Capacitación por persona (h)', s.horasCapacitacion]);
-  const filaAdministracion = recursos.addRow([
-    '% administración y reuniones',
-    s.porcentajeAdministracion / 100,
-  ]);
-  const filaReserva = recursos.addRow(['% reserva para imprevistos', s.porcentajeReserva / 100]);
-  filaAdministracion.getCell(2).numFmt = '0%';
-  filaReserva.getCell(2).numFmt = '0%';
-  recursos.addRow([]);
-  recursos.addRow(['Cálculo']).font = { bold: true };
+  recursos.push(
+    ['Auditores (personas)', s.personas],
+    ['Días laborables al año', s.diasLaborables],
+    ['Horas por día', s.horasPorDia],
+    ['Capacitación por persona (h)', s.horasCapacitacion],
+    ['% administración y reuniones', celda(s.porcentajeAdministracion / 100, { format: '0%' })],
+    ['% reserva para imprevistos', celda(s.porcentajeReserva / 100, { format: '0%' })],
+    [],
+    [celda('Cálculo', { fontWeight: 'bold' })],
+  );
   const c = datos.capacidad.calculada;
-  recursos.addRow(['Capacidad bruta', c.bruta]);
-  recursos.addRow(['(−) Capacitación', -c.capacitacion]);
-  recursos.addRow(['(−) Administración y reuniones', -c.administracion]);
-  recursos.addRow(['(−) Reserva para imprevistos', -c.reserva]);
-  recursos.addRow(['Horas disponibles', c.disponibles]).font = { bold: true };
-  recursos.addRow([]);
-  recursos.addRow(['Uso de las horas']).font = { bold: true };
-  encabezado(recursos.addRow(['Destino', 'Horas', '% del disponible']));
+  recursos.push(
+    ['Capacidad bruta', c.bruta],
+    ['(−) Capacitación', -c.capacitacion],
+    ['(−) Administración y reuniones', -c.administracion],
+    ['(−) Reserva para imprevistos', -c.reserva],
+    negrita(['Horas disponibles', c.disponibles]),
+    [],
+    [celda('Uso de las horas', { fontWeight: 'bold' })],
+    encabezado(['Destino', 'Horas', '% del disponible']),
+  );
   for (const uso of datos.capacidad.uso) {
-    const fila = recursos.addRow([
+    recursos.push([
       DESTINO_TEXTO[uso.destino] ?? uso.destino,
       uso.horas,
-      uso.fraccionDisponible,
+      celda(uso.fraccionDisponible, { format: '0.0%' }),
     ]);
-    fila.getCell(3).numFmt = '0.0%';
   }
-  recursos.addRow(['Total asignado', datos.capacidad.totalAsignado]).font = { bold: true };
-  recursos.addRow(['Diferencia vs disponibles', datos.capacidad.diferenciaConDisponibles]);
-  recursos.addRow([]);
-  recursos.addRow(['Brechas y riesgo aceptado']).font = { bold: true };
-  for (const brecha of datos.brechas) recursos.addRow([`• ${textoSeguro(brecha)}`]);
+  recursos.push(
+    negrita(['Total asignado', datos.capacidad.totalAsignado]),
+    ['Diferencia vs disponibles', datos.capacidad.diferenciaConDisponibles],
+    [],
+    [celda('Brechas y riesgo aceptado', { fontWeight: 'bold' })],
+  );
+  for (const brecha of datos.brechas) recursos.push([`• ${textoSeguro(brecha)}`]);
 
   // ───── Carga por persona ─────
-  const carga = hojaNueva(libro, 'Carga por persona', [34, 15, 15, 15, 15, 12, 14, 12]);
-  titulo(
-    carga,
-    'Carga de horas por persona',
-    'Auditorías y normativo salen de los trabajos; seguimiento e informes se registran por persona.',
-  );
-  carga.addRow([]);
-  encabezado(
-    carga.addRow([
+  const carga: Row[] = [
+    ...filasDeTitulo(
+      'Carga de horas por persona',
+      'Auditorías y normativo salen de los trabajos; seguimiento e informes se registran por persona.',
+    ),
+    [],
+    encabezado([
       'Persona',
       'Auditorías (h)',
       'Normativo (h)',
@@ -370,9 +367,9 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
       'Capacidad (h)',
       'Diferencia',
     ]),
-  );
+  ];
   for (const integrante of integrantes) {
-    carga.addRow([
+    carga.push([
       textoSeguro(`${integrante.nombre} (${integrante.codigo})`),
       integrante.porDestino.basada_en_riesgo,
       integrante.porDestino.normativa +
@@ -387,29 +384,40 @@ export async function planAExcel(datos: DatosExportacionPlan): Promise<Buffer> {
   }
 
   // ───── Indicadores ─────
-  const indicadores = hojaNueva(libro, 'Indicadores', [52, 10, 14, 14, 22]);
-  titulo(
-    indicadores,
-    'Indicadores de seguimiento',
-    'Se reportan cada trimestre al órgano aprobador.',
-  );
-  indicadores.addRow([]);
-  encabezado(
-    indicadores.addRow(['Indicador', 'Criterio', `Meta ${String(datos.anio)}`, 'Real', 'Estado']),
-  );
+  const indicadores: Row[] = [
+    ...filasDeTitulo(
+      'Indicadores de seguimiento',
+      'Se reportan cada trimestre al órgano aprobador.',
+    ),
+    [],
+    encabezado(['Indicador', 'Criterio', `Meta ${String(datos.anio)}`, 'Real', 'Estado']),
+  ];
   for (const indicador of datos.indicadores) {
-    const fila = indicadores.addRow([
+    indicadores.push([
       textoSeguro(indicador.nombre),
       indicador.operador === '>=' ? '≥' : '≤',
-      indicador.meta,
-      indicador.valor,
+      celda(indicador.meta, { format: '0%' }),
+      celda(indicador.valor, { format: '0%' }),
       indicador.cumple === null ? 'Pendiente' : indicador.cumple ? 'Cumple' : 'No cumple',
     ]);
-    fila.getCell(3).numFmt = '0%';
-    fila.getCell(4).numFmt = '0%';
   }
 
-  return Buffer.from(await libro.xlsx.writeBuffer());
+  return escribirLibro(
+    [
+      hojaDelPlan('Portada', [28, 90], portada),
+      hojaDelPlan('Matriz riesgos', [10, 9, 36, 26, 28, 12, 14, 8, 11, 16, 11, 60], matriz),
+      hojaDelPlan('Trabajos', [9, 38, 44, 34, 24, ...integrantes.map(() => 9), 10], trabajos),
+      hojaDelPlan('Cronograma', [44, 12, ...Array.from({ length: 12 }, () => 5)], cronograma),
+      hojaDelPlan('Recursos', [44, 14, 18], recursos),
+      hojaDelPlan('Carga por persona', [34, 15, 15, 15, 15, 12, 14, 12], carga),
+      hojaDelPlan('Indicadores', [52, 10, 14, 14, 22], indicadores),
+    ],
+    {
+      creator: datos.organizacion,
+      created: new Date(datos.generadoEn),
+      title: `PAAR ${String(datos.anio)}`,
+    },
+  );
 }
 
 /** El resumen ejecutivo para el órgano aprobador (RF-22): lo esencial del plan en pocas páginas. */

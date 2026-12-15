@@ -627,6 +627,7 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 
 ### ADR-059 · Cargos, titulares y suplencias con traspaso confirmado por enlace (T-307)
 
+- **Superado en parte por ADR-090:** ya no hay enlace de confirmación ni «Falta confirmar», y los hallazgos abiertos sí pasan al nuevo responsable al cambiarlo. Lo demás de este ADR sigue vigente.
 - **Decisión:** los hallazgos pertenecen al cargo y no a la persona. Cambiar el titular cierra al anterior el día previo, deja el evento `titular_cambiado` en cada hallazgo abierto, encola un correo al nuevo titular con copia a la Jefatura, los auditores y el jefe del cargo, y lo registra en la bitácora; todo en una sola transacción. La pantalla pide primero los datos y luego **muestra el aviso que se enviará** (revisión en dos pasos).
 - **Enlace de confirmación:** token aleatorio de 32 bytes (base64url); en la base solo se guarda su `sha256`, igual que en la recuperación de contraseña. Vence a los 15 días (`vence_traspaso_en`), es público y no inicia sesión; un enlace inexistente o vencido responde siempre `404` para no revelar nada. Confirmar de nuevo no cambia el estado ni duplica la bitácora.
 - **Suplencias:** un cargo tiene un suplente por periodo (sin solape, bordes incluidos). Terminar una suplencia pone `terminada_en`, no la borra.
@@ -826,3 +827,142 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - Se descargan Inno Setup, WinSW y Node.js portable para armar el instalador de Windows (T-702).
   - Quedan **fuera de alcance para esta versión**: la escucha HTTPS directa, la rotación de registros, el `.xlsx`, las fechas de entrega de lo normativo, el memorando de inicio de trabajo y la firma de código del instalador (certificado).
 - **Consecuencias:** estos puntos salen de los pendientes del backlog. Si la escucha HTTPS vuelve a ser necesaria, se abre una tarea nueva con su ADR.
+
+### ADR-079 · Pendientes cerrados: aviso «listo», logo en la barra, estado del NAS y del correo, y verificación de integridad
+
+- **Contexto:** la lista de pendientes técnicos (11_TAREAS) tenía cuatro puntos sin decisiones de producto pendientes.
+- **Decisión:**
+  - `POST /planes/:anio/listo` avisa a la Jefatura por correo y campana. Solo funciona con el plan en borrador y con `plan.editar_borrador`.
+  - La barra lateral muestra el logo guardado. La sesión trae `organizacion.tieneLogo`. Limitación: al cambiar el logo, la barra se actualiza al recargar la página.
+  - `/salud` informa el NAS (`no_configurado`, `activo` o `caido`, sin revelar la ruta) y el último correo enviado.
+  - `archivos.integridad` revisa cada domingo a las 03:00 una muestra de hasta 50 evidencias del NAS. Si una huella no coincide o el archivo no se puede leer, queda en la bitácora y avisa al Administrador. No modifica ni borra el archivo.
+- **Pendiente:** la prueba automática de `archivos.integridad` (hace falta una evidencia real en el NAS en la base de pruebas). El buscador y el resumen de bitácora para la Jefatura siguen siendo decisiones de producto.
+
+### ADR-080 · Excel con `write-excel-file` y `read-excel-file` en lugar de ExcelJS (seguridad, T-413 y T-605)
+
+- **Contexto:** la auditoría de producción bloqueó el instalador con ExcelJS 4.4.0. Esa versión arrastra `unzipper` 0.10.14, vulnerable a *Zip Slip*, y no hay corrección en la línea de ExcelJS. Un intento de forzar `unzipper` 0.12.5 con `overrides` dejó el árbol sin `unzipper` y ExcelJS dejó de cargar; se revirtió. La persona responsable pidió sustituir la librería y mantener la seguridad.
+- **Decisión:**
+  - `write-excel-file` 4.1.9 (MIT) escribe los libros del PAAR, los reportes por informe y los vencidos. `read-excel-file` 9.3.25 (MIT) lee el `.xlsx` de importación (RF-14).
+  - Ambos son JavaScript puro para Node, sin compilación nativa. Dependencias transitivas nuevas, todas MIT: `archiver-node` 8.0.9, `unzipper-esm` 0.13.3, `fflate` 0.8.4, `saxen` 11.2.0 y `worker-f` 0.1.26. `unzipper-esm` es otro paquete que `unzipper`; la auditoría de producción no marca la vulnerabilidad de ExcelJS en el árbol nuevo.
+  - La protección contra inyección de fórmulas (ADR-047) se mantiene: todo texto de los datos pasa por `textoSeguro`. El motor no escribe fórmulas ni texto enriquecido.
+  - `apps/api/src/modulos/reportes/libro-excel.ts` centraliza el estilo de las celdas y la escritura del libro.
+  - Se retira la excepción de `uuid` de `scripts/auditar-produccion.mjs`: ya no hay `uuid` en el árbol (la excepción dependía de ExcelJS).
+- **Diferencias conocidas:**
+  - La impresión no se ajusta a un ancho de página (`fitToWidth`). El motor solo fija el papel A4 y la orientación. Las hojas del PAAR salen horizontales; las del informe, con la orientación predeterminada.
+  - Los colores se escriben como `#RRGGBB`. Los filtros de la hoja de hallazgos y de las tablas de vencidos se conservan, y el encabezado se fija.
+  - Una fecha vacía se escribe como celda vacía, porque el formato de fecha solo aplica a fechas y números.
+- **Auditoría:** `npm audit --omit=dev` después del cambio. Hallazgos altos del árbol nuevo: ninguno. Moderado: `minimatch` (denegación de servicio y `escape`, rango 7.0.0 a 11.0.7), que llega por `readdir-glob` y `archiver-node`. SIGAUD no alcanza esa ruta: `write-excel-file` solo llama a `archive.add` con datos en memoria y no usa la función de globbing de `archiver`. Queda como aviso de la auditoría hasta que `write-excel-file` publique una versión sin esa dependencia. Los altos de Prisma (`@prisma/config`, `deepmerge-ts`, `effect`) vienen de la herramienta de Prisma y no de este cambio.
+- **Consecuencias:** `exceljs` sale de `apps/api/package.json`. La documentación de ADR-009, ADR-010 y ADR-047 describe la decisión original y queda como historia; la vigente es esta.
+
+### ADR-081 · PostgreSQL 17 incluido en el instalador de Windows (T-702)
+
+- **Contexto:** la persona responsable pidió que el instalador incluya todas las dependencias: si no hay PostgreSQL, lo instala; si ya existe, pregunta qué hacer. El asistente de `/instalacion` necesita una base de datos y un usuario con permiso para crearla.
+- **Decisión:**
+  - Se empaquetan los binarios oficiales de EDB para Windows x64 de PostgreSQL 17.12, revisión 17.12-3 (licencia PostgreSQL, permisiva). El SHA-256 del ZIP coincide con el publicado por EDB. Se omiten pgAdmin 4 y StackBuilder, que SIGAUD no usa.
+  - Si no hay PostgreSQL registrado (`HKLM64\SOFTWARE\PostgreSQL\Installations`), el instalador crea una copia nueva con `preparar-postgresql.ps1`: cuenta local dedicada `sigaud_pg` (PostgreSQL no corre como administrador ni como SYSTEM), clúster en `%ProgramData%\SIGAUD\postgresql\datos`, servicio `SIGAUD-PostgreSQL` con arranque automático y el puerto que elija la persona (5432 por defecto).
+  - Si ya hay PostgreSQL, el instalador pregunta: usarlo (sus datos se piden en el asistente de SIGAUD) o instalar una copia nueva en otro puerto (5433 por defecto).
+  - La contraseña del superusuario `postgres` la escribe la persona en el instalador y no se guarda en ningún archivo permanente. La contraseña de la cuenta `sigaud_pg` es aleatoria y no se guarda.
+  - La desinstalación detiene y quita el servicio de PostgreSQL, pero conserva sus datos en ProgramData.
+- **Pendiente:** la prueba del flujo completo en una sesión de administrador (cuenta de servicio, derecho «Iniciar sesión como servicio», `initdb` como `sigaud_pg` y la rama de PostgreSQL existente). En esta sesión solo se probó `initdb`, el arranque y una conexión como usuario normal.
+
+### ADR-082 · Microsoft Entra ID retirado; sincronización de personas con Active Directory (T-205, RF-02, RF-03)
+
+- **Contexto:** la persona responsable decidió quitar Microsoft Entra ID y que las personas se tomen del directorio activo de la cooperativa. Antes, ADR-064 dejaba las cuentas `ldap` creadas a mano por el Administrador; ahora el directorio es la fuente de las personas, y SIGAUD sigue siendo quien decide el rol.
+- **Decisión:**
+  - **Entra ID se retira** de la API (`EntraServicio`, rutas, configuración y secreto), de `packages/shared`, de la interfaz, de las pruebas y de la base. La migración `20261209120000_quitar_microsoft_entra` aborta si quedan cuentas `entra`; no toca la migración ya publicada `20261110152500_restricciones_y_triggers`.
+  - **Las cuentas `ldap` las trae la sincronización**; no se crean a mano. `POST /administracion/usuarios` solo crea cuentas `local`, y el rol por defecto es **Auditado**.
+  - **Sincronización** (`SincronizacionDirectorioServicio`): lee con paginación (`ldapts`, 500 por página) las personas que cumplen `filtroPersonas`. Crea las nuevas activas como Auditado sin área, actualiza nombre, correo, DN y atributos (`cargo`/`title`, `departamento`/`department`, `telefono`/`telephoneNumber`, `oficina`/`physicalDeliveryOfficeName`) y marca `sincronizado_en`.
+  - **Baja:** si el directorio deshabilita la cuenta (bit 0x0002 de `userAccountControl`) o ya no la trae, la cuenta queda inactiva y se cierran sus sesiones. No se elimina nada.
+  - **Aviso de cambio de responsable:** si la persona dada de baja es titular de áreas con hallazgos abiertos o tiene actividades normativas a su cargo, la Jefatura y quien levantó cada hallazgo reciben una notificación. **No se reasigna nada automáticamente**: el cambio de responsable se hace como hoy, desde Cargos.
+  - **Conflicto:** si una cuenta local tiene el mismo nombre de usuario que una persona del directorio, no se toca y la sincronización lo reporta en `conflictos`.
+  - **Si el directorio no responde**, la sincronización falla y no da de baja a nadie.
+  - **Frecuencia:** un trabajo revisa cada 5 minutos y sincroniza cuando pasó `minutosSincronizacion` desde la última sincronización (configurable, de 5 minutos a una semana, 60 por defecto). El botón «Sincronizar desde AD» corre ahora, con permiso `sistema.administrar`.
+  - **Edición y baja a mano:** solo las cuentas `local`. Una cuenta `ldap` responde `CUENTA_DEL_DIRECTORIO`. Una cuenta local se elimina solo si nunca ingresó, no tiene bitácora, hallazgos a su nombre ni actividades normativas; si ya fue titular, se resuelve antes con el reemplazo de la baja.
+- **Consecuencias:** la pantalla Personas y áreas muestra el origen (Directorio o Cuenta de SIGAUD), los atributos del directorio y la última sincronización. La configuración de LDAP suma `filtroPersonas` y `minutosSincronizacion`. ADR-064 queda vigente para el ingreso con LDAP y no para el alta de cuentas.
+- **Pendiente:** no se pudo probar contra un Active Directory real. Las pruebas usan un directorio simulado. Falta la prueba en la instalación de la cooperativa con «Probar la conexión» y una sincronización real. La notificación de cambio de responsable se verificó por lectura de código; falta una prueba automática con hallazgos reales.
+
+### ADR-083 · Código de integrante asignado por el servidor; la Jefatura es AI (RF-91)
+
+- **Contexto:** al agregar un integrante había que escribir su código a mano, y la Jefatura de Auditoría figuraba como `JA`. La persona responsable pidió que el código sea automático, igual para externos y para personas del AD, y que solo la Jefatura tenga un código especial.
+- **Decisión:**
+  - **El servidor asigna el código** en la misma transacción del alta: `A1`, `A2`… siguiendo el mayor número libre. La entrada `esquemaCrearIntegrante` ya no lo lleva.
+  - **La Jefatura de Auditoría recibe `AI`** si ese código está libre; si no, sigue la numeración A. Lo decide el rol de la cuenta (`claveRolBase = jefatura_auditoria`). Regla pura en `apps/api/src/dominio/codigo-integrante.ts`.
+  - **Dos formas de alta en la interfaz:** «Sin cuenta de SIGAUD» (externo: nombre, cargo, especialidad) y «Usuario del AD» (elige una cuenta activa del directorio que no esté ya en el equipo; nombre y cargo vienen del AD).
+  - **Semilla y datos de prueba:** la Jefatura pasa de `JA` a `AI`, y el informático de la demostración pasa de `AI` a `A3`. El código no cambia después de creado.
+- **Consecuencias:** la instalación crea a la Jefatura con `AI`. Las cooperativas que ya tengan la ficha `JA` la conservan; no se renombra nada automáticamente.
+- **Pendiente:** en el modo de edición el código se muestra, pero no se puede cambiar. Falta decidir qué pasa si una segunda persona con rol de Jefatura se agrega cuando `AI` ya está ocupado (hoy recibe la numeración A).
+
+### ADR-084 · La Jefatura de Auditoría crea cuentas locales, con trazabilidad y sin cuentas de Administrador
+
+- **Contexto:** para agregar a alguien al equipo que todavía no tiene cuenta, la Jefatura necesita crear la cuenta local desde la pestaña Equipo. Crear usuarios estaba reservado al Administrador (`sistema.administrar`).
+- **Decisión:**
+  - Nuevo permiso `usuarios.crear_local`, concedido al Administrador y a la Jefatura. Reemplaza a `sistema.administrar` solo en `POST /administracion/usuarios`; listar y editar usuarios sigue siendo del Administrador.
+  - **Segregación:** la Jefatura no crea cuentas con rol Administrador (`403 VIOLACION_SEGREGACION`).
+  - **Trazabilidad:** cada alta queda en `usuarios.creado_por` y en la bitácora (`usuario.creado`) con el actor que la hizo.
+- **Consecuencias:** el Administrador ya no es el único que crea personas; la Jefatura puede hacerlo sin tocar roles de sistema.
+
+### ADR-085 · Doble rol Jefatura + Auditor, solo en cooperativas pequeñas y para una sola persona
+
+- **Contexto:** en una cooperativa pequeña la misma persona puede cumplir la Jefatura de Auditoría y el trabajo de auditora. Con varios auditores, en cambio, la Jefatura debe tener solo su rol. El tamaño lo decide cada cooperativa, no el sistema.
+- **Decisión:**
+  - **Sin interruptor de la cooperativa.** Una versión anterior tenía un permiso de la cooperativa en Configuración; se quitó porque el flujo resultaba confuso (la casilla de Configuración y la de Usuarios no decían lo mismo). Ahora el único control es la casilla «También es auditor» en Usuarios.
+  - **Una sola persona a la vez:** tabla `doble_rol_jefatura` con clave primaria booleana y restricción `CHECK (id)`, de modo que la base admite como mucho una fila. Además, el servicio responde `DOBLE_ROL_YA_ASIGNADO` si otra persona ya la tiene.
+  - **Solo la Jefatura** puede tenerlo (`DOBLE_ROL_REQUIERE_JEFATURA`).
+  - **Quién lo asigna:** el Administrador, con `PATCH /administracion/usuarios/:id` (`auditorAdicional`). La Jefatura no se asigna permisos a sí misma.
+  - **Permisos:** la sesión suma los permisos del rol Auditor a los de la Jefatura (`permisosEfectivos`). El rol principal sigue siendo Jefatura para todo lo demás.
+  - **Segregación:** no cambia. La regla de que nadie revisa ni emite su propio informe se basa en `creado_por`, no en el rol, así que aplica también con el doble rol.
+- **Consecuencias:** las migraciones `doble_rol_jefatura` (tabla) y `quitar_interruptor_jefatura` (quita la columna del interruptor); no se tocan migraciones publicadas. Quien tiene el doble rol no puede revisar ni emitir un informe que creó él mismo, igual que cualquier otro usuario.
+
+### ADR-086 · Áreas: apagar para hallazgos, y áreas que llegan del directorio
+
+- **Contexto:** la cooperativa tiene áreas que no reciben hallazgos (por ejemplo, áreas de apoyo), y el AD trae departamentos con varias personas (por ejemplo, Asesores de crédito). Antes no había forma de apagar un área, y el AD no creaba áreas.
+- **Decisión:**
+  - Nuevo campo `cargos.usa_para_hallazgos` (por defecto `true`). Un área apagada no recibe hallazgos nuevos ni reasignados (`422 AREA_NO_USA_HALLAZGOS`). Los hallazgos existentes no cambian.
+  - Cada departamento activo del AD crea un área sin titular y **apagada**, salvo que ya exista un área con ese nombre (la comparación ignora tildes y mayúsculas, igual que el resto de áreas). Se registra en la bitácora (`cargo.creado`, origen `directorio`).
+  - Si varias personas comparten departamento, el área no tiene titular: aparece «Por definir» hasta que alguien la asigne a mano. Nadie se asigna automáticamente.
+  - Activar o apagar un área se hace con un icono en las acciones (`PATCH` con `usaParaHallazgos`).
+- **Consecuencias:** el titular sigue restringido a cuentas con rol Auditado (ADR-075); asignar a otro rol requiere decidirlo aparte. Un área que el AD deja de traer no se borra (ya puede tener hallazgos).
+
+### ADR-087 · El jefe del área determina el nombre, el puesto y el correo del área
+
+- **Contexto:** al crear o editar un área, el administrador escribía el nombre y el correo, y el jefe se elegía aparte. Eso permitía que el nombre del área no coincidiera con la persona que la dirige.
+- **Decisión:**
+  - Primero se elige al jefe de la lista de cuentas activas.
+  - El **nombre del área** toma el departamento de la cuenta en el directorio, y el **correo del área** toma el correo de la cuenta. Ambos quedan bloqueados.
+  - El **puesto** (denominación) toma el cargo de la cuenta. Igual que el nombre y el correo, queda bloqueado: todo viene del directorio.
+  - Al editar sin cambiar el jefe, el área conserva su nombre y correo actuales. Si el jefe cambia, el nombre y el correo se actualizan con la nueva cuenta.
+  - Sin departamento en el directorio, el nombre queda vacío y el servidor no guarda el área.
+  - Se quita el catálogo de áreas habituales (ADR-069) de este formulario. El catálogo sigue en la pantalla de Usuarios.
+- **Consecuencias:** cambiar el jefe de un área existente puede renombrarla. Un área sin departamento no se puede crear desde el formulario.
+- **Actualización (ADR-087):** si al guardar el área ya existe (por ejemplo, la creó la sincronización del directorio), no se crea otra: se le asigna el jefe y el correo de su cuenta. El titular no cambia desde este formulario; se asigna con el icono de titular. Los textos de ayuda de puesto, área y correo se quitaron: el origen de esos datos no se explica en pantalla.
+- **Responsable por departamento:** al asignar el responsable de un área, la lista muestra primero las personas del departamento del directorio que coincide con el nombre del área. Si ninguna persona de ese departamento es Auditado, se muestran todas las de rol Auditado. Personas muestra el departamento y el cargo de cada cuenta del directorio.
+- **Un solo campo, Responsable (ADR-087, segunda actualización):** el formulario de área ya no tiene «Jefe del área». Solo hay un campo, **Responsable**, que es el titular del cargo: al crear, se envía como titular; al editar, se asigna con el cambio de titular (RF-61). Así, el nombre elegido se ve en la tabla. Se quitaron las áreas que llegaron fuera del directorio y no tienen hallazgos (borrado lógico con motivo y bitácora). Las que tienen hallazgos no se pueden borrar (RF-63).
+
+### ADR-088 · Origen de cada área y eliminación de áreas con hallazgos
+
+- **Origen:** cada área tiene `origen`: `directorio` si nació del departamento del AD (o si su nombre coincide con un departamento del directorio al sincronizar), `local` si se creó en SIGAUD. La pantalla de Áreas muestra la marca **Del AD** o **Local**.
+- **Eliminación de áreas fuera del AD con hallazgos:** el disparador `cargos_proteger_eliminacion` (migración 20261210140000) ahora cuenta solo hallazgos vigentes; un hallazgo borrado lógicamente ya no bloquea el área. El servicio de eliminación usa la misma regla. Los eventos de hallazgo y la bitácora nunca se borran. Se eliminaron así las áreas fuera del AD: Jefatura de TI, Gerencia de Negocios, Gerencia Financiera, Oficial de Cumplimiento y Contador General, con sus hallazgos (33 eliminaciones en bitácora con el motivo).
+
+### ADR-090 · Responsable, alta y baja de áreas
+
+- **Contexto:** en la pantalla de Áreas, al editar se podía elegir otro responsable sin usar «Cambiar el responsable»; al crear un área con responsable, el responsable no recibía el correo de confirmación (el alta lo daba por confirmado); elegir al responsable llenaba el área y el correo aunque el área fuera local; y la baja no tenía reglas claras.
+- **Decisión:**
+  - **Responsable:** si el área ya tiene responsable, el formulario lo muestra solo de lectura. El cambio se hace con «Cambiar el responsable de», que pasa por el aviso y la revisión (F-09). Si el área no tiene responsable, sí se puede elegir uno al editar.
+  - **Alta con responsable:** usa el mismo camino que un cambio de responsable: el responsable recibe un aviso sin enlace y no tiene que aceptar nada.
+  - **Datos del área:** elegir al responsable no llena el nombre del área, el puesto ni el correo. Un área local se escribe a mano; un área del AD mantiene esos datos bloqueados (ADR-089).
+  - **Eliminar:** solo áreas locales (origen `local`). Se puede eliminar aunque tenga responsable actual o anteriores y suplencias, siempre que **ningún hallazgo** esté ligado al área (vigente, cerrado o eliminado lógicamente) ni a sus responsables. Si hay hallazgos, el área no se elimina nunca, para mantener la trazabilidad. Al eliminar se conserva la trazabilidad: borrado lógico con motivo, cierre del responsable actual con fecha, historial de responsables intacto y registro en la bitácora. El icono de eliminar aparece solo en áreas locales. Si el área no se puede eliminar, la ventana dice la razón (número de hallazgos) en lugar de abrir el formulario de baja. La API valida lo mismo y responde `CARGO_DEL_DIRECTORIO` o `CARGO_CON_HALLAZGOS`.
+  - **Cambio de responsable (sin aceptación):** el nuevo responsable no acepta nada. Recibe un aviso por correo solo para que se entere. El cambio es inmediato: los hallazgos **abiertos** pasan al nuevo responsable, para que sepa qué tiene a su cargo. Los hallazgos **cerrados** se quedan con el responsable que los tenía, para mantener la trazabilidad y la auditoría. Cada hallazgo guarda quién responde por él y desde cuándo.
+- **Implementado (migración 20261211100000):** cada hallazgo guarda su responsable en `hallazgos.titular_id`. Al cambiar el responsable, los abiertos pasan al nuevo y los cerrados conservan al anterior; el aviso no tiene enlace ni pide aceptar; se quitan las columnas del enlace de confirmación; el disparador impide eliminar un área con hallazgos de cualquier estado. F-09, RF-61/67, 04, 05 y 09 (CA-09.1) quedan al día.
+
+### ADR-089 · Áreas nuevas se escriben a mano; áreas del AD quedan bloqueadas; filtros en el listado
+
+- **Contexto:** ADR-087 bloqueaba el nombre, el puesto y el correo del área aunque el área no viniera del directorio. Un área nueva (que no está en el AD) no tenía forma de cargar esos datos.
+- **Decisión:**
+  - Al crear un área, el nombre, el puesto y el correo son campos editables. Elegir un responsable no los llena (ADR-090; antes se llenaban con su cuenta).
+  - Un área **de origen AD** (al editarla, o cuando al guardar ya existe) mantiene el nombre, el puesto y el correo bloqueados: los trae el directorio.
+  - Un área local se edita libremente.
+  - El nombre del área es obligatorio para crear un área nueva; el formulario lo indica antes de enviar.
+  - El listado tiene filtros tipo píldora con conteo: **Todas**, **Del AD**, **Locales** (origen, excluyentes) y **Sin responsable** (se combina con el origen). Se marcan con `aria-pressed`. Los filtros se hacen en el cliente sobre la lista completa.
+  - En cada fila, las acciones frecuentes son Editar y Cambiar el responsable. Suplencias, activar o desactivar para hallazgos y eliminar van en un menú «Más acciones», que se cierra al elegir una opción o al hacer clic fuera.
+  - Las columnas se mantienen: Área, Responsable, Suplente, Hallazgos abiertos y Acciones. Un área sin responsable se muestra como texto «Por definir», sin pastilla.
+- **Consecuencias:** ADR-087 queda superado en lo que dice de bloquear el nombre, el puesto y el correo de un área nueva. Sigue vigente la regla de tomar los datos de la cuenta al elegir al responsable.

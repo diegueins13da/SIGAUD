@@ -73,8 +73,8 @@ Los códigos RF-xx se usan en tareas, *commits* y pruebas.
 | Código | Requisito |
 |---|---|
 | RF-01 | Ingreso con usuario y contraseña locales, con doble factor TOTP obligatorio u opcional según configuración. |
-| RF-02 | Ingreso con Active Directory (LDAP/LDAPS) cuando el Administrador lo habilita. |
-| RF-03 | Ingreso con Microsoft Entra ID (OpenID Connect) cuando el Administrador lo habilita. El rol lo asigna el sistema, no Entra. |
+| RF-02 | Ingreso con Active Directory (LDAP/LDAPS) cuando el Administrador lo habilita, y sincronización de sus personas: cada cierto tiempo y a pedido («Sincronizar desde AD»). Las cuentas nuevas entran como Auditado; la persona que el directorio deshabilita queda inactiva en SIGAUD y, si tenía hallazgos a su cargo, se avisa para cambiar el responsable (ADR-082, F-15). |
+| RF-03 | ~~Ingreso con Microsoft Entra ID~~ **Retirado** (ADR-082): no se implementa en esta versión. |
 | RF-04 | Bloqueo temporal tras 5 intentos fallidos, cierre de sesión por inactividad (configurable, 30 min por defecto) y recuperación de contraseña por correo (solo cuentas locales). |
 
 ### M2 · PAAR
@@ -142,14 +142,14 @@ En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es
 
 | Código | Requisito |
 |---|---|
-| RF-60 | Los hallazgos se asignan a un **cargo**, no a una persona. Cada cargo tiene un titular con correo y un jefe. |
-| RF-61 | **Cambio de titular:** al registrar la nueva persona, se le traspasan todos los hallazgos abiertos del cargo y se le envía un correo con el detalle. La persona debe confirmar la recepción. El auditor recibe copia y queda constancia en cada hallazgo. |
+| RF-60 | Los hallazgos se asignan a un **cargo**, no a una persona. Cada cargo tiene un titular con correo y un jefe. Al elegir al responsable, el puesto, el nombre del área (su departamento en el directorio) y el correo del área se toman de su cuenta. Un área que viene del AD mantiene esos datos bloqueados; un área nueva (fuera del AD) se escribe a mano, y su nombre es obligatorio (ADR-087, ADR-089). |
+| RF-61 | **Cambio de responsable (ADR-090):** al registrar la nueva persona, los hallazgos **abiertos** del área pasan a ella y se le envía un aviso por correo con el detalle, sin pedirle aceptación. Los hallazgos **cerrados** se quedan con el responsable que los tenía. El auditor recibe copia y queda constancia en cada hallazgo reasignado. |
 | RF-62 | **Suplencias:** un suplente por periodo (desde–hasta) recibe las alertas del cargo con copia al titular. |
-| RF-63 | Un cargo con hallazgos no se elimina; se edita o se cambia su titular. |
+| RF-63 | Un cargo con hallazgos no se elimina; se edita o se cambia su titular. Las áreas pueden apagarse para hallazgos (`usa_para_hallazgos`): una área apagada no recibe hallazgos nuevos ni reasignados, y los existentes no cambian. Cada departamento del AD crea un área sin titular y apagada; si varias personas comparten departamento, el titular queda «Por definir» hasta asignarlo a mano (ADR-086). |
 | RF-64 | **Áreas sugeridas:** al crear un cargo se ofrece un catálogo de las áreas habituales de una cooperativa (con el puesto que las encabeza y qué cubren). Las que ya tienen cargo no se repiten y siempre se puede escribir un área propia. Cada área tiene **un solo titular**: no se crean dos áreas con el mismo nombre (aunque cambien mayúsculas, tildes o espacios) y el catálogo no ofrece un área que otro cargo ya cubre por su nombre o por su puesto. |
 | RF-65 | **Titular desde las cuentas:** el titular y el suplente se eligen de las cuentas activas con el rol de Auditado, para que la persona vea los hallazgos de su área al ingresar; quien no tiene cuenta se escribe a mano. Al crear una persona con el rol de Auditado puede quedar como titular de un área que aún no tiene titular. |
 | RF-66 | **Personas y áreas en una sola pantalla:** las cuentas con su rol y los cargos con su titular se administran juntos (pestañas «Personas» y «Áreas»). Al editar a un Auditado se le puede sumar un área sin titular. |
-| RF-67 | **Baja de un titular:** no se desactiva ni se elimina a quien es titular de un área con hallazgos abiertos sin elegir antes quién la reemplaza; el traspaso, el aviso y la baja ocurren en una sola operación. Un área sin hallazgos abiertos puede quedar sin titular. Las suplencias de la persona se terminan. |
+| RF-67 | **Baja de un titular:** no se desactiva ni se elimina a quien es titular de un área con hallazgos abiertos sin elegir antes quién la reemplaza; el cambio de responsable, el aviso y la baja ocurren en una sola operación. Un área sin hallazgos abiertos puede quedar sin titular. Las suplencias de la persona se terminan. |
 | RF-68 | **Las áreas solo relacionan:** el titular, el suplente y el jefe de un área se eligen de las cuentas y nunca se escriben a mano; el nombre y el correo se piden una sola vez, en «Personas», y se mantienen al día en las áreas. |
 | RF-69 | **El área se carga desde Personas:** al crear o editar a una persona se elige su área entre las que existen sin titular y las del catálogo que aún no son un cargo (se crean al guardar). Si todavía no se eligió rol, al elegir el área el rol pasa a Auditado; con otro rol, el área se descarta. |
 
@@ -186,11 +186,11 @@ En SIGAUD es un solo documento, el "PAAR": la matriz de riesgos decide **qué es
 
 | Código | Requisito |
 |---|---|
-| RF-100 | Usuarios: crear, editar, activar o desactivar (los que tienen historial no se borran), asignar un solo rol por persona (segregación) y definir el doble factor. |
+| RF-100 | Usuarios: crear, editar, activar o desactivar (los que tienen historial no se borran), asignar un solo rol por persona (segregación) y definir el doble factor. Excepción (ADR-085): la Jefatura de Auditoría puede ser también auditora, solo una persona a la vez. |
 | RF-101 | Revisión trimestral de accesos certificada por la Jefatura de Auditoría Interna. Los accesos revocados se desactivan. |
 | RF-102 | Correo saliente (SMTP: servidor, puerto, TLS, usuario y remitente) con prueba de envío. |
 | RF-103 | Almacenamiento: ruta raíz del NAS (UNC), credenciales de la cuenta de servicio, prueba de escritura y dominio permitido para los enlaces de SharePoint. |
-| RF-104 | Autenticación: habilitar y configurar LDAP/AD y Entra ID. |
+| RF-104 | Autenticación: habilitar y configurar LDAP/AD (filtro de personas e intervalo de sincronización). Microsoft Entra ID retirado (ADR-082). |
 | RF-105 | Bitácora del sistema con filtros y exportación. |
 
 ## 6. Requisitos no funcionales

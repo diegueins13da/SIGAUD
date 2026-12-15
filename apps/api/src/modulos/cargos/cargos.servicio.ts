@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
@@ -8,7 +7,6 @@ import {
   type EntradaCrearCargo,
   type EntradaEliminarCargo,
   type EntradaSuplencia,
-  type DatosDelTraspaso,
   type PrevisualizacionTraspaso,
   type RespuestaAreaSugerida,
   type RespuestaCargo,
@@ -26,7 +24,6 @@ import { Reloj } from '../../comun/reloj.js';
 import type { ConfiguracionAplicacion } from '../../configuracion/configuracion.js';
 import { TOKEN_CONFIGURACION } from '../../configuracion/token-configuracion.js';
 import {
-  DIAS_DE_VIGENCIA_DEL_TRASPASO,
   estadoDeLaSuplencia,
   hastaDelTitularAnterior,
   periodoEsValido,
@@ -41,16 +38,15 @@ import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
 import { BandejaSalidaServicio } from '../notificaciones/bandeja-salida.servicio.js';
 import { armarCorreoHtml } from '../notificaciones/plantilla-correo.js';
 
-const hashDeToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 const dia = (fecha: Date): string => formatearFechaNegocio(fecha);
 const alDia = (texto: string): Date => new Date(`${texto}T00:00:00.000Z`);
 
 const SIN_CERRAR = { estado: { notIn: [...ESTADOS_HALLAZGO_CERRADO] as string[] } };
 
 /**
- * Cargos, titulares y suplencias (RF-60 a RF-63, F-09 y F-10). Los hallazgos se asignan a un cargo y no a una
- * persona: cambiar el titular no mueve ningún hallazgo, solo cambia quién responde por ellos, y deja constancia en cada
- * hallazgo abierto, en la bitácora y en un correo al nuevo titular con el detalle y un enlace para confirmar la recepción.
+ * Cargos, titulares y suplencias (RF-60 a RF-63, F-09 y F-10). Cambiar el responsable de un área no necesita aceptación:
+ * los hallazgos abiertos pasan a la persona nueva, que recibe un aviso; los cerrados conservan al responsable que los
+ * tenía (ADR-090). Cada cambio queda en la bitácora y en el historial de cada hallazgo que se reasigna.
  */
 @Injectable()
 export class CargosServicio {
@@ -170,6 +166,8 @@ export class CargosServicio {
       aliasCorreo: cargo.aliasCorreo,
       nombreJefe: cargo.nombreJefe,
       correoJefe: cargo.correoJefe,
+      usaParaHallazgos: cargo.usaParaHallazgos,
+      origen: cargo.origen === 'directorio' ? 'directorio' : 'local',
       version: cargo.version,
       titular: titular
         ? {
@@ -177,9 +175,6 @@ export class CargosServicio {
             nombre: titular.nombreTitular,
             correo: titular.correoTitular,
             desde: dia(titular.desde),
-            confirmado:
-              titular.hashTokenTraspaso === null || titular.confirmacionTraspasoEn !== null,
-            venceTraspasoEn: titular.venceTraspasoEn?.toISOString() ?? null,
           }
         : null,
       suplencias: cargo.suplencias.map((suplente) => ({
@@ -268,24 +263,16 @@ export class CargosServicio {
             correoJefe: jefe?.correo ?? null,
           },
         });
-    const titular = entrada.titular ? await this.resolverPersona(entrada.titular, tx) : undefined;
-    if (entrada.titular && titular) {
-      await tx.titularCargo.create({
-        data: {
-          cargoId: cargo.id,
-          nombreTitular: titular.nombre,
-          correoTitular: titular.correo,
-          usuarioId: titular.usuarioId,
-          desde: alDia(entrada.titular.desde),
-        },
-      });
+    // El responsable inicial se registra igual que un cambio: recibe el aviso, sin aceptar nada (ADR-090).
+    if (entrada.titular) {
+      await this.cambiarTitularEn(tx, cargo.id, entrada.titular, actor);
     }
     await this.bitacora.registrar(
       {
         accion: 'cargo.creado',
         entidad: 'cargos',
         entidadId: cargo.id,
-        despues: { area: cargo.area, titular: titular?.nombre ?? null },
+        despues: { area: cargo.area, titular: entrada.titular ? entrada.titular.usuarioId : null },
         actor,
       },
       tx,
@@ -317,6 +304,9 @@ export class CargosServicio {
           ...(cambios.area !== undefined && { area: cambios.area }),
           ...(cambios.denominacion !== undefined && { denominacion: cambios.denominacion }),
           ...(cambios.aliasCorreo !== undefined && { aliasCorreo: cambios.aliasCorreo }),
+          ...(cambios.usaParaHallazgos !== undefined && {
+            usaParaHallazgos: cambios.usaParaHallazgos,
+          }),
           ...(cambiaElJefe && {
             nombreJefe: jefe?.nombre ?? null,
             correoJefe: jefe?.correo ?? null,
@@ -330,7 +320,12 @@ export class CargosServicio {
           accion: 'cargo.actualizado',
           entidad: 'cargos',
           entidadId: id,
-          antes: { area: antes.area, denominacion: antes.denominacion, jefe: antes.nombreJefe },
+          antes: {
+            area: antes.area,
+            denominacion: antes.denominacion,
+            jefe: antes.nombreJefe,
+            usaParaHallazgos: antes.usaParaHallazgos,
+          },
           despues: { ...cambios, ...(cambiaElJefe ? { jefe: jefe?.nombre ?? null } : {}) },
           actor,
         },
@@ -339,18 +334,34 @@ export class CargosServicio {
     });
   }
 
-  /** Un cargo con hallazgos no se elimina (RF-63): se edita o se le cambia el titular. */
+  /**
+   * Solo se eliminan áreas locales. Un área que tuvo hallazgos (vigentes, cerrados o eliminados lógicamente) no se
+   * elimina nunca, para no perder la trazabilidad. Sin hallazgos, el responsable actual termina hoy y sus suplencias
+   * terminan; el historial de responsables se conserva y el área queda con borrado lógico (ADR-090). Las áreas del
+   * directorio no se eliminan: se apagan para hallazgos (RF-63).
+   */
   async eliminar(id: string, { motivo }: EntradaEliminarCargo, actor: Actor): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const cargo = await this.cargoVigente(id, tx);
+      if (cargo.origen === 'directorio') {
+        throw new ErrorDeNegocio(
+          'CARGO_DEL_DIRECTORIO',
+          'Esta área viene del directorio: no se elimina, se apaga para hallazgos',
+        );
+      }
       const hallazgos = await tx.hallazgo.count({ where: { cargoId: id } });
       if (!puedeEliminarseElCargo(hallazgos)) {
         throw new ErrorDeNegocio(
           'CARGO_CON_HALLAZGOS',
-          'El cargo tiene hallazgos: edítelo o cámbiele el titular',
+          'El área tiene hallazgos y no se puede eliminar: se conserva para la trazabilidad',
           { hallazgos },
         );
       }
+      await this.retirarTitularEn(tx, id, actor);
+      await tx.suplencia.updateMany({
+        where: { cargoId: id, terminadaEn: null },
+        data: { terminadaEn: this.reloj.ahora() },
+      });
       await tx.cargo.update({
         where: { id },
         data: { eliminadoEn: this.reloj.ahora(), version: { increment: 1 } },
@@ -429,8 +440,9 @@ export class CargosServicio {
   }
 
   /**
-   * Registra al nuevo titular: el anterior queda hasta el día previo, cada hallazgo abierto deja constancia del
-   * cambio, se envía el correo con el detalle y el enlace de confirmación (15 días) y todo queda en la bitácora.
+   * Registra al nuevo responsable: el anterior queda hasta el día previo; los hallazgos abiertos pasan a la persona
+   * nueva (cada uno deja constancia del cambio); los cerrados conservan al anterior. Se envía un aviso por correo, sin
+   * pedir aceptación, y todo queda en la bitácora (ADR-090).
    */
   async cambiarTitular(id: string, entrada: EntradaCambioDeTitular, actor: Actor): Promise<void> {
     await this.prisma.$transaction((tx) => this.cambiarTitularEn(tx, id, entrada, actor));
@@ -446,8 +458,6 @@ export class CargosServicio {
     entrada: EntradaCambioDeTitular,
     actor: Actor,
   ): Promise<void> {
-    const ahora = this.reloj.ahora();
-    const token = randomBytes(32).toString('base64url');
     const organizacion = await tx.organizacion.findUniqueOrThrow({
       where: { id: 1 },
       select: { nombre: true },
@@ -464,19 +474,22 @@ export class CargosServicio {
         data: { hasta: alDia(hastaDelTitularAnterior(entrada.desde, dia(anterior.desde))) },
       });
     }
-    await tx.titularCargo.create({
+    const nuevo = await tx.titularCargo.create({
       data: {
         cargoId: id,
         nombreTitular: persona.nombre,
         correoTitular: persona.correo,
         usuarioId: persona.usuarioId,
         desde: alDia(entrada.desde),
-        hashTokenTraspaso: hashDeToken(token),
-        venceTraspasoEn: new Date(ahora.getTime() + DIAS_DE_VIGENCIA_DEL_TRASPASO * 86_400_000),
       },
     });
     const hallazgos = await this.hallazgosAbiertosDelCargo(id, tx);
     if (hallazgos.length > 0) {
+      // Los abiertos pasan a la persona nueva; los cerrados no se tocan y conservan al responsable que los tenía.
+      await tx.hallazgo.updateMany({
+        where: { id: { in: hallazgos.map((hallazgo) => hallazgo.id) } },
+        data: { titularId: nuevo.id },
+      });
       await tx.eventoHallazgo.createMany({
         data: hallazgos.map((hallazgo) => ({
           hallazgoId: hallazgo.id,
@@ -503,13 +516,9 @@ export class CargosServicio {
             `Hola ${persona.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${cargo.area}.`,
             hallazgos.length === 0
               ? 'Por ahora el cargo no tiene hallazgos abiertos.'
-              : `Se le traspasan ${String(hallazgos.length)} hallazgos abiertos: ${hallazgos.map((h) => h.codigo).join(', ')}.`,
-            `Confirme que recibió el traspaso con el enlace de abajo; sirve durante ${String(DIAS_DE_VIGENCIA_DEL_TRASPASO)} días.`,
+              : `Se le asignan ${String(hallazgos.length)} hallazgos abiertos: ${hallazgos.map((h) => h.codigo).join(', ')}.`,
+            'No necesita confirmar nada: este aviso es solo para que esté al tanto.',
           ],
-          enlace: {
-            texto: 'Confirmar la recepción',
-            url: `${this.configuracion.urlPublica}/traspaso/${token}`,
-          },
         }),
       },
       tx,
@@ -692,57 +701,6 @@ export class CargosServicio {
           entidadId: suplencia.cargoId,
           antes: { suplente: suplencia.nombre },
           actor,
-        },
-        tx,
-      );
-    });
-  }
-
-  // ───── Enlace de traspaso (público, de un solo uso, con vencimiento) ─────
-
-  private async titularPorToken(token: string) {
-    const titular = await this.prisma.titularCargo.findFirst({
-      where: { hashTokenTraspaso: hashDeToken(token), venceTraspasoEn: { gt: this.reloj.ahora() } },
-      include: { cargo: true },
-    });
-    // Un enlace inexistente, vencido o de un cargo eliminado responde siempre lo mismo.
-    if (titular?.cargo.eliminadoEn !== null) throw new ErrorNoEncontrado('El enlace no es válido');
-    return titular;
-  }
-
-  async verTraspaso(token: string): Promise<DatosDelTraspaso> {
-    const titular = await this.titularPorToken(token);
-    const hallazgos = await this.hallazgosAbiertosDelCargo(titular.cargoId);
-    return {
-      cargo: titular.cargo.area,
-      titular: titular.nombreTitular,
-      desde: dia(titular.desde),
-      vence: titular.venceTraspasoEn?.toISOString() ?? '',
-      confirmado: titular.confirmacionTraspasoEn !== null,
-      hallazgos: hallazgos.map((h) => ({
-        codigo: h.codigo,
-        titulo: h.titulo,
-        estado: h.estado,
-        fechaCompromiso: h.fechaCompromiso ? dia(h.fechaCompromiso) : null,
-      })),
-    };
-  }
-
-  /** Confirma la recepción. Repetirlo no cambia nada. */
-  async confirmarTraspaso(token: string): Promise<void> {
-    const titular = await this.titularPorToken(token);
-    if (titular.confirmacionTraspasoEn !== null) return;
-    await this.prisma.$transaction(async (tx) => {
-      await tx.titularCargo.update({
-        where: { id: titular.id },
-        data: { confirmacionTraspasoEn: this.reloj.ahora() },
-      });
-      await this.bitacora.registrar(
-        {
-          accion: 'cargo.traspaso_confirmado',
-          entidad: 'cargos',
-          entidadId: titular.cargoId,
-          despues: { titular: titular.nombreTitular },
         },
         tx,
       );

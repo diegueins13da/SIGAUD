@@ -1,13 +1,9 @@
-import ExcelJS, { type PaperSize } from 'exceljs';
 import type { RespuestaReporteInforme } from '@sigaud/shared';
+import { celda, escribirLibro, type EstiloCelda, type HojaDeLibro } from './libro-excel.js';
 
-/** `PaperSize.A4` es un `const enum`, que con `isolatedModules` no se puede importar: se usa su valor. */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment -- 9 es `PaperSize.A4`; el enum no se puede importar
-export const PAPEL_A4 = 9 as PaperSize;
-
-const COLOR_ENCABEZADO = 'FF0B3B3C';
-const COLOR_TEXTO_ENCABEZADO = 'FFFFFFFF';
-const COLOR_VENCIDO = 'FFFDECEA';
+const COLOR_ENCABEZADO = '#0B3B3C';
+const COLOR_TEXTO_ENCABEZADO = '#FFFFFF';
+const COLOR_VENCIDO = '#FDECEA';
 
 const ESTADO_TEXTO: Record<string, string> = {
   esperando_respuesta: 'Esperando respuesta',
@@ -37,8 +33,9 @@ export function textoSeguro(valor: string): string {
   return /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;
 }
 
-const dia = (texto: string | null): Date | string =>
-  texto === null ? '' : new Date(`${texto}T00:00:00Z`);
+/** Una fecha sin valor queda como celda vacía: el formato de fecha solo se aplica a fechas y números. */
+const dia = (texto: string | null): Date | null =>
+  texto === null ? null : new Date(`${texto}T00:00:00Z`);
 
 /**
  * Reporte por informe en Excel (RF-81): una hoja de resumen con el análisis y una por tabla de datos, con
@@ -46,26 +43,24 @@ const dia = (texto: string | null): Date | string =>
  * celda no pueda ejecutar una fórmula (CSV/Excel injection).
  */
 export async function reporteAExcel(reporte: RespuestaReporteInforme): Promise<Buffer> {
-  const libro = new ExcelJS.Workbook();
-  libro.creator = reporte.organizacion;
-  libro.created = new Date(reporte.generadoEn);
-  libro.title = `Reporte del informe ${reporte.informe.codigo}`;
+  const resumen: HojaDeLibro['data'] = [];
+  const estiloEncabezado: EstiloCelda = {
+    fontWeight: 'bold',
+    textColor: COLOR_TEXTO_ENCABEZADO,
+    backgroundColor: COLOR_ENCABEZADO,
+    alignVertical: 'center',
+    wrap: true,
+  };
 
-  const resumen = libro.addWorksheet('Resumen', {
-    views: [{ showGridLines: false }],
-    pageSetup: {
-      orientation: 'portrait',
-      paperSize: PAPEL_A4,
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-    },
-  });
-  resumen.columns = [{ width: 34 }, { width: 70 }];
-  const titulo = resumen.addRow([`Reporte del informe ${reporte.informe.codigo}`]);
-  titulo.font = { size: 16, bold: true, color: { argb: COLOR_ENCABEZADO } };
-  resumen.addRow([textoSeguro(reporte.informe.asunto)]).font = { size: 12 };
-  resumen.addRow([]);
+  resumen.push([
+    celda(`Reporte del informe ${reporte.informe.codigo}`, {
+      fontSize: 16,
+      fontWeight: 'bold',
+      textColor: COLOR_ENCABEZADO,
+    }),
+  ]);
+  resumen.push([celda(textoSeguro(reporte.informe.asunto), { fontSize: 12 })]);
+  resumen.push([]);
   const datos: [string, string][] = [
     ['Organización', reporte.organizacion],
     ['Objetivo', reporte.objetivo],
@@ -74,34 +69,31 @@ export async function reporteAExcel(reporte: RespuestaReporteInforme): Promise<B
     ['Generado', `${reporte.generadoEn.slice(0, 16).replace('T', ' ')} por ${reporte.generadoPor}`],
   ];
   for (const [etiqueta, valor] of datos) {
-    const fila = resumen.addRow([etiqueta, textoSeguro(valor)]);
-    fila.getCell(1).font = { bold: true };
-    fila.getCell(2).alignment = { wrapText: true, vertical: 'top' };
+    resumen.push([
+      celda(etiqueta, { fontWeight: 'bold' }),
+      celda(textoSeguro(valor), { wrap: true, alignVertical: 'top' }),
+    ]);
   }
-  resumen.addRow([]);
+  resumen.push([]);
 
   const seccion = (nombre: string): void => {
-    const fila = resumen.addRow([nombre]);
-    fila.font = { bold: true, size: 12, color: { argb: COLOR_TEXTO_ENCABEZADO } };
-    fila.getCell(1).fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: COLOR_ENCABEZADO },
-    };
-    fila.getCell(2).fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: COLOR_ENCABEZADO },
-    };
+    resumen.push([
+      celda(nombre, { ...estiloEncabezado, fontSize: 12 }),
+      celda('', { backgroundColor: COLOR_ENCABEZADO }),
+    ]);
   };
   const lista = (textos: readonly string[], vacio: string): void => {
     for (const texto of textos.length > 0 ? textos : [vacio]) {
-      const fila = resumen.addRow([`• ${textoSeguro(texto)}`]);
-      resumen.mergeCells(fila.number, 1, fila.number, 2);
-      fila.getCell(1).alignment = { wrapText: true, vertical: 'top' };
-      fila.height = Math.max(18, Math.ceil(texto.length / 95) * 16);
+      resumen.push([
+        celda(`• ${textoSeguro(texto)}`, {
+          columnSpan: 2,
+          wrap: true,
+          alignVertical: 'top',
+          height: Math.max(18, Math.ceil(texto.length / 95) * 16),
+        }),
+      ]);
     }
-    resumen.addRow([]);
+    resumen.push([]);
   };
 
   seccion('Indicadores');
@@ -131,11 +123,9 @@ export async function reporteAExcel(reporte: RespuestaReporteInforme): Promise<B
     ],
   ];
   for (const [etiqueta, valor] of metrica) {
-    const fila = resumen.addRow([etiqueta, valor]);
-    fila.getCell(1).font = { bold: true };
-    fila.getCell(2).alignment = { horizontal: 'left' };
+    resumen.push([celda(etiqueta, { fontWeight: 'bold' }), celda(valor, { align: 'left' })]);
   }
-  resumen.addRow([]);
+  resumen.push([]);
   seccion('Resumen ejecutivo');
   lista(reporte.resumen, '—');
   seccion('Conclusiones');
@@ -143,71 +133,77 @@ export async function reporteAExcel(reporte: RespuestaReporteInforme): Promise<B
   seccion('Recomendaciones');
   lista(reporte.recomendaciones, 'Sin recomendaciones: ninguna regla del análisis se activó.');
 
-  const hallazgos = libro.addWorksheet('Hallazgos', {
-    views: [{ state: 'frozen', ySplit: 1 }],
-    pageSetup: {
-      orientation: 'landscape',
-      paperSize: PAPEL_A4,
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-    },
-  });
-  hallazgos.columns = [
-    { header: 'Código', key: 'codigo', width: 16 },
-    { header: 'Hallazgo', key: 'titulo', width: 52 },
-    { header: 'Riesgo', key: 'riesgo', width: 10 },
-    { header: 'Área', key: 'area', width: 26 },
-    { header: 'Estado', key: 'estado', width: 30 },
-    { header: 'Alerta', key: 'alerta', width: 12 },
-    { header: 'Fecha compromiso', key: 'fecha', width: 18, style: { numFmt: 'dd/mm/yyyy' } },
-    { header: 'Avance %', key: 'avance', width: 11 },
-    { header: 'Reprogramaciones', key: 'reprogramaciones', width: 17 },
-    { header: 'Días de atraso', key: 'atraso', width: 14 },
-    { header: 'Días en decisión', key: 'decision', width: 16 },
+  const encabezadoHallazgos = [
+    'Código',
+    'Hallazgo',
+    'Riesgo',
+    'Área',
+    'Estado',
+    'Alerta',
+    'Fecha compromiso',
+    'Avance %',
+    'Reprogramaciones',
+    'Días de atraso',
+    'Días en decisión',
+  ];
+  const filasHallazgos: HojaDeLibro['data'] = [
+    encabezadoHallazgos.map((texto) => celda(texto, { ...estiloEncabezado, height: 24 })),
   ];
   for (const fila of reporte.hallazgos) {
-    const agregada = hallazgos.addRow({
-      codigo: textoSeguro(fila.codigo),
-      titulo: textoSeguro(fila.titulo),
-      riesgo: RIESGO_TEXTO[fila.riesgo] ?? fila.riesgo,
-      area: textoSeguro(fila.area),
-      estado: ESTADO_TEXTO[fila.estado] ?? fila.estado,
-      alerta: fila.alerta === null ? '' : (ALERTA_TEXTO[fila.alerta] ?? fila.alerta),
-      fecha: dia(fila.fechaCompromiso),
-      avance: fila.avance,
-      reprogramaciones: fila.reprogramaciones,
-      atraso: fila.diasVencido ?? '',
-      decision: fila.diasEnDecision ?? '',
-    });
-    agregada.getCell('titulo').alignment = { wrapText: true, vertical: 'top' };
-    if (fila.alerta === 'vencido') {
-      agregada.eachCell((celda) => {
-        celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_VENCIDO } };
-      });
-    }
+    const vencido = fila.alerta === 'vencido';
+    const fondo = vencido ? { backgroundColor: COLOR_VENCIDO } : {};
+    filasHallazgos.push([
+      celda(textoSeguro(fila.codigo), fondo),
+      celda(textoSeguro(fila.titulo), { wrap: true, alignVertical: 'top', ...fondo }),
+      celda(RIESGO_TEXTO[fila.riesgo] ?? fila.riesgo, fondo),
+      celda(textoSeguro(fila.area), fondo),
+      celda(ESTADO_TEXTO[fila.estado] ?? fila.estado, fondo),
+      celda(fila.alerta === null ? '' : (ALERTA_TEXTO[fila.alerta] ?? fila.alerta), fondo),
+      celda(dia(fila.fechaCompromiso), { format: 'dd/mm/yyyy', ...fondo }),
+      celda(fila.avance, fondo),
+      celda(fila.reprogramaciones, fondo),
+      celda(fila.diasVencido ?? '', fondo),
+      celda(fila.diasEnDecision ?? '', fondo),
+    ]);
   }
-  const encabezado = hallazgos.getRow(1);
-  encabezado.font = { bold: true, color: { argb: COLOR_TEXTO_ENCABEZADO } };
-  encabezado.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_ENCABEZADO } };
-  encabezado.alignment = { vertical: 'middle', wrapText: true };
-  encabezado.height = 24;
-  hallazgos.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 11 } };
 
-  const areas = libro.addWorksheet('Por área', { views: [{ state: 'frozen', ySplit: 1 }] });
-  areas.columns = [
-    { header: 'Área', key: 'nombre', width: 34 },
-    { header: 'Hallazgos', key: 'total', width: 12 },
-    { header: 'Abiertos', key: 'abiertos', width: 12 },
-    { header: 'Vencidos', key: 'vencidos', width: 12 },
+  const filasAreas: HojaDeLibro['data'] = [
+    ['Área', 'Hallazgos', 'Abiertos', 'Vencidos'].map((texto) => celda(texto, estiloEncabezado)),
+    ...reporte.porArea.map((fila) => [
+      celda(textoSeguro(fila.nombre)),
+      celda(fila.total),
+      celda(fila.abiertos),
+      celda(fila.vencidos),
+    ]),
   ];
-  for (const fila of reporte.porArea) {
-    areas.addRow({ ...fila, nombre: textoSeguro(fila.nombre) });
-  }
-  const encabezadoAreas = areas.getRow(1);
-  encabezadoAreas.font = { bold: true, color: { argb: COLOR_TEXTO_ENCABEZADO } };
-  encabezadoAreas.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_ENCABEZADO } };
 
-  const salida = await libro.xlsx.writeBuffer();
-  return Buffer.from(salida);
+  const hojas: HojaDeLibro[] = [
+    {
+      sheet: 'Resumen',
+      data: resumen,
+      columns: [{ width: 34 }, { width: 70 }],
+      showGridLines: false,
+      orientation: 'landscape',
+    },
+    {
+      sheet: 'Hallazgos',
+      data: filasHallazgos,
+      columns: [16, 52, 10, 26, 30, 12, 18, 11, 17, 14, 16].map((width) => ({ width })),
+      stickyRowsCount: 1,
+      autoFilter: { row: 1, columns: [1, 11] },
+      orientation: 'landscape',
+    },
+    {
+      sheet: 'Por área',
+      data: filasAreas,
+      columns: [34, 12, 12, 12].map((width) => ({ width })),
+      stickyRowsCount: 1,
+    },
+  ];
+
+  return escribirLibro(hojas, {
+    creator: reporte.organizacion,
+    created: new Date(reporte.generadoEn),
+    title: `Reporte del informe ${reporte.informe.codigo}`,
+  });
 }

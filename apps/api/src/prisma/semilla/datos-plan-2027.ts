@@ -4,7 +4,7 @@
  * demostración y para las pruebas del importador (T-405): 12 unidades, 15 actividades y 4 650 horas.
  */
 
-export const CODIGOS_EQUIPO = ['JA', 'A1', 'A2', 'AI'] as const;
+export const CODIGOS_EQUIPO = ['AI', 'A1', 'A2', 'A3'] as const;
 export type CodigoEquipo = (typeof CODIGOS_EQUIPO)[number];
 
 export interface UnidadAuditablePlan {
@@ -167,11 +167,11 @@ export interface ActividadPlanDatos {
   readonly horas: Readonly<Record<CodigoEquipo, number>>;
 }
 
-const horas = (JA: number, A1: number, A2: number, AI: number): Record<CodigoEquipo, number> => ({
-  JA,
+const horas = (AI: number, A1: number, A2: number, A3: number): Record<CodigoEquipo, number> => ({
+  AI,
   A1,
   A2,
-  AI,
+  A3,
 });
 
 export const ACTIVIDADES_2027: readonly ActividadPlanDatos[] = [
@@ -332,10 +332,10 @@ export const ACTIVIDADES_2027: readonly ActividadPlanDatos[] = [
 export const HORAS_ADICIONALES_2027: Readonly<
   Record<CodigoEquipo, { readonly seguimiento: number; readonly informes: number }>
 > = {
-  JA: { seguimiento: 100, informes: 448 },
+  AI: { seguimiento: 100, informes: 448 },
   A1: { seguimiento: 77, informes: 0 },
   A2: { seguimiento: 77, informes: 0 },
-  AI: { seguimiento: 316, informes: 0 },
+  A3: { seguimiento: 316, informes: 0 },
 };
 
 export const CAPACIDAD_2027 = {

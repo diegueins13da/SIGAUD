@@ -1,0 +1,22 @@
+<!--
+  Definición del servicio de Windows «SIGAUD» para WinSW (T-702, 10 §3.2).
+  WinSW la lee junto al ejecutable `sigaud-servicio.exe`, que el instalador copia a la carpeta de SIGAUD.
+  %BASE% es la carpeta donde está instalado el paquete. El servicio escucha solo en 127.0.0.1: la
+  aplicación es local y no se expone a la red (ADR-078).
+-->
+<service>
+  <id>SIGAUD</id>
+  <name>SIGAUD</name>
+  <description>SIGAUD: Sistema de Seguimiento de Auditoría</description>
+  <executable>%BASE%\node\node.exe</executable>
+  <arguments>"%BASE%\apps\api\dist\principal.js"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <env name="SIGAUD_DIRECTORIO_DATOS" value="%ProgramData%\SIGAUD\datos"/>
+  <env name="SIGAUD_ANFITRION" value="127.0.0.1"/>
+  <env name="SIGAUD_PUERTO" value="3000"/>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+</service>

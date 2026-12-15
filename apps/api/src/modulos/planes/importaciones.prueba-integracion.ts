@@ -227,7 +227,7 @@ describe('importar: permisos y errores', () => {
     expect(plantilla.estado).toBe(200);
     const texto = plantilla.cuerpo.toString('utf-8');
     expect(texto).toContain('Código;Trabajo;Objetivo;Periodo;');
-    expect(texto).toMatch(/JA \(h\)/);
+    expect(texto).toMatch(/AI \(h\)/);
     const vista = await previa(auditor, 2028, 'actividades', plantilla.cuerpo, 'plantilla.csv');
     expect(vista.resumen.actividades).toBe(0);
     const vacia = await confirmar(auditor, vista.importacionId, 2028);
@@ -237,7 +237,7 @@ describe('importar: permisos y errores', () => {
 
   it('un CSV de trabajos se importa al plan existente', async () => {
     const csv =
-      'Código;Trabajo;Objetivo;Periodo;JA (h);A1 (h)\nU1;Crédito (seguimiento extra);Revisar muestras;Jul–ago;40;20\n';
+      'Código;Trabajo;Objetivo;Periodo;AI (h);A1 (h)\nU1;Crédito (seguimiento extra);Revisar muestras;Jul–ago;40;20\n';
     const vista = await previa(auditor, 2028, 'actividades', csv, 'trabajos.csv');
     expect(vista.resumen).toMatchObject({ actividades: 1, horasTotales: 60 });
     expect(vista.actividades[0]?.meses).toEqual([7, 8]);

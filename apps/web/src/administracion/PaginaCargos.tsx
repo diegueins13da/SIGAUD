@@ -3,7 +3,6 @@ import {
   Boton,
   BotonIcono,
   CampoAreaTexto,
-  CampoSeleccion,
   CampoTexto,
   EstadoVacio,
   Esqueleto,
@@ -21,19 +20,21 @@ import {
   CalendarClock,
   CalendarPlus,
   MailCheck,
+  MoreHorizontal,
   Pencil,
   Plus,
+  RefreshCw,
   Trash2,
-  UserCheck,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useProveedores } from '../autenticacion/proveedores';
 import { textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import {
   useActualizarCargo,
   useAgregarSuplencia,
-  useAreasSugeridas,
   useCambiarTitular,
   useCargosAdministracion,
   useCrearCargo,
@@ -41,12 +42,11 @@ import {
   usePrevisualizarTraspaso,
   useTerminarSuplencia,
 } from './api-cargos';
-import { useUsuarios } from './api-administracion';
-import { SelectorPersona, useNombreDeCuenta } from './SelectorPersona';
+import { useSincronizarDirectorio, useUsuarios } from './api-administracion';
+import { SelectorPersona, claveDeArea, useNombreDeCuenta } from './SelectorPersona';
 
 type Cargo = RespuestaCargo;
 /** Valor del selector de área cuando no es una de las sugeridas y se escribe el nombre. */
-const OTRA_AREA = '__otra';
 const formatoFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'UTC' });
 const fecha = (texto: string): string => formatoFecha.format(new Date(`${texto}T00:00:00Z`));
 const hoy = (): string => new Date().toISOString().slice(0, 10);
@@ -55,7 +55,8 @@ type Dialogo =
   | { tipo: 'formulario'; cargo?: Cargo }
   | { tipo: 'titular'; cargo: Cargo }
   | { tipo: 'suplencias'; cargo: Cargo }
-  | { tipo: 'eliminar'; cargo: Cargo };
+  | { tipo: 'eliminar'; cargo: Cargo }
+  | { tipo: 'noEliminable'; cargo: Cargo };
 
 /**
  * Cargos, titulares y suplencias (RF-60 a RF-63, F-09 y F-10). Todo se hace en ventanas sobre la misma lista, para
@@ -70,20 +71,81 @@ export function PestanaAreas() {
   // Las ventanas de titular y suplencias leen el cargo del listado vigente, que se recarga tras cada cambio.
   const vigente = (cargo: Cargo): Cargo => consulta.data?.find((c) => c.id === cargo.id) ?? cargo;
 
+  // Sincronizar trae los departamentos del directorio como áreas (apagadas y sin titular): hay que recargar el listado.
+  const proveedores = useProveedores();
+  const sincronizar = useSincronizarDirectorio();
+  const avisos = useAvisos();
+  const clienteConsultas = useQueryClient();
+  function sincronizarAhora(): void {
+    sincronizar
+      .mutateAsync()
+      .then(async (resultado) => {
+        await clienteConsultas.invalidateQueries({ queryKey: ['administracion', 'cargos'] });
+        avisos.mostrar(
+          t('usuarios.avisos.sincronizado', {
+            creadas: resultado.creadas,
+            actualizadas: resultado.actualizadas,
+            desactivadas: resultado.desactivadas,
+          }),
+        );
+      })
+      .catch((error: unknown) => {
+        avisos.mostrar(textoDeFallo(error));
+      });
+  }
+
+  // Activar o apagar un área para hallazgos no cambia los hallazgos que ya tiene (plan de áreas).
+  const actualizar = useActualizarCargo();
+  async function alternarHallazgos(cargo: Cargo): Promise<void> {
+    await actualizar.mutateAsync({
+      id: cargo.id,
+      version: cargo.version,
+      usaParaHallazgos: !cargo.usaParaHallazgos,
+    });
+  }
+
+  // Filtros del listado (chips): origen (AD o local) y si el área ya tiene responsable. Se aplican sobre la lista completa.
+  const [filtroOrigen, setFiltroOrigen] = useState('');
+  const [sinResponsableActivo, setSinResponsableActivo] = useState(false);
+  // Menú de acciones secundarias de una fila: se cierra al elegir una opción o al hacer clic fuera.
+  const [menuAbierto, setMenuAbierto] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (menuAbierto === undefined) return undefined;
+    const alHacerClic = (evento: MouseEvent): void => {
+      const destino = evento.target;
+      if (destino instanceof Element && destino.closest('.cargos__menu')) return;
+      setMenuAbierto(undefined);
+    };
+    document.addEventListener('mousedown', alHacerClic);
+    return () => {
+      document.removeEventListener('mousedown', alHacerClic);
+    };
+  }, [menuAbierto]);
+  const todas = consulta.data ?? [];
+  const delAd = todas.filter((c) => c.origen === 'directorio').length;
+  const sinResponsable = todas.filter((c) => c.titular === null).length;
+  const filas = todas.filter(
+    (c) =>
+      (filtroOrigen === '' || c.origen === filtroOrigen) &&
+      (!sinResponsableActivo || c.titular === null),
+  );
+
   const columnas: ColumnaTabla<Cargo>[] = [
     {
       clave: 'area',
       titulo: t('cargos.tabla.area'),
       celda: (cargo) => (
-        <span className="cargos__area">
-          <Building2 size={18} aria-hidden="true" />
-          <span>
+        <div className="cargos__columna">
+          <span className="cargos__nombre">
             <strong>{cargo.area}</strong>
-            {cargo.denominacion ? (
-              <span className="sg-cronograma__detalle">{cargo.denominacion}</span>
+            {cargo.origen === 'local' ? (
+              <Pildora tono="neutro">{t('cargos.origen.local')}</Pildora>
             ) : null}
           </span>
-        </span>
+          {cargo.denominacion ? (
+            <span className="cargos__detalle">{cargo.denominacion}</span>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -91,20 +153,16 @@ export function PestanaAreas() {
       titulo: t('cargos.tabla.titular'),
       celda: (cargo) =>
         cargo.titular ? (
-          <span className="cargos__persona">
-            <UserCheck size={16} aria-hidden="true" />
-            <span>
-              {cargo.titular.nombre}
-              <span className="sg-cronograma__detalle">
-                {t('cargos.desde', { fecha: fecha(cargo.titular.desde) })}
-              </span>
-              {cargo.titular.confirmado ? null : (
-                <Pildora tono="por_vencer">{t('cargos.pendienteConfirmar')}</Pildora>
-              )}
+          <div className="cargos__columna">
+            <span className="cargos__nombre">
+              <strong>{cargo.titular.nombre}</strong>
             </span>
-          </span>
+            <span className="cargos__detalle">
+              {t('cargos.desde', { fecha: fecha(cargo.titular.desde) })}
+            </span>
+          </div>
         ) : (
-          <Pildora tono="vencido">{t('cargos.sinTitular')}</Pildora>
+          <span className="cargos__pendiente">{t('cargos.sinTitular')}</span>
         ),
     },
     {
@@ -143,7 +201,7 @@ export function PestanaAreas() {
       titulo: t('cargos.tabla.acciones'),
       alineacion: 'derecha',
       celda: (cargo) => (
-        <span className="configuracion__acciones">
+        <span className="cargos__acciones">
           <BotonIcono
             etiqueta={`${t('cargos.acciones.editar')} ${cargo.area}`}
             icono={<Pencil />}
@@ -158,21 +216,59 @@ export function PestanaAreas() {
               setDialogo({ tipo: 'titular', cargo });
             }}
           />
-          <BotonIcono
-            etiqueta={`${t('cargos.acciones.suplencias')} ${cargo.area}`}
-            icono={<CalendarPlus />}
-            onClick={() => {
-              setDialogo({ tipo: 'suplencias', cargo });
-            }}
-          />
-          <BotonIcono
-            etiqueta={`${t('cargos.acciones.eliminar')} ${cargo.area}`}
-            icono={<Trash2 />}
-            variante="peligro"
-            onClick={() => {
-              setDialogo({ tipo: 'eliminar', cargo });
-            }}
-          />
+          <span className="cargos__menu">
+            <BotonIcono
+              etiqueta={`${t('cargos.menu.mas')} ${cargo.area}`}
+              icono={<MoreHorizontal />}
+              aria-haspopup="menu"
+              aria-expanded={menuAbierto === cargo.id}
+              onClick={() => {
+                setMenuAbierto(menuAbierto === cargo.id ? undefined : cargo.id);
+              }}
+            />
+            {menuAbierto === cargo.id ? (
+              <div className="cargos__menuLista" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="cargos__menuItem"
+                  onClick={() => {
+                    setMenuAbierto(undefined);
+                    setDialogo({ tipo: 'suplencias', cargo });
+                  }}
+                >
+                  {t('cargos.menu.suplencias')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="cargos__menuItem"
+                  onClick={() => {
+                    setMenuAbierto(undefined);
+                    void alternarHallazgos(cargo);
+                  }}
+                >
+                  {cargo.usaParaHallazgos
+                    ? t('cargos.acciones.desactivarHallazgos')
+                    : t('cargos.acciones.activarHallazgos')}
+                </button>
+              </div>
+            ) : null}
+          </span>
+          {cargo.origen === 'local' ? (
+            <BotonIcono
+              etiqueta={`${t('cargos.acciones.eliminar')} ${cargo.area}`}
+              icono={<Trash2 />}
+              variante="peligro"
+              onClick={() => {
+                // Un área con hallazgos nunca se elimina (trazabilidad): la ventana dice por qué. El responsable y las suplencias no lo impiden.
+                const tieneHallazgos = cargo.hallazgosTotales > 0;
+                setDialogo(
+                  tieneHallazgos ? { tipo: 'noEliminable', cargo } : { tipo: 'eliminar', cargo },
+                );
+              }}
+            />
+          ) : null}
         </span>
       ),
     },
@@ -183,15 +279,67 @@ export function PestanaAreas() {
       <Tarjeta>
         <div className="personas__barra">
           <p className="personas__explicacion">{t('cargos.subtitulo')}</p>
-          <Boton
-            icono={<Plus size={16} />}
-            onClick={() => {
-              setDialogo({ tipo: 'formulario' });
-            }}
-          >
-            {t('cargos.nuevo')}
-          </Boton>
+          <div className="personas__botones">
+            {proveedores?.ldap ? (
+              <Boton
+                variante="secundario"
+                icono={<RefreshCw size={16} />}
+                cargando={sincronizar.isPending}
+                onClick={sincronizarAhora}
+              >
+                {t('usuarios.acciones.sincronizar')}
+              </Boton>
+            ) : null}
+            <Boton
+              icono={<Plus size={16} />}
+              onClick={() => {
+                setDialogo({ tipo: 'formulario' });
+              }}
+            >
+              {t('cargos.nuevo')}
+            </Boton>
+          </div>
         </div>
+        {consulta.data ? (
+          <div className="cargos__barra">
+            <div className="cargos__chips" role="group" aria-label={t('cargos.filtros.grupo')}>
+              <Chip
+                activo={filtroOrigen === ''}
+                onClick={() => {
+                  setFiltroOrigen('');
+                }}
+              >
+                {t('cargos.filtros.todas')} <span className="cargos__conteo">{todas.length}</span>
+              </Chip>
+              <Chip
+                activo={filtroOrigen === 'directorio'}
+                onClick={() => {
+                  setFiltroOrigen('directorio');
+                }}
+              >
+                {t('cargos.filtros.delAd')} <span className="cargos__conteo">{delAd}</span>
+              </Chip>
+              <Chip
+                activo={filtroOrigen === 'local'}
+                onClick={() => {
+                  setFiltroOrigen('local');
+                }}
+              >
+                {t('cargos.filtros.locales')}{' '}
+                <span className="cargos__conteo">{todas.length - delAd}</span>
+              </Chip>
+            </div>
+            <Chip
+              activo={sinResponsableActivo}
+              onClick={() => {
+                setSinResponsableActivo(!sinResponsableActivo);
+              }}
+            >
+              {t('cargos.filtros.sinResponsable')}{' '}
+              <span className="cargos__conteo">{sinResponsable}</span>
+            </Chip>
+          </div>
+        ) : null}
       </Tarjeta>
       {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('comun.cargando')} /> : null}
       {consulta.isError ? (
@@ -199,13 +347,20 @@ export function PestanaAreas() {
       ) : null}
       {consulta.data ? (
         <Tarjeta>
-          <Tabla
-            descripcion={t('cargos.tabla.descripcion')}
-            columnas={columnas}
-            filas={consulta.data}
-            clave={(cargo) => cargo.id}
-            vacio={<EstadoVacio icono={<Building2 size={32} />} titulo={t('cargos.vacio')} />}
-          />
+          <div className="cargos__tabla">
+            <Tabla
+              descripcion={t('cargos.tabla.descripcion')}
+              columnas={columnas}
+              filas={filas}
+              clave={(cargo) => cargo.id}
+              vacio={
+                <EstadoVacio
+                  icono={<Building2 size={32} />}
+                  titulo={todas.length === 0 ? t('cargos.vacio') : t('cargos.sinResultados')}
+                />
+              }
+            />
+          </div>
         </Tarjeta>
       ) : null}
 
@@ -221,7 +376,27 @@ export function PestanaAreas() {
       {dialogo?.tipo === 'eliminar' ? (
         <DialogoEliminar cargo={dialogo.cargo} alCerrar={cerrar} />
       ) : null}
+      {dialogo?.tipo === 'noEliminable' ? (
+        <DialogoNoEliminable cargo={dialogo.cargo} alCerrar={cerrar} />
+      ) : null}
     </>
+  );
+}
+
+/** Filtro tipo píldora del listado: se marca con `aria-pressed`, así el estado llega a los lectores de pantalla. */
+function Chip({
+  activo,
+  onClick,
+  children,
+}: {
+  activo: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" className="cargos__chip" aria-pressed={activo} onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
@@ -231,41 +406,42 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
   const avisos = useAvisos();
   const crear = useCrearCargo();
   const actualizar = useActualizarCargo();
+  const cambiar = useCambiarTitular();
+  const usuarios = useUsuarios();
+  const cargos = useCargosAdministracion();
   const [area, setArea] = useState(cargo?.area ?? '');
   const [denominacion, setDenominacion] = useState(cargo?.denominacion ?? '');
   const [aliasCorreo, setAliasCorreo] = useState(cargo?.aliasCorreo ?? '');
-  // El jefe y el titular se eligen de las cuentas; al editar, el jefe actual se reconoce por su correo.
-  const usuarios = useUsuarios();
-  const jefeActual =
-    (usuarios.data ?? []).find((u) => cargo?.correoJefe && u.correo === cargo.correoJefe)?.id ?? '';
-  const [jefeElegido, setJefeElegido] = useState<string | undefined>(undefined);
-  const jefe = jefeElegido ?? jefeActual;
-  const [titular, setTitular] = useState('');
-  const [titularDesde, setTitularDesde] = useState(hoy());
+  // El responsable es el titular del cargo: al editar, el actual se reconoce por su correo.
+  const titularDe = (c: Cargo): string =>
+    (usuarios.data ?? []).find((u) => c.titular !== null && u.correo === c.titular.correo)?.id ??
+    '';
+  const [responsableElegido, setResponsableElegido] = useState<string | undefined>(undefined);
+  const responsable = responsableElegido ?? (cargo ? titularDe(cargo) : '');
   const [error, setError] = useState<string | undefined>(undefined);
-  const guardando = crear.isPending || actualizar.isPending;
+  const guardando = crear.isPending || actualizar.isPending || cambiar.isPending;
+  // Si el área ya existe (por ejemplo, la trajo el directorio), al guardar se le asigna el responsable en lugar de crear otra.
+  const existente = cargo
+    ? undefined
+    : (cargos.data ?? []).find((c) => claveDeArea(c.area) === claveDeArea(area));
+  // Un área que viene del AD no se reescribe: sus datos los trae el directorio. Un área local (o nueva) se escribe a mano.
+  const bloqueado = (cargo ?? existente)?.origen === 'directorio';
+  // Con responsable actual, el campo no permite elegir otro: el cambio pasa por la ventana de cambio de responsable.
+  const titularActual = (cargo ?? existente)?.titular ?? null;
 
-  // Catálogo de áreas habituales: se ofrecen las que todavía no tienen cargo (ADR-069).
-  const sugerencias = useAreasSugeridas();
-  const disponibles = (sugerencias.data ?? []).filter((sugerida) => !sugerida.existe);
-  const [eleccionArea, setEleccionArea] = useState('');
-  const sugerida = disponibles.find((s) => s.id === eleccionArea);
-  const escribeElArea = cargo !== undefined || eleccionArea === OTRA_AREA;
-
-  function elegirArea(valor: string): void {
-    setEleccionArea(valor);
-    const elegida = disponibles.find((s) => s.id === valor);
-    if (elegida) {
-      setArea(elegida.nombre);
-      setDenominacion(elegida.denominacion);
-    } else {
-      setArea('');
-      setDenominacion('');
-    }
+  // Elegir al responsable no llena nada: el área, el puesto y el correo se escriben a mano, y el listado
+  // de personas se limita al departamento del área escrita.
+  function elegirResponsable(usuarioId: string): void {
+    setResponsableElegido(usuarioId);
   }
 
   async function enviar(): Promise<void> {
     setError(undefined);
+    const correo = aliasCorreo.trim() === '' ? null : aliasCorreo.trim();
+    if (!cargo && !existente && area.trim() === '') {
+      setError(t('cargos.formulario.areaRequerida'));
+      return;
+    }
     try {
       if (cargo) {
         await actualizar.mutateAsync({
@@ -273,20 +449,29 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
           version: cargo.version,
           area,
           denominacion,
-          aliasCorreo: aliasCorreo.trim() === '' ? null : aliasCorreo.trim(),
-          // Sin tocar el jefe no se envía nada: un jefe escrito a mano en datos antiguos se conserva.
-          ...(jefeElegido !== undefined && {
-            jefeUsuarioId: jefeElegido === '' ? null : jefeElegido,
-          }),
+          aliasCorreo: correo,
         });
+        if (responsable !== '' && responsable !== titularDe(cargo)) {
+          await cambiar.mutateAsync({ id: cargo.id, usuarioId: responsable, desde: hoy() });
+        }
+        avisos.mostrar(t('cargos.formulario.actualizado'));
+      } else if (existente) {
+        await actualizar.mutateAsync({
+          id: existente.id,
+          version: existente.version,
+          denominacion,
+          aliasCorreo: correo,
+        });
+        if (responsable !== '' && responsable !== titularDe(existente)) {
+          await cambiar.mutateAsync({ id: existente.id, usuarioId: responsable, desde: hoy() });
+        }
         avisos.mostrar(t('cargos.formulario.actualizado'));
       } else {
         await crear.mutateAsync({
           area,
           denominacion,
-          ...(aliasCorreo.trim() !== '' && { aliasCorreo: aliasCorreo.trim() }),
-          ...(jefe !== '' && { jefeUsuarioId: jefe }),
-          ...(titular !== '' && { titular: { usuarioId: titular, desde: titularDesde } }),
+          ...(correo !== null && { aliasCorreo: correo }),
+          ...(responsable !== '' && { titular: { usuarioId: responsable, desde: hoy() } }),
         });
         avisos.mostrar(t('cargos.formulario.creado'));
       }
@@ -320,75 +505,47 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
       }
     >
       <div className="configuracion__campos">
-        {cargo ? null : (
-          <CampoSeleccion
-            etiqueta={t('cargos.formulario.areaCatalogo')}
-            ayuda={sugerida?.descripcion ?? t('cargos.formulario.areaCatalogoAyuda')}
-            opciones={[
-              { valor: '', etiqueta: t('cargos.formulario.elegirArea') },
-              ...disponibles.map((s) => ({
-                valor: s.id,
-                etiqueta: `${s.nombre} · ${s.denominacion}`,
-              })),
-              { valor: OTRA_AREA, etiqueta: t('cargos.formulario.otraArea') },
-            ]}
-            value={eleccionArea}
-            onChange={(e) => {
-              elegirArea(e.target.value);
-            }}
+        {titularActual ? (
+          // Si el área ya tiene responsable, no se elige otro aquí: se cambia con el botón «Cambiar el responsable».
+          <CampoTexto
+            etiqueta={t('cargos.formulario.responsable')}
+            value={titularActual.nombre}
+            readOnly
+          />
+        ) : (
+          <SelectorPersona
+            valor={responsable}
+            alCambiar={elegirResponsable}
+            etiqueta={t('cargos.formulario.responsable')}
+            opcionVacia={t('cargos.formulario.sinTitular')}
+            {...(area !== '' && { departamento: area })}
           />
         )}
-        {escribeElArea ? (
-          <CampoTexto
-            etiqueta={t('cargos.formulario.area')}
-            value={area}
-            onChange={(e) => {
-              setArea(e.target.value);
-            }}
-          />
-        ) : null}
+        <CampoTexto
+          etiqueta={t('cargos.formulario.area')}
+          value={area}
+          readOnly={bloqueado}
+          onChange={(e) => {
+            setArea(e.target.value);
+          }}
+        />
         <CampoTexto
           etiqueta={t('cargos.formulario.denominacion')}
           value={denominacion}
+          readOnly={bloqueado}
           onChange={(e) => {
             setDenominacion(e.target.value);
           }}
         />
         <CampoTexto
           etiqueta={t('cargos.formulario.aliasCorreo')}
-          ayuda={t('cargos.formulario.aliasCorreoAyuda')}
           type="email"
           value={aliasCorreo}
+          readOnly={bloqueado}
           onChange={(e) => {
             setAliasCorreo(e.target.value);
           }}
         />
-        <SelectorPersona
-          valor={jefe}
-          alCambiar={setJefeElegido}
-          etiqueta={t('cargos.formulario.jefe')}
-          quienes="todas"
-          opcionVacia={t('cargos.formulario.sinJefe')}
-        />
-        {cargo ? null : (
-          <>
-            <h3 className="cargos__subtitulo">{t('cargos.formulario.titularTitulo')}</h3>
-            <SelectorPersona
-              valor={titular}
-              alCambiar={setTitular}
-              etiqueta={t('cargos.formulario.titularPersona')}
-              opcionVacia={t('cargos.formulario.sinTitular')}
-            />
-            <CampoTexto
-              etiqueta={t('cargos.formulario.titularDesde')}
-              type="date"
-              value={titularDesde}
-              onChange={(e) => {
-                setTitularDesde(e.target.value);
-              }}
-            />
-          </>
-        )}
       </div>
     </Modal>
   );
@@ -505,6 +662,7 @@ function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => voi
           <SelectorPersona
             valor={persona}
             alCambiar={setPersona}
+            departamento={cargo.area}
             etiqueta={t('cargos.traspaso.persona')}
           />
           <CampoTexto
@@ -635,6 +793,27 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
 }
 
 // ───── Baja ─────
+
+/** Explica por qué un área no se puede eliminar, en lugar de abrir el formulario de baja. */
+function DialogoNoEliminable({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => void }) {
+  return (
+    <Modal
+      abierto
+      alCerrar={alCerrar}
+      titulo={t('cargos.noEliminable.titulo', { area: cargo.area })}
+      descripcion={t('cargos.noEliminable.descripcion')}
+      pie={
+        <Boton variante="secundario" onClick={alCerrar}>
+          {t('cargos.noEliminable.cerrar')}
+        </Boton>
+      }
+    >
+      <ul className="cargos__hallazgos">
+        <li>{t('cargos.noEliminable.hallazgos', { total: cargo.hallazgosTotales })}</li>
+      </ul>
+    </Modal>
+  );
+}
 
 function DialogoEliminar({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => void }) {
   const avisos = useAvisos();

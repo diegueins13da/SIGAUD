@@ -7,6 +7,7 @@ import { BandejaSalidaServicio } from './bandeja-salida.servicio.js';
 import { DestinatariosServicio } from './destinatarios.servicio.js';
 import { DespachoCorreoServicio } from './despacho-correo.servicio.js';
 import { ConfiguracionCorreoServicio } from './configuracion-correo.servicio.js';
+import { ComprobacionCorreoServicio } from './comprobacion-correo.servicio.js';
 import { TOKEN_TRANSPORTE_CORREO, TransporteConfigurado } from './transporte-correo.js';
 
 /**
@@ -24,6 +25,7 @@ import { TOKEN_TRANSPORTE_CORREO, TransporteConfigurado } from './transporte-cor
     AlertasServicio,
     DespachoCorreoServicio,
     ConfiguracionCorreoServicio,
+    ComprobacionCorreoServicio,
     {
       provide: TOKEN_TRANSPORTE_CORREO,
       useFactory: (configuracion: ConfiguracionCorreoServicio) =>

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import ExcelJS from 'exceljs';
+import readXlsxFile from 'read-excel-file/node';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RespuestaActividad, RespuestaUnidad } from '@sigaud/shared';
 import {
@@ -10,16 +10,19 @@ import {
   type EntornoHttp,
 } from '../../soporte-pruebas/entorno-http.js';
 
+type Libro = Awaited<ReturnType<typeof readXlsxFile>>;
+type Hoja = Libro[number];
+
 const reloj = new RelojPrueba(new Date('2026-11-10T15:00:00Z'));
 let entorno: EntornoHttp;
-const comoTexto = (valor: ExcelJS.CellValue): string =>
+const comoTexto = (valor: unknown): string =>
   typeof valor === 'string' || typeof valor === 'number' ? String(valor) : '';
 let jefatura: Conexion;
 let auditor: Conexion;
 let gerencia: Conexion;
 let area: Conexion;
 
-async function libroDe(anio: number, conexion: Conexion = jefatura): Promise<ExcelJS.Workbook> {
+async function libroDe(anio: number, conexion: Conexion = jefatura): Promise<Libro> {
   const respuesta = await entorno.peticionCruda(
     'GET',
     `/api/v1/planes/${String(anio)}/exportar`,
@@ -28,9 +31,13 @@ async function libroDe(anio: number, conexion: Conexion = jefatura): Promise<Exc
   expect(respuesta.estado).toBe(200);
   expect(String(respuesta.cabeceras['content-type'])).toContain('spreadsheetml');
   expect(String(respuesta.cabeceras['content-disposition'])).toContain(`PAAR-${String(anio)}.xlsx`);
-  const libro = new ExcelJS.Workbook();
-  await libro.xlsx.load(respuesta.cuerpo as unknown as ArrayBuffer);
-  return libro;
+  return readXlsxFile(respuesta.cuerpo);
+}
+
+function hojaDe(libro: Libro, nombre: string): Hoja {
+  const hoja = libro.find((candidata) => candidata.sheet === nombre);
+  if (!hoja) throw new Error(`Falta la hoja ${nombre}`);
+  return hoja;
 }
 
 beforeAll(async () => {
@@ -48,7 +55,7 @@ afterAll(async () => {
 describe('exportar el PAAR (RF-22)', () => {
   it('el Excel trae las hojas del archivo de ejemplo con la matriz y los trabajos del plan', async () => {
     const libro = await libroDe(2026);
-    expect(libro.worksheets.map((hoja) => hoja.name)).toEqual([
+    expect(libro.map((hoja) => hoja.sheet)).toEqual([
       'Portada',
       'Matriz riesgos',
       'Trabajos',
@@ -60,32 +67,27 @@ describe('exportar el PAAR (RF-22)', () => {
 
     const unidades = (await entorno.peticion('GET', '/api/v1/planes/2026/unidades', jefatura))
       .cuerpo.datos as RespuestaUnidad[];
-    const matriz = libro.getWorksheet('Matriz riesgos');
-    if (!matriz) throw new Error('Falta la hoja de la matriz');
-    // Fila 4 es el encabezado; cada unidad ocupa una fila, de mayor a menor puntaje.
-    expect(comoTexto(matriz.getRow(4).getCell(2).value)).toBe('Código');
+    const matriz = hojaDe(libro, 'Matriz riesgos').data;
+    // La fila 4 (índice 3) es el encabezado; cada unidad ocupa una fila, de mayor a menor puntaje.
+    expect(comoTexto(matriz[3]?.[1])).toBe('Código');
     const codigos: string[] = [];
     const puntajes: number[] = [];
-    for (let fila = 5; fila < 5 + unidades.length; fila += 1) {
-      codigos.push(comoTexto(matriz.getRow(fila).getCell(2).value));
-      puntajes.push(Number(matriz.getRow(fila).getCell(8).value));
+    for (let fila = 4; fila < 4 + unidades.length; fila += 1) {
+      codigos.push(comoTexto(matriz[fila]?.[1]));
+      puntajes.push(Number(matriz[fila]?.[7]));
     }
     expect([...codigos].sort()).toEqual(unidades.map((unidad) => unidad.codigo).sort());
     expect(puntajes).toEqual([...puntajes].sort((a, b) => b - a));
 
     const actividades = (await entorno.peticion('GET', '/api/v1/planes/2026/actividades', jefatura))
       .cuerpo.datos as RespuestaActividad[];
-    const trabajos = libro.getWorksheet('Trabajos');
-    const cronograma = libro.getWorksheet('Cronograma');
-    if (!trabajos || !cronograma) throw new Error('Faltan hojas');
+    const trabajos = hojaDe(libro, 'Trabajos').data;
+    const cronograma = hojaDe(libro, 'Cronograma').data;
     // Cada actividad vigente tiene su fila en el cronograma.
-    expect(cronograma.rowCount - 4).toBeGreaterThanOrEqual(
+    expect(cronograma.length - 4).toBeGreaterThanOrEqual(
       actividades.filter((a) => a.cambioPendiente?.tipo !== 'agregar').length,
     );
-    const textoTrabajos: string[] = [];
-    trabajos.eachRow((fila) => {
-      textoTrabajos.push(comoTexto(fila.getCell(2).value));
-    });
+    const textoTrabajos = trabajos.map((fila) => comoTexto(fila[1]));
     for (const actividad of actividades.filter((a) => a.cambioPendiente?.tipo !== 'agregar')) {
       expect(textoTrabajos).toContain(actividad.nombre);
     }
@@ -136,11 +138,7 @@ describe('exportar el PAAR (RF-22)', () => {
       data: { duenoProceso: '=HYPERLINK("http://malo.test")' },
     });
     const libro = await libroDe(2027);
-    const matriz = libro.getWorksheet('Matriz riesgos');
-    const valores: string[] = [];
-    matriz?.eachRow((fila) => {
-      valores.push(comoTexto(fila.getCell(4).value));
-    });
+    const valores = hojaDe(libro, 'Matriz riesgos').data.map((fila) => comoTexto(fila[3]));
     expect(valores).toContain('\'=HYPERLINK("http://malo.test")');
     expect(valores.some((valor) => valor.startsWith('='))).toBe(false);
   });

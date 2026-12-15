@@ -4,8 +4,7 @@ import { Boton, CampoTexto } from '@sigaud/ui';
 import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
-import { LogIn } from 'lucide-react';
+import { Link, Navigate, useLocation } from 'react-router';
 import { ErrorApi } from '../api/cliente';
 import { mensajeDeError, t } from '../i18n/textos';
 import { useProveedores } from './proveedores';
@@ -21,13 +20,6 @@ function useEnfocarPrimerCampo() {
 }
 
 type Etapa = 'credenciales' | 'verificar' | 'inscribir' | 'recuperacion';
-
-const MOTIVOS_ENTRA = [
-  'entra_cancelado',
-  'entra_invalido',
-  'entra_no_disponible',
-  'entra_sin_cuenta',
-];
 
 /**
  * Página a la que volver tras ingresar: la que pidió antes de la pantalla de ingreso. Solo se acepta una
@@ -52,13 +44,7 @@ export function PaginaIngreso() {
   const [codigosRecuperacion, setCodigosRecuperacion] = useState<string[]>([]);
   const [errorGeneral, setErrorGeneral] = useState<string | undefined>(undefined);
   const proveedores = useProveedores();
-  const [parametros] = useSearchParams();
   const ubicacion = useLocation();
-  const errorDeUrl = parametros.get('error');
-  const avisoEntra =
-    errorDeUrl !== null && MOTIVOS_ENTRA.includes(errorDeUrl)
-      ? errorDeUrl.replace('entra_', '')
-      : undefined;
 
   // Al recargar la página con la contraseña ya aceptada, la sesión parcial pide directamente el código.
   const etapa: Etapa =
@@ -85,12 +71,6 @@ export function PaginaIngreso() {
           </p>
         ) : null}
 
-        {etapa === 'credenciales' && avisoEntra ? (
-          <p className="ingreso__error" role="alert">
-            {t(`ingreso.entra.${avisoEntra}`)}
-          </p>
-        ) : null}
-
         {etapa === 'credenciales' && (proveedores?.local !== false || proveedores.ldap) ? (
           <FormularioCredenciales
             error={errorGeneral}
@@ -112,17 +92,6 @@ export function PaginaIngreso() {
               }
             }}
           />
-        ) : null}
-
-        {etapa === 'credenciales' && proveedores?.entra ? (
-          <div className="ingreso__externo">
-            {proveedores.local || proveedores.ldap ? (
-              <p className="ingreso__separador">{t('ingreso.entra.o')}</p>
-            ) : null}
-            <a className="sg-boton sg-boton--secundario" href="/api/v1/autenticacion/entra/inicio">
-              <LogIn size={16} aria-hidden="true" /> {t('ingreso.entra.boton')}
-            </a>
-          </div>
         ) : null}
 
         {etapa === 'verificar' ? (

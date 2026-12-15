@@ -9,7 +9,6 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 | **Cuentas locales** | Contraseña con hash **argon2id** (`@node-rs/argon2`, m = 64 MB, t = 3, p = 1). Política: 12 o más caracteres; se rechazan las contraseñas de la lista de comprometidas más comunes (lista local de 100 000 entradas, sin consulta externa) |
 | **Doble factor** | TOTP (RFC 6238, `otplib`), con 10 códigos de recuperación guardados con hash. Configurable: obligatorio para todos, obligatorio para los roles de auditoría y Administrador (por defecto) u opcional |
 | **Active Directory** | LDAPS (636) o StartTLS con `ldapts`. Búsqueda con una cuenta de servicio y *bind* con la credencial del usuario. El rol lo asigna siempre el Administrador (ADR-064) |
-| **Microsoft Entra ID** | OIDC *authorization code* + PKCE (`openid-client`), validación de `iss`, `aud`, `nonce` y `tid` (inquilino permitido). El rol siempre lo asigna SIGAUD |
 | **Bloqueo** | 5 intentos fallidos en 15 min → bloqueo de 15 min. Se registra en la bitácora |
 | **Recuperación** | Solo cuentas locales: enlace de un solo uso, 30 min de vigencia y respuesta idéntica exista o no la cuenta |
 
@@ -38,7 +37,7 @@ Referencias: OWASP ASVS 4.0 nivel 2, OWASP Top 10 y la Ley Orgánica de Protecci
 | Dato | Medida |
 |---|---|
 | En tránsito | **HTTPS obligatorio** (TLS 1.2+). El instalador configura el certificado (PFX o PEM) o genera uno autofirmado con advertencia. HSTS de 1 año. HTTP redirige a HTTPS |
-| Secretos de configuración (SMTP, NAS, LDAP, Entra) | Cifrados con **AES-256-GCM**. La clave maestra está en `sigaud.configuracion.json`, fuera de la carpeta del programa, con permisos solo para la cuenta del servicio. Nunca se devuelven por la API |
+| Secretos de configuración (SMTP, NAS, LDAP) | Cifrados con **AES-256-GCM**. La clave maestra está en `sigaud.configuracion.json`, fuera de la carpeta del programa, con permisos solo para la cuenta del servicio. Nunca se devuelven por la API |
 | Base de datos | Conexión con TLS cuando el servidor es remoto. Usuario de la aplicación con el mínimo de privilegios (sin `DROP`, `ALTER` ni `TRUNCATE`) |
 | Evidencias y papeles | En el NAS de la cooperativa, con una cuenta de servicio dedicada y permisos solo sobre la carpeta raíz. La descarga siempre pasa por la API con control de permiso y registro de acceso |
 | Datos personales | Solo los necesarios: nombre, correo, cargo. Política de retención configurable. Exportación de los datos de una persona a pedido (derecho de acceso) |

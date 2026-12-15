@@ -85,7 +85,7 @@ describe('semilla de demostración (04 §7)', () => {
   it('crea el equipo de auditoría, 6 cargos con su titular y una suplencia vigente', async () => {
     const { prisma } = baseDatos;
     expect((await prisma.integranteEquipoAuditoria.findMany()).map((i) => i.codigo).sort()).toEqual(
-      ['A1', 'A2', 'AI', 'JA'],
+      ['A1', 'A2', 'A3', 'AI'],
     );
     expect(resumen.cargos).toBe(6);
     const titularesVigentes = await prisma.titularCargo.findMany({ where: { hasta: null } });

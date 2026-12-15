@@ -262,7 +262,6 @@ export async function cargarConfiguracionPorDefecto(
       valor: {
         cuentasLocales: true,
         ldap: { habilitado: false },
-        entra: { habilitado: false },
         politicaDobleFactor: opciones.politicaDobleFactor ?? 'roles_auditoria_y_administrador',
         inactividadMinutos: 30,
       },

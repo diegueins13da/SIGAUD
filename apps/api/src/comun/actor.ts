@@ -11,6 +11,8 @@ export interface Actor {
   readonly claveRol: string;
   /** Rol base del que hereda los permisos (igual a `claveRol` en los roles base). */
   readonly rolBase: ClaveRolBase;
+  /** Jefatura de Auditoría que también es auditora (ADR-085): suma los permisos del rol Auditor. */
+  readonly auditorAdicional?: boolean;
   readonly ip?: string;
 }
 
@@ -31,6 +33,7 @@ export interface SesionSolicitud {
   readonly claveRol: string;
   readonly nombreRol: string;
   readonly rolBase: ClaveRolBase;
+  readonly auditorAdicional: boolean;
 }
 
 declare module 'fastify' {

@@ -9,7 +9,7 @@ export interface ContextoSemilla {
   readonly hoy: Date;
   /** Identificador de cada usuario, por nombre de usuario (`pvega`, `amolina`…). */
   readonly usuarios: Record<string, string>;
-  /** Identificador de cada integrante del equipo de auditoría, por código (`JA`, `A1`, `A2`, `AI`). */
+  /** Identificador de cada integrante del equipo de auditoría, por código (`AI`, `A1`, `A2`, `A3`). */
   readonly integrantes: Record<CodigoEquipo, string>;
   /** Identificador de cada cargo, por su área (`Jefatura de TI`…). */
   readonly cargos: Record<string, string>;

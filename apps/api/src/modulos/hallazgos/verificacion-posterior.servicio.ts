@@ -91,6 +91,12 @@ export class VerificacionPosteriorServicio {
           hallazgo.codigo,
           usados.map((fila) => fila.codigo),
         );
+        // La reincidencia la responde el responsable vigente del área, no el de la verificación anterior (ADR-090).
+        const responsable = await tx.titularCargo.findFirst({
+          where: { cargoId: hallazgo.cargoId, hasta: null },
+          orderBy: { desde: 'desc' },
+          select: { id: true },
+        });
         const creado = await tx.hallazgo.create({
           data: {
             codigo,
@@ -104,6 +110,7 @@ export class VerificacionPosteriorServicio {
             recomendacion: hallazgo.recomendacion,
             riesgo: 'alto',
             cargoId: hallazgo.cargoId,
+            titularId: responsable?.id ?? null,
             levantadoPor: hallazgo.levantadoPor,
             nombreLevantadoPor: hallazgo.nombreLevantadoPor,
             reincidenciaDeId: hallazgo.id,

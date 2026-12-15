@@ -73,19 +73,27 @@ export type EntradaSubirLogo = z.infer<typeof esquemaSubirLogo>;
 
 // ───────────── Equipo de auditoría ─────────────
 
+/**
+ * Alta de integrante. El código (A1, A2…, o AI para la Jefatura) lo asigna el servidor: no se envía.
+ * Con `usuarioId` el integrante es una cuenta del directorio; sin él, es externo.
+ */
 export const esquemaCrearIntegrante = z.strictObject({
-  /** Encabezado de la columna de horas, por ejemplo `A1` o `AI`. */
-  codigo: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9]{1,10}$/, 'Use letras y números, hasta 10 caracteres'),
   nombre: z.string().trim().min(3).max(150),
   puesto: z.string().trim().max(100).default(''),
   especialidad: z.string().trim().max(150).default(''),
   usuarioId: esquemaIdentificador.nullable().default(null),
 });
 export type EntradaCrearIntegrante = z.infer<typeof esquemaCrearIntegrante>;
+
+/** Cuenta activa que todavía no está en el equipo: se elige al agregar un integrante. */
+export interface PersonaDelDirectorio {
+  readonly id: string;
+  readonly nombreCompleto: string;
+  readonly correo: string | null;
+  readonly origen: 'local' | 'ldap';
+  readonly cargo: string | null;
+  readonly departamento: string | null;
+}
 
 export const esquemaActualizarIntegrante = z
   .strictObject({

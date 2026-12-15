@@ -20,7 +20,7 @@ const USUARIOS_DEMO: readonly UsuarioDemo[] = [
     nombreUsuario: 'pvega',
     nombreCompleto: 'Paola Vega',
     rol: 'jefatura_auditoria',
-    codigoEquipo: 'JA',
+    codigoEquipo: 'AI',
   },
   { nombreUsuario: 'rparedes', nombreCompleto: 'Rosa Paredes', rol: 'auditor', codigoEquipo: 'A1' },
   {
@@ -29,7 +29,7 @@ const USUARIOS_DEMO: readonly UsuarioDemo[] = [
     rol: 'auditor',
     codigoEquipo: 'A2',
   },
-  { nombreUsuario: 'amolina', nombreCompleto: 'Andrés Molina', rol: 'auditor', codigoEquipo: 'AI' },
+  { nombreUsuario: 'amolina', nombreCompleto: 'Andrés Molina', rol: 'auditor', codigoEquipo: 'A3' },
   { nombreUsuario: 'crios', nombreCompleto: 'Carolina Ríos', rol: 'auditado' },
   { nombreUsuario: 'enavarrete', nombreCompleto: 'Esteban Navarrete', rol: 'auditado' },
   { nombreUsuario: 'gortiz', nombreCompleto: 'Gabriela Ortiz', rol: 'auditado' },
@@ -41,7 +41,7 @@ const USUARIOS_DEMO: readonly UsuarioDemo[] = [
 ];
 
 const EQUIPO: Record<CodigoEquipo, { nombre: string; puesto: string; especialidad: string }> = {
-  JA: {
+  AI: {
     nombre: 'Paola Vega',
     puesto: 'Jefa de Auditoría Interna',
     especialidad: 'Gobierno y riesgos',
@@ -52,7 +52,7 @@ const EQUIPO: Record<CodigoEquipo, { nombre: string; puesto: string; especialida
     puesto: 'Auditor 2',
     especialidad: 'Operaciones y cumplimiento',
   },
-  AI: {
+  A3: {
     nombre: 'Andrés Molina',
     puesto: 'Auditor informático',
     especialidad: 'Tecnología y ciberseguridad',

@@ -14,6 +14,7 @@ import {
   ErrorDeConflicto,
   ErrorDeNegocio,
   ErrorNoEncontrado,
+  ErrorProhibido,
   conflictoDeVersion,
 } from '../../comun/errores.js';
 import { fechaDeNegocio } from '../../comun/fechas.js';
@@ -37,8 +38,22 @@ import { armarCorreoHtml } from '../notificaciones/plantilla-correo.js';
 const hashDeToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 const CLAVE_ADMINISTRADOR = 'administrador';
 
-const incluirRol = { rolUsuario: { include: { rol: true } }, secretoDobleFactor: true } as const;
+const incluirRol = {
+  rolUsuario: { include: { rol: true } },
+  secretoDobleFactor: true,
+  dobleRolJefatura: true,
+} as const;
 type UsuarioConRol = Prisma.UsuarioGetPayload<{ include: typeof incluirRol }>;
+
+/** Las cuentas del directorio activo siguen al directorio: SIGAUD no las edita ni las elimina a mano. */
+function exigirCuentaLocal(usuario: { origenAutenticacion: string }): void {
+  if (usuario.origenAutenticacion !== 'local') {
+    throw new ErrorDeNegocio(
+      'CUENTA_DEL_DIRECTORIO',
+      'Esta cuenta viene del directorio activo: sus datos se cambian allí',
+    );
+  }
+}
 
 /**
  * Administración de usuarios (RF-100, SoD-1): alta con invitación por correo, edición, activación, cierre de
@@ -108,9 +123,16 @@ export class UsuariosAdminServicio {
         claveBase: rol?.claveRolBase ?? rol?.clave ?? null,
       },
       activo: usuario.activo,
+      atributosDirectorio:
+        usuario.origenAutenticacion === 'ldap'
+          ? (usuario.atributosDirectorio as Record<string, string | null> | null)
+          : null,
+      sincronizadoEn: usuario.sincronizadoEn?.toISOString() ?? null,
+      editable: usuario.origenAutenticacion === 'local',
       bloqueado: usuario.bloqueadoHasta !== null && usuario.bloqueadoHasta > ahora,
       dobleFactorInscrito: usuario.secretoDobleFactor?.confirmadoEn != null,
       requiereDobleFactor: usuario.requiereDobleFactor,
+      auditorAdicional: usuario.dobleRolJefatura !== null,
       sinContrasena: usuario.origenAutenticacion === 'local' && usuario.hashContrasena === null,
       ultimoIngresoEn: usuario.ultimoIngresoEn?.toISOString() ?? null,
       areas,
@@ -306,17 +328,23 @@ export class UsuariosAdminServicio {
       where: { id: 1 },
       select: { nombre: true },
     });
-    // Una cuenta del directorio o de Entra solo tiene sentido si ese método está habilitado.
+    // Las cuentas creadas aquí son locales: las del directorio llegan con la sincronización.
     const politica = await this.autenticacion.obtener();
-    if (
-      (entrada.origen === 'ldap' && !politica.ldap.habilitado) ||
-      (entrada.origen === 'entra' && !politica.entra.habilitado) ||
-      (entrada.origen === 'local' && !politica.cuentasLocales)
-    ) {
+    if (!politica.cuentasLocales) {
       throw new ErrorDeNegocio('METODO_NO_HABILITADO', 'Ese método de ingreso no está habilitado');
     }
     return this.prisma.$transaction(async (tx) => {
       const rol = await this.rolPorClave(entrada.rol, tx);
+      // Segregación: la Jefatura crea personas, pero no cuentas con poder de administración del sistema.
+      if (
+        actor.rolBase === 'jefatura_auditoria' &&
+        (rol.claveRolBase ?? rol.clave) === 'administrador'
+      ) {
+        throw new ErrorProhibido(
+          'VIOLACION_SEGREGACION',
+          'La Jefatura de Auditoría no puede crear cuentas de Administrador',
+        );
+      }
       if (
         (cargoId !== undefined || areaSugeridaId !== undefined) &&
         (rol.claveRolBase ?? rol.clave) !== 'auditado'
@@ -343,21 +371,18 @@ export class UsuariosAdminServicio {
           nombreCompleto: entrada.nombreCompleto,
           correo: entrada.correo,
           requiereDobleFactor: entrada.requiereDobleFactor ?? false,
-          origenAutenticacion: entrada.origen,
+          origenAutenticacion: 'local',
           creadoPor: actor.usuarioId,
           rolUsuario: { create: { rolId: rol.id } },
         },
       });
-      // La contraseña de una cuenta del directorio o de Entra no es de SIGAUD: no hay enlace que enviar.
-      if (entrada.origen === 'local') {
-        await this.emitirEnlaceDeContrasena(tx, usuario, token, organizacion.nombre, 'invitacion');
-      }
+      await this.emitirEnlaceDeContrasena(tx, usuario, token, organizacion.nombre, 'invitacion');
       await this.bitacora.registrar(
         {
           accion: 'usuario.creado',
           entidad: 'usuarios',
           entidadId: usuario.id,
-          despues: { nombreUsuario: usuario.nombreUsuario, rol: rol.clave, origen: entrada.origen },
+          despues: { nombreUsuario: usuario.nombreUsuario, rol: rol.clave, origen: 'local' },
           actor,
         },
         tx,
@@ -379,6 +404,7 @@ export class UsuariosAdminServicio {
     await this.prisma.$transaction(async (tx) => {
       const antes = await this.cargar(id, tx);
       if (antes.version !== version) throw conflictoDeVersion(antes.version);
+      exigirCuentaLocal(antes);
 
       const rolNuevo =
         cambios.rol !== undefined && cambios.rol !== antes.rolUsuario?.rol.clave
@@ -428,6 +454,7 @@ export class UsuariosAdminServicio {
         // Los permisos cambian: la sesión abierta debe volver a leerlos.
         await tx.sesion.deleteMany({ where: { usuarioId: id } });
       }
+      await this.aplicarAuditorAdicional(tx, id, antes.rolUsuario?.rol, rolNuevo, cambios, actor);
       if (cambios.nombreCompleto !== undefined || cambios.correo !== undefined) {
         await this.propagarDatosDePersona(tx, id, antes.correo, cambios);
       }
@@ -464,6 +491,71 @@ export class UsuariosAdminServicio {
         tx,
       );
     });
+  }
+
+  /**
+   * Doble rol Jefatura + Auditor (ADR-085). Solo la Jefatura puede tenerlo y solo una persona a la vez.
+   * Si la persona deja la Jefatura, el segundo rol se quita.
+   */
+  private async aplicarAuditorAdicional(
+    tx: ClienteBaseDatos,
+    id: string,
+    rolAntes: { clave: string; claveRolBase: string | null } | undefined,
+    rolNuevo: { clave: string; claveRolBase: string | null } | undefined,
+    cambios: { auditorAdicional?: boolean | undefined },
+    actor: Actor,
+  ): Promise<void> {
+    const rolFinal = rolNuevo ?? rolAntes;
+    const esJefatura = (rolFinal?.claveRolBase ?? rolFinal?.clave) === 'jefatura_auditoria';
+    const actual = await tx.dobleRolJefatura.findUnique({ where: { usuarioId: id } });
+
+    if (cambios.auditorAdicional === true) {
+      if (!esJefatura) {
+        throw new ErrorDeNegocio(
+          'DOBLE_ROL_REQUIERE_JEFATURA',
+          'Solo la Jefatura de Auditoría puede tener también el rol de auditora',
+        );
+      }
+      const otra = await tx.dobleRolJefatura.findFirst({ where: { usuarioId: { not: id } } });
+      if (otra) {
+        throw new ErrorDeNegocio(
+          'DOBLE_ROL_YA_ASIGNADO',
+          'Otra persona ya tiene los dos roles: solo puede haber una a la vez',
+        );
+      }
+      if (!actual) {
+        await tx.dobleRolJefatura.create({ data: { usuarioId: id, creadoPor: actor.usuarioId } });
+        // Los permisos cambian: la sesión abierta debe volver a leerlos.
+        await tx.sesion.deleteMany({ where: { usuarioId: id } });
+        await this.bitacora.registrar(
+          {
+            accion: 'usuario.doble_rol_asignado',
+            entidad: 'usuarios',
+            entidadId: id,
+            despues: { rolAdicional: 'auditor' },
+            actor,
+          },
+          tx,
+        );
+      }
+      return;
+    }
+
+    // Quitar el rol adicional: lo pidió quien administra o la persona dejó la Jefatura.
+    if (actual && (cambios.auditorAdicional === false || !esJefatura)) {
+      await tx.dobleRolJefatura.delete({ where: { usuarioId: id } });
+      await tx.sesion.deleteMany({ where: { usuarioId: id } });
+      await this.bitacora.registrar(
+        {
+          accion: 'usuario.doble_rol_quitado',
+          entidad: 'usuarios',
+          entidadId: id,
+          antes: { rolAdicional: 'auditor' },
+          actor,
+        },
+        tx,
+      );
+    }
   }
 
   // ───── Activación y sesiones ─────
@@ -687,9 +779,16 @@ export class UsuariosAdminServicio {
     try {
       await this.prisma.$transaction(async (tx) => {
         const usuario = await this.cargar(id, tx);
+        exigirCuentaLocal(usuario);
         await this.protegerAcceso(actor, usuario, tx);
         const huellas = await tx.bitacora.count({ where: { actorId: id } });
-        if (usuario.ultimoIngresoEn !== null || huellas > 0) {
+        // Un hallazgo o una actividad a su nombre son historia de la auditoría: no se borra a la persona. Las áreas
+        // que representa se resuelven antes, con el reemplazo de la baja (REEMPLAZO_REQUERIDO).
+        const hallazgos = await tx.hallazgo.count({ where: { levantadoPor: id } });
+        const actividades = await tx.integranteEquipoAuditoria.count({
+          where: { usuarioId: id },
+        });
+        if (usuario.ultimoIngresoEn !== null || huellas > 0 || hallazgos + actividades > 0) {
           throw new ErrorDeNegocio(
             'USUARIO_CON_HISTORIAL',
             'La persona ya ingresó o dejó registros: desactívela en lugar de eliminarla',

@@ -9,6 +9,8 @@ import type { ElementoNavegacion } from './navegacion';
 interface PropiedadesBarraLateral {
   /** Nombre de la cooperativa (de la configuración, nunca fijo en el código). */
   marca: string;
+  /** Si la cooperativa tiene logo guardado: se muestra en lugar de la letra «S». */
+  tieneLogo?: boolean;
   elementos: readonly ElementoNavegacion[];
   plegada: boolean;
   alAlternarPlegado: () => void;
@@ -17,6 +19,7 @@ interface PropiedadesBarraLateral {
 /** Barra lateral fija y plegable a solo íconos (06 §2). */
 export function BarraLateral({
   marca,
+  tieneLogo = false,
   elementos,
   plegada,
   alAlternarPlegado,
@@ -25,9 +28,17 @@ export function BarraLateral({
   return (
     <aside className="barra-lateral">
       <div className="barra-lateral__marca">
-        <span className="barra-lateral__logotipo" aria-hidden="true">
-          S
-        </span>
+        {tieneLogo ? (
+          <img
+            className="barra-lateral__logotipo barra-lateral__logotipo--imagen"
+            src="/api/v1/configuracion/organizacion/logo"
+            alt=""
+          />
+        ) : (
+          <span className="barra-lateral__logotipo" aria-hidden="true">
+            S
+          </span>
+        )}
         <span className="barra-lateral__texto">{marca}</span>
       </div>
 

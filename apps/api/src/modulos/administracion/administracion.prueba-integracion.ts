@@ -112,6 +112,108 @@ describe('usuarios (RF-100, SoD-1)', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('la Jefatura crea cuentas locales, queda registrada como quien las creó y no crea Administradores', async () => {
+    const creada = await entorno.peticion('POST', `${BASE}/usuarios`, jefatura, {
+      nombreUsuario: 'jrios',
+      nombreCompleto: 'Jorge Ríos',
+      correo: 'jorge.rios@ejemplo.test',
+      rol: 'auditor',
+    });
+    expect(creada.estado).toBe(201);
+    const pvega = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { nombreUsuario: 'pvega' },
+    });
+    const nuevo = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { nombreUsuario: 'jrios' },
+    });
+    expect(nuevo.creadoPor).toBe(pvega.id);
+    const registro = await entorno.baseDatos.prisma.bitacora.findFirstOrThrow({
+      where: { accion: 'usuario.creado', entidadId: nuevo.id },
+    });
+    expect(registro.actorId).toBe(pvega.id);
+
+    const admin2 = await entorno.peticion('POST', `${BASE}/usuarios`, jefatura, {
+      nombreUsuario: 'otroadmin',
+      nombreCompleto: 'Otro Administrador',
+      correo: 'otro.admin@ejemplo.test',
+      rol: 'administrador',
+    });
+    expect(admin2.estado).toBe(403);
+    expect(admin2.cuerpo.error.codigo).toBe('VIOLACION_SEGREGACION');
+
+    const auditorCrea = await entorno.peticion('POST', `${BASE}/usuarios`, auditor, {
+      nombreUsuario: 'xauditor',
+      nombreCompleto: 'Xavier Auditor',
+      correo: 'xavier@ejemplo.test',
+      rol: 'auditado',
+    });
+    expect(auditorCrea.estado).toBe(403);
+  });
+
+  it('doble rol: solo la Jefatura, una sola persona a la vez, y se quita desde Usuarios (ADR-085)', async () => {
+    const pvega = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { nombreUsuario: 'pvega' },
+    });
+    const jrios = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { nombreUsuario: 'jrios' },
+    });
+    const enlace = (id: string) => `${BASE}/usuarios/${id}`;
+
+    // Quien asigna el segundo rol es el Administrador: la Jefatura no se asigna permisos a sí misma (ADR-085).
+    const laJefaturaNoAsigna = await entorno.peticion('PATCH', enlace(pvega.id), jefatura, {
+      auditorAdicional: true,
+      version: pvega.version,
+    });
+    expect(laJefaturaNoAsigna.estado).toBe(403);
+
+    // Solo la Jefatura puede tener el segundo rol.
+    const noJefatura = await entorno.peticion('PATCH', enlace(jrios.id), admin, {
+      auditorAdicional: true,
+      version: jrios.version,
+    });
+    expect(noJefatura.cuerpo.error.codigo).toBe('DOBLE_ROL_REQUIERE_JEFATURA');
+
+    const asignada = await entorno.peticion('PATCH', enlace(pvega.id), admin, {
+      auditorAdicional: true,
+      version: pvega.version,
+    });
+    expect(asignada.estado).toBe(204);
+    expect(
+      await entorno.baseDatos.prisma.dobleRolJefatura.count({ where: { usuarioId: pvega.id } }),
+    ).toBe(1);
+
+    // Dar el segundo rol cierra las sesiones de la persona (ADR-085): la Jefatura vuelve a ingresar.
+    jefatura = await entorno.ingresar('pvega');
+
+    // Solo una persona a la vez: otra Jefatura no puede recibir el segundo rol mientras esté asignado.
+    const segunda = await entorno.peticion('POST', `${BASE}/usuarios`, jefatura, {
+      nombreUsuario: 'jdos',
+      nombreCompleto: 'Julia Dos',
+      correo: 'julia.dos@ejemplo.test',
+      rol: 'jefatura_auditoria',
+    });
+    expect(segunda.estado).toBe(201);
+    const jdos = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { nombreUsuario: 'jdos' },
+    });
+    const yaAsignada = await entorno.peticion('PATCH', enlace(jdos.id), admin, {
+      auditorAdicional: true,
+      version: jdos.version,
+    });
+    expect(yaAsignada.cuerpo.error.codigo).toBe('DOBLE_ROL_YA_ASIGNADO');
+
+    // Quitar «También es auditor» borra el segundo rol y la Jefatura sigue siendo Jefatura.
+    const pvegaAhora = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { nombreUsuario: 'pvega' },
+    });
+    const quitada = await entorno.peticion('PATCH', enlace(pvega.id), admin, {
+      auditorAdicional: false,
+      version: pvegaAhora.version,
+    });
+    expect(quitada.estado).toBe(204);
+    expect(await entorno.baseDatos.prisma.dobleRolJefatura.count()).toBe(0);
+  });
+
   it('el enlace de invitación sirve para definir la contraseña y entrar', async () => {
     const correo = await entorno.baseDatos.prisma.mensajeSalida.findFirst({
       where: { destinatarios: { has: nueva.correo } },
@@ -273,10 +375,11 @@ describe('usuarios (RF-100, SoD-1)', () => {
       nombreUsuario: 'temporal',
       nombreCompleto: 'Cuenta Temporal',
       correo: 'temporal@ejemplo.test',
-      rol: 'auditado',
-      cargoId: await crearArea('Área temporal'),
+      // Un auditor no representa un área: sin hallazgos ni historial, la cuenta sí se puede eliminar.
+      rol: 'auditor',
     });
     const id = (creada.cuerpo.datos as { id: string }).id;
+    expect(typeof id).toBe('string');
     const sinHistorial = await entorno.peticion('DELETE', `${BASE}/usuarios/${id}`, admin, {
       motivo: 'Error de alta',
     });
@@ -292,6 +395,34 @@ describe('usuarios (RF-100, SoD-1)', () => {
     );
     expect(bloqueada.estado).toBe(422);
     expect(bloqueada.cuerpo.error.codigo).toBe('USUARIO_CON_HISTORIAL');
+  });
+
+  it('las cuentas del directorio no se editan ni se eliminan a mano', async () => {
+    const rol = await entorno.baseDatos.prisma.rol.findUniqueOrThrow({
+      where: { clave: 'auditado' },
+    });
+    const cuenta = await entorno.baseDatos.prisma.usuario.create({
+      data: {
+        nombreUsuario: 'delDirectorio',
+        nombreCompleto: 'Persona del Directorio',
+        origenAutenticacion: 'ldap',
+        sincronizadoEn: new Date('2026-11-10T14:00:00Z'),
+        rolUsuario: { create: { rolId: rol.id } },
+      },
+    });
+    const edicion = await entorno.peticion('PATCH', `${BASE}/usuarios/${cuenta.id}`, admin, {
+      version: 1,
+      nombreCompleto: 'Cambiado a mano',
+    });
+    expect(edicion.estado).toBe(422);
+    expect(edicion.cuerpo.error.codigo).toBe('CUENTA_DEL_DIRECTORIO');
+    const borrado = await entorno.peticion('DELETE', `${BASE}/usuarios/${cuenta.id}`, admin, {
+      motivo: 'Prueba',
+    });
+    expect(borrado.estado).toBe(422);
+    expect(borrado.cuerpo.error.codigo).toBe('CUENTA_DEL_DIRECTORIO');
+    const fila = (await listar()).find((u) => u.id === cuenta.id);
+    expect(fila).toMatchObject({ editable: false, origenAutenticacion: 'ldap' });
   });
 
   it('envía un enlace nuevo para definir la contraseña', async () => {

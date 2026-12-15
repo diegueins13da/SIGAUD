@@ -24,7 +24,7 @@
    Servidor de     NAS de la          PostgreSQL 15+
    correo          cooperativa        (base de SIGAUD)
         │
-   LDAP/AD · Microsoft Entra ID (opcionales)
+   LDAP/AD (opcional; Microsoft Entra ID retirado, ADR-082)
 ```
 
 ## 2. Tecnologías
@@ -44,9 +44,9 @@
 | Componentes | Propios en `packages/ui` sobre **Radix UI** (accesibles) | Diseño propio y accesibilidad (ver 06) |
 | Gráficos | Recharts | Gráficos del dashboard |
 | Correo | Nodemailer | SMTP con TLS |
-| Excel | ExcelJS | Importación y exportación del PAAR, hallazgos e historial |
+| Excel | `write-excel-file` (escritura) y `read-excel-file` (lectura) | Importación del PAAR y exportación del PAAR, hallazgos, reportes y vencidos (ADR-080) |
 | PDF | pdfmake | Reportes y resumen del PAAR sin navegador en el servidor |
-| Autenticación | `@node-rs/argon2`, `otplib` (TOTP), `ldapts` (LDAP), `openid-client` (Entra ID) | Paquetes mantenidos y sin compilación nativa en destino |
+| Autenticación | `@node-rs/argon2`, `otplib` (TOTP), `ldapts` (LDAP y sincronización de personas, paginada) | Paquetes mantenidos y sin compilación nativa en destino |
 | Registros | Pino | JSON estructurado con rotación de archivos |
 | Pruebas | Vitest, Supertest, Testcontainers (solo CI), Playwright | Ver 09 |
 | Empaquetado | esbuild (API), Vite (web), Inno Setup (Windows), WinSW (servicio), tar.gz + systemd (Linux) | Ver 10 |
@@ -122,7 +122,7 @@ md/                           # documentación (README, AGENTS, CLAUDE y docs/)
 | `suplencias.vencer` | diario 00:05 | Termina las suplencias vencidas |
 | `seguimiento.programar` | diario | Avisa de las verificaciones posteriores próximas o vencidas |
 | `trimestral.generar` | 1.er día hábil del trimestre | Crea el borrador del informe trimestral |
-| `acuses.recordar` | diario | Recordatorio de acuses y de confirmación de traspaso pendientes |
+| `acuses.recordar` | diario | Recordatorio de acuses de recibo pendientes |
 | `respaldo.base_datos` | diario 01:00 (configurable) | `pg_dump` incluido en el paquete → carpeta de respaldos con retención |
 | `archivos.integridad` | semanal | Verifica las huellas SHA-256 de una muestra de evidencias |
 
@@ -159,7 +159,7 @@ El asistente genera la clave maestra de cifrado y las contraseñas de los roles 
 | Variables de entorno `SIGAUD_*` | Sobrescriben lo anterior (útil en desarrollo y CI) |
 | Base de datos (`organizacion`, `configuracion_auditoria`, `configuracion_sistema` y tablas de configuración) | Todo lo funcional: cooperativa, metodología, plazos, roles, SMTP, NAS, autenticación y alertas. Se edita desde la interfaz |
 
-Los secretos guardados en la base (contraseña SMTP, credencial del NAS, secreto de Entra) se cifran con AES-256-GCM usando la clave de `sigaud.configuracion.json`.
+Los secretos guardados en la base (contraseña SMTP, credencial del NAS, contraseña de la cuenta de servicio del directorio) se cifran con AES-256-GCM usando la clave de `sigaud.configuracion.json`.
 
 **En desarrollo:** `@prisma/client` carga `apps/api/.env` al importarse, de modo que sus variables `SIGAUD_*` ganan sobre el archivo de configuración (en producción no existe ese `.env`). Para probar el modo instalación en desarrollo, defina `SIGAUD_URL_BASE_DATOS=` vacío y una `SIGAUD_DIRECTORIO_DATOS` nueva; una variable vacía cuenta como no definida.
 

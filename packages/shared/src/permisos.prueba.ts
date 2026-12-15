@@ -4,9 +4,33 @@ import {
   PERMISOS,
   PERMISOS_DE_CONTENIDO_DE_AUDITORIA,
   PERMISOS_POR_ROL,
+  permisosEfectivos,
   rolesConPermiso,
   tienePermiso,
 } from './permisos.js';
+
+describe('doble rol Jefatura + Auditor (ADR-085)', () => {
+  it('sin el doble rol, la Jefatura conserva solo sus permisos', () => {
+    expect(permisosEfectivos('jefatura_auditoria', false)).toEqual(
+      PERMISOS_POR_ROL.jefatura_auditoria,
+    );
+  });
+
+  it('con el doble rol suma los permisos del Auditor y no quita los de la Jefatura', () => {
+    const efectivos = permisosEfectivos('jefatura_auditoria', true);
+    for (const permiso of PERMISOS_POR_ROL.auditor)
+      expect(efectivos.has(permiso), permiso).toBe(true);
+    for (const permiso of PERMISOS_POR_ROL.jefatura_auditoria) {
+      expect(efectivos.has(permiso), permiso).toBe(true);
+    }
+  });
+
+  it('el doble rol no da permisos de administración ni de otros roles', () => {
+    const efectivos = permisosEfectivos('jefatura_auditoria', true);
+    expect(efectivos.has('sistema.administrar')).toBe(false);
+    expect(efectivos.has('informe.dar_acuse')).toBe(false);
+  });
+});
 
 describe('matriz de permisos (02 §2)', () => {
   it('todo permiso lo tiene al menos un rol y no hay permisos repetidos', () => {
@@ -23,6 +47,7 @@ describe('matriz de permisos (02 §2)', () => {
     expect([...PERMISOS_POR_ROL.administrador].sort()).toEqual([
       'bitacora_sistema.ver',
       'sistema.administrar',
+      'usuarios.crear_local',
     ]);
   });
 

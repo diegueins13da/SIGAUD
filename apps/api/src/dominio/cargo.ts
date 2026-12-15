@@ -79,6 +79,3 @@ export function estadoDeLaSuplencia(periodo: Periodo, hoy: string): EstadoDeSupl
   if (periodo.hasta < hoy) return 'vencida';
   return periodo.desde > hoy ? 'proxima' : 'vigente';
 }
-
-/** Días que sirve el enlace de confirmación del traspaso (05 §4.7). */
-export const DIAS_DE_VIGENCIA_DEL_TRASPASO = 15;

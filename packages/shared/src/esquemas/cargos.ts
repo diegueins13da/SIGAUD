@@ -26,6 +26,8 @@ export const esquemaActualizarCargo = z.object({
   aliasCorreo: z.email().max(200).nullable().optional(),
   /** `null` quita al jefe del área. */
   jefeUsuarioId: z.uuid().nullable().optional(),
+  /** Apagar un área impide que reciba hallazgos nuevos; los existentes no cambian. */
+  usaParaHallazgos: z.boolean().optional(),
   version: z.number().int(),
 });
 export type EntradaActualizarCargo = z.infer<typeof esquemaActualizarCargo>;
@@ -59,6 +61,10 @@ export const esquemaRespuestaCargo = z.object({
   aliasCorreo: z.string().nullable(),
   nombreJefe: z.string().nullable(),
   correoJefe: z.string().nullable(),
+  /** Si el área puede recibir responsables de hallazgos (plan de áreas). */
+  usaParaHallazgos: z.boolean(),
+  /** De dónde nació: el departamento del directorio activo ("directorio") o una creación local (ADR-088). */
+  origen: z.enum(['directorio', 'local']),
   version: z.number().int(),
   titular: z
     .object({
@@ -66,10 +72,6 @@ export const esquemaRespuestaCargo = z.object({
       nombre: z.string(),
       correo: z.string(),
       desde: z.string(),
-      /** El nuevo titular ya confirmó el traspaso con su enlace. */
-      confirmado: z.boolean(),
-      /** `null` si el titular nunca recibió un traspaso (es el primero del cargo). */
-      venceTraspasoEn: z.string().nullable(),
     })
     .nullable(),
   suplencias: z.array(
@@ -102,21 +104,3 @@ export const esquemaPrevisualizacionTraspaso = z.object({
   ),
 });
 export type PrevisualizacionTraspaso = z.infer<typeof esquemaPrevisualizacionTraspaso>;
-
-/** Lo que ve quien abre el enlace de traspaso (público, de un solo uso y con vencimiento). */
-export const esquemaDatosDelTraspaso = z.object({
-  cargo: z.string(),
-  titular: z.string(),
-  desde: z.string(),
-  vence: z.string(),
-  confirmado: z.boolean(),
-  hallazgos: z.array(
-    z.object({
-      codigo: z.string(),
-      titulo: z.string(),
-      estado: z.string(),
-      fechaCompromiso: z.string().nullable(),
-    }),
-  ),
-});
-export type DatosDelTraspaso = z.infer<typeof esquemaDatosDelTraspaso>;

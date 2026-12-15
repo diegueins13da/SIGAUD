@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import writeXlsxFile from 'write-excel-file/node';
 import { describe, expect, it } from 'vitest';
 import {
   ArchivoNoLegible,
@@ -40,13 +40,15 @@ describe('leerArchivoDeImportacion', () => {
     expect(hojas[0]?.filas[1]).toEqual(['U1', 'Crédito', 'Mar', 120.5]);
   });
 
-  it('un Excel se lee por su contenido: fórmulas con su resultado y texto enriquecido', async () => {
-    const libro = new ExcelJS.Workbook();
-    const hoja = libro.addWorksheet('Datos');
-    hoja.addRow(['Código', 'Trabajo']);
-    hoja.addRow(['U1', { richText: [{ text: 'Cré' }, { text: 'dito' }] }]);
-    hoja.addRow([{ formula: '1+1', result: 2 }, 'Suma']);
-    const contenido = Buffer.from(await libro.xlsx.writeBuffer());
+  it('un Excel se lee por su contenido, no por su nombre: hoja, textos y números', async () => {
+    const contenido = await writeXlsxFile(
+      [
+        ['Código', 'Trabajo'],
+        ['U1', 'Crédito'],
+        [2, 'Suma'],
+      ],
+      { sheet: 'Datos' },
+    ).toBuffer();
     const hojas = await leerArchivoDeImportacion(contenido, 'cualquier-nombre.dat');
     expect(hojas[0]?.nombre).toBe('Datos');
     expect(hojas[0]?.filas).toEqual([

@@ -92,7 +92,7 @@ Además del permiso, cada consulta filtra **qué filas** ve la persona. Lo aplic
 
 | Código | Regla |
 |---|---|
-| SoD-1 | Un usuario tiene un único rol. No se permite crear un usuario con el mismo nombre de una persona que ya tiene otro rol. |
+| SoD-1 | Un usuario tiene un único rol. No se permite crear un usuario con el mismo nombre de una persona que ya tiene otro rol. Excepción (ADR-085): una sola persona puede ser Jefatura de Auditoría y auditora a la vez; sus permisos se suman, pero sigue aplicando SoD-5. |
 | SoD-2 | El Administrador no accede a informes, hallazgos, PAAR ni evidencias. |
 | SoD-3 | El plan de acción lo aprueba el auditor que levantó el hallazgo. Si excede el plazo máximo, además lo aprueba la Jefatura. |
 | SoD-4 | El cierre de un hallazgo de riesgo alto requiere dos personas distintas: el auditor dueño y la Jefatura. |
@@ -249,15 +249,15 @@ Cuando vence la fecha de verificación, el auditor dueño registra una de dos op
 
 ### F-09 · Cambio de titular de un cargo
 
-1. El Administrador pulsa "Cambiar titular" en el área, elige a la nueva persona de la lista de cuentas (sus datos no se vuelven a escribir) y la fecha desde la que asume, y revisa el correo de traspaso.
-2. Al confirmar:
-   - los hallazgos abiertos pasan a la nueva persona;
-   - se envía el correo con la lista y un enlace de confirmación de recepción;
-   - el auditor recibe copia;
-   - cada hallazgo registra el traspaso.
-3. Si la nueva persona no confirma en N días, se recuerda y luego se escala a su jefe.
+1. El Administrador pulsa "Cambiar el responsable de" en el área, elige a la nueva persona de la lista de cuentas (sus datos no se vuelven a escribir) y la fecha desde la que asume, y revisa el aviso.
+2. Al confirmar, en una sola transacción:
+   - los hallazgos **abiertos** pasan a la nueva persona (cada uno registra el cambio);
+   - los hallazgos **cerrados** se quedan con el responsable que los tenía, para la trazabilidad;
+   - se envía el aviso por correo con la lista de hallazgos que se le asignan; el aviso es solo informativo;
+   - el auditor recibe copia.
+3. La nueva persona **no acepta ni confirma nada** (ADR-090). No hay recordatorios de aceptación ni escalamiento por falta de confirmación.
 
-**Baja de la persona que es titular (ADR-070).** Al desactivar o eliminar una cuenta, la ventana lista las áreas de las que es titular. Para cada área con hallazgos abiertos hay que elegir quién la reemplaza (otra cuenta de Auditado activa); para las que no tienen, el reemplazo es opcional y el área puede quedar sin titular. Al confirmar, en una sola transacción: cada área pasa al reemplazo con los pasos 2 y 3 de este flujo (traspaso, correo y constancia en cada hallazgo), las suplencias vigentes o próximas de la persona se terminan y la cuenta se desactiva. Si algo falla, no queda nada a medias.
+**Baja de la persona que es titular (ADR-070).** Al desactivar o eliminar una cuenta, la ventana lista las áreas de las que es titular. Para cada área con hallazgos abiertos hay que elegir quién la reemplaza (otra cuenta de Auditado activa); para las que no tienen, el reemplazo es opcional y el área puede quedar sin titular. Al confirmar, en una sola transacción: cada área pasa al reemplazo con el paso 2 de este flujo (hallazgos abiertos, aviso y constancia en cada hallazgo), las suplencias vigentes o próximas de la persona se terminan y la cuenta se desactiva. Si algo falla, no queda nada a medias.
 
 ### F-10 · Suplencia
 
@@ -294,6 +294,16 @@ Cada cambio se guarda al salir del campo y deja registro con el valor anterior y
 - los umbrales de los niveles de riesgo van en orden ascendente, sin repetirse y sin superar el máximo n², y el primero empieza en 1;
 - no se puede quitar a un integrante con horas asignadas;
 - debe haber al menos dos niveles de riesgo.
+
+### F-15 · Sincronización con el directorio activo (ADR-082)
+
+Cuando el directorio activo está habilitado, SIGAUD trae a sus personas cada cierto tiempo (configurable, 5 minutos a una semana) y también a pedido, con el botón «Sincronizar desde AD» de Personas y áreas (Administrador).
+
+1. Una persona nueva del directorio, activa, entra como cuenta `ldap` con rol Auditado y sin área; se completan su correo, nombre y atributos (cargo, departamento, teléfono, oficina).
+2. Una cuenta `ldap` que el directorio deshabilita, o que ya no aparece en la búsqueda, queda inactiva en SIGAUD y se cierran sus sesiones.
+3. Si la persona inactivada tenía hallazgos abiertos en su área o actividades normativas a su cargo, la Jefatura y quien levantó cada hallazgo reciben un aviso para cambiar el responsable. **No se reasigna nada automáticamente.**
+4. Una cuenta local con el mismo nombre de usuario no se toca: aparece como conflicto para resolverla a mano.
+5. Las cuentas `ldap` no se editan ni se eliminan en SIGAUD (se cambian en el directorio). Las cuentas `local` sí, y solo se eliminan si nunca ingresaron y no tienen hallazgos ni actividades a su nombre.
 
 ### F-14 · Instalación
 

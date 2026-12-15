@@ -136,6 +136,25 @@ export class AvisoPlanServicio {
     );
   }
 
+  /** El Auditor avisa que el borrador del PAAR está listo: la Jefatura lo revisa (F-01, paso 6). */
+  async planListoParaRevision(
+    tx: Prisma.TransactionClient,
+    plan: { anio: number },
+    actor: Actor,
+  ): Promise<void> {
+    await this.avisos.avisarDirecto(
+      {
+        asunto: `PAAR ${String(plan.anio)} listo para revisión`,
+        parrafos: [
+          `${actor.nombreCompleto} avisa que el borrador del plan anual ${String(plan.anio)} está listo para su revisión.`,
+        ],
+        para: { roles: ['jefatura_auditoria'], excluirUsuarioIds: [actor.usuarioId] },
+        enlace: this.enlace(plan.anio),
+      },
+      tx,
+    );
+  }
+
   async planEnviado(
     tx: Prisma.TransactionClient,
     plan: { anio: number },

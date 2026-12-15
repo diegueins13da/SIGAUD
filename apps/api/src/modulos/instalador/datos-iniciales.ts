@@ -155,9 +155,9 @@ export async function guardarCuenta(
       if (claveRol === 'jefatura_auditoria') {
         // La Jefatura figura en el equipo de auditoría para poder elaborar y aprobar el PAAR.
         await tx.integranteEquipoAuditoria.upsert({
-          where: { codigo: 'JA' },
+          where: { codigo: 'AI' },
           create: {
-            codigo: 'JA',
+            codigo: 'AI',
             nombre: entrada.nombreCompleto,
             puesto: 'Jefatura de Auditoría Interna',
             usuarioId,

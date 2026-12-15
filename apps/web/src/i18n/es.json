@@ -18,14 +18,6 @@
     "contrasena": "Contraseña",
     "ingresar": "Ingresar",
     "campoObligatorio": "Este dato es obligatorio.",
-    "entra": {
-      "o": "o",
-      "boton": "Ingresar con Microsoft",
-      "cancelado": "Canceló el ingreso con Microsoft. Puede intentarlo de nuevo.",
-      "invalido": "No se pudo completar el ingreso con Microsoft. Intente de nuevo; si sigue igual, avise al Administrador.",
-      "no_disponible": "El ingreso con Microsoft no está disponible en este momento.",
-      "sin_cuenta": "Su cuenta de Microsoft no está registrada en SIGAUD. Pida al Administrador que la dé de alta."
-    },
     "sesionTerminada": "Su sesión terminó. Ingrese de nuevo para continuar.",
     "verificacion": {
       "titulo": "Verificación en dos pasos",
@@ -79,7 +71,8 @@
     "CONFLICTO_VERSION": "Otra persona modificó este dato mientras usted lo editaba. Se recargó la información; revise y vuelva a intentar.",
     "NIVELES_RIESGO_INVALIDOS": "Los niveles de riesgo no son válidos.",
     "INTEGRANTE_CON_HORAS": "Esa persona tiene horas asignadas en el plan. Desactívela en lugar de quitarla.",
-    "CARGO_CON_HALLAZGOS": "El cargo tiene hallazgos y no se puede eliminar: edítelo o cámbiele el titular.",
+    "CARGO_CON_HALLAZGOS": "El área tiene hallazgos y no se puede eliminar: se conserva para la trazabilidad.",
+    "CARGO_DEL_DIRECTORIO": "Esta área viene del directorio: no se elimina, se apaga para hallazgos.",
     "PERSONA_NO_ES_AUDITADO": "La persona debe tener una cuenta activa con el rol de Auditado y un correo registrado.",
     "JEFE_NO_VALIDO": "El jefe del área debe ser una cuenta activa con correo registrado.",
     "REEMPLAZO_REQUERIDO": "La persona es titular de áreas con hallazgos abiertos: elija quién las reemplaza.",
@@ -101,6 +94,12 @@
     "RESPALDO_NO_DISPONIBLE": "El archivo de este respaldo ya no existe en el servidor.",
     "RESPALDO_SIN_FRASE": "Para cifrar los respaldos defina una frase de paso.",
     "METODO_NO_HABILITADO": "Ese método de ingreso no está habilitado: habilítelo primero en Autenticación.",
+    "CUENTA_DEL_DIRECTORIO": "Esta cuenta viene del directorio activo: sus datos se cambian allí, no en SIGAUD.",
+    "AREA_NO_USA_HALLAZGOS": "Esa área no recibe hallazgos. Actívela en Áreas para asignarla.",
+    "DOBLE_ROL_REQUIERE_JEFATURA": "Solo la Jefatura de Auditoría puede tener también el rol de auditora.",
+    "DOBLE_ROL_YA_ASIGNADO": "Otra persona ya tiene los dos roles. Solo puede haber una a la vez; quítele el rol de auditora primero.",
+    "DIRECTORIO_NO_HABILITADO": "El directorio activo no está habilitado. Configúrelo primero en Autenticación.",
+    "SINCRONIZACION_EN_CURSO": "Ya hay una sincronización con el directorio en curso. Espere a que termine.",
     "ROL_NO_EXISTE": "El rol elegido no existe.",
     "CUENTA_NO_LOCAL": "La contraseña de esta cuenta no se gestiona aquí.",
     "AUTENTICACION_SIN_METODO": "Debe quedar habilitado al menos un método de ingreso.",
@@ -276,7 +275,7 @@
     },
     "bienvenida": {
       "titulo": "Bienvenida",
-      "descripcion": "Para proteger la instalación, escriba el token que el servicio mostró en su registro al iniciar. También está en el archivo instalacion.token de la carpeta de datos.",
+      "descripcion": "Para proteger la instalación, escriba el token que el servicio mostró en su registro al iniciar.",
       "token": "Token de instalación",
       "tokenAyuda": "Tiene la forma XXXX-XXXX-XXXX-XXXX.",
       "validar": "Validar token"
@@ -493,9 +492,16 @@
       "desactivar": "Desactivar",
       "quitar": "Quitar",
       "nuevoTitulo": "Nuevo integrante",
-      "nuevoDescripcion": "Con el código «A3», por ejemplo, aparece una columna A3 en las horas de cada actividad.",
+      "nuevoDescripcion": "Elija a la persona de la lista. El código se asigna solo (A1, A2, A3…); la Jefatura de Auditoría recibe AI.",
+      "persona": "Persona",
+      "personaAyuda": "Cuentas activas que todavía no están en el equipo. Las marcadas (AD) vienen del directorio.",
+      "nuevoUsuario": "Nuevo usuario",
+      "area": "Área",
+      "sinPersonas": "No hay personas disponibles. Cree un usuario nuevo.",
+      "sinPersonaElegida": "Elija una persona del directorio.",
+      "codigoAutomatico": "Código",
       "editarTitulo": "Editar integrante",
-      "codigoAyuda": "Letras y números, hasta 10. No se puede cambiar después.",
+      "codigoAyuda": "Asignado automáticamente. No se puede cambiar.",
       "guardar": "Guardar",
       "quitarTitulo": "Quitar a {nombre}",
       "quitarDescripcion": "Se eliminará del equipo. Las actividades normativas que tenía a su cargo quedarán sin responsable.",
@@ -2121,6 +2127,13 @@
     "subtitulo": "Una cuenta por persona y un solo rol por cuenta. Nadie puede aprobar su propio trabajo.",
     "nuevo": "Nueva persona",
     "buscar": "Buscar por nombre, usuario o rol",
+    "contador": "{cantidad} personas registradas",
+    "filtros": {
+      "rol": "Rol",
+      "estado": "Estado",
+      "todosRoles": "Todos los roles",
+      "todosEstados": "Todos los estados"
+    },
     "vacio": "Todavía no hay personas registradas.",
     "vacioBusqueda": "Nadie coincide con la búsqueda.",
     "error": "No se pudo cargar la lista de personas.",
@@ -2129,11 +2142,19 @@
     "tabla": {
       "persona": "Persona",
       "rol": "Rol",
-      "area": "Área",
+      "area": "Área / cargo",
       "acciones": "Acciones",
       "estado": "Estado",
       "dobleFactor": "Doble factor",
-      "ultimoIngreso": "Último ingreso"
+      "ultimoIngreso": "Último ingreso",
+      "origen": "Origen"
+    },
+    "atributos": {
+      "cargo": "Cargo",
+      "departamento": "Departamento",
+      "telefono": "Teléfono",
+      "oficina": "Oficina",
+      "sincronizadoEn": "Última sincronización con el directorio"
     },
     "estado": {
       "activo": "Activo",
@@ -2147,9 +2168,8 @@
       "no": "No exigido"
     },
     "origen": {
-      "local": "Cuenta de SIGAUD",
-      "ldap": "Directorio activo",
-      "entra": "Microsoft Entra ID"
+      "local": "Local",
+      "ldap": "LDAP"
     },
     "campos": {
       "nombreCompleto": "Nombre completo",
@@ -2168,11 +2188,12 @@
       "areaNinguna": "Sin área por ahora",
       "areaSoloAuditado": "Solo las personas con el rol de Auditado representan un área. Elija ese rol para poder asignarla.",
       "origen": "Tipo de cuenta",
-      "origenAyuda": "Dónde se valida la contraseña. Con el directorio o con Microsoft, SIGAUD nunca la conoce.",
+      "origenAyuda": "Dónde se valida la contraseña. Con el directorio activo, SIGAUD nunca la conoce.",
       "origenLocal": "Cuenta de SIGAUD (contraseña propia)",
       "origenLdap": "Directorio activo (la contraseña del dominio)",
-      "origenEntra": "Microsoft Entra ID (cuenta de Microsoft)",
       "exigirDoble": "Exigir doble factor",
+      "auditorAdicional": "También es auditor",
+      "auditorAdicionalAyuda": "Solo una persona a la vez. Para cooperativas pequeñas.",
       "exigirDobleAyuda": "Además de lo que pida la política general, a esta persona se le exigirá siempre."
     },
     "alta": {
@@ -2204,12 +2225,15 @@
       "habilitar": "Reactivar la cuenta",
       "habilitarAyuda": "Vuelve a poder ingresar con su contraseña.",
       "eliminar": "Eliminar la cuenta",
-      "eliminarAyuda": "Solo si nunca ingresó ni dejó registros; si no, se desactiva."
+      "eliminarAyuda": "Solo si nunca ingresó ni dejó registros; si no, se desactiva.",
+      "sincronizar": "Sincronizar desde AD",
+      "editarDirectorio": "Cuenta del directorio: sus datos se cambian en el directorio",
+      "sincronizarAyuda": "Trae ahora las personas del directorio activo, sin esperar al intervalo."
     },
     "baja": {
       "cargando": "Revisando lo que la persona tiene a su cargo…",
       "areasTitulo": "Áreas a su cargo",
-      "areasIntro": "La persona es titular de estas áreas. Elija quién las reemplaza: se le traspasan los hallazgos abiertos, se le avisa por correo y debe confirmar que los recibió.",
+      "areasIntro": "La persona es responsable de estas áreas. Elija quién las reemplaza: se le traspasan los hallazgos abiertos y se le avisa por correo; no tiene que aceptar nada.",
       "unHallazgo": "1 hallazgo abierto",
       "variosHallazgos": "{n} hallazgos abiertos",
       "sinHallazgos": "sin hallazgos abiertos",
@@ -2257,7 +2281,9 @@
       "eliminado": "Cuenta eliminada.",
       "doble_factor": "Doble factor restablecido.",
       "sesiones": "Sesiones cerradas.",
-      "enlace": "Enlace enviado."
+      "enlace": "Enlace enviado.",
+      "sincronizado": "Directorio sincronizado: {creadas} nuevas, {actualizadas} actualizadas, {desactivadas} dadas de baja.",
+      "conflictos": "{cantidad} usuario(s) existen como cuenta local con el mismo nombre que en el directorio. No se tocaron: revíselos a mano."
     }
   },
   "correo": {
@@ -2414,8 +2440,6 @@
     "localesAyuda": "Usuario y contraseña propios del sistema. Debe quedar al menos un método habilitado.",
     "ldap": "Directorio activo (LDAP)",
     "ldapAyuda": "Ingreso con las cuentas del dominio de la cooperativa. Las cuentas se crean en Usuarios, con el tipo «Directorio activo».",
-    "entra": "Microsoft Entra ID",
-    "entraAyuda": "Ingreso con la cuenta de Microsoft 365 de la cooperativa.",
     "ldapForm": {
       "habilitar": "Habilitar el ingreso con el directorio activo",
       "url": "Servidor",
@@ -2435,16 +2459,6 @@
       "usuarioPrueba": "Buscar a esta persona",
       "usuarioPruebaAyuda": "Opcional. Comprueba el filtro sin pedir su contraseña.",
       "probar": "Probar la conexión"
-    },
-    "entraForm": {
-      "habilitar": "Habilitar el ingreso con Microsoft Entra ID",
-      "tenant": "Inquilino (tenant)",
-      "tenantAyuda": "El identificador o el dominio del inquilino de su organización. Solo ingresan cuentas de ese inquilino.",
-      "cliente": "Id. de aplicación (cliente)",
-      "secreto": "Secreto del cliente",
-      "secretoGuardado": "Ya hay uno guardado. Déjelo vacío para conservarlo.",
-      "rol": "El rol lo asigna siempre SIGAUD: cree la cuenta en Usuarios con el tipo «Microsoft Entra ID» y el mismo correo que usa en Microsoft.",
-      "probar": "Probar el inquilino"
     },
     "ldapActivo": "Directorio activo (LDAP)",
     "seguridad": "Seguridad de la sesión",
@@ -2540,15 +2554,33 @@
     }
   },
   "cargos": {
-    "titulo": "Cargos y titulares",
-    "subtitulo": "Los hallazgos se asignan a un cargo, no a una persona: cuando cambia el titular, los hallazgos siguen en el cargo y el nuevo titular responde por ellos.",
+    "titulo": "Áreas y responsables",
+    "subtitulo": "Los hallazgos se asignan a un cargo, no a una persona: cuando cambia el responsable, los hallazgos siguen en el cargo y el nuevo responsable responde por ellos.",
     "nuevo": "Nuevo cargo",
+    "filtros": {
+      "grupo": "Filtrar áreas",
+      "todas": "Todas",
+      "delAd": "Del AD",
+      "locales": "Locales",
+      "sinResponsable": "Sin responsable"
+    },
+    "menu": {
+      "mas": "Más acciones de",
+      "suplencias": "Suplencias"
+    },
+    "noEliminable": {
+      "titulo": "No se puede eliminar {area}",
+      "descripcion": "Un área con hallazgos no se elimina nunca, para conservar la trazabilidad. Esta tiene:",
+      "hallazgos": "{total} hallazgos registrados",
+      "cerrar": "Entendido"
+    },
+    "sinResultados": "Ninguna área cumple el filtro elegido.",
     "vacio": "Todavía no hay cargos. Cree el primero para poder asignarle hallazgos.",
     "error": "No se pudo cargar la lista de cargos.",
     "tabla": {
-      "descripcion": "Cargos, sus titulares y suplencias",
-      "area": "Cargo",
-      "titular": "Titular",
+      "descripcion": "Cargos, sus responsables y suplencias",
+      "area": "Área",
+      "titular": "Responsable",
       "suplente": "Suplente",
       "hallazgos": "Hallazgos abiertos",
       "acciones": "Acciones"
@@ -2558,61 +2590,57 @@
       "ayuda": "Se elige entre las cuentas activas con el rol de Auditado: así la persona ve los hallazgos de su área al ingresar. ¿No aparece? Créela primero en la pestaña Personas.",
       "ayudaJefe": "Se elige entre las cuentas activas, de cualquier rol. ¿No aparece? Créela primero en la pestaña Personas.",
       "ayudaSinCuentas": "Todavía no hay cuentas que se puedan elegir. Créelas primero en la pestaña Personas.",
-      "yaEsTitular": "Ya es titular de: {areas}"
+      "yaEsTitular": "Ya es responsable de: {areas}"
     },
-    "sinTitular": "Sin titular",
+    "sinTitular": "Por definir",
+    "origen": {
+      "directorio": "Del AD",
+      "local": "Local"
+    },
     "sinSuplente": "—",
     "desde": "desde el {fecha}",
-    "pendienteConfirmar": "Falta confirmar",
-    "confirmado": "Recibido",
     "suplenciaVigente": "{nombre} (hasta el {fecha})",
     "suplenciaProxima": "{nombre} (del {desde} al {hasta})",
     "acciones": {
       "editar": "Editar",
-      "cambiarTitular": "Cambiar el titular de",
+      "cambiarTitular": "Cambiar el responsable de",
+      "activarHallazgos": "Activar para hallazgos",
+      "desactivarHallazgos": "Desactivar para hallazgos",
       "suplencias": "Suplencias de",
       "eliminar": "Eliminar"
     },
     "formulario": {
       "tituloNuevo": "Nuevo cargo",
       "tituloEditar": "Editar el cargo",
-      "descripcionNuevo": "El cargo es el área responsable que recibirá los hallazgos. El titular es la persona que hoy responde por ella.",
-      "areaCatalogo": "Área",
-      "areaCatalogoAyuda": "Elija una de las áreas habituales de una cooperativa o escriba una propia. Las que ya tienen cargo no aparecen.",
-      "elegirArea": "Elija un área…",
-      "otraArea": "Otra área (escribir el nombre)",
+      "descripcionNuevo": "El cargo es el área responsable que recibirá los hallazgos. El responsable es la persona que hoy responde por ella.",
       "area": "Nombre del área",
+      "areaRequerida": "Escriba el nombre del área.",
       "denominacion": "Denominación del puesto",
       "aliasCorreo": "Correo del área",
-      "aliasCorreoAyuda": "Opcional. Si existe, los avisos del área llegan también a este correo.",
-      "jefe": "Jefe del área",
-      "sinJefe": "Sin jefe indicado",
-      "titularTitulo": "Titular actual",
-      "titularPersona": "Persona titular",
-      "sinTitular": "Sin titular por ahora",
-      "titularDesde": "Titular desde",
+      "responsable": "Responsable del área",
+      "sinTitular": "Sin responsable por ahora",
       "guardar": "Guardar",
       "creado": "Cargo creado.",
       "actualizado": "Cargo actualizado."
     },
     "traspaso": {
-      "titulo": "Cambiar el titular de {cargo}",
-      "descripcion": "Los hallazgos abiertos del cargo pasan al nuevo titular. Se le avisa por correo y debe confirmar que los recibió.",
-      "persona": "Nuevo titular",
-      "desde": "Es titular desde",
+      "titulo": "Cambiar el responsable de {cargo}",
+      "descripcion": "Los hallazgos abiertos del cargo pasan al nuevo responsable. Se le avisa por correo; no tiene que aceptar nada. Los hallazgos cerrados se quedan con el responsable anterior.",
+      "persona": "Nuevo responsable",
+      "desde": "Es responsable desde",
       "revisar": "Revisar el aviso",
       "volver": "Volver",
       "confirmar": "Confirmar el cambio",
       "revisionTitulo": "Esto es lo que se enviará",
       "para": "Para",
       "conCopia": "Con copia",
-      "sinHallazgos": "El cargo no tiene hallazgos abiertos: el nuevo titular empieza sin pendientes.",
+      "sinHallazgos": "El cargo no tiene hallazgos abiertos: el nuevo responsable empieza sin pendientes.",
       "conHallazgos": "Hallazgos abiertos que se traspasan",
-      "hecho": "Titular cambiado. Se avisó a {nombre}."
+      "hecho": "Responsable cambiado. Se avisó a {nombre}."
     },
     "suplencias": {
       "titulo": "Suplencias de {cargo}",
-      "descripcion": "Quien suple el cargo recibe los avisos y puede actuar sobre sus hallazgos durante el periodo, sin cambiar al titular.",
+      "descripcion": "Quien suple el cargo recibe los avisos y puede actuar sobre sus hallazgos durante el periodo, sin cambiar al responsable.",
       "vacio": "El cargo no tiene suplentes vigentes ni próximos.",
       "persona": "Suplente",
       "desde": "Desde",
@@ -2627,24 +2655,11 @@
     },
     "eliminar": {
       "titulo": "Eliminar el cargo {area}",
-      "descripcion": "El cargo deja de aparecer, pero queda constancia en la bitácora. Solo se puede eliminar si nunca tuvo hallazgos.",
+      "descripcion": "El área deja de aparecer, pero queda constancia en la bitácora y su historial se conserva. Solo se puede eliminar si nunca tuvo hallazgos.",
       "motivo": "Motivo",
       "confirmar": "Eliminar el cargo",
       "hecho": "Cargo eliminado."
     }
-  },
-  "traspasoPublico": {
-    "titulo": "Traspaso de hallazgos",
-    "cargando": "Verificando el enlace…",
-    "invalido": "Este enlace no es válido o ya venció. Pida al Administrador que lo reenvíe.",
-    "introduccion": "Desde el {desde} usted es titular del cargo {cargo}.",
-    "vence": "Este enlace sirve hasta el {fecha}.",
-    "sinHallazgos": "El cargo no tiene hallazgos abiertos por ahora.",
-    "conHallazgos": "Hallazgos abiertos que ahora son suyos:",
-    "confirmar": "Confirmo que recibí el traspaso",
-    "confirmado": "Gracias: la recepción quedó registrada.",
-    "ingresar": "Ir a SIGAUD",
-    "fallo": "No se pudo registrar la confirmación. Intente de nuevo."
   },
   "bitacora": {
     "titulo": "Bitácora del sistema",

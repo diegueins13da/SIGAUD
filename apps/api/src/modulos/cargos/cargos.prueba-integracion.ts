@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { DatosDelTraspaso, PrevisualizacionTraspaso, RespuestaCargo } from '@sigaud/shared';
+import type { PrevisualizacionTraspaso, RespuestaCargo } from '@sigaud/shared';
 import { crearCargo, crearHallazgo } from '../../soporte-pruebas/fabricas.js';
 import {
   RelojPrueba,
@@ -89,12 +89,12 @@ describe('cargos: permisos', () => {
 });
 
 describe('cargos: alta, edición y baja (RF-60, RF-63)', () => {
-  it('crea un cargo con su titular y lo deja en el listado', async () => {
+  it('crea un cargo con su responsable, que solo recibe aviso y no tiene que aceptar nada', async () => {
     const id = await nuevoCargo('Tesorería');
     const cargo = await leer(id);
     expect(cargo.titular?.nombre).toBe('Luis Andrade');
-    expect(cargo.titular?.confirmado).toBe(true);
     expect(cargo.hallazgosAbiertos).toBe(0);
+    expect(cargo).not.toHaveProperty('titular.confirmado');
   });
 
   it('rechaza dos cargos con la misma área', async () => {
@@ -119,8 +119,9 @@ describe('cargos: alta, edición y baja (RF-60, RF-63)', () => {
     expect((await leer(id)).denominacion).toBe('Contador General');
   });
 
-  it('elimina un cargo sin hallazgos y bloquea el que los tiene', async () => {
-    const vacio = await nuevoCargo('Archivo');
+  it('elimina un área local sin hallazgos, aunque tenga responsable, y conserva el historial', async () => {
+    const creada = await entorno.peticion('POST', RUTA, admin, { area: 'Archivo' });
+    const vacio = (creada.cuerpo.datos as { id: string }).id;
     const sinMotivo = await entorno.peticion('DELETE', `${RUTA}/${vacio}`, admin, {});
     expect(sinMotivo.estado).toBe(400);
     const baja = await entorno.peticion('DELETE', `${RUTA}/${vacio}`, admin, {
@@ -130,23 +131,97 @@ describe('cargos: alta, edición y baja (RF-60, RF-63)', () => {
     const listado = (await entorno.peticion('GET', RUTA, admin)).cuerpo.datos as RespuestaCargo[];
     expect(listado.some((c) => c.id === vacio)).toBe(false);
 
-    const conHallazgos = await crearCargo(entorno.baseDatos.prisma);
-    await crearHallazgo(entorno.baseDatos.prisma, { cargoId: conHallazgos.id });
-    const bloqueada = await entorno.peticion('DELETE', `${RUTA}/${conHallazgos.id}`, admin, {
+    // Con responsable y suplencia: se eliminan; el responsable y la suplencia quedan terminados, no borrados.
+    const conResponsable = await nuevoCargo('Compras');
+    await entorno.peticion('POST', `${RUTA}/${conResponsable}/suplencias`, admin, {
+      usuarioId: ana.id,
+      desde: '2027-03-15',
+      hasta: '2027-03-31',
+    });
+    const prisma = entorno.baseDatos.prisma;
+    const titularAntes = await prisma.titularCargo.findFirstOrThrow({
+      where: { cargoId: conResponsable },
+    });
+    const bajaConResponsable = await entorno.peticion(
+      'DELETE',
+      `${RUTA}/${conResponsable}`,
+      admin,
+      {
+        motivo: 'Área fusionada con Tesorería',
+      },
+    );
+    expect(bajaConResponsable.estado).toBe(204);
+    const titular = await prisma.titularCargo.findUniqueOrThrow({
+      where: { id: titularAntes.id },
+    });
+    expect(titular.hasta).not.toBeNull();
+    expect(
+      await prisma.suplencia.count({ where: { cargoId: conResponsable, terminadaEn: null } }),
+    ).toBe(0);
+    expect(
+      (await prisma.cargo.findUniqueOrThrow({ where: { id: conResponsable } })).eliminadoEn,
+    ).not.toBeNull();
+  });
+
+  it('un área con hallazgos no se elimina nunca: ni vigentes, ni cerrados, ni eliminados lógicamente', async () => {
+    const prisma = entorno.baseDatos.prisma;
+    const vigente = await crearCargo(prisma);
+    await crearHallazgo(prisma, { cargoId: vigente.id });
+    const bloqueada = await entorno.peticion('DELETE', `${RUTA}/${vigente.id}`, admin, {
       motivo: 'Prueba',
     });
     expect(bloqueada.estado).toBe(422);
     expect(bloqueada.cuerpo.error.codigo).toBe('CARGO_CON_HALLAZGOS');
+
+    const cerrado = await crearCargo(prisma);
+    const hallazgoCerrado = await crearHallazgo(prisma, { cargoId: cerrado.id });
+    await prisma.hallazgo.update({
+      where: { id: hallazgoCerrado.id },
+      data: { estado: 'completado' },
+    });
+    expect(
+      (await entorno.peticion('DELETE', `${RUTA}/${cerrado.id}`, admin, { motivo: 'Prueba' }))
+        .estado,
+    ).toBe(422);
+
+    const borrado = await crearCargo(prisma);
+    const hallazgoBorrado = await crearHallazgo(prisma, { cargoId: borrado.id });
+    await prisma.hallazgo.update({
+      where: { id: hallazgoBorrado.id },
+      data: { eliminadoEn: new Date() },
+    });
+    expect(
+      (await entorno.peticion('DELETE', `${RUTA}/${borrado.id}`, admin, { motivo: 'Prueba' }))
+        .estado,
+    ).toBe(422);
+  });
+
+  it('un área que viene del directorio no se elimina, aunque no tenga relaciones', async () => {
+    const creada = await entorno.peticion('POST', RUTA, admin, { area: 'Área del directorio' });
+    expect(creada.estado).toBe(201);
+    const id = (creada.cuerpo.datos as { id: string }).id;
+    await entorno.baseDatos.prisma.cargo.update({ where: { id }, data: { origen: 'directorio' } });
+    const respuesta = await entorno.peticion('DELETE', `${RUTA}/${id}`, admin, {
+      motivo: 'Prueba',
+    });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('CARGO_DEL_DIRECTORIO');
   });
 });
 
-describe('cambio de titular (F-09)', () => {
-  it('cierra al titular anterior, avisa en cada hallazgo abierto, encola el correo y lo deja en la bitácora', async () => {
+describe('cambio de responsable (F-09, ADR-090)', () => {
+  it('reasigna los hallazgos abiertos al nuevo responsable y deja los cerrados con el anterior', async () => {
     const id = await nuevoCargo('Riesgos');
     const prisma = entorno.baseDatos.prisma;
+    const anterior = await prisma.titularCargo.findFirstOrThrow({
+      where: { cargoId: id, hasta: null },
+    });
     const abierto = await crearHallazgo(prisma, { cargoId: id });
     const cerrado = await crearHallazgo(prisma, { cargoId: id });
-    await prisma.hallazgo.update({ where: { id: cerrado.id }, data: { estado: 'completado' } });
+    await prisma.hallazgo.update({
+      where: { id: cerrado.id },
+      data: { estado: 'completado', titularId: anterior.id },
+    });
 
     const vista = await entorno.peticion(
       'POST',
@@ -183,65 +258,34 @@ describe('cambio de titular (F-09)', () => {
     expect(await prisma.mensajeSalida.count()).toBe(antes + 1);
     const correo = await prisma.mensajeSalida.findFirst({ orderBy: { creadoEn: 'desc' } });
     expect(correo?.destinatarios).toEqual([marta.correo]);
-    expect(correo?.html).toContain('/traspaso/');
+    // El aviso solo informa: no lleva enlace ni pide confirmar nada.
+    expect(correo?.html).not.toContain('/traspaso/');
 
+    // Una por el titular del alta (nuevoCargo) y otra por este cambio.
     expect(
       await prisma.bitacora.count({ where: { accion: 'cargo.titular_cambiado', entidadId: id } }),
-    ).toBe(1);
+    ).toBe(2);
     const cargo = await leer(id);
     expect(cargo.titular?.nombre).toBe('Marta Paredes');
-    expect(cargo.titular?.confirmado).toBe(false);
-  });
-});
+    expect(cargo).not.toHaveProperty('titular.confirmado');
 
-describe('enlace de traspaso (público)', () => {
-  async function conEnlace(area: string): Promise<{ id: string; token: string }> {
-    const id = await nuevoCargo(area);
+    const nuevo = await prisma.titularCargo.findFirstOrThrow({
+      where: { cargoId: id, hasta: null },
+    });
+    expect((await prisma.hallazgo.findUniqueOrThrow({ where: { id: abierto.id } })).titularId).toBe(
+      nuevo.id,
+    );
+    expect((await prisma.hallazgo.findUniqueOrThrow({ where: { id: cerrado.id } })).titularId).toBe(
+      anterior.id,
+    );
+  });
+
+  it('no existe enlace público de confirmación: el traspaso ya no pide aceptación', async () => {
+    const id = await nuevoCargo('Servicios');
     await entorno.peticion('POST', `${RUTA}/${id}/cambio-titular`, admin, titularNuevo());
-    const correo = await entorno.baseDatos.prisma.mensajeSalida.findFirst({
-      orderBy: { creadoEn: 'desc' },
-    });
-    const token = /\/traspaso\/([\w-]+)/.exec(correo?.html ?? '')?.[1];
-    if (!token) throw new Error('El correo no trae el enlace');
-    return { id, token };
-  }
-
-  it('muestra el traspaso y lo confirma sin sesión; confirmar dos veces no cambia nada', async () => {
-    const { id, token } = await conEnlace('Crédito');
-    const sinSesion = nuevaConexion();
-    const ver = await entorno.peticion('GET', `/api/v1/traspaso/${token}`, sinSesion);
-    expect(ver.estado).toBe(200);
-    const datos = ver.cuerpo.datos as DatosDelTraspaso;
-    expect(datos.cargo).toBe('Crédito');
-    expect(datos.confirmado).toBe(false);
-
-    expect(
-      (await entorno.peticion('POST', `/api/v1/traspaso/${token}/confirmar`, sinSesion)).estado,
-    ).toBe(204);
-    expect(
-      (await entorno.peticion('POST', `/api/v1/traspaso/${token}/confirmar`, sinSesion)).estado,
-    ).toBe(204);
-    expect((await leer(id)).titular?.confirmado).toBe(true);
-    const confirmaciones = await entorno.baseDatos.prisma.bitacora.count({
-      where: { accion: 'cargo.traspaso_confirmado', entidadId: id },
-    });
-    expect(confirmaciones).toBe(1);
-  });
-
-  it('un enlace inventado o vencido responde 404', async () => {
-    const { token } = await conEnlace('Servicios');
     expect(
       (await entorno.peticion('GET', '/api/v1/traspaso/inventado', nuevaConexion())).estado,
     ).toBe(404);
-    reloj.avanzarDias(16);
-    expect(
-      (await entorno.peticion('GET', `/api/v1/traspaso/${token}`, nuevaConexion())).estado,
-    ).toBe(404);
-    expect(
-      (await entorno.peticion('POST', `/api/v1/traspaso/${token}/confirmar`, nuevaConexion()))
-        .estado,
-    ).toBe(404);
-    reloj.avanzarDias(-16);
   });
 });
 

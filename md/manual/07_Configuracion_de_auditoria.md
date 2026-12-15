@@ -53,7 +53,7 @@ Las personas del equipo de auditoría **a las que se les asignan horas** en el p
 
 | Columna | Significado |
 |---|---|
-| **Código** | Identificador corto (JA, A1, A2…). **Es el encabezado de su columna de horas** en las actividades, en la carga por persona y en la plantilla CSV |
+| **Código** | Identificador corto (A1, A2, A3…; AI para la Jefatura de Auditoría). **Lo asigna el sistema solo** y es el encabezado de su columna de horas en las actividades, en la carga por persona y en la plantilla CSV |
 | **Nombre** | La persona |
 | **Cargo** | Su puesto (por ejemplo «Auditora 1») |
 | **Especialidad** | Su área de experiencia |

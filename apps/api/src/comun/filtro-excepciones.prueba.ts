@@ -133,6 +133,7 @@ beforeAll(async () => {
         peticion.sesion = {
           id: 'sesion-de-prueba',
           estado: datos.estado,
+          auditorAdicional: false,
           tokenCsrf: 'token',
           reautenticadaEn:
             datos.reautenticadaHaceMinutos === undefined

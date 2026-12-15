@@ -516,10 +516,16 @@ export async function sembrarHallazgos(
       ? identificadores[`${datos.informe}-${datos.reincidenciaDe}`]
       : undefined;
 
+    const responsable = await prisma.titularCargo.findFirst({
+      where: { cargoId, hasta: null },
+      orderBy: { desde: 'desc' },
+      select: { id: true },
+    });
     const hallazgo = await prisma.hallazgo.create({
       data: {
         codigo,
         informeId: informe.id,
+        titularId: responsable?.id ?? null,
         origen: informe.origen,
         titulo: datos.titulo,
         condicion: datos.condicion,

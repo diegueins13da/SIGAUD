@@ -126,6 +126,12 @@ export class HallazgosServicio {
           usados.map((hallazgo) => hallazgo.codigo),
         ),
       );
+      // El responsable que responde por el hallazgo es el vigente del área al levantarlo (ADR-090).
+      const responsable = await tx.titularCargo.findFirst({
+        where: { cargoId: entrada.cargoId, hasta: null },
+        orderBy: { desde: 'desc' },
+        select: { id: true },
+      });
       const hallazgo = await tx.hallazgo.create({
         data: {
           codigo,
@@ -138,6 +144,7 @@ export class HallazgosServicio {
           recomendacion: entrada.recomendacion,
           riesgo: entrada.riesgo,
           cargoId: entrada.cargoId,
+          titularId: responsable?.id ?? null,
           levantadoPor: actor.usuarioId,
           nombreLevantadoPor: actor.nombreCompleto,
           creadoPor: actor.usuarioId,
@@ -279,9 +286,16 @@ export class HallazgosServicio {
   private async exigirCargo(tx: Transaccion, cargoId: string): Promise<void> {
     const cargo = await tx.cargo.findFirst({
       where: { id: cargoId, eliminadoEn: null },
-      select: { id: true },
+      select: { id: true, usaParaHallazgos: true },
     });
     if (!cargo) throw new ErrorDeValidacion({ cargoId: 'NO_EXISTE' });
+    // Un área apagada no recibe hallazgos nuevos ni reasignados; los que ya tiene no cambian.
+    if (!cargo.usaParaHallazgos) {
+      throw new ErrorDeNegocio(
+        'AREA_NO_USA_HALLAZGOS',
+        'Esa área no recibe hallazgos. Actívela en Áreas para asignarla',
+      );
+    }
   }
 
   private evento(

@@ -14,5 +14,10 @@ install.lock
 .pgdev/
 .nas-dev/
 
+# Evidencias de evaluación, herramientas descargadas y copias de la base de datos locales
+build/
+apps/api/datos/respaldos/
+entregables_seguridad/
+
 # Archivos de compilación incremental de TypeScript (se regeneran)
 *.tsbuildinfo

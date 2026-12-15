@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Workbook } from 'exceljs';
+import readXlsxFile from 'read-excel-file/node';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type {
   InformeReportable,
@@ -193,19 +193,15 @@ describe('exportación a Excel y PDF', () => {
     expect(respuesta.cabeceras['cache-control']).toBe('private, no-store');
     expect(respuesta.cuerpo.subarray(0, 2).toString()).toBe('PK');
 
-    const libro = new Workbook();
-    const { buffer, byteOffset, byteLength } = respuesta.cuerpo;
-    await libro.xlsx.load(buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer);
-    expect(libro.worksheets.map((hoja) => hoja.name)).toEqual(['Resumen', 'Hallazgos', 'Por área']);
-    const hoja = libro.getWorksheet('Hallazgos');
+    const libro = await readXlsxFile(respuesta.cuerpo);
+    expect(libro.map((hoja) => hoja.sheet)).toEqual(['Resumen', 'Hallazgos', 'Por área']);
+    const hoja = libro.find((candidata) => candidata.sheet === 'Hallazgos');
     if (!hoja) throw new Error('Falta la hoja Hallazgos');
-    expect(hoja.rowCount).toBe(4);
-    const titulos: string[] = [];
-    hoja.eachRow((fila, numero) => {
-      if (numero > 1) {
-        const valor = fila.getCell(2).value;
-        titulos.push(typeof valor === 'string' ? valor : '');
-      }
+    expect(hoja.data).toHaveLength(4);
+    // Desde la segunda fila (la primera es el encabezado): el título del hallazgo está en la columna 2.
+    const titulos = hoja.data.slice(1).map((fila) => {
+      const valor = fila.at(1);
+      return typeof valor === 'string' ? valor : '';
     });
     // La celda empieza con apóstrofo: se muestra como texto, no como fórmula.
     expect(titulos.some((titulo) => titulo.startsWith("'=HYPERLINK"))).toBe(true);

@@ -10,23 +10,18 @@ import {
   Tarjeta,
   useAvisos,
 } from '@sigaud/ui';
-import { AlertCircle, Cloud, KeyRound, Network, PlugZap, Save } from 'lucide-react';
+import { AlertCircle, KeyRound, Network, PlugZap, Save } from 'lucide-react';
 import { useState } from 'react';
 import { textoDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { t } from '../i18n/textos';
-import {
-  useAutenticacion,
-  useGuardarAutenticacion,
-  useProbarEntra,
-  useProbarLdap,
-} from './api-administracion';
+import { useAutenticacion, useGuardarAutenticacion, useProbarLdap } from './api-administracion';
 import { ResultadoPrueba } from './ResultadoPrueba';
 
 /**
- * Autenticación (RF-104): quién puede ingresar y cómo. Las cuentas de SIGAUD, el directorio activo (LDAP/LDAPS) y
- * Microsoft Entra ID se habilitan y se configuran aquí; la política del doble factor y el tiempo de inactividad valen
- * para todos. Los secretos se guardan cifrados y nunca se vuelven a mostrar: dejarlos vacíos conserva los guardados.
+ * Autenticación (RF-104): quién puede ingresar y cómo. Las cuentas de SIGAUD y el directorio activo (LDAP/LDAPS) se
+ * habilitan y se configuran aquí; la política del doble factor y el tiempo de inactividad valen para todos. La
+ * contraseña del directorio se guarda cifrada y nunca se vuelve a mostrar: dejarla vacía conserva la guardada.
  */
 export default function PaginaAutenticacion() {
   const consulta = useAutenticacion();
@@ -46,18 +41,12 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
   const avisos = useAvisos();
   const guardar = useGuardarAutenticacion();
   const probarLdap = useProbarLdap();
-  const probarEntra = useProbarEntra();
   const { ejecutar, dialogo } = useAccionSensible();
   const [locales, setLocales] = useState(inicial.cuentasLocales);
   const [ldap, setLdap] = useState(inicial.ldap);
   const [ldapContrasena, setLdapContrasena] = useState('');
   const [usuarioPrueba, setUsuarioPrueba] = useState('');
   const [resultadoLdap, setResultadoLdap] = useState<ResultadoPruebaAdministracion | undefined>(
-    undefined,
-  );
-  const [entra, setEntra] = useState(inicial.entra);
-  const [entraSecreto, setEntraSecreto] = useState('');
-  const [resultadoEntra, setResultadoEntra] = useState<ResultadoPruebaAdministracion | undefined>(
     undefined,
   );
   const [politica, setPolitica] = useState(inicial.politicaDobleFactor);
@@ -72,17 +61,14 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
           .mutateAsync({
             cuentasLocales: locales,
             ldap,
-            entra,
             politicaDobleFactor: politica,
             inactividadMinutos: Number(inactividad),
             ...(ldapContrasena !== '' ? { ldapContrasenaServicio: ldapContrasena } : {}),
-            ...(entraSecreto !== '' ? { entraSecretoCliente: entraSecreto } : {}),
           })
           .then(() => true),
       );
       if (hecho) {
         setLdapContrasena('');
-        setEntraSecreto('');
         avisos.mostrar(t('autenticacion.guardado'));
       }
     } catch (fallo) {
@@ -102,17 +88,6 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
       );
     } catch (fallo) {
       setResultadoLdap({ ok: false, mensaje: textoDeFallo(fallo) });
-    }
-  }
-
-  async function probarMicrosoft(): Promise<void> {
-    setResultadoEntra(undefined);
-    try {
-      setResultadoEntra(
-        await probarEntra.mutateAsync({ tenantId: entra.tenantId, clientId: entra.clientId }),
-      );
-    } catch (fallo) {
-      setResultadoEntra({ ok: false, mensaje: textoDeFallo(fallo) });
     }
   }
 
@@ -227,63 +202,6 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
             }}
           >
             {t('autenticacion.ldapForm.probar')}
-          </Boton>
-        </div>
-      </Tarjeta>
-
-      <Tarjeta titulo={t('autenticacion.entra')}>
-        <p className="configuracion__ayuda">
-          <Cloud size={16} aria-hidden="true" /> {t('autenticacion.entraAyuda')}
-        </p>
-        <div className="configuracion__campos">
-          <CasillaVerificacion
-            etiqueta={t('autenticacion.entraForm.habilitar')}
-            checked={entra.habilitado}
-            onChange={(e) => {
-              setEntra({ ...entra, habilitado: e.target.checked });
-            }}
-          />
-          <CampoTexto
-            etiqueta={t('autenticacion.entraForm.tenant')}
-            ayuda={t('autenticacion.entraForm.tenantAyuda')}
-            value={entra.tenantId}
-            onChange={(e) => {
-              setEntra({ ...entra, tenantId: e.target.value });
-            }}
-          />
-          <CampoTexto
-            etiqueta={t('autenticacion.entraForm.cliente')}
-            value={entra.clientId}
-            onChange={(e) => {
-              setEntra({ ...entra, clientId: e.target.value });
-            }}
-          />
-          <CampoTexto
-            etiqueta={t('autenticacion.entraForm.secreto')}
-            {...(inicial.entraTieneSecreto
-              ? { ayuda: t('autenticacion.entraForm.secretoGuardado') }
-              : {})}
-            type="password"
-            autoComplete="new-password"
-            value={entraSecreto}
-            onChange={(e) => {
-              setEntraSecreto(e.target.value);
-            }}
-          />
-        </div>
-        <p className="configuracion__ayuda">{t('autenticacion.entraForm.rol')}</p>
-        <ResultadoPrueba resultado={resultadoEntra} />
-        <div className="configuracion__acciones configuracion__acciones--pie">
-          <Boton
-            variante="secundario"
-            icono={<PlugZap size={16} />}
-            cargando={probarEntra.isPending}
-            disabled={entra.tenantId === '' || entra.clientId === ''}
-            onClick={() => {
-              void probarMicrosoft();
-            }}
-          >
-            {t('autenticacion.entraForm.probar')}
           </Boton>
         </div>
       </Tarjeta>

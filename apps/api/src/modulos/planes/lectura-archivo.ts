@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import readXlsxFile from 'read-excel-file/node';
 import type { Celda, HojaLeida } from '../../dominio/importacion-plan.js';
 
 /**
@@ -23,45 +23,33 @@ const FIRMA_ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 /** Marca de orden de bytes (BOM) con la que Excel reconoce un CSV en UTF-8. */
 const MARCA_DE_ORDEN = String.fromCodePoint(0xfeff);
 
-/** Una celda de ExcelJS como valor simple: resultado de la fórmula, texto del enlace o del texto enriquecido. */
-function valorDeCelda(valor: ExcelJS.CellValue): Celda {
-  if (valor === null || valor === undefined) return null;
+/** Una celda de Excel como valor simple: texto, número, booleano o fecha (que se guarda como AAAA-MM-DD). */
+function valorDeCelda(valor: unknown): Celda {
   if (typeof valor === 'string' || typeof valor === 'number' || typeof valor === 'boolean')
     return valor;
   if (valor instanceof Date) return valor.toISOString().slice(0, 10);
-  if ('richText' in valor) return valor.richText.map((parte) => parte.text).join('');
-  if ('result' in valor) {
-    const resultado: unknown = valor.result;
-    return typeof resultado === 'string' ||
-      typeof resultado === 'number' ||
-      typeof resultado === 'boolean'
-      ? resultado
-      : null;
-  }
-  if ('text' in valor) return typeof valor.text === 'string' ? valor.text : null;
   return null;
 }
 
 async function leerExcel(contenido: Buffer): Promise<HojaLeida[]> {
-  const libro = new ExcelJS.Workbook();
+  let hojas: Awaited<ReturnType<typeof readXlsxFile>>;
   try {
-    await libro.xlsx.load(contenido as unknown as ArrayBuffer);
+    hojas = await readXlsxFile(contenido);
   } catch {
     throw new ArchivoNoLegible('El archivo no es un libro de Excel válido (.xlsx)');
   }
-  return libro.worksheets.slice(0, MAXIMO_HOJAS).map((hoja) => {
-    const filas: Celda[][] = [];
-    const total = Math.min(hoja.rowCount, MAXIMO_FILAS);
-    const columnas = Math.min(hoja.columnCount, MAXIMO_COLUMNAS);
-    for (let numero = 1; numero <= total; numero += 1) {
-      const fila = hoja.getRow(numero);
-      const celdas: Celda[] = [];
-      for (let columna = 1; columna <= columnas; columna += 1) {
-        celdas.push(valorDeCelda(fila.getCell(columna).value));
-      }
-      filas.push(celdas);
-    }
-    return { nombre: hoja.name, filas };
+  return hojas.slice(0, MAXIMO_HOJAS).map((hoja) => {
+    const recortadas = hoja.data
+      .slice(0, MAXIMO_FILAS)
+      .map((fila) => fila.slice(0, MAXIMO_COLUMNAS).map(valorDeCelda));
+    // Las filas de Excel pueden tener distinto largo: se completan con vacíos para que tengan el mismo ancho.
+    const ancho = recortadas.reduce((maximo, fila) => Math.max(maximo, fila.length), 0);
+    const filas: Celda[][] = recortadas.map((fila) => {
+      const completa: Celda[] = [...fila];
+      while (completa.length < ancho) completa.push(null);
+      return completa;
+    });
+    return { nombre: hoja.sheet, filas };
   });
 }
 

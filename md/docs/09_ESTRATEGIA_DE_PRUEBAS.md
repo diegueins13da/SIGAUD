@@ -97,7 +97,7 @@ Formato: **Dado / Cuando / Entonces**. Cada criterio es una prueba E2E o de API 
 
 ### F-09 / F-10 · Cargos
 
-- **CA-09.1** Cuando se cambia el titular de un cargo con 3 hallazgos abiertos, entonces los 3 pasan a la nueva persona, se encola un correo con la lista y el enlace de confirmación, y cada hallazgo registra el evento `titular_cambiado`.
+- **CA-09.1** Cuando se cambia el responsable de un área con 3 hallazgos abiertos y 1 cerrado, entonces los 3 abiertos pasan a la nueva persona, el cerrado se queda con el anterior, se encola un aviso con la lista (sin enlace ni aceptación) y cada hallazgo reasignado registra el evento `titular_cambiado`.
 - **CA-10.1** Durante una suplencia vigente, las alertas del cargo van al suplente con copia al titular. Al día siguiente del fin, vuelven solo al titular.
 
 ### Avisos y alertas (RF-70)

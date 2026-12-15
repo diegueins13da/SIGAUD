@@ -91,6 +91,7 @@ export function sesionDe(rol: ClaveRolBase, nombreCompleto = 'Persona de Prueba'
       nombre: 'COAC Horizonte Andino Ltda.',
       nombreCorto: 'Horizonte Andino',
       siglaEnteControl: 'SEPS',
+      tieneLogo: false,
     },
     dobleFactor: { activo: false, requerido: false },
   };

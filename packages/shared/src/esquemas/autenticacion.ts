@@ -60,35 +60,28 @@ export const esquemaConfiguracionLdap = z.object({
   baseBusqueda: z.string().trim().max(300).default(''),
   /** Cómo se busca a la persona; `{usuario}` se reemplaza por lo que escribió, ya escapado. */
   filtroUsuario: z.string().trim().max(300).default('(sAMAccountName={usuario})'),
+  /** Qué objetos del directorio son personas; la sincronización trae a todas las que cumplen este filtro. */
+  filtroPersonas: z
+    .string()
+    .trim()
+    .max(300)
+    .default('(&(objectCategory=person)(objectClass=user))'),
+  /** Cada cuántos minutos la sincronización trae las personas del directorio (5 minutos a una semana). */
+  minutosSincronizacion: z.number().int().min(5).max(10_080).default(60),
   cuentaServicioDn: z.string().trim().max(300).default(''),
   /** Validar el certificado del servidor; solo se desactiva en una prueba, nunca en producción. */
   verificarCertificado: z.boolean().default(true),
 });
 export type ConfiguracionLdap = z.infer<typeof esquemaConfiguracionLdap>;
 
-/** Microsoft Entra ID (RF-03): *authorization code* con PKCE. El rol siempre lo asigna SIGAUD, nunca Entra. */
-export const esquemaConfiguracionEntra = z.object({
-  habilitado: z.boolean().default(false),
-  /** Identificador (GUID) o dominio del inquilino permitido: solo ingresan cuentas de ese inquilino. */
-  tenantId: z
-    .string()
-    .trim()
-    .max(100)
-    .regex(/^([A-Za-z0-9.-]+)?$/, 'Use el identificador o el dominio del inquilino')
-    .default(''),
-  clientId: z.string().trim().max(100).default(''),
-});
-export type ConfiguracionEntra = z.infer<typeof esquemaConfiguracionEntra>;
-
 /**
  * Configuración de autenticación que el Administrador guarda en `configuracion_sistema`
- * (clave `autenticacion`). Cada campo tiene su valor por defecto (RF-01, RF-04). Los secretos (la contraseña de la
- * cuenta de servicio de LDAP y el secreto del cliente de Entra) no van aquí: se guardan cifrados aparte.
+ * (clave `autenticacion`). Cada campo tiene su valor por defecto (RF-01, RF-04). La contraseña de la cuenta de
+ * servicio de LDAP no va aquí: se guarda cifrada aparte.
  */
 export const esquemaConfiguracionAutenticacion = z.object({
   cuentasLocales: z.boolean().default(true),
   ldap: esquemaConfiguracionLdap.default(esquemaConfiguracionLdap.parse({})),
-  entra: esquemaConfiguracionEntra.default(esquemaConfiguracionEntra.parse({})),
   politicaDobleFactor: z.enum(POLITICAS_DOBLE_FACTOR).default('roles_auditoria_y_administrador'),
   /** Minutos sin actividad antes de cerrar la sesión (RF-04). */
   inactividadMinutos: z.number().int().min(5).max(480).default(30),
@@ -111,6 +104,8 @@ export const esquemaRespuestaSesion = z.object({
     nombre: z.string(),
     nombreCorto: z.string().nullable(),
     siglaEnteControl: z.string(),
+    /** Si la cooperativa guardó un logo: la barra lateral lo muestra. */
+    tieneLogo: z.boolean(),
   }),
   dobleFactor: z.object({ activo: z.boolean(), requerido: z.boolean() }),
 });

@@ -34,7 +34,6 @@ const PaginaRespaldos = lazy(() => import('./administracion/PaginaRespaldos'));
 const PaginaAutenticacion = lazy(() => import('./administracion/PaginaAutenticacion'));
 const PaginaReglasAlerta = lazy(() => import('./administracion/PaginaReglasAlerta'));
 const PaginaSistema = lazy(() => import('./administracion/PaginaSistema'));
-const PaginaTraspaso = lazy(() => import('./administracion/PaginaTraspaso'));
 const PaginaTrimestral = lazy(() => import('./trimestral/PaginaTrimestral'));
 const PaginaInformeTrimestral = lazy(() => import('./trimestral/PaginaInformeTrimestral'));
 const PaginaRevisionAccesos = lazy(() => import('./trimestral/PaginaRevisionAccesos'));
@@ -69,8 +68,6 @@ export function Aplicacion() {
       <Route path="/olvido-contrasena" element={<PaginaOlvidoContrasena />} />
       <Route path="/restablecer-contrasena" element={<PaginaRestablecerContrasena />} />
       <Route path="/instalacion" element={<PaginaInstalacion />} />
-      {/* Enlace del correo de traspaso: público, sin sesión (F-09). */}
-      <Route path="/traspaso/:token" element={<PaginaTraspaso />} />
       <Route element={<RutaProtegida />}>
         <Route element={<Disposicion />}>
           <Route index element={<RedirigirAlInicio />} />

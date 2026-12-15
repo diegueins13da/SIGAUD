@@ -294,26 +294,53 @@ describe('cooperativa', () => {
 });
 
 describe('equipo', () => {
-  it('lista el equipo y agrega un integrante', async () => {
+  it('agrega a una persona de la lista: nombre, cargo y área vienen de la cuenta', async () => {
     const { llamadas } = servidor({
       [`POST ${BASE}/integrantes`]: { estado: 201, cuerpo: { datos: { id: 'nuevo' } } },
+      [`GET ${BASE}/personas-directorio`]: {
+        cuerpo: {
+          datos: [
+            {
+              id: 'u-ad',
+              nombreCompleto: 'Abel Pacari',
+              correo: 'abel@coac.test',
+              origen: 'ldap',
+              cargo: 'Jefe Administrativo',
+              departamento: 'Administrativo',
+            },
+          ],
+        },
+      },
     });
     await abrir('Equipo');
-    const tabla = screen.getByRole('table', { name: 'Integrantes del equipo de auditoría' });
-    expect(within(tabla).getByText('Paola Vega')).toBeInTheDocument();
-
     await userEvent.click(screen.getByRole('button', { name: 'Agregar integrante' }));
     const modal = await screen.findByRole('dialog', { name: 'Nuevo integrante' });
-    await userEvent.type(within(modal).getByLabelText('Código'), 'a4');
-    await userEvent.type(within(modal).getByLabelText('Nombre'), 'Cuarto Auditor');
+    expect(within(modal).queryByRole('tab')).not.toBeInTheDocument();
+    await userEvent.selectOptions(await within(modal).findByLabelText('Persona'), 'u-ad');
+    expect(within(modal).getByLabelText('Nombre')).toHaveValue('Abel Pacari');
+    expect(within(modal).getByLabelText('Cargo')).toHaveValue('Jefe Administrativo');
+    expect(within(modal).getByLabelText('Área')).toHaveValue('Administrativo');
     await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
     await waitFor(() => {
       expect(llamadasA(llamadas, `POST ${BASE}/integrantes`)).toHaveLength(1);
     });
-    expect(llamadasA(llamadas, `POST ${BASE}/integrantes`)[0]?.cuerpo).toMatchObject({
-      codigo: 'a4',
-      nombre: 'Cuarto Auditor',
+    const cuerpo = llamadasA(llamadas, `POST ${BASE}/integrantes`)[0]?.cuerpo;
+    expect(cuerpo).toMatchObject({ usuarioId: 'u-ad', nombre: 'Abel Pacari' });
+    expect(cuerpo).not.toHaveProperty('codigo');
+  });
+
+  it('si la persona no está en la lista, «Nuevo usuario» abre el alta de usuario local', async () => {
+    servidor({
+      [`GET ${BASE}/personas-directorio`]: { cuerpo: { datos: [] } },
     });
+    await abrir('Equipo');
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar integrante' }));
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo integrante' });
+    expect(
+      within(modal).getByText('No hay personas disponibles. Cree un usuario nuevo.'),
+    ).toBeInTheDocument();
+    await userEvent.click(within(modal).getByRole('button', { name: 'Nuevo usuario' }));
+    expect(await screen.findByRole('dialog', { name: 'Nueva persona' })).toBeInTheDocument();
   });
 
   it('no deja quitar a quien tiene horas: explica por qué y no llama a la API (CA-13.2)', async () => {

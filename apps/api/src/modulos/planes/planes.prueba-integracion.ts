@@ -165,8 +165,8 @@ describe('plan 2027 de la demostración', () => {
     expect(capacidad.integrantes.map((p) => [p.codigo, p.total, p.diferencia]).sort()).toEqual([
       ['A1', 1417, 0],
       ['A2', 1417, 0],
-      ['AI', 1416, -1],
-      ['JA', 1418, 1],
+      ['A3', 1416, -1],
+      ['AI', 1418, 1],
     ]);
   });
 

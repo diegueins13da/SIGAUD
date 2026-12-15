@@ -1,5 +1,5 @@
 import {
-  PERMISOS_POR_ROL,
+  permisosEfectivos,
   type AccionesInforme,
   type EstadoInforme,
   type OrigenInforme,
@@ -43,7 +43,7 @@ export function accionesDelInforme(
   duenoEsJefatura: boolean,
   acusePendiente: boolean,
 ): AccionesInforme {
-  const permisos = PERMISOS_POR_ROL[actor.rolBase];
+  const permisos = permisosEfectivos(actor.rolBase, actor.auditorAdicional ?? false);
   const estado = informe.estado as EstadoInforme;
   const esDueno = informe.creadoPor !== null && informe.creadoPor === actor.usuarioId;
   const abierto = estado !== 'emitido';

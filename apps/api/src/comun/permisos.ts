@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
-import { tienePermiso, type Permiso } from '@sigaud/shared';
+import { permisosEfectivos, type Permiso } from '@sigaud/shared';
 import { reautenticacionVigente } from '../dominio/sesion.js';
 import './actor.js';
 import { Reloj } from './reloj.js';
@@ -113,7 +113,8 @@ export class GuardiaPermisos implements CanActivate {
     if ((!requeridos || requeridos.length === 0) && !soloAutenticado) {
       throw new ErrorProhibido('PROHIBIDO', 'La ruta no declara el permiso que requiere');
     }
-    const faltantes = (requeridos ?? []).filter((permiso) => !tienePermiso(actor.rolBase, permiso));
+    const efectivos = permisosEfectivos(actor.rolBase, actor.auditorAdicional ?? false);
+    const faltantes = (requeridos ?? []).filter((permiso) => !efectivos.has(permiso));
     if (faltantes.length > 0) {
       throw new ErrorProhibido('PROHIBIDO', 'El rol no tiene el permiso requerido', { faltantes });
     }

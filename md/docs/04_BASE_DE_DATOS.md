@@ -84,6 +84,14 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 | dias_por_vencer | smallint | Días para "Por vencer" (15) |
 | dias_verificacion_posterior | smallint | Días para la verificación posterior (180) |
 | patron_codigo_informe_inf, patron_codigo_informe_int | text | Patrones con `{n}` y `{aaaa}` |
+
+**`doble_rol_jefatura`** (como mucho una fila, ADR-085)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | boolean PK, CHECK (id) | Solo admite `true`: una sola fila en toda la base |
+| usuario_id | uuid UNIQUE, FK `usuarios` | La persona que además es auditora |
+| creado_por, creado_en | uuid, timestamptz | Quién lo asignó y cuándo |
 | niveles_cobertura_obligatoria | smallint CHECK (1..25) | Cuántos de los niveles de riesgo más altos obligan a programar sus unidades (2). ADR-028 |
 | anios_retencion | smallint | 10 |
 
@@ -91,7 +99,7 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 
 **`niveles_riesgo`**: `nombre text`, `desde_puntaje smallint`, `color text CHECK IN (verde, amarillo, naranja, rojo, morado, azul)`, `frecuencia_auditoria text`, `orden smallint`. Clave única `desde_puntaje`. Debe haber al menos 2 niveles y el primero empieza en 1. Se valida en el servicio.
 
-**`integrantes_equipo_auditoria`**: `codigo varchar(10) UNIQUE` (encabezado de la columna de horas), `nombre`, `puesto`, `especialidad`, `usuario_id uuid NULL → usuarios`, `activo bool`. No se elimina si tiene horas asignadas (`ON DELETE RESTRICT` desde `horas_actividad`).
+**`integrantes_equipo_auditoria`**: `codigo varchar(10) UNIQUE` (encabezado de la columna de horas; lo asigna el servidor: `A1`, `A2`…, y `AI` para la Jefatura), `nombre`, `puesto`, `especialidad`, `usuario_id uuid NULL → usuarios`, `activo bool`. No se elimina si tiene horas asignadas (`ON DELETE RESTRICT` desde `horas_actividad`).
 
 **`actividades_normativas`**: `nombre`, `periodicidad text` (texto que entiende el analizador de meses), `horas_sugeridas int`, `integrante_responsable_id → integrantes_equipo_auditoria`, `activa`.
 
@@ -115,8 +123,10 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 | nombre_usuario | text UNIQUE | Además, índice único sobre `lower(nombre_usuario)` |
 | nombre_completo | text NOT NULL | Único entre los usuarios activos, sin distinguir mayúsculas (SoD-1): índice parcial `lower(nombre_completo) WHERE activo` |
 | correo | text | |
-| origen_autenticacion | text CHECK IN (local, ldap, entra) | |
-| id_externo | text | DN de LDAP u OID de Entra |
+| origen_autenticacion | text CHECK IN (local, ldap) | `ldap` = cuenta del directorio activo, la mantiene la sincronización (ADR-082). Sin Microsoft Entra ID (retirado, ADR-082) |
+| id_externo | text | DN de la persona en el directorio activo (cuentas `ldap`) |
+| atributos_directorio | jsonb NULL | Atributos que trajo el directorio (`{cargo, departamento, telefono, oficina}`). Solo cuentas `ldap`; se reemplazan en cada sincronización |
+| sincronizado_en | timestamptz NULL | Última vez que el directorio confirmó la cuenta (o la dio de baja). Sirve para saber si toca sincronizar de nuevo |
 | hash_contrasena | text NULL | argon2id, solo cuentas locales |
 | requiere_doble_factor | bool | |
 | activo | bool | Con historial no se borra; se desactiva |
@@ -141,9 +151,9 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 ### 3.3 Cargos
 
-**`cargos`**: `area text UNIQUE`, `denominacion text`, `alias_correo text NULL`, `nombre_jefe text`, `correo_jefe` (copia del nombre y el correo de la cuenta elegida como jefe; se mantiene al día cuando se edita la persona, ADR-071). `eliminado_en`. No se borra si tiene hallazgos (`RESTRICT`).
+**`cargos`**: `area text UNIQUE`, `denominacion text`, `alias_correo text NULL`, `nombre_jefe text`, `correo_jefe` (copia del nombre y el correo de la cuenta elegida como jefe; se mantiene al día cuando se edita la persona, ADR-071). `usa_para_hallazgos boolean` (por defecto `true`; las áreas que llegan del AD nacen en `false`, ADR-086). `origen text` (`directorio` o `local`, por defecto `local`; ADR-088). Un cargo se elimina solo si nunca tuvo hallazgos, ni vigentes, ni cerrados, ni borrados (disparador de la migración 20261211100000, ADR-090). `eliminado_en`. No se borra si tiene hallazgos (`RESTRICT`).
 
-**`titulares_cargo`** (historial): `cargo_id`, `nombre_titular`, `correo_titular`, `usuario_id NULL`, `desde date`, `hasta date NULL`, `confirmacion_traspaso_en timestamptz NULL`, `hash_token_traspaso`. Restricción: un único titular con `hasta IS NULL` por cargo (índice único parcial).
+**`titulares_cargo`** (historial de responsables): `cargo_id`, `nombre_titular`, `correo_titular`, `usuario_id NULL`, `desde date`, `hasta date NULL`. No hay aceptación ni enlace de confirmación (ADR-090). Los hallazgos apuntan a su fila con `hallazgos.titular_id`. Restricción: un único titular con `hasta IS NULL` por cargo (índice único parcial).
 
 **`suplencias`**: `cargo_id`, `nombre`, `correo`, `usuario_id NULL`, `desde`, `hasta`, `terminada_en NULL`. `CHECK (hasta >= desde)`.
 
@@ -252,6 +262,7 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 | cantidad_reprogramaciones | smallint | |
 | cerrado_el | date NULL | |
 | reincidencia_de_id | uuid NULL → hallazgos | |
+| titular_id | uuid NULL → titulares_cargo | Responsable que responde por el hallazgo (ADR-090). Los abiertos siguen al responsable vigente del área; los cerrados conservan al que los tenía. `RESTRICT` |
 | eliminado_en | | |
 
 Índices: `(cargo_id, estado)`, `(informe_id)`, `(estado, fecha_compromiso)`.
@@ -352,7 +363,7 @@ CREATE TRIGGER bitacora_sin_truncar BEFORE TRUNCATE ON bitacora
 
 `npm run bd:sembrar:demo` carga la cooperativa ficticia **COAC Horizonte Andino Ltda.** (código en `apps/api/src/prisma/semilla/`):
 
-- 13 usuarios (contraseña `demo`, un rol cada uno), el equipo de auditoría (JA, A1, A2, AI), 6 cargos con su titular y una suplencia vigente;
+- 13 usuarios (contraseña `demo`, un rol cada uno), el equipo de auditoría (AI la Jefatura, A1, A2, A3), 6 cargos con su titular y una suplencia vigente;
 - 9 informes en los cuatro estados (2 borradores, 1 en revisión, 1 devuelto y 5 emitidos) y 23 hallazgos en los 12 estados, con sus planes de acción, evidencias (algunas en el NAS con SHA-256 y versiones), reprogramaciones escalonadas, riesgos asumidos y verificaciones posteriores; uno es reincidente (`-R`);
 - PAAR 2026 aprobado (acta CV-061-2025), enviado a la SEPS y en ejecución, con actividades en todos los estados y solicitudes de cambio pendientes y aplicadas; y PAAR 2027 en borrador, tal como quedaría tras importar el Excel de ejemplo: 12 unidades, 15 actividades y 4 650 horas;
 - la configuración por defecto: escala 5×5, niveles Bajo 1 / Medio 5 / Alto 10 / Crítico 16, y las 4 actividades normativas y los 6 indicadores.
