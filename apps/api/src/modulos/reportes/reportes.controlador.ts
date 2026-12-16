@@ -105,7 +105,7 @@ export class ReportesControlador {
   @Get('informes/:id')
   async informe(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
     @Query(new TuberiaZod(esquemaConsultaReporte)) consulta: ConsultaReporte,
     @Res({ passthrough: true }) respuesta: FastifyReply,
   ) {

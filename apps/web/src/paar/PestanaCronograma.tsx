@@ -100,6 +100,7 @@ export function PestanaCronograma({ plan }: { plan: RespuestaPlan }) {
           />
         }
       />
+      <p className="configuracion__ayuda">{t('paar.cronograma.leyenda')}</p>
       {editando ? (
         <FormularioActividad
           anio={plan.anio}

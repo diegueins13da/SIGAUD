@@ -119,7 +119,9 @@ function servidor(
     [SESION]: respuestaSesion(sesionDe(rol)),
     [`GET /api/v1/informes/${INFORME}`]: datos(informe()),
     [`GET /api/v1/planes/${String(new Date().getFullYear())}/actividades`]: datos([]),
-    [`GET /api/v1/cargos`]: datos([{ id: CARGO, area: 'Gerencia de Negocios' }]),
+    [`GET /api/v1/cargos`]: datos([
+      { id: CARGO, area: 'Gerencia de Negocios', recibeHallazgos: true },
+    ]),
     ...rutas,
   });
 }
@@ -160,7 +162,7 @@ describe('lista de hallazgos', () => {
       `/informes/${INFORME}`,
     );
     const sinPlan = within(tabla).getByText('INF2027-1-2').closest('tr') as HTMLElement;
-    expect(within(sinPlan).getByText('Sin plan')).toBeInTheDocument();
+    expect(within(sinPlan).getByText('Sin plan de acción')).toBeInTheDocument();
   });
 
   it('filtra por alerta y la exportación respeta el mismo filtro', async () => {

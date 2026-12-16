@@ -47,7 +47,7 @@ import { RequierePermiso, SoloAutenticado } from '../../comun/permisos.js';
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { ConfiguracionAuditoriaServicio } from './configuracion-auditoria.servicio.js';
 
-const identificador = () => new TuberiaZod(esquemaIdentificador);
+const identificador = () => new TuberiaZod(esquemaIdentificador, '(identificador)');
 
 /** Rutas de `/api/v1/configuracion` (05 §4.9): solo la Jefatura de Auditoría modifica la configuración. */
 @Controller('configuracion')

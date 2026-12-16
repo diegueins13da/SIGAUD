@@ -211,7 +211,10 @@ function Cuerpo({
           value={valores.cargoId}
           opciones={[
             { valor: '', etiqueta: t('hallazgos.formulario.elegirArea') },
-            ...(cargos.data ?? []).map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
+            // Solo áreas que reciben hallazgos y tienen responsable (ADR-091). Se conserva el área ya asignada.
+            ...(cargos.data ?? [])
+              .filter((cargo) => cargo.recibeHallazgos || cargo.id === valores.cargoId)
+              .map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
           ]}
           onChange={(e) => {
             poner('cargoId')(e.target.value);

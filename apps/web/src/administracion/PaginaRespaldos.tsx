@@ -277,6 +277,7 @@ function Historial({ respaldos }: { respaldos: ResumenRespaldo[] }) {
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: t('respaldos.tabla.acciones'),
       celda: (r) =>
         r.estado === 'correcto' && !r.eliminado ? (

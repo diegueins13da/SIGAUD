@@ -137,6 +137,7 @@ export function TarjetaEvidencias({
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (

@@ -483,6 +483,7 @@ export class CargosServicio {
         desde: alDia(entrada.desde),
       },
     });
+    await this.pasarAPendienteSiSinArea(tx, anterior?.usuarioId ?? null, actor);
     const hallazgos = await this.hallazgosAbiertosDelCargo(id, tx);
     if (hallazgos.length > 0) {
       // Los abiertos pasan a la persona nueva; los cerrados no se tocan y conservan al responsable que los tenía.
@@ -562,6 +563,7 @@ export class CargosServicio {
       where: { id: titular.id },
       data: { hasta: alDia(hastaDelTitularAnterior(this.hoy(), dia(titular.desde))) },
     });
+    await this.pasarAPendienteSiSinArea(tx, titular.usuarioId, actor);
     await this.bitacora.registrar(
       {
         accion: 'cargo.titular_retirado',
@@ -569,6 +571,41 @@ export class CargosServicio {
         entidadId: cargoId,
         antes: { titular: titular.nombreTitular },
         despues: { area: cargo.area },
+        actor,
+      },
+      tx,
+    );
+  }
+
+  /**
+   * Un Auditado representa un área (ADR-091): si pierde su última área queda pendiente, desactivado y sin sesiones.
+   * La Jefatura le asigna un área y lo activa de nuevo.
+   */
+  private async pasarAPendienteSiSinArea(
+    tx: ClienteBaseDatos,
+    usuarioId: string | null,
+    actor: Actor,
+  ): Promise<void> {
+    if (usuarioId === null) return;
+    const quedan = await tx.titularCargo.count({ where: { usuarioId, hasta: null } });
+    if (quedan > 0) return;
+    const usuario = await tx.usuario.findUnique({
+      where: { id: usuarioId },
+      select: { activo: true },
+    });
+    if (!usuario?.activo) return;
+    await tx.usuario.update({
+      where: { id: usuarioId },
+      data: { activo: false, actualizadoPor: actor.usuarioId, version: { increment: 1 } },
+    });
+    await tx.sesion.deleteMany({ where: { usuarioId } });
+    await this.bitacora.registrar(
+      {
+        accion: 'usuario.pendiente_de_area',
+        entidad: 'usuarios',
+        entidadId: usuarioId,
+        antes: { activo: true },
+        despues: { activo: false, motivo: 'sin_area' },
         actor,
       },
       tx,

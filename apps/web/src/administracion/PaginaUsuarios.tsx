@@ -118,6 +118,12 @@ export function PestanaPersonas() {
     if (filtroRol !== '' && usuario.rol.clave !== filtroRol) return false;
     if (filtroEstado === 'activo' && !usuario.activo) return false;
     if (filtroEstado === 'inactivo' && usuario.activo) return false;
+    // Un Auditado sin área está pendiente (ADR-091): la Jefatura le asigna un área y lo activa.
+    if (
+      filtroEstado === 'pendienteDeArea' &&
+      (usuario.rol.clave !== 'auditado' || usuario.areas.length > 0)
+    )
+      return false;
     return true;
   });
   const actual = consulta.data?.find((usuario) => usuario.id === seleccionado);
@@ -188,6 +194,7 @@ export function PestanaPersonas() {
     {
       // Las acciones de cada persona van en la fila; el panel de la derecha sigue mostrando el detalle completo.
       clave: 'acciones',
+      fijada: true,
       titulo: t('usuarios.tabla.acciones'),
       alineacion: 'derecha',
       celda: (usuario) => (
@@ -281,6 +288,7 @@ export function PestanaPersonas() {
                 { valor: '', etiqueta: t('usuarios.filtros.todosEstados') },
                 { valor: 'activo', etiqueta: t('usuarios.estado.activo') },
                 { valor: 'inactivo', etiqueta: t('usuarios.estado.desactivado') },
+                { valor: 'pendienteDeArea', etiqueta: t('usuarios.filtros.pendienteDeArea') },
               ]}
               value={filtroEstado}
               onChange={(e) => {

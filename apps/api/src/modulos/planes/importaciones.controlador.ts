@@ -87,7 +87,7 @@ export class ImportacionesControlador {
   @HttpCode(200)
   async confirmar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
     @Body(new TuberiaZod(esquemaConfirmarImportacion)) entrada: EntradaConfirmarImportacion,
   ) {
     return { datos: await this.importaciones.confirmar(actor, id, entrada) };

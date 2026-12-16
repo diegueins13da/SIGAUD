@@ -135,6 +135,7 @@ export function PestanaEquipo({ equipo }: { equipo: Integrante[] }) {
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: t('configuracion.equipo.acciones'),
       alineacion: 'derecha',
       celda: (fila) => (

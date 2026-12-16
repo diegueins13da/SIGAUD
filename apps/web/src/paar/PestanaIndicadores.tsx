@@ -77,6 +77,7 @@ export function PestanaIndicadores({ plan }: { plan: RespuestaPlan }) {
       ? [
           {
             clave: 'acciones',
+            fijada: true,
             titulo: t('paar.matriz.acciones'),
             alineacion: 'derecha' as const,
             celda: (fila: RespuestaIndicador) =>

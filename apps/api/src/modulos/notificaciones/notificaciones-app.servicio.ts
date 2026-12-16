@@ -66,6 +66,14 @@ export class NotificacionesAppServicio {
     });
   }
 
+  /** Marca como leídas las notificaciones que apuntan a algo ya resuelto (H-N1). */
+  async marcarResueltas(enlace: string, cliente: ClienteBaseDatos = this.prisma): Promise<void> {
+    await cliente.notificacion.updateMany({
+      where: { enlace, leidaEn: null },
+      data: { leidaEn: this.reloj.ahora() },
+    });
+  }
+
   async marcarTodasLeidas(actor: Actor): Promise<void> {
     await this.prisma.notificacion.updateMany({
       where: { usuarioId: actor.usuarioId, leidaEn: null },
@@ -91,9 +99,22 @@ export class NotificacionesAppServicio {
       },
       select: { id: true },
     });
-    if (usuarios.length === 0) return 0;
+    // H-N2: no se repite un aviso que la persona todavía no ha leído (mismo tipo, título y enlace).
+    const repetidas = await cliente.notificacion.findMany({
+      where: {
+        usuarioId: { in: usuarios.map((usuario) => usuario.id) },
+        tipo: notificacion.tipo,
+        titulo: notificacion.titulo,
+        enlace: notificacion.enlace ?? null,
+        leidaEn: null,
+      },
+      select: { usuarioId: true },
+    });
+    const yaAvisadas = new Set(repetidas.map((fila) => fila.usuarioId));
+    const nuevas = usuarios.filter((usuario) => !yaAvisadas.has(usuario.id));
+    if (nuevas.length === 0) return 0;
     const resultado = await cliente.notificacion.createMany({
-      data: usuarios.map((usuario) => ({
+      data: nuevas.map((usuario) => ({
         usuarioId: usuario.id,
         tipo: notificacion.tipo,
         titulo: notificacion.titulo,

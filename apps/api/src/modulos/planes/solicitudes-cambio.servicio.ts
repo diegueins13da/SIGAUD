@@ -245,7 +245,10 @@ export class SolicitudesCambioServicio {
             regla: 'solicitud_aprobacion',
             para: { roles: ['jefatura_auditoria'] },
             detalle: `Solicitud de cambio al PAAR ${anio} (${entrada.tipo}). Motivo: ${motivo}`,
-            enlace: { texto: 'Revisar la solicitud', ruta: `/paar/${anio}` },
+            enlace: {
+              texto: 'Revisar la solicitud',
+              ruta: `/paar/${anio}?solicitud=${solicitud.id}`,
+            },
           },
           tx,
         );
@@ -341,6 +344,8 @@ export class SolicitudesCambioServicio {
         where: { id: solicitud.id },
         data: { estado: 'aplicada', resueltoPor: actor.usuarioId, resueltoEn: new Date() },
       });
+      // H-N1: el aviso de esta solicitud ya no está pendiente.
+      await this.avisos.marcarResuelto(`/paar/${anio}?solicitud=${solicitud.id}`, tx);
       await this.bitacora.registrar(
         {
           accion: 'solicitud_cambio.aprobada',
@@ -400,6 +405,8 @@ export class SolicitudesCambioServicio {
           solicitudCambioId: solicitud.id,
         },
       ]);
+      // H-N1: el aviso de esta solicitud ya no está pendiente.
+      await this.avisos.marcarResuelto(`/paar/${anio}?solicitud=${solicitud.id}`, tx);
       await this.bitacora.registrar(
         {
           accion: 'solicitud_cambio.rechazada',

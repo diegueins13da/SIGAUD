@@ -16,7 +16,7 @@ export class PapelesTrabajoControlador {
   @Post(':id/revisar')
   async revisar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
   ): Promise<void> {
     await this.papeles.revisar(id, actor);
   }
@@ -26,7 +26,7 @@ export class PapelesTrabajoControlador {
   @Delete(':id')
   async quitar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
   ): Promise<void> {
     await this.papeles.quitar(id, actor);
   }

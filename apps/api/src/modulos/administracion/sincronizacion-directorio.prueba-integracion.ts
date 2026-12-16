@@ -67,7 +67,7 @@ afterAll(async () => {
 });
 
 describe('sincronización con el directorio activo (RF-02)', () => {
-  it('crea las personas activas como Auditado, con sus atributos, y no da de alta a las deshabilitadas', async () => {
+  it('crea las personas activas como Auditado pendiente (sin activar, ADR-091), con sus atributos, y no da de alta a las deshabilitadas', async () => {
     vi.spyOn(clienteLdap(), 'listarPersonas').mockResolvedValue([
       persona({ usuario: 'sync.ana', nombreCompleto: 'Ana Sync' }),
       persona({ usuario: 'sync.baja', activa: false }),
@@ -83,7 +83,7 @@ describe('sincronización con el directorio activo (RF-02)', () => {
     });
     expect(ana).toMatchObject({
       origenAutenticacion: 'ldap',
-      activo: true,
+      activo: false,
       nombreCompleto: 'Ana Sync',
       atributosDirectorio: {
         cargo: 'Analista',
@@ -133,7 +133,7 @@ describe('sincronización con el directorio activo (RF-02)', () => {
     expect(areas[0]?.titulares).toHaveLength(0);
   });
 
-  it('actualiza los datos de una cuenta del directorio y la reactiva si vuelve a estar activa', async () => {
+  it('actualiza los datos de una cuenta del directorio y la reactiva solo si vuelve a estar activa y tiene área', async () => {
     const cliente = clienteLdap();
     const espia = vi.spyOn(cliente, 'listarPersonas');
     espia.mockResolvedValueOnce([
@@ -153,29 +153,50 @@ describe('sincronización con el directorio activo (RF-02)', () => {
       where: { nombreUsuario: 'sync.ana' },
     });
     expect(ana.atributosDirectorio).toMatchObject({ cargo: 'Jefa de equipo', telefono: '022000' });
+    expect(ana.activo).toBe(false);
+
+    // Sin área, aunque el directorio la tenga activa, no se activa (ADR-091).
+    espia.mockResolvedValueOnce([persona({ usuario: 'sync.ana' })]);
+    const sinArea = await sincronizar();
+    expect(sinArea.cuerpo.datos).toMatchObject({ reactivadas: 0 });
+    expect(
+      (await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({ where: { id: ana.id } })).activo,
+    ).toBe(false);
+
+    // Con un área asignada (titular vigente) se activa.
+    const area = await entorno.baseDatos.prisma.cargo.findFirstOrThrow({
+      where: { area: 'Auditoría' },
+    });
+    await entorno.baseDatos.prisma.titularCargo.create({
+      data: {
+        cargoId: area.id,
+        usuarioId: ana.id,
+        nombreTitular: 'Ana Sync',
+        correoTitular: ana.correo ?? 'ana.sync@coac.test',
+        desde: new Date('2026-01-01'),
+      },
+    });
+    espia.mockResolvedValueOnce([persona({ usuario: 'sync.ana' })]);
+    const activa = await sincronizar();
+    expect(activa.cuerpo.datos).toMatchObject({ reactivadas: 1 });
+    expect(
+      (await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({ where: { id: ana.id } })).activo,
+    ).toBe(true);
 
     // La deshabilitan en el directorio: se inactiva y se cierran sus sesiones.
     espia.mockResolvedValueOnce([persona({ usuario: 'sync.ana', activa: false })]);
     const baja = await sincronizar();
     expect(baja.cuerpo.datos).toMatchObject({ desactivadas: 1 });
     expect(
-      (
-        await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
-          where: { nombreUsuario: 'sync.ana' },
-        })
-      ).activo,
+      (await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({ where: { id: ana.id } })).activo,
     ).toBe(false);
 
-    // Vuelve a estar activa en el directorio.
+    // Vuelve a estar activa en el directorio: como tiene área, se reactiva.
     espia.mockResolvedValueOnce([persona({ usuario: 'sync.ana' })]);
     const vuelve = await sincronizar();
     expect(vuelve.cuerpo.datos).toMatchObject({ reactivadas: 1 });
     expect(
-      (
-        await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
-          where: { nombreUsuario: 'sync.ana' },
-        })
-      ).activo,
+      (await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({ where: { id: ana.id } })).activo,
     ).toBe(true);
   });
 
@@ -239,6 +260,10 @@ describe('sincronización con el directorio activo (RF-02)', () => {
   });
 
   it('si el directorio no responde, no da de baja a nadie', async () => {
+    await entorno.baseDatos.prisma.usuario.update({
+      where: { nombreUsuario: 'sync.ana' },
+      data: { activo: true },
+    });
     vi.spyOn(clienteLdap(), 'listarPersonas').mockRejectedValueOnce(
       new Error('connect ECONNREFUSED'),
     );

@@ -59,7 +59,9 @@ function Revision({ datos }: { datos: RespuestaRevisionPendiente }) {
   const [decisiones, setDecisiones] = useState<ReadonlyMap<string, Decision>>(new Map());
   const [soloInactivos, setSoloInactivos] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
-  const decisionDe = (id: string): Decision => decisiones.get(id) ?? 'mantener';
+  // Sin decisión por defecto: cada cuenta se decide a mano (ADR-063 exige una decisión por cuenta).
+  const decisionDe = (id: string): Decision | undefined => decisiones.get(id);
+  const pendientes = datos.usuarios.filter((u) => decisionDe(u.id) === undefined).length;
   const revocados = datos.usuarios.filter((u) => decisionDe(u.id) === 'revocar');
   const filas = soloInactivos ? datos.usuarios.filter((u) => u.inactivo) : datos.usuarios;
 
@@ -68,9 +70,13 @@ function Revision({ datos }: { datos: RespuestaRevisionPendiente }) {
   }
 
   async function confirmar(): Promise<void> {
+    if (pendientes > 0) return;
     try {
       await certificar.mutateAsync({
-        detalles: datos.usuarios.map((u) => ({ usuarioId: u.id, decision: decisionDe(u.id) })),
+        detalles: datos.usuarios.map((u) => ({
+          usuarioId: u.id,
+          decision: decisionDe(u.id) ?? 'mantener',
+        })),
       });
       avisos.mostrar(
         t('revisionAccesos.certificado', { periodo: etiquetaDePeriodo(datos.periodo) }),
@@ -177,6 +183,7 @@ function Revision({ datos }: { datos: RespuestaRevisionPendiente }) {
           datos.certificada ? undefined : (
             <Boton
               icono={<ClipboardCheck size={16} />}
+              disabled={pendientes > 0}
               onClick={() => {
                 setConfirmando(true);
               }}
@@ -187,6 +194,11 @@ function Revision({ datos }: { datos: RespuestaRevisionPendiente }) {
         }
       >
         <p className="configuracion__ayuda">{t('revisionAccesos.ayuda')}</p>
+        {pendientes > 0 && !datos.certificada ? (
+          <p className="configuracion__ayuda" role="status">
+            {t('revisionAccesos.faltanDecidir', { cantidad: pendientes })}
+          </p>
+        ) : null}
         <CasillaVerificacion
           etiqueta={t('revisionAccesos.soloInactivos')}
           checked={soloInactivos}

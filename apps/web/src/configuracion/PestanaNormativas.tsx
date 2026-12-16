@@ -160,6 +160,7 @@ function CatalogoNormativo({
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (
@@ -425,6 +426,7 @@ function ListaIndicadores({ indicadores }: { indicadores: Indicador[] }) {
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { ESTADOS_HALLAZGO_CERRADO } from '@sigaud/shared';
 import type {
   EntradaActualizarUsuario,
   EntradaBajaUsuario,
@@ -149,6 +150,25 @@ export class UsuariosAdminServicio {
     return usuario;
   }
 
+  /** Un Auditado representa un área (ADR-091): sin titular vigente no puede estar activo. */
+  private async exigirAreaSiEsAuditado(
+    usuario: UsuarioConRol,
+    cliente: ClienteBaseDatos,
+  ): Promise<void> {
+    const rol = usuario.rolUsuario?.rol;
+    if ((rol?.claveRolBase ?? rol?.clave) !== 'auditado') return;
+    const titular = await cliente.titularCargo.findFirst({
+      where: { usuarioId: usuario.id, hasta: null },
+      select: { id: true },
+    });
+    if (!titular) {
+      throw new ErrorDeNegocio(
+        'AUDITADO_SIN_AREA',
+        'El auditado debe tener un área antes de activarse. Asígnele un área.',
+      );
+    }
+  }
+
   private esAdministrador(usuario: UsuarioConRol): boolean {
     const rol = usuario.rolUsuario?.rol;
     return rol?.clave === CLAVE_ADMINISTRADOR || rol?.claveRolBase === CLAVE_ADMINISTRADOR;
@@ -264,7 +284,7 @@ export class UsuariosAdminServicio {
         'El área ya tiene titular: cámbielo desde Cargos para que se avise y se traspasen los hallazgos',
       );
     }
-    await tx.titularCargo.create({
+    const nuevo = await tx.titularCargo.create({
       data: {
         cargoId,
         nombreTitular: usuario.nombreCompleto,
@@ -283,6 +303,26 @@ export class UsuariosAdminServicio {
       },
       tx,
     );
+    // H-AD14: los hallazgos abiertos del área (que no tenían responsable) pasan a la nueva titular.
+    const abiertos = await tx.hallazgo.findMany({
+      where: { cargoId, eliminadoEn: null, estado: { notIn: [...ESTADOS_HALLAZGO_CERRADO] } },
+      select: { id: true },
+    });
+    if (abiertos.length > 0) {
+      await tx.hallazgo.updateMany({
+        where: { id: { in: abiertos.map((h) => h.id) } },
+        data: { titularId: nuevo.id },
+      });
+      await tx.eventoHallazgo.createMany({
+        data: abiertos.map((h) => ({
+          hallazgoId: h.id,
+          actorId: actor.usuarioId,
+          nombreActor: actor.nombreCompleto,
+          tipo: 'titular_cambiado',
+          datos: { cargo: cargo.area, anterior: null, nuevo: usuario.nombreCompleto },
+        })),
+      });
+    }
   }
 
   /**
@@ -634,6 +674,7 @@ export class UsuariosAdminServicio {
     await this.prisma.$transaction(async (tx) => {
       const usuario = await this.cargar(id, tx);
       if (usuario.activo) return;
+      await this.exigirAreaSiEsAuditado(usuario, tx);
       await tx.usuario.update({
         where: { id },
         data: {

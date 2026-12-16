@@ -132,6 +132,7 @@
       "PUNTOS_IMPACTO_INCOMPLETOS": "Falta algún punto de la escala de impacto.",
       "PUNTOS_PROBABILIDAD_INCOMPLETOS": "Falta algún punto de la escala de probabilidad.",
       "FORMATO_INVALIDO": "El formato de «{campo}» no es válido.",
+      "AUDITADO_SIN_AREA": "El auditado debe tener un área. Elija el área que representa.",
       "INVALIDO": "El valor de «{campo}» no es válido.",
       "REQUERIDO": "Falta «{campo}».",
       "VALOR_MUY_BAJO": "El valor de «{campo}» es demasiado bajo.",
@@ -157,7 +158,18 @@
     "MOTIVO_REQUERIDO": "Escriba el motivo.",
     "COBERTURA_RIESGO_INCOMPLETA": "Hay unidades de riesgo obligatorio sin trabajo ni justificación.",
     "UNIDAD_CON_ACTIVIDADES": "La unidad tiene actividades en el plan. Elimínelas o muévalas primero.",
+    "AUDITADO_SIN_AREA": "El auditado debe tener un área antes de activarse. Asígnele un área.",
+    "AREA_SIN_RESPONSABLE": "Esa área no tiene responsable. Asígnele un responsable en Áreas antes de asignarle hallazgos.",
     "campos": {
+      "ruc": "RUC",
+      "nombreCorto": "Nombre corto",
+      "ciudad": "Ciudad",
+      "segmento": "Segmento",
+      "siglaEnteControl": "Sigla del ente de control",
+      "nombreEnteControl": "Ente de control",
+      "nivelRiesgo": "Nivel de riesgo",
+      "(identificador)": "Identificador del registro",
+      "(cuerpo)": "Datos enviados",
       "codigoUnidad": "Unidad auditable",
       "solicitadaPor": "Quién la solicitó",
       "fechaSolicitud": "Fecha de la solicitud",
@@ -195,7 +207,13 @@
       "realizadaEl": "Fecha de la reunión",
       "numeroActa": "Número de acta",
       "asistentes": "Asistentes",
-      "respuestaEscrita": "Respuesta escrita"
+      "respuestaEscrita": "Respuesta escrita",
+      "aliasCorreo": "Correo del área",
+      "usuarioId": "Persona",
+      "nombreCompleto": "Nombre completo",
+      "rol": "Rol",
+      "requiereDobleFactor": "Doble factor",
+      "areaSugeridaId": "Área responsable"
     },
     "CAMBIO_PENDIENTE": "Esa actividad ya tiene un cambio por aprobar. Espere a que la Jefatura lo resuelva.",
     "ACTIVIDAD_CERRADA": "La actividad ya se ejecutó o se canceló y no admite más cambios.",
@@ -343,6 +361,7 @@
       "rucAyuda": "13 dígitos, sin guiones.",
       "ciudad": "Ciudad",
       "segmento": "Segmento",
+      "segmentoAyuda": "Número que asigna el ente de control, de 1 a 5.",
       "siglaEnteControl": "Sigla del ente de control",
       "siglaEnteControlAyuda": "La entidad que supervisa a la cooperativa.",
       "nombreEnteControl": "Nombre del ente de control",
@@ -452,6 +471,7 @@
       "rucAyuda": "13 dígitos, sin guiones.",
       "ciudad": "Ciudad",
       "segmento": "Segmento",
+      "segmentoAyuda": "Número que asigna el ente de control, de 1 a 5.",
       "siglaEnteControl": "Sigla del ente de control",
       "nombreEnteControl": "Nombre del ente de control",
       "cifras": "Cifras de referencia",
@@ -740,7 +760,7 @@
     "control": {
       "titulo": "Control del informe",
       "listo": "Cumple los requisitos para emitirse.",
-      "pendiente": "Faltan requisitos para emitir.",
+      "pendiente": "Faltan requisitos para emitir. Mientras falten, el informe no se puede emitir. Enviarlo a revisión sí es posible.",
       "papeles": "Papeles de trabajo con visto bueno: {revisados} de {total}",
       "papelesSin": "Todavía no hay papeles de trabajo.",
       "reunion": "Reunión de cierre registrada",
@@ -749,6 +769,7 @@
     },
     "papeles": {
       "titulo": "Papeles de trabajo",
+      "explicacion": "Los archivos y enlaces que respaldan lo revisado en el informe. La Jefatura les da el visto bueno antes de emitirlo.",
       "tabla": "Papeles de trabajo del informe",
       "nombre": "Papel",
       "tipo": "Dónde está",
@@ -785,6 +806,7 @@
     },
     "reunion": {
       "titulo": "Reunión de cierre",
+      "explicacion": "La reunión en la que se presentan los resultados del trabajo a la administración antes de emitir el informe.",
       "registrar": "Registrar reunión",
       "editar": "Editar reunión",
       "sin": "Todavía no se registró la reunión de cierre.",
@@ -859,7 +881,7 @@
       "bajo": "Bajo"
     },
     "estado": {
-      "esperando_respuesta": "Sin plan · responder",
+      "esperando_respuesta": "Sin plan de acción · responder",
       "plan_por_aprobar_auditor": "Plan por aprobar",
       "plan_por_aprobar_jefatura": "Plan · aprueba la Jefatura",
       "plan_devuelto": "Plan devuelto",
@@ -873,7 +895,7 @@
       "desestimado": "Desestimado"
     },
     "alerta": {
-      "sin_plan": "Sin plan",
+      "sin_plan": "Sin plan de acción",
       "en_plazo": "En plazo",
       "por_vencer": "Por vencer",
       "vencido": "Vencido",
@@ -1534,7 +1556,8 @@
       "unidadNivel": "Unidad {unidad} · {nivel}",
       "unidad": "Unidad {unidad}",
       "pendienteAlta": "Pendiente de aprobación",
-      "pendienteCambio": "Cambio por aprobar"
+      "pendienteCambio": "Cambio por aprobar",
+      "leyenda": "Las celdas con trama son actividades pendientes de aprobación. Hasta que la Jefatura las apruebe, no cambian el plan."
     },
     "actividades": {
       "importar": "Importar desde Excel o CSV",
@@ -2015,6 +2038,7 @@
     "decisionDe": "Decisión sobre {nombre}",
     "certificar": "Certificar la revisión",
     "certificado": "Revisión del {periodo} certificada.",
+    "faltanDecidir": "Falta decidir {cantidad} cuenta(s) antes de certificar. Cada cuenta necesita «Mantener» o «Revocar».",
     "yaCertificada": "La revisión del {periodo} ya se certificó. La siguiente se abre al empezar el próximo trimestre.",
     "confirmarTitulo": "Certificar la revisión de accesos",
     "confirmarSinRevocados": "Se mantienen las {cantidad} cuentas activas. Queda el registro de quién certificó y cuándo.",
@@ -2132,7 +2156,8 @@
       "rol": "Rol",
       "estado": "Estado",
       "todosRoles": "Todos los roles",
-      "todosEstados": "Todos los estados"
+      "todosEstados": "Todos los estados",
+      "pendienteDeArea": "Pendientes de área"
     },
     "vacio": "Todavía no hay personas registradas.",
     "vacioBusqueda": "Nadie coincide con la búsqueda.",
@@ -2184,7 +2209,7 @@
       "areaGrupoExistentes": "Áreas ya creadas",
       "areaGrupoNuevas": "Áreas nuevas del catálogo (se crean al guardar)",
       "areaOcupada": "titular: {nombre}",
-      "areaAyuda": "Opcional. «Áreas ya creadas» son las de su cooperativa: las que ya tienen titular se ven atenuadas con su nombre y no se pueden elegir (para cambiarlo use la pestaña Áreas). «Áreas nuevas del catálogo» todavía no existen: se crean al guardar a la persona. Al elegir un área, el rol pasa a Auditado.",
+      "areaAyuda": "Opcional. Al elegir un área, el rol pasa a Auditado. Las áreas que ya tienen titular aparecen atenuadas.",
       "areaNinguna": "Sin área por ahora",
       "areaSoloAuditado": "Solo las personas con el rol de Auditado representan un área. Elija ese rol para poder asignarla.",
       "origen": "Tipo de cuenta",
@@ -2604,6 +2629,7 @@
     "acciones": {
       "editar": "Editar",
       "cambiarTitular": "Cambiar el responsable de",
+      "responsableCorto": "Responsable",
       "activarHallazgos": "Activar para hallazgos",
       "desactivarHallazgos": "Desactivar para hallazgos",
       "suplencias": "Suplencias de",

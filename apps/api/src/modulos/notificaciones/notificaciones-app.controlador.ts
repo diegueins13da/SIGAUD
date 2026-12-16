@@ -39,7 +39,7 @@ export class NotificacionesAppControlador {
   @Post(':id/leer')
   async leer(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
   ): Promise<void> {
     await this.notificaciones.marcarLeida(id, actor);
   }

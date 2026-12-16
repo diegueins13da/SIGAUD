@@ -966,3 +966,31 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - En cada fila, las acciones frecuentes son Editar y Cambiar el responsable. Suplencias, activar o desactivar para hallazgos y eliminar van en un menú «Más acciones», que se cierra al elegir una opción o al hacer clic fuera.
   - Las columnas se mantienen: Área, Responsable, Suplente, Hallazgos abiertos y Acciones. Un área sin responsable se muestra como texto «Por definir», sin pastilla.
 - **Consecuencias:** ADR-087 queda superado en lo que dice de bloquear el nombre, el puesto y el correo de un área nueva. Sigue vigente la regla de tomar los datos de la cuenta al elegir al responsable.
+
+### ADR-091 · Sin datos reales del directorio en desarrollo; todo Auditado tiene área
+
+- **Contexto:** la revisión de QA del 16 dic 2026 (`md/qa/informe-pruebas-integral-2026-12-16.md`) encontró 83 cuentas del directorio reales y correos pendientes a direcciones reales en la base de desarrollo (H-SEC-1). También encontró que el alta de un Auditado sin área se rechaza con un mensaje engañoso, mientras la sincronización del AD creaba Auditados sin área (H-AD15).
+- **Decisiones:**
+  - **Base de desarrollo sin datos reales.** En desarrollo, la autenticación por directorio queda deshabilitada (`configuracion_sistema.autenticacion.ldap.habilitado = false`), sin URL ni cuenta de servicio, y se elimina el secreto de la cuenta de servicio. Las cuentas de origen `ldap` se purgan junto con sus roles, sesiones, notificaciones, suplencias y titularidades. Los mensajes pendientes con correos reales se eliminan, y los datos de jefes de área reales se limpian. La purga se hizo en una transacción sin revisiones de accesos certificadas ni hallazgos ligados a esas titularidades. Las 15 cuentas locales se conservan.
+  - **Todo Auditado tiene área.** Como se audita el área y no a la persona, cada área tiene un responsable, y una cuenta con rol Auditado debe estar asociada a un área (`cargoId` o `areaSugeridaId`). Se confirma ADR-075 (A-04).
+- **Implementado (sincronización):** el alta de una cuenta del directorio nace **pendiente**: sin activar, hasta que la Jefatura le asigne un área. Una cuenta ya activa sin área se conserva (no se desactiva sola). Una cuenta solo se activa si el directorio la tiene activa **y** tiene área.
+  - Al perder su última área (reemplazo o retiro de titular), el Auditado queda pendiente: se desactiva, se cierran sus sesiones y se registra `usuario.pendiente_de_area` en la bitácora.
+  - Activar manualmente un Auditado sin área responde `AUDITADO_SIN_AREA`.
+  - Un área sin titular vigente no recibe hallazgos nuevos ni reasignados (`AREA_SIN_RESPONSABLE`).
+  - El alta del Auditado sin área muestra «El auditado debe tener un área» junto al selector de área.
+- **Consecuencias:** en desarrollo no hay datos reales. La bitácora conserva nombres históricos de cuentas del directorio, porque no se puede borrar (AGENTS.md §3.2). Ese punto queda como decisión pendiente.
+
+### ADR-092 · Correcciones de la revisión integral (sin directorio activo)
+
+- **Contexto:** la revisión integral (`md/qa/informe-pruebas-integral-2026-12-16.md`) dejó hallazgos funcionales y de diseño. El directorio activo queda fuera de esta decisión: sus cuentas y áreas no se tocan.
+- **Decisión:**
+  - El selector de áreas del hallazgo ofrece solo áreas que usan hallazgos y tienen responsable (`recibeHallazgos` en `GET /cargos`).
+  - Al asignar el primer responsable a un área, los hallazgos abiertos del área pasan a esa persona y quedan como evento `titular_cambiado`.
+  - La revisión de accesos no tiene decisión por defecto: certificar exige decidir cada cuenta.
+  - Un aviso de solicitud de PAAR se marca como leído al aprobarla o rechazarla. El enlace apunta a la solicitud (`?solicitud=<id>`).
+  - No se repite en la campana un aviso no leído con el mismo tipo, título y enlace.
+  - Los identificadores de ruta inválidos se etiquetan «(identificador)», no «(cuerpo)».
+  - El mensaje de dominio no permitido lista los dominios permitidos.
+  - Diseño: «Emitir» queda deshabilitado de verdad con el motivo visible; las acciones de las tablas quedan fijadas a la derecha; la barra lateral conserva etiquetas desde 1024 px; en celular los títulos pueden ocupar dos líneas; el cronograma tiene leyenda de celdas pendientes.
+- **Fuera de alcance:** todo lo del directorio activo (sincronización, cuentas y áreas que vienen del directorio, reactivación automática). Queda pendiente de decisión con el usuario.
+- **Pendientes registrados en el informe (§9):** H-AD7, D-4 (mensajes junto a cada campo), la tabla de Hallazgos fuera de `Tabla`, H-QA-1 (suite E2E) y la verificación visual de H-A3.

@@ -124,6 +124,7 @@ export function PestanaRoles({ roles }: { roles: Rol[] }) {
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: t('configuracion.roles.acciones'),
       alineacion: 'derecha',
       celda: (rol) => (

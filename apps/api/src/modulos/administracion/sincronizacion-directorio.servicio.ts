@@ -125,6 +125,14 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
         const porNombre = new Map<string, PersonaLocal>(
           locales.map((u) => [u.nombreUsuario.toLowerCase(), u]),
         );
+        // Un Auditado representa un área (ADR-091): sin titular vigente no se activa.
+        const titularesVigentes = await tx.titularCargo.findMany({
+          where: { hasta: null, usuarioId: { not: null } },
+          select: { usuarioId: true },
+        });
+        const conArea = new Set(
+          titularesVigentes.flatMap((titular) => (titular.usuarioId ? [titular.usuarioId] : [])),
+        );
 
         for (const persona of personas) {
           const clave = persona.usuario.toLowerCase();
@@ -148,6 +156,8 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
                 atributosDirectorio: persona.atributos,
                 sincronizadoEn: ahora,
                 creadoPor: actor?.usuarioId ?? null,
+                // Nace pendiente de área: la Jefatura le asigna un área y después la activa (ADR-091).
+                activo: false,
                 rolUsuario: { create: { rolId: rol.id } },
               },
               select: { id: true },
@@ -156,7 +166,7 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
               id: nueva.id,
               nombreUsuario: persona.usuario,
               origenAutenticacion: 'ldap',
-              activo: true,
+              activo: false,
             });
             resultado.creadas += 1;
             await this.bitacora.registrar(
@@ -172,7 +182,10 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
             continue;
           }
 
-          const cambioActivo = existente.activo !== persona.activa;
+          // Activa solo si el directorio la tiene activa y tiene área. Una cuenta ya activa sin área se conserva
+          // hasta que la Jefatura la revise; no se activa sola cuando le asignan un área (ADR-091).
+          const nuevoActivo = persona.activa && (conArea.has(existente.id) || existente.activo);
+          const cambioActivo = existente.activo !== nuevoActivo;
           await tx.usuario.update({
             where: { id: existente.id },
             data: {
@@ -181,13 +194,13 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
               idExterno: persona.dn,
               atributosDirectorio: persona.atributos,
               sincronizadoEn: ahora,
-              activo: persona.activa,
+              activo: nuevoActivo,
               version: { increment: 1 },
             },
           });
           resultado.actualizadas += 1;
-          if (cambioActivo && persona.activa) resultado.reactivadas += 1;
-          if (cambioActivo && !persona.activa) {
+          if (cambioActivo && nuevoActivo) resultado.reactivadas += 1;
+          if (cambioActivo && !nuevoActivo) {
             resultado.desactivadas += 1;
             dadasDeBaja.push(existente.id);
             await this.registrarBajaDeDirectorio(tx, existente.id, persona.usuario, actor);

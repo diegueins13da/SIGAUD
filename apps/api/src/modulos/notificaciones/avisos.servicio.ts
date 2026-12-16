@@ -122,6 +122,11 @@ export class AvisosServicio {
     );
   }
 
+  /** Marca como leído el aviso de campana que apuntaba a algo ya resuelto (por ejemplo, una solicitud aprobada). */
+  async marcarResuelto(enlace: string, cliente: ClienteBaseDatos = this.prisma): Promise<void> {
+    await this.campana.marcarResueltas(enlace, cliente);
+  }
+
   /** Quién recibe el aviso y quién va en copia por ser el titular de un cargo que hoy cubre un suplente. */
   private async resolver(
     destino: DestinoAviso,

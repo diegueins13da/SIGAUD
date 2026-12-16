@@ -47,7 +47,7 @@ import { EncuestasServicio } from './encuestas.servicio.js';
 import { InformesServicio } from './informes.servicio.js';
 import { PapelesTrabajoServicio } from './papeles-trabajo.servicio.js';
 
-const identificador = () => new TuberiaZod(esquemaIdentificador);
+const identificador = () => new TuberiaZod(esquemaIdentificador, '(identificador)');
 
 /** Rutas de `/api/v1/informes` (05 §4.5): consulta, ciclo de vida del informe y sus papeles de trabajo. */
 @Controller('informes')

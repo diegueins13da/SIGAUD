@@ -385,6 +385,12 @@ a:hover {
 }
 
 /* ───── Tabla ───── */
+.sg-tabla__fijada {
+  position: sticky;
+  right: 0;
+  background: var(--solida-base);
+  box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.12);
+}
 .sg-tabla-contenedor {
   overflow-x: auto;
   border: 1px solid var(--solida-borde);
@@ -781,6 +787,8 @@ a:hover {
   font-size: var(--texto-2xl);
   font-weight: 700;
   letter-spacing: -0.01em;
+  /* En celular el título puede ocupar dos líneas y no se corta (D-7). */
+  overflow-wrap: anywhere;
 }
 .sg-cabecera-pagina__subtitulo {
   margin: 2px 0 0;

@@ -259,7 +259,7 @@ describe('cooperativa', () => {
     await userEvent.clear(ruc);
     await userEvent.type(ruc, '123');
     await userEvent.tab();
-    expect(await screen.findByText(/El formato de «ruc» no es válido/)).toBeInTheDocument();
+    expect(await screen.findByText(/El formato de «RUC» no es válido/)).toBeInTheDocument();
     expect(ruc).toHaveValue('1790000000001');
   });
 

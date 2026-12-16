@@ -50,7 +50,7 @@ export class RespaldosControlador {
   @HttpCode(200)
   async verificar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
   ) {
     return { datos: await this.respaldos.verificar(id, actor) };
   }

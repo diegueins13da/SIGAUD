@@ -89,10 +89,19 @@ export class EjecucionServicio {
   async cargosNotificables(): Promise<RespuestaCargoNotificable[]> {
     const cargos = await this.prisma.cargo.findMany({
       where: { eliminadoEn: null },
-      select: { id: true, area: true },
+      select: {
+        id: true,
+        area: true,
+        usaParaHallazgos: true,
+        titulares: { where: { hasta: null }, select: { id: true }, take: 1 },
+      },
       orderBy: { area: 'asc' },
     });
-    return cargos;
+    return cargos.map((cargo) => ({
+      id: cargo.id,
+      area: cargo.area,
+      recibeHallazgos: cargo.usaParaHallazgos && cargo.titulares.length > 0,
+    }));
   }
 
   async iniciar(

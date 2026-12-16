@@ -337,10 +337,15 @@ describe('usuarios (RF-100, SoD-1)', () => {
     expect((await entorno.peticion('GET', '/api/v1/autenticacion/sesion', colega)).estado).toBe(
       401,
     );
-    expect(
-      (await entorno.peticion('POST', `${BASE}/usuarios/${usuario.id}/habilitar`, admin)).estado,
-    ).toBe(204);
-    expect((await buscar('enavarrete')).activo).toBe(true);
+    // Sin área no se vuelve a activar: primero hay que asignarle un área (ADR-091).
+    const sinArea = await entorno.peticion(
+      'POST',
+      `${BASE}/usuarios/${usuario.id}/habilitar`,
+      admin,
+    );
+    expect(sinArea.estado).toBe(422);
+    expect(sinArea.cuerpo.error.codigo).toBe('AUDITADO_SIN_AREA');
+    expect((await buscar('enavarrete')).activo).toBe(false);
   });
 
   it('cierra las sesiones de otra persona y restablece su doble factor (con reautenticación)', async () => {

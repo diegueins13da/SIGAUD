@@ -85,7 +85,7 @@ import { SolicitudesCambioServicio } from './solicitudes-cambio.servicio.js';
 import { UnidadesServicio } from './unidades.servicio.js';
 
 const anioDeRuta = () => new TuberiaZod(esquemaAnioPlan);
-const identificadorDeRuta = () => new TuberiaZod(esquemaIdentificador);
+const identificadorDeRuta = () => new TuberiaZod(esquemaIdentificador, '(identificador)');
 const codigoDeRuta = () =>
   new TuberiaZod(
     z

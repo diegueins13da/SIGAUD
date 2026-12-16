@@ -267,7 +267,7 @@ describe('revisión de accesos (RF-101)', () => {
     ...extra,
   });
 
-  it('empieza con todos en «Mantener», destaca a quien no ingresa y certifica lo decidido', async () => {
+  it('no tiene decisión por defecto: certifica solo cuando cada cuenta tiene una decisión', async () => {
     const historial: RespuestaRevisionAcceso[] = [];
     const { llamadas } = instalarServidorFalso({
       [SESION]: respuestaSesion(sesionDe('jefatura_auditoria')),
@@ -281,8 +281,20 @@ describe('revisión de accesos (RF-101)', () => {
     const grupo = screen.getByRole('radiogroup', { name: 'Decisión sobre Patricio Salazar' });
     expect(within(grupo).getByRole('radio', { name: 'Mantener' })).toHaveAttribute(
       'aria-checked',
-      'true',
+      'false',
     );
+    // Sin decidir todas las cuentas, no se puede certificar.
+    expect(screen.getByRole('button', { name: 'Certificar la revisión' })).toBeDisabled();
+    expect(screen.getByText(/Falta decidir 2 cuenta\(s\)/)).toBeInTheDocument();
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Decisión sobre Paola Vega' })).getByRole(
+        'radio',
+        { name: 'Mantener' },
+      ),
+    );
+    // Falta una cuenta: todavía no se puede certificar.
+    expect(screen.getByRole('button', { name: 'Certificar la revisión' })).toBeDisabled();
+    expect(screen.getByText(/Falta decidir 1 cuenta/)).toBeInTheDocument();
     await userEvent.click(within(grupo).getByRole('radio', { name: 'Revocar' }));
     expect(within(grupo).getByRole('radio', { name: 'Revocar' })).toHaveAttribute(
       'aria-checked',

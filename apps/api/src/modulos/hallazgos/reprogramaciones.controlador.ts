@@ -20,7 +20,7 @@ export class ReprogramacionesControlador {
   @Post(':id/aprobar')
   async aprobar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
     @Body(new TuberiaZod(esquemaDecisionReprogramacion)) entrada: EntradaDecisionReprogramacion,
   ): Promise<void> {
     await this.reprogramaciones.aprobar(id, entrada.nota, actor);
@@ -31,7 +31,7 @@ export class ReprogramacionesControlador {
   @Post(':id/rechazar')
   async rechazar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
     @Body(new TuberiaZod(esquemaDecisionReprogramacion)) entrada: EntradaDecisionReprogramacion,
   ): Promise<void> {
     await this.reprogramaciones.rechazar(id, entrada.nota, actor);

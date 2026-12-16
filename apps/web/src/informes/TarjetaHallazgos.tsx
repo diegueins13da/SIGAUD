@@ -56,6 +56,7 @@ export function TarjetaHallazgos({ informe }: { informe: RespuestaDetalleInforme
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (

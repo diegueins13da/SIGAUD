@@ -62,7 +62,7 @@ import { EvidenciasServicio, type EvidenciaSubida } from './evidencias.servicio.
 import { RespuestaHallazgoServicio } from './respuesta-hallazgo.servicio.js';
 import { RiesgoAsumidoServicio } from './riesgo-asumido.servicio.js';
 
-const identificador = () => new TuberiaZod(esquemaIdentificador);
+const identificador = () => new TuberiaZod(esquemaIdentificador, '(identificador)');
 
 /** Rutas de `/api/v1/hallazgos` (05 §4.6). La respuesta, el plan, las evidencias y el cierre llegan con T-507 a T-512. */
 @Controller('hallazgos')

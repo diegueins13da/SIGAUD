@@ -48,10 +48,11 @@ export const esquemaCrearUsuario = z
       datos.cargoId === undefined &&
       datos.areaSugeridaId === undefined
     ) {
+      // El mensaje es un código: la API lo traduce en el campo (ver `codigoDeIncidencia`).
       contexto.addIssue({
         code: 'custom',
         path: ['cargoId'],
-        message: 'El auditado debe tener un área',
+        message: 'AUDITADO_SIN_AREA',
       });
     }
   });

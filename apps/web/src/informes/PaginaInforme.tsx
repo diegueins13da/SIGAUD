@@ -183,6 +183,7 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (
@@ -297,11 +298,10 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
             {acciones.emitir ? (
               <>
                 <Boton
-                  aria-disabled={preparacion.listo ? undefined : true}
+                  disabled={!preparacion.listo}
                   aria-describedby={preparacion.listo ? undefined : 'motivo-emitir'}
                   onClick={() => {
-                    // Con requisitos pendientes el botón sigue enfocable (para que se lea el motivo) pero no actúa.
-                    if (preparacion.listo) setDialogo('emitir');
+                    setDialogo('emitir');
                   }}
                 >
                   {t('informes.acciones.emitir')}
@@ -437,6 +437,7 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
             ) : undefined
           }
         >
+          <p className="configuracion__ayuda">{t('informes.papeles.explicacion')}</p>
           <Tabla
             descripcion={t('informes.papeles.tabla')}
             columnas={columnas}
@@ -464,6 +465,7 @@ function DetalleInforme({ informe }: { informe: RespuestaDetalleInforme }) {
           ) : undefined
         }
       >
+        <p className="configuracion__ayuda">{t('informes.reunion.explicacion')}</p>
         {informe.reunionCierre ? (
           <dl className="paar__datos">
             <div>

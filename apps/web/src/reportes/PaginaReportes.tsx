@@ -82,6 +82,7 @@ export default function PaginaReportes() {
     },
     {
       clave: 'ver',
+      fijada: true,
       titulo: '',
       alineacion: 'derecha',
       celda: (fila) => (

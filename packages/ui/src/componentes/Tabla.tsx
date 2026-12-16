@@ -1,11 +1,22 @@
 import type { ReactNode } from 'react';
 import { EstadoVacio } from './EstadoVacio';
 
+/** Clases de la celda y de la cabecera de una columna: alineación a la derecha y fijación. */
+function clasesDeCelda<Fila>(columna: ColumnaTabla<Fila>): string | undefined {
+  const clases = [
+    columna.alineacion === 'derecha' ? 'sg-tabla__derecha' : null,
+    columna.fijada ? 'sg-tabla__fijada' : null,
+  ].filter(Boolean);
+  return clases.length > 0 ? clases.join(' ') : undefined;
+}
+
 export interface ColumnaTabla<Fila> {
   clave: string;
   titulo: string;
   celda: (fila: Fila) => ReactNode;
   alineacion?: 'izquierda' | 'derecha';
+  /** La columna queda fija a la derecha al desplazarse en anchos medianos: las acciones no se cortan (H-A4, H-A8). */
+  fijada?: boolean;
 }
 
 interface PropiedadesTabla<Fila> {
@@ -38,11 +49,7 @@ export function Tabla<Fila>({
         <thead>
           <tr>
             {columnas.map((columna) => (
-              <th
-                key={columna.clave}
-                scope="col"
-                className={columna.alineacion === 'derecha' ? 'sg-tabla__derecha' : undefined}
-              >
+              <th key={columna.clave} scope="col" className={clasesDeCelda(columna)}>
                 {columna.titulo}
               </th>
             ))}
@@ -55,7 +62,7 @@ export function Tabla<Fila>({
                 <td
                   key={columna.clave}
                   data-etiqueta={columna.titulo}
-                  className={columna.alineacion === 'derecha' ? 'sg-tabla__derecha' : undefined}
+                  className={clasesDeCelda(columna)}
                 >
                   {columna.celda(fila)}
                 </td>

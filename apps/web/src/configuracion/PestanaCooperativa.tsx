@@ -90,7 +90,9 @@ export function PestanaCooperativa({ organizacion }: { organizacion: Organizacio
             inputMode: 'numeric',
           })}
           {campo('ciudad', t('configuracion.cooperativa.ciudad'))}
-          {campo('segmento', t('configuracion.cooperativa.segmento'))}
+          {campo('segmento', t('configuracion.cooperativa.segmento'), {
+            ayuda: t('configuracion.cooperativa.segmentoAyuda'),
+          })}
           {campo('siglaEnteControl', t('configuracion.cooperativa.siglaEnteControl'))}
           {campo('nombreEnteControl', t('configuracion.cooperativa.nombreEnteControl'))}
         </div>

@@ -20,7 +20,7 @@ export class EncuestasControlador {
   @Post(':id/responder')
   async responder(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
     @Body(new TuberiaZod(esquemaResponderEncuesta)) entrada: EntradaResponderEncuesta,
   ): Promise<void> {
     await this.encuestas.responder(id, entrada, actor);

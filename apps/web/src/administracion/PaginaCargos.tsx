@@ -198,24 +198,33 @@ export function PestanaAreas() {
     },
     {
       clave: 'acciones',
+      fijada: true,
       titulo: t('cargos.tabla.acciones'),
       alineacion: 'derecha',
       celda: (cargo) => (
         <span className="cargos__acciones">
-          <BotonIcono
-            etiqueta={`${t('cargos.acciones.editar')} ${cargo.area}`}
-            icono={<Pencil />}
+          <Boton
+            variante="secundario"
+            tamano="tabla"
+            aria-label={`${t('cargos.acciones.editar')} ${cargo.area}`}
+            icono={<Pencil size={16} />}
             onClick={() => {
               setDialogo({ tipo: 'formulario', cargo });
             }}
-          />
-          <BotonIcono
-            etiqueta={`${t('cargos.acciones.cambiarTitular')} ${cargo.area}`}
-            icono={<ArrowRightLeft />}
+          >
+            {t('cargos.acciones.editar')}
+          </Boton>
+          <Boton
+            variante="secundario"
+            tamano="tabla"
+            aria-label={`${t('cargos.acciones.cambiarTitular')} ${cargo.area}`}
+            icono={<ArrowRightLeft size={16} />}
             onClick={() => {
               setDialogo({ tipo: 'titular', cargo });
             }}
-          />
+          >
+            {t('cargos.acciones.responsableCorto')}
+          </Boton>
           <span className="cargos__menu">
             <BotonIcono
               etiqueta={`${t('cargos.menu.mas')} ${cargo.area}`}

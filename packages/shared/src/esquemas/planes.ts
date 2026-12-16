@@ -460,7 +460,12 @@ export const esquemaConsultaCambiosPlan = esquemaConsultaPaginacion.extend({
 });
 export type ConsultaCambiosPlan = z.infer<typeof esquemaConsultaCambiosPlan>;
 
-export const esquemaRespuestaCargoNotificable = z.object({ id: z.string(), area: z.string() });
+/** Áreas a las que se puede notificar o asignar hallazgos. recibeHallazgos: usa hallazgos y tiene responsable (ADR-091). */
+export const esquemaRespuestaCargoNotificable = z.object({
+  id: z.string(),
+  area: z.string(),
+  recibeHallazgos: z.boolean(),
+});
 export type RespuestaCargoNotificable = z.infer<typeof esquemaRespuestaCargoNotificable>;
 
 /** Un indicador del plan con su valor y si cumple la meta (RF-21). */

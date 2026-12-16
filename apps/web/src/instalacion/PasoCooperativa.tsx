@@ -67,6 +67,7 @@ export function PasoCooperativa({ token, alContinuar }: PropiedadesPaso) {
         />
         <CampoTexto
           etiqueta={t('instalacion.cooperativa.segmento')}
+          ayuda={t('instalacion.cooperativa.segmentoAyuda')}
           {...register('segmento', opcional)}
         />
       </div>

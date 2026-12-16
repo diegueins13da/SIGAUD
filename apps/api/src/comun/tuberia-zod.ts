@@ -18,6 +18,9 @@ function codigoDeIncidencia(incidencia: z.core.$ZodIssue, faltante: boolean): st
       return 'VALOR_NO_PERMITIDO';
     case 'unrecognized_keys':
       return 'CAMPO_DESCONOCIDO';
+    case 'custom':
+      // Las reglas de negocio del esquema usan un código como mensaje (ej. AUDITADO_SIN_AREA).
+      return incidencia.message === 'AUDITADO_SIN_AREA' ? 'AUDITADO_SIN_AREA' : 'INVALIDO';
     default:
       return 'INVALIDO';
   }
@@ -57,7 +60,11 @@ export function contieneByteNulo(valor: unknown, profundidad = 0): boolean {
  * `ErrorDeValidacion` con el código de cada campo inválido.
  */
 export class TuberiaZod<T> implements PipeTransform<unknown, T> {
-  constructor(private readonly esquema: z.ZodType<T>) {}
+  /** `etiquetaSinNombre` nombra el valor cuando la incidencia no tiene ruta (el cuerpo, o un parámetro de ruta). */
+  constructor(
+    private readonly esquema: z.ZodType<T>,
+    private readonly etiquetaSinNombre = '(cuerpo)',
+  ) {}
 
   transform(valor: unknown): T {
     if (contieneByteNulo(valor)) throw new ErrorDeValidacion({ '(cuerpo)': 'TEXTO_INVALIDO' });
@@ -66,7 +73,7 @@ export class TuberiaZod<T> implements PipeTransform<unknown, T> {
 
     const campos: Record<string, string> = {};
     for (const incidencia of resultado.error.issues) {
-      const nombreCampo = incidencia.path.map(String).join('.') || '(cuerpo)';
+      const nombreCampo = incidencia.path.map(String).join('.') || this.etiquetaSinNombre;
       campos[nombreCampo] ??= codigoDeIncidencia(
         incidencia,
         valorEnRuta(valor, incidencia.path) === undefined,

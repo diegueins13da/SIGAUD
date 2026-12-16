@@ -35,7 +35,7 @@ export class ArchivosControlador {
   @Get(':id')
   async descargar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
     @Res({ passthrough: true }) respuesta: FastifyReply,
   ): Promise<StreamableFile> {
     return entregar(respuesta, await this.archivos.descargar(id, actor));
@@ -54,7 +54,7 @@ export class AperturaEvidenciasControlador {
   @Get(':id/abrir')
   async abrir(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
     @Res({ passthrough: true }) respuesta: FastifyReply,
   ): Promise<StreamableFile | undefined> {
     const apertura = await this.archivos.abrirEvidencia(id, actor);

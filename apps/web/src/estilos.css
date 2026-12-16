@@ -235,6 +235,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+@media (width < 768px) {
+  .barra-superior__ruta {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 .migas {
   display: flex;
   flex-wrap: nowrap;
@@ -760,7 +766,8 @@ button.bandeja__abrir {
 }
 
 /* ───── Tableta: barra lateral plegada a íconos ───── */
-@media (768px <= width < 1200px) {
+/* Bajo 1024 px la barra se pliega a íconos (con nombre accesible y sugerencia); desde 1024 px conserva las etiquetas (H-A7, D-2). */
+@media (768px <= width < 1024px) {
   .shell,
   .shell--plegada {
     --ancho-barra: 72px;

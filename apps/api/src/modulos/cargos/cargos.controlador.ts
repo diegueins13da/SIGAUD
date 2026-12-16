@@ -18,7 +18,7 @@ import { RequierePermiso } from '../../comun/permisos.js';
 import { TuberiaZod } from '../../comun/tuberia-zod.js';
 import { CargosServicio } from './cargos.servicio.js';
 
-const identificador = () => new TuberiaZod(esquemaIdentificador);
+const identificador = () => new TuberiaZod(esquemaIdentificador, '(identificador)');
 
 /** Administración de cargos, titulares y suplencias (05 §4.7, RF-60 a RF-63). */
 @Controller('administracion/cargos')

@@ -31,7 +31,7 @@ import { ReglasAlertaAdminServicio } from './reglas-alerta-admin.servicio.js';
 import { SincronizacionDirectorioServicio } from './sincronizacion-directorio.servicio.js';
 import { UsuariosAdminServicio } from './usuarios-admin.servicio.js';
 
-const identificador = () => new TuberiaZod(esquemaIdentificador);
+const identificador = () => new TuberiaZod(esquemaIdentificador, '(identificador)');
 const claveDeRegla = () => new TuberiaZod(z.string().regex(/^[a-z_]{3,60}$/));
 
 /** Usuarios y roles (RF-100, SoD-1). Las acciones que cambian el acceso de otra persona piden reautenticación. */

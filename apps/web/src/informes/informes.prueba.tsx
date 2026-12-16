@@ -216,7 +216,7 @@ describe('detalle del informe', () => {
     renderizarAplicacion(`/informes/${ID}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'INF2027-1' })).toBeInTheDocument();
     expect(screen.getByText('Revisión de la gestión de cartera')).toBeInTheDocument();
-    expect(screen.getByText('Faltan requisitos para emitir.')).toBeInTheDocument();
+    expect(screen.getByText(/Faltan requisitos para emitir/)).toBeInTheDocument();
     expect(screen.getByText('Papeles de trabajo con visto bueno: 0 de 1')).toBeInTheDocument();
     expect(screen.getByText('Reunión de cierre registrada')).toBeInTheDocument();
     const papeles = screen.getByRole('table', { name: 'Papeles de trabajo del informe' });
@@ -303,7 +303,7 @@ describe('detalle del informe', () => {
     );
     renderizarAplicacion(`/informes/${ID}`);
     const boton = await screen.findByRole('button', { name: 'Emitir informe' });
-    expect(boton).toHaveAttribute('aria-disabled', 'true');
+    expect(boton).toBeDisabled();
     expect(boton).toHaveAccessibleDescription(
       'Aún no se puede emitir: 1 papeles sin visto bueno y falta registrar la reunión de cierre.',
     );

@@ -296,6 +296,17 @@ export class HallazgosServicio {
         'Esa área no recibe hallazgos. Actívela en Áreas para asignarla',
       );
     }
+    // Toda área tiene un responsable (ADR-091): sin titular vigente no recibe hallazgos.
+    const responsable = await tx.titularCargo.findFirst({
+      where: { cargoId, hasta: null },
+      select: { id: true },
+    });
+    if (!responsable) {
+      throw new ErrorDeNegocio(
+        'AREA_SIN_RESPONSABLE',
+        'Esa área no tiene responsable. Asígnele un responsable en Áreas antes de asignarle hallazgos',
+      );
+    }
   }
 
   private evento(

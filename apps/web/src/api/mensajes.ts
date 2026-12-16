@@ -24,6 +24,8 @@ function codigoDeProblema(problema: ProblemaDeValidacion): string {
     return 'REQUERIDO';
   }
   if (problema.code === 'too_small') return 'REQUERIDO';
+  // Un selector sin elegir llega como texto vacío: se dice que falta, no que no es válido (H-A2).
+  if (problema.received === '') return 'REQUERIDO';
   if (problema.code === 'too_big') return 'VALOR_MUY_ALTO';
   if (problema.code === 'invalid_string' && problema.validation === 'url')
     return 'FORMATO_INVALIDO';
@@ -64,6 +66,15 @@ export function textoDeFallo(error: unknown): string {
   }
   if (error.codigo === 'DUPLICADO' && typeof error.detalles?.campo === 'string') {
     return t('errores.duplicado', { campo: etiquetaDeCampo(error.detalles.campo) });
+  }
+  if (
+    error.codigo === 'DOMINIO_URL_NO_PERMITIDO' &&
+    Array.isArray(error.detalles?.dominiosPermitidos)
+  ) {
+    const dominios = error.detalles.dominiosPermitidos.filter(
+      (d): d is string => typeof d === 'string',
+    );
+    return dominios.length > 0 ? `${base} Dominios permitidos: ${dominios.join(', ')}.` : base;
   }
   if (error.codigo === 'NIVELES_RIESGO_INVALIDOS') {
     return [base, textoDeProblemas(error.detalles?.problemas)].filter(Boolean).join(' ');

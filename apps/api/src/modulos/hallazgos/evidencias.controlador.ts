@@ -16,7 +16,7 @@ export class EvidenciasControlador {
   @Delete(':id')
   async quitar(
     @ActorActual() actor: Actor,
-    @Param('id', new TuberiaZod(esquemaIdentificador)) id: string,
+    @Param('id', new TuberiaZod(esquemaIdentificador, '(identificador)')) id: string,
   ): Promise<void> {
     await this.evidencias.quitar(id, actor);
   }

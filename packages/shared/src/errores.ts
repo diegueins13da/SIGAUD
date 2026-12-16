@@ -143,6 +143,10 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'DOBLE_ROL_REQUIERE_JEFATURA',
   /** Otra persona ya tiene los dos roles: solo puede haber una a la vez. */
   'DOBLE_ROL_YA_ASIGNADO',
+  /** Un Auditado sin área no puede activarse (ADR-091). */
+  'AUDITADO_SIN_AREA',
+  /** Un área sin responsable no recibe hallazgos (ADR-091). */
+  'AREA_SIN_RESPONSABLE',
 ] as const;
 
 export type CodigoErrorTecnico = keyof typeof ERRORES_TECNICOS;

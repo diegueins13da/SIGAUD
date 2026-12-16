@@ -148,6 +148,7 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
       ? [
           {
             clave: 'acciones',
+            fijada: true,
             titulo: t('paar.actividades.acciones'),
             alineacion: 'derecha' as const,
             celda: (fila: RespuestaActividad) => (
@@ -177,6 +178,7 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
       ? [
           {
             clave: 'acciones',
+            fijada: true,
             titulo: t('paar.actividades.acciones'),
             alineacion: 'derecha' as const,
             celda: (fila: RespuestaActividad) => {

@@ -257,6 +257,12 @@ Cuando vence la fecha de verificación, el auditor dueño registra una de dos op
    - el auditor recibe copia.
 3. La nueva persona **no acepta ni confirma nada** (ADR-090). No hay recordatorios de aceptación ni escalamiento por falta de confirmación.
 
+**Regla de áreas y responsables (ADR-091).** Se audita el área, no a la persona: por eso todo Auditado tiene al menos un área y toda área tiene un responsable.
+- Un Auditado sin área no puede activarse (`AUDITADO_SIN_AREA`). Al crearlo, el campo de área es obligatorio.
+- Quien pierde su última área (por reemplazo o retiro de titular) queda **pendiente**: se desactiva, se cierran sus sesiones y se registra en la bitácora (`usuario.pendiente_de_area`). La Jefatura le asigna un área y lo activa de nuevo.
+- Un área sin titular vigente no recibe hallazgos nuevos ni reasignados (`AREA_SIN_RESPONSABLE`). Los que ya tiene no cambian.
+- En Personas y áreas, el filtro de estado «Pendientes de área» muestra a los Auditados sin área.
+
 **Baja de la persona que es titular (ADR-070).** Al desactivar o eliminar una cuenta, la ventana lista las áreas de las que es titular. Para cada área con hallazgos abiertos hay que elegir quién la reemplaza (otra cuenta de Auditado activa); para las que no tienen, el reemplazo es opcional y el área puede quedar sin titular. Al confirmar, en una sola transacción: cada área pasa al reemplazo con el paso 2 de este flujo (hallazgos abiertos, aviso y constancia en cada hallazgo), las suplencias vigentes o próximas de la persona se terminan y la cuenta se desactiva. Si algo falla, no queda nada a medias.
 
 ### F-10 · Suplencia
@@ -299,8 +305,8 @@ Cada cambio se guarda al salir del campo y deja registro con el valor anterior y
 
 Cuando el directorio activo está habilitado, SIGAUD trae a sus personas cada cierto tiempo (configurable, 5 minutos a una semana) y también a pedido, con el botón «Sincronizar desde AD» de Personas y áreas (Administrador).
 
-1. Una persona nueva del directorio, activa, entra como cuenta `ldap` con rol Auditado y sin área; se completan su correo, nombre y atributos (cargo, departamento, teléfono, oficina).
-2. Una cuenta `ldap` que el directorio deshabilita, o que ya no aparece en la búsqueda, queda inactiva en SIGAUD y se cierran sus sesiones.
+1. Una persona nueva del directorio entra como cuenta `ldap` con rol Auditado, **pendiente de área y sin activar** (ADR-091): la Jefatura le asigna un área y luego la activa. Se completan su correo, nombre y atributos (cargo, departamento, teléfono, oficina).
+2. Una cuenta `ldap` que el directorio deshabilita, o que ya no aparece en la búsqueda, queda inactiva en SIGAUD y se cierran sus sesiones. Una cuenta que el directorio tiene activa solo se activa si tiene área (ADR-091); una cuenta ya activa sin área se conserva hasta que la Jefatura la revise.
 3. Si la persona inactivada tenía hallazgos abiertos en su área o actividades normativas a su cargo, la Jefatura y quien levantó cada hallazgo reciben un aviso para cambiar el responsable. **No se reasigna nada automáticamente.**
 4. Una cuenta local con el mismo nombre de usuario no se toca: aparece como conflicto para resolverla a mano.
 5. Las cuentas `ldap` no se editan ni se eliminan en SIGAUD (se cambian en el directorio). Las cuentas `local` sí, y solo se eliminan si nunca ingresaron y no tienen hallazgos ni actividades a su nombre.

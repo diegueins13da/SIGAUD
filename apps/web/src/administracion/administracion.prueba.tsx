@@ -747,3 +747,63 @@ describe('contraseña por enlace', () => {
     expect(await screen.findByText(/Si existe una cuenta con esos datos/)).toBeInTheDocument();
   });
 });
+
+describe('áreas obligatorias para el Auditado (ADR-091)', () => {
+  it('el filtro «Pendientes de área» muestra solo los Auditados sin área', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: {
+        cuerpo: {
+          datos: [
+            usuario({ id: 'p1', nombreUsuario: 'pendiente', nombreCompleto: 'Persona Pendiente' }),
+            usuario({
+              id: 'c1',
+              nombreUsuario: 'conarea',
+              nombreCompleto: 'Persona Con Área',
+              areas: ['Operaciones'],
+            }),
+          ],
+        },
+      },
+      [`GET ${BASE}/roles`]: ROLES,
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    expect(await screen.findByText('Persona Pendiente')).toBeInTheDocument();
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Estado' }),
+      'Pendientes de área',
+    );
+    expect(screen.getByText('Persona Pendiente')).toBeInTheDocument();
+    expect(screen.queryByText('Persona Con Área')).not.toBeInTheDocument();
+  });
+
+  it('crear un Auditado sin área muestra el motivo en el campo del área', async () => {
+    instalarServidorFalso({
+      [SESION]: respuestaSesion(sesionDe('administrador')),
+      [`GET ${BASE}/usuarios`]: { cuerpo: { datos: [] } },
+      [`GET ${BASE}/roles`]: ROLES,
+      [`POST ${BASE}/usuarios`]: {
+        estado: 422,
+        cuerpo: {
+          error: {
+            codigo: 'ERROR_VALIDACION',
+            mensaje: 'Revise los datos',
+            campos: { cargoId: 'AUDITADO_SIN_AREA' },
+          },
+        },
+      },
+    });
+    renderizarAplicacion('/administracion/usuarios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva persona' }));
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText('Nombre completo'), 'Sin Área');
+    await userEvent.type(within(dialogo).getByLabelText('Usuario'), 'sinarea');
+    await userEvent.type(within(dialogo).getByLabelText('Correo'), 'sinarea@ejemplo.test');
+    await userEvent.selectOptions(await within(dialogo).findByLabelText('Rol'), 'auditado');
+    await userEvent.click(
+      within(dialogo).getByRole('button', { name: 'Crear y enviar invitación' }),
+    );
+    expect(await within(dialogo).findByText(/El auditado debe tener un área/)).toBeInTheDocument();
+    expect(within(dialogo).queryByText(/no es válido/)).not.toBeInTheDocument();
+  });
+});
