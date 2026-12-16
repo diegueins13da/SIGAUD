@@ -10,7 +10,7 @@ import {
 } from '@sigaud/ui';
 import { AlertCircle, FolderCheck, Save } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { t } from '../i18n/textos';
 import {
@@ -58,6 +58,7 @@ function Formulario({ inicial }: { inicial: RespuestaAlmacenamiento }) {
   const [dominios, setDominios] = useState(inicial.dominiosSharePoint.join(', '));
   const [resultado, setResultado] = useState<ResultadoPruebaAdministracion | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function probarCarpeta(): Promise<void> {
     setError(undefined);
@@ -65,7 +66,11 @@ function Formulario({ inicial }: { inicial: RespuestaAlmacenamiento }) {
     try {
       setResultado(await probar.mutateAsync(raiz.trim()));
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -85,7 +90,11 @@ function Formulario({ inicial }: { inicial: RespuestaAlmacenamiento }) {
       );
       if (hecho) avisos.mostrar(t('almacenamiento.guardado'));
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -99,6 +108,7 @@ function Formulario({ inicial }: { inicial: RespuestaAlmacenamiento }) {
           etiqueta={t('almacenamiento.campos.raiz')}
           ayuda={t('almacenamiento.campos.raizAyuda')}
           value={raiz}
+          error={erroresDeCampo.raiz}
           onChange={(e) => {
             setRaiz(e.target.value);
           }}
@@ -107,6 +117,7 @@ function Formulario({ inicial }: { inicial: RespuestaAlmacenamiento }) {
           etiqueta={t('almacenamiento.campos.tamano')}
           type="number"
           value={tamano}
+          error={erroresDeCampo.tamanoMaximoMb}
           onChange={(e) => {
             setTamano(e.target.value);
           }}
@@ -115,6 +126,7 @@ function Formulario({ inicial }: { inicial: RespuestaAlmacenamiento }) {
           etiqueta={t('almacenamiento.campos.extensiones')}
           ayuda={t('almacenamiento.campos.extensionesAyuda')}
           value={extensiones}
+          error={erroresDeCampo.extensiones}
           onChange={(e) => {
             setExtensiones(e.target.value);
           }}
@@ -123,6 +135,7 @@ function Formulario({ inicial }: { inicial: RespuestaAlmacenamiento }) {
           etiqueta={t('almacenamiento.campos.dominios')}
           ayuda={t('almacenamiento.campos.dominiosAyuda')}
           value={dominios}
+          error={erroresDeCampo.dominiosSharePoint}
           onChange={(e) => {
             setDominios(e.target.value);
           }}

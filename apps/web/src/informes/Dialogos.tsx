@@ -5,7 +5,7 @@ import {
 } from '@sigaud/shared';
 import { Boton, CampoAreaTexto, CampoTexto, CasillaVerificacion, Modal } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioInforme } from './api';
 
@@ -31,6 +31,7 @@ export function DialogoTexto({
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -43,7 +44,11 @@ export function DialogoTexto({
       await alEnviar(texto.trim());
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     } finally {
       setEnviando(false);
     }
@@ -75,6 +80,7 @@ export function DialogoTexto({
       <CampoAreaTexto
         etiqueta={etiqueta}
         value={texto}
+        error={erroresDeCampo.texto}
         maxLength={1000}
         onChange={(evento) => {
           setTexto(evento.target.value);
@@ -95,6 +101,7 @@ export function DialogoEditarInforme({
   const { ejecutar, ejecutando } = useCambioInforme();
   const [asunto, setAsunto] = useState(informe.asunto);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function guardar(): Promise<void> {
     setError(undefined);
@@ -110,7 +117,11 @@ export function DialogoEditarInforme({
       });
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -140,6 +151,7 @@ export function DialogoEditarInforme({
         <CampoTexto
           etiqueta={t('informes.editar.asunto')}
           value={asunto}
+          error={erroresDeCampo.asunto}
           maxLength={300}
           onChange={(evento) => {
             setAsunto(evento.target.value);
@@ -165,6 +177,7 @@ export function DialogoReunion({
   const [asistentes, setAsistentes] = useState(actual?.asistentes ?? '');
   const [respuestaEscrita, setRespuestaEscrita] = useState(actual?.respuestaEscrita ?? false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function guardar(): Promise<void> {
     setError(undefined);
@@ -185,7 +198,11 @@ export function DialogoReunion({
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -216,6 +233,7 @@ export function DialogoReunion({
           etiqueta={t('informes.reunion.fecha')}
           type="date"
           value={fecha}
+          error={erroresDeCampo.realizadaEl}
           onChange={(evento) => {
             setFecha(evento.target.value);
           }}
@@ -223,6 +241,7 @@ export function DialogoReunion({
         <CampoTexto
           etiqueta={t('informes.reunion.acta')}
           value={acta}
+          error={erroresDeCampo.numeroActa}
           maxLength={100}
           onChange={(evento) => {
             setActa(evento.target.value);
@@ -231,6 +250,7 @@ export function DialogoReunion({
         <CampoAreaTexto
           etiqueta={t('informes.reunion.asistentes')}
           value={asistentes}
+          error={erroresDeCampo.asistentes}
           maxLength={2000}
           onChange={(evento) => {
             setAsistentes(evento.target.value);
@@ -260,6 +280,7 @@ export function DialogoEnlace({
   const [nombre, setNombre] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function agregar(): Promise<void> {
     setError(undefined);
@@ -275,7 +296,11 @@ export function DialogoEnlace({
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -306,6 +331,7 @@ export function DialogoEnlace({
         <CampoTexto
           etiqueta={t('informes.enlace.nombre')}
           value={nombre}
+          error={erroresDeCampo.nombre}
           maxLength={200}
           onChange={(evento) => {
             setNombre(evento.target.value);
@@ -315,6 +341,7 @@ export function DialogoEnlace({
           etiqueta={t('informes.enlace.url')}
           type="url"
           value={url}
+          error={erroresDeCampo.url}
           onChange={(evento) => {
             setUrl(evento.target.value);
           }}

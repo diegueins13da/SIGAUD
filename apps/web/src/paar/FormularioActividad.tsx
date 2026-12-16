@@ -14,7 +14,7 @@ import {
   Modal,
 } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useCambioPlan, useCapacidad, useUnidades } from './api';
@@ -81,6 +81,7 @@ export function FormularioActividad({
   const capacidad = useCapacidad(anio);
   const [valores, setValores] = useState<Valores>(() => valoresIniciales(actividad));
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const [avisoPeriodo, setAvisoPeriodo] = useState<string | undefined>(undefined);
 
   const cambiar = <C extends keyof Valores>(campo: C, valor: Valores[C]): void => {
@@ -165,6 +166,7 @@ export function FormularioActividad({
 
   async function guardar(): Promise<void> {
     setError(undefined);
+    setErroresDeCampo({});
     const comun = cuerpoDe(valores);
     try {
       if (modo === 'solicitud') {
@@ -182,7 +184,11 @@ export function FormularioActividad({
       }
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -241,6 +247,7 @@ export function FormularioActividad({
         <CampoTexto
           etiqueta={t('paar.actividades.campoNombre')}
           value={valores.nombre}
+          error={erroresDeCampo.nombre}
           onChange={(e) => {
             cambiar('nombre', e.target.value);
           }}
@@ -248,6 +255,7 @@ export function FormularioActividad({
         <CampoAreaTexto
           etiqueta={t('paar.actividades.campoObjetivo')}
           value={valores.objetivo}
+          error={erroresDeCampo.objetivo}
           onChange={(e) => {
             cambiar('objetivo', e.target.value);
           }}
@@ -256,6 +264,7 @@ export function FormularioActividad({
           <CampoSeleccion
             etiqueta={t('paar.actividades.campoTipo')}
             value={valores.tipo}
+            error={erroresDeCampo.tipo}
             opciones={TIPOS_ACTIVIDAD.map((tipo) => ({
               valor: tipo,
               etiqueta: t(`paar.tipos.${tipo}`),
@@ -269,6 +278,7 @@ export function FormularioActividad({
             etiqueta={t('paar.actividades.campoUnidad')}
             ayuda={t('paar.actividades.campoUnidadAyuda')}
             value={valores.codigoUnidad}
+            error={erroresDeCampo.codigoUnidad}
             opciones={[
               { valor: '', etiqueta: t('paar.actividades.sinUnidadOpcion') },
               ...(unidades.data ?? []).map((unidad) => ({
@@ -323,6 +333,7 @@ export function FormularioActividad({
             etiqueta={t('paar.actividades.campoPeriodo')}
             ayuda={avisoPeriodo ?? t('paar.actividades.campoPeriodoAyuda')}
             value={valores.textoPeriodo}
+            error={erroresDeCampo.textoPeriodo}
             onChange={(e) => {
               cambiar('textoPeriodo', e.target.value);
               setAvisoPeriodo(undefined);

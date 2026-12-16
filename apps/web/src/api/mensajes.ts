@@ -95,3 +95,44 @@ export function textoDeFallo(error: unknown): string {
   }
   return base;
 }
+
+/**
+ * Mensaje de cada campo que la API rechazó (D-4): el formulario lo muestra junto al campo en vez de un bloque al pie.
+ * Un error que no es de un campo concreto no aparece aquí y sigue en el aviso general.
+ */
+export function camposDeFallo(error: unknown): Record<string, string> {
+  if (!(error instanceof ErrorApi)) return {};
+  if (error.codigo === 'ERROR_VALIDACION' && error.campos) {
+    return Object.fromEntries(
+      Object.entries(error.campos).map(([campo, problema]) => [
+        campo,
+        t(`errores.problemas.${problema}`, { campo: etiquetaDeCampo(campo) }),
+      ]),
+    );
+  }
+  if (error.codigo === 'DUPLICADO' && typeof error.detalles?.campo === 'string') {
+    return {
+      [error.detalles.campo]: t('errores.duplicado', {
+        campo: etiquetaDeCampo(error.detalles.campo),
+      }),
+    };
+  }
+  return {};
+}
+
+/** Mensaje por campo para los problemas de validación del navegador, con la misma redacción que la API (D-4). */
+export function erroresPorCampo(
+  problemas: readonly ProblemaDeValidacion[],
+): Record<string, string> {
+  const porCampo = new Map<string, string>();
+  for (const problema of problemas) {
+    if (problema.path.length === 0) continue;
+    const campo = String(problema.path[0]);
+    if (porCampo.has(campo)) continue;
+    porCampo.set(
+      campo,
+      t(`errores.problemas.${codigoDeProblema(problema)}`, { campo: etiquetaDeCampo(campo) }),
+    );
+  }
+  return Object.fromEntries(porCampo);
+}

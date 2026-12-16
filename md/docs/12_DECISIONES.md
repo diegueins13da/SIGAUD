@@ -994,3 +994,17 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
   - Diseño: «Emitir» queda deshabilitado de verdad con el motivo visible; las acciones de las tablas quedan fijadas a la derecha; la barra lateral conserva etiquetas desde 1024 px; en celular los títulos pueden ocupar dos líneas; el cronograma tiene leyenda de celdas pendientes.
 - **Fuera de alcance:** todo lo del directorio activo (sincronización, cuentas y áreas que vienen del directorio, reactivación automática). Queda pendiente de decisión con el usuario.
 - **Pendientes registrados en el informe (§9):** H-AD7, D-4 (mensajes junto a cada campo), la tabla de Hallazgos fuera de `Tabla`, H-QA-1 (suite E2E) y la verificación visual de H-A3.
+
+### ADR-093 · Pruebas de punta a punta con Playwright
+
+- **Contexto:** `09_ESTRATEGIA_DE_PRUEBAS.md` pide pruebas E2E con Playwright en la canalización, y no existían. La revisión integral (H-QA-1) lo señaló.
+- **Decisión:** se agrega `@playwright/test` (versión 1.66.0, licencia **Apache-2.0**, uso comercial sin costo, sin compilar código nativo en el servidor de la cooperativa: solo se usa en desarrollo y en la canalización). Se instala el navegador Chromium de Playwright para las pruebas.
+- **Alcance de esta versión:** 26 pruebas en `e2e/`: ingreso y menú por rol (`roles.spec.ts`, 5); flujos F-01 a F-05 y F-09 a F-13 (`flujos.spec.ts`, 11); respuesta, reprogramación, verificación y requisitos de emisión (`cierre-y-respuesta.spec.ts`, 5); emisión del informe, aprobación del cierre y verificación posterior con cambio de estado (`emision-y-cierre.spec.ts`, 3); y revisión de diseño (`visual.spec.ts`, 2: modal del hallazgo a 768 px y barra lateral a 1440 px).
+- **Base de pruebas:** `npm run e2e` ejecuta antes `scripts/e2e/preparar-bd.mjs`, que borra `sigaud_e2e`, aplica las migraciones y carga la demostración. Cada corrida parte del mismo estado; las pruebas que cambian datos (emisión, cierre) dependen de ese orden. La suite se niega a correr si la base no se llama `sigaud_e2e`.
+- **Modo serie:** `emision-y-cierre.spec.ts` comparte el hallazgo INF2026-2-01: el cierre aprobado en la prueba F-06 es el punto de partida de la verificación posterior.
+- **Límite de intentos de ingreso:** el API permite 10 ingresos por minuto por IP (08 §6). La suite espera la ventana cuando el API responde con el límite (`e2e/ingreso.ts`); no se cambia el límite del servidor.
+- **Quién hace cada paso (F-04 a F-08):** la reunión de cierre la registra el dueño del informe; la emisión y el visto bueno de papeles, la Jefatura; la verificación posterior, quien levantó el hallazgo.
+- **Límites de la cobertura:** no se prueban las pruebas de reversión (revertir emisión, reabrir cierre) ni la reincidencia desde la interfaz; la reincidencia se verifica solo en la semilla.
+- **Base de datos:** la variable que lee el API es `SIGAUD_URL_BASE_DATOS`; Prisma lee `URL_BASE_DATOS`. Un error anterior pasó el nombre equivocado y el servidor de prueba escribió en la base de desarrollo; ver el informe de QA.
+- **Base de pruebas:** la suite corre contra una base aparte con la demostración cargada (`SIGAUD_URL_BASE_DATOS_E2E`). No usa la base de desarrollo. El servidor de prueba usa puertos propios (API 3180, web 5180) y no reutiliza un servidor ya levantado.
+- **Consecuencias:** se agrega `npm run e2e`. Para que la interfaz de desarrollo pueda usar otros puertos, `apps/web/vite.config.ts` lee `SIGAUD_PUERTO_WEB` y `SIGAUD_PUERTO` del proceso antes que el archivo `.env`.

@@ -8,7 +8,8 @@ import { Boton, CampoTexto, CasillaVerificacion } from '@sigaud/ui';
 import { useState } from 'react';
 import { t } from '../i18n/textos';
 import { llamarAsistente } from './api';
-import { MensajeError, textoDeFallo, type PropiedadesPaso } from './comun';
+import { MensajeError, type PropiedadesPaso } from './comun';
+import { camposDeFallo, erroresPorCampo, textoDeFallo } from '../api/mensajes';
 
 const SMTP_INICIAL = {
   servidor: '',
@@ -27,6 +28,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
   const [smtp, setSmtp] = useState(SMTP_INICIAL);
   const [raiz, setRaiz] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const [resultado, setResultado] = useState<RespuestaOpcional | undefined>(undefined);
   const [probando, setProbando] = useState(false);
 
@@ -47,12 +49,18 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
         ...(smtp.contrasena !== '' ? { contrasena: smtp.contrasena } : {}),
         ...(smtp.correoPrueba !== '' ? { correoPrueba: smtp.correoPrueba } : {}),
       });
-      if (!analizado.success) return undefined;
+      if (!analizado.success) {
+        setErroresDeCampo(erroresPorCampo(analizado.error.issues));
+        return undefined;
+      }
       entrada.smtp = analizado.data;
     }
     if (conNas) {
       const analizado = esquemaNasInstalacion.safeParse({ raiz });
-      if (!analizado.success) return undefined;
+      if (!analizado.success) {
+        setErroresDeCampo(erroresPorCampo(analizado.error.issues));
+        return undefined;
+      }
       entrada.nas = analizado.data;
     }
     return entrada;
@@ -73,7 +81,16 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
       setResultado(respuesta);
       return respuesta;
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      // El servidor puede devolver el campo con su ruta (smtp.servidor): se muestra junto al campo correspondiente.
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(
+        Object.fromEntries(
+          Object.entries(campos).map(([ruta, mensaje]) => [ruta.split('.').pop() ?? ruta, mensaje]),
+        ),
+      );
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
       return undefined;
     } finally {
       setProbando(false);
@@ -81,6 +98,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
   }
 
   async function probarYContinuar(): Promise<void> {
+    setErroresDeCampo({});
     const entrada = armarEntrada();
     if (!entrada) {
       setError(t('errores.ERROR_VALIDACION'));
@@ -127,6 +145,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
             <div className="asistente__fila">
               <CampoTexto
                 etiqueta={t('instalacion.opcional.smtpServidor')}
+                error={erroresDeCampo.servidor}
                 value={smtp.servidor}
                 onChange={(evento) => {
                   cambiarSmtp('servidor', evento.target.value);
@@ -135,6 +154,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
               <CampoTexto
                 etiqueta={t('instalacion.opcional.smtpPuerto')}
                 type="number"
+                error={erroresDeCampo.puerto}
                 value={smtp.puerto}
                 onChange={(evento) => {
                   cambiarSmtp('puerto', evento.target.value);
@@ -152,6 +172,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
               <CampoTexto
                 etiqueta={t('instalacion.opcional.smtpUsuario')}
                 autoComplete="off"
+                error={erroresDeCampo.usuario}
                 value={smtp.usuario}
                 onChange={(evento) => {
                   cambiarSmtp('usuario', evento.target.value);
@@ -161,6 +182,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
                 etiqueta={t('instalacion.opcional.smtpContrasena')}
                 type="password"
                 autoComplete="new-password"
+                error={erroresDeCampo.contrasena}
                 value={smtp.contrasena}
                 onChange={(evento) => {
                   cambiarSmtp('contrasena', evento.target.value);
@@ -170,6 +192,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
             <CampoTexto
               etiqueta={t('instalacion.opcional.smtpRemitente')}
               ayuda={t('instalacion.opcional.smtpRemitenteAyuda')}
+              error={erroresDeCampo.remitente}
               value={smtp.remitente}
               onChange={(evento) => {
                 cambiarSmtp('remitente', evento.target.value);
@@ -178,6 +201,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
             <CampoTexto
               etiqueta={t('instalacion.opcional.smtpCorreoPrueba')}
               type="email"
+              error={erroresDeCampo.correoPrueba}
               value={smtp.correoPrueba}
               onChange={(evento) => {
                 cambiarSmtp('correoPrueba', evento.target.value);
@@ -200,6 +224,7 @@ export function PasoOpcional({ token, alContinuar }: PropiedadesPaso) {
           <CampoTexto
             etiqueta={t('instalacion.opcional.nasRaiz')}
             ayuda={t('instalacion.opcional.nasAyuda')}
+            error={erroresDeCampo.raiz}
             value={raiz}
             onChange={(evento) => {
               setRaiz(evento.target.value);

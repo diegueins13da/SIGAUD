@@ -12,7 +12,7 @@ import {
 } from '@sigaud/ui';
 import { AlertCircle, KeyRound, Network, PlugZap, Save } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { t } from '../i18n/textos';
 import { useAutenticacion, useGuardarAutenticacion, useProbarLdap } from './api-administracion';
@@ -52,6 +52,7 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
   const [politica, setPolitica] = useState(inicial.politicaDobleFactor);
   const [inactividad, setInactividad] = useState(String(inicial.inactividadMinutos));
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function guardarCambios(): Promise<void> {
     setError(undefined);
@@ -72,7 +73,11 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
         avisos.mostrar(t('autenticacion.guardado'));
       }
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -170,6 +175,7 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
             type="password"
             autoComplete="new-password"
             value={ldapContrasena}
+            error={erroresDeCampo.ldapContrasenaServicio}
             onChange={(e) => {
               setLdapContrasena(e.target.value);
             }}
@@ -186,6 +192,7 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
             etiqueta={t('autenticacion.ldapForm.usuarioPrueba')}
             ayuda={t('autenticacion.ldapForm.usuarioPruebaAyuda')}
             value={usuarioPrueba}
+            error={erroresDeCampo.usuarioPrueba}
             onChange={(e) => {
               setUsuarioPrueba(e.target.value);
             }}
@@ -220,6 +227,7 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
               { valor: 'opcional', etiqueta: t('autenticacion.politicas.opcional') },
             ]}
             value={politica}
+            error={erroresDeCampo.politicaDobleFactor}
             onChange={(e) => {
               setPolitica(e.target.value as typeof politica);
             }}
@@ -231,6 +239,7 @@ function Formulario({ inicial }: { inicial: RespuestaAutenticacion }) {
             min={5}
             max={480}
             value={inactividad}
+            error={erroresDeCampo.inactividadMinutos}
             onChange={(e) => {
               setInactividad(e.target.value);
             }}

@@ -30,7 +30,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorApi } from '../api/cliente';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useMigas } from '../shell/migas';
@@ -553,6 +553,7 @@ function DialogoConocer({ periodo, alCerrar }: { periodo: string; alCerrar: () =
   const conocer = useConocerTrimestral();
   const [acta, setActa] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function confirmar(): Promise<void> {
     if (acta.trim() === '') {
@@ -565,7 +566,9 @@ function DialogoConocer({ periodo, alCerrar }: { periodo: string; alCerrar: () =
       avisos.mostrar(t('trimestral.conocidoAviso'));
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -597,6 +600,7 @@ function DialogoConocer({ periodo, alCerrar }: { periodo: string; alCerrar: () =
         etiqueta={t('trimestral.acta')}
         ayuda={t('trimestral.actaAyuda')}
         value={acta}
+        error={erroresDeCampo.acta}
         onChange={(evento) => {
           setActa(evento.target.value);
         }}

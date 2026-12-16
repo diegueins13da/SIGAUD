@@ -18,7 +18,7 @@ import {
 } from '@sigaud/ui';
 import { AlertCircle, DatabaseBackup, Save, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { t } from '../i18n/textos';
 import {
@@ -75,6 +75,7 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
   const [cifrar, setCifrar] = useState(inicial.cifrar);
   const [frase, setFrase] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function guardarCambios(): Promise<void> {
     setError(undefined);
@@ -97,7 +98,11 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
         avisos.mostrar(t('respaldos.guardado'));
       }
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -107,7 +112,11 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
       await crear.mutateAsync();
       avisos.mostrar(t('respaldos.creado'));
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -132,6 +141,7 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
           ayuda={t('respaldos.campos.horaAyuda')}
           type="time"
           value={hora}
+          error={erroresDeCampo.hora}
           onChange={(e) => {
             setHora(e.target.value);
           }}
@@ -140,6 +150,7 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
           etiqueta={t('respaldos.campos.diarios')}
           type="number"
           value={diarios}
+          error={erroresDeCampo.conservarDiarios}
           onChange={(e) => {
             setDiarios(e.target.value);
           }}
@@ -148,6 +159,7 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
           etiqueta={t('respaldos.campos.mensuales')}
           type="number"
           value={mensuales}
+          error={erroresDeCampo.conservarMensuales}
           onChange={(e) => {
             setMensuales(e.target.value);
           }}
@@ -156,6 +168,7 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
           etiqueta={t('respaldos.campos.carpeta')}
           ayuda={t('respaldos.campos.carpetaAyuda', { ruta: inicial.carpetaEfectiva })}
           value={carpeta}
+          error={erroresDeCampo.carpeta}
           onChange={(e) => {
             setCarpeta(e.target.value);
           }}
@@ -179,6 +192,7 @@ function Formulario({ inicial }: { inicial: RespuestaConfiguracionRespaldos }) {
             type="password"
             autoComplete="new-password"
             value={frase}
+            error={erroresDeCampo.frase}
             onChange={(e) => {
               setFrase(e.target.value);
             }}

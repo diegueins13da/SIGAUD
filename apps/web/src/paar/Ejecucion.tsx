@@ -10,7 +10,7 @@ import {
 } from '@sigaud/ui';
 import { CheckCircle2, Play, RotateCcw, Undo2, Check, X } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useCambioPlan, useCargos } from './api';
@@ -159,6 +159,7 @@ function DialogoIniciar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
   const [cargoId, setCargoId] = useState('');
   const [independencia, setIndependencia] = useState<Independencia>('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   const lista: RespuestaCargoNotificable[] = cargos.data ?? [];
   const completo = programa.trim() !== '' && cargoId !== '' && independencia === 'sin_conflicto';
@@ -180,7 +181,11 @@ function DialogoIniciar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -217,6 +222,7 @@ function DialogoIniciar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
           etiqueta={t('paar.ejecucion.programa')}
           ayuda={t('paar.ejecucion.programaAyuda')}
           value={programa}
+          error={erroresDeCampo.programa}
           onChange={(e) => {
             setPrograma(e.target.value);
           }}
@@ -225,6 +231,7 @@ function DialogoIniciar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
           etiqueta={t('paar.ejecucion.areaNotificada')}
           ayuda={t('paar.ejecucion.areaNotificadaAyuda')}
           value={cargoId}
+          error={erroresDeCampo.cargoId}
           opciones={[
             { valor: '', etiqueta: t('paar.ejecucion.elegirArea') },
             ...lista.map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
@@ -236,6 +243,7 @@ function DialogoIniciar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
         <CampoSeleccion
           etiqueta={t('paar.ejecucion.independencia')}
           value={independencia}
+          error={erroresDeCampo.independencia}
           opciones={[
             { valor: '', etiqueta: t('paar.ejecucion.elegirDeclaracion') },
             { valor: 'sin_conflicto', etiqueta: t('paar.ejecucion.sinConflicto') },
@@ -253,6 +261,9 @@ function DialogoIniciar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
             {t('paar.ejecucion.conflictoAviso')}
           </p>
         ) : null}
+        {!completo && independencia !== 'conflicto' ? (
+          <p className="configuracion__ayuda">{t('paar.ejecucion.iniciarFaltan')}</p>
+        ) : null}
       </div>
     </Modal>
   );
@@ -263,6 +274,7 @@ function DialogoDevolver({ anio, actividad, alCerrar }: PropiedadesDialogo) {
   const { ejecutar, ejecutando } = useCambioPlan();
   const [nota, setNota] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function devolver(): Promise<void> {
     setError(undefined);
@@ -277,7 +289,11 @@ function DialogoDevolver({ anio, actividad, alCerrar }: PropiedadesDialogo) {
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -308,6 +324,7 @@ function DialogoDevolver({ anio, actividad, alCerrar }: PropiedadesDialogo) {
       <CampoAreaTexto
         etiqueta={t('paar.ejecucion.nota')}
         value={nota}
+        error={erroresDeCampo.nota}
         onChange={(e) => {
           setNota(e.target.value);
         }}
@@ -322,6 +339,7 @@ function DialogoCerrar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
   const [horas, setHoras] = useState('');
   const [dias, setDias] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function cerrar(): Promise<void> {
     setError(undefined);
@@ -344,7 +362,11 @@ function DialogoCerrar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -376,6 +398,7 @@ function DialogoCerrar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
           etiqueta={t('paar.ejecucion.horasReales')}
           inputMode="numeric"
           value={horas}
+          error={erroresDeCampo.horas}
           onChange={(e) => {
             setHoras(e.target.value);
           }}
@@ -385,6 +408,7 @@ function DialogoCerrar({ anio, actividad, alCerrar }: PropiedadesDialogo) {
           ayuda={t('paar.ejecucion.diasCampoAyuda')}
           inputMode="numeric"
           value={dias}
+          error={erroresDeCampo.dias}
           onChange={(e) => {
             setDias(e.target.value);
           }}

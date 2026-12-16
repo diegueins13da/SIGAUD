@@ -36,7 +36,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { camposDeFallo, textoDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { useProveedores } from '../autenticacion/proveedores';
 import { t } from '../i18n/textos';
@@ -647,6 +647,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
   const [area, setArea] = useState('');
   const opcionesDeArea = useOpcionesDeArea(t('usuarios.campos.areaNinguna'));
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   // Solo el rol de Auditado representa un área. Mientras no se elija rol, el área se puede cargar y, al elegirla, el rol
   // pasa a Auditado; si se elige otro rol, el área se descarta (ADR-072).
   const roles = useRolesAdministracion();
@@ -658,6 +659,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
 
   async function enviar(): Promise<void> {
     setError(undefined);
+    setErroresDeCampo({});
     try {
       await crear.mutateAsync({
         nombreUsuario,
@@ -670,7 +672,11 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
       avisos.mostrar(t('usuarios.avisos.creado', { correo }));
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -702,6 +708,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
         <CampoTexto
           etiqueta={t('usuarios.campos.nombreCompleto')}
           value={nombreCompleto}
+          error={erroresDeCampo.nombreCompleto}
           onChange={(e) => {
             setNombreCompleto(e.target.value);
           }}
@@ -710,6 +717,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
           etiqueta={t('usuarios.campos.nombreUsuario')}
           ayuda={t('usuarios.campos.nombreUsuarioAyuda')}
           value={nombreUsuario}
+          error={erroresDeCampo.nombreUsuario}
           onChange={(e) => {
             setNombreUsuario(e.target.value);
           }}
@@ -718,6 +726,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
           etiqueta={t('usuarios.campos.correo')}
           type="email"
           value={correo}
+          error={erroresDeCampo.correo}
           onChange={(e) => {
             setCorreo(e.target.value);
           }}
@@ -727,6 +736,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
           ayuda={t('usuarios.campos.rolAyuda')}
           opciones={[{ valor: '', etiqueta: t('usuarios.campos.elegirRol') }, ...opciones]}
           value={rol}
+          error={erroresDeCampo.rol}
           onChange={(e) => {
             setRol(e.target.value);
             const nuevo = roles.data?.find((r) => r.clave === e.target.value);
@@ -740,6 +750,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
           disabled={otroRol}
           opciones={opcionesDeArea}
           value={otroRol ? '' : area}
+          error={erroresDeCampo.cargoId ?? erroresDeCampo.areaSugeridaId}
           onChange={(e) => {
             setArea(e.target.value);
             if (e.target.value !== '' && rol === '' && rolAuditado) setRol(rolAuditado.clave);

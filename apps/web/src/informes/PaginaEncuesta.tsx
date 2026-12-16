@@ -14,7 +14,7 @@ import { AlertCircle, CheckCircle2, ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { solicitar } from '../api/cliente';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useMigas } from '../shell/migas';
 import { useCambioInforme } from './api';
@@ -77,6 +77,7 @@ function EncuestaDelArea({ encuesta }: { encuesta: RespuestaEncuestaDelArea }) {
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [comentario, setComentario] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -101,7 +102,11 @@ function EncuestaDelArea({ encuesta }: { encuesta: RespuestaEncuestaDelArea }) {
         t('informes.encuesta.pagina.enviada'),
       );
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -133,6 +138,7 @@ function EncuestaDelArea({ encuesta }: { encuesta: RespuestaEncuestaDelArea }) {
           <CampoAreaTexto
             etiqueta={t('informes.encuesta.pagina.comentario')}
             value={comentario}
+            error={erroresDeCampo.comentario}
             maxLength={1000}
             onChange={(evento) => {
               setComentario(evento.target.value);

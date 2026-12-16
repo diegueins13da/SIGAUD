@@ -3,7 +3,7 @@ import { CheckCircle2, KeyRound, MailQuestion } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { solicitar } from '../api/cliente';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 
 /**
@@ -82,6 +82,7 @@ export function PaginaRestablecerContrasena() {
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function enviar(): Promise<void> {
     if (nueva !== repetida) {
@@ -97,7 +98,11 @@ export function PaginaRestablecerContrasena() {
       });
       setListo(true);
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     } finally {
       setEnviando(false);
     }
@@ -135,6 +140,7 @@ export function PaginaRestablecerContrasena() {
               type="password"
               autoComplete="new-password"
               value={nueva}
+              error={erroresDeCampo.contrasenaNueva}
               onChange={(e) => {
                 setNueva(e.target.value);
               }}

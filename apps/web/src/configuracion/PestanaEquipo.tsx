@@ -15,7 +15,7 @@ import {
 import { Pencil, Power, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { DialogoAlta } from '../administracion/PaginaUsuarios';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useGuardarConfiguracion, usePersonasDelDirectorio } from './api';
 
@@ -39,6 +39,7 @@ export function PestanaEquipo({ equipo }: { equipo: Integrante[] }) {
   const [personaId, setPersonaId] = useState<string>('');
   const [altaUsuario, setAltaUsuario] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
 
   const persona = (personas.data ?? []).find((candidata) => candidata.id === personaId);
@@ -93,7 +94,11 @@ export function PestanaEquipo({ equipo }: { equipo: Integrante[] }) {
       }
       setEditando(undefined);
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     } finally {
       setGuardando(false);
     }
@@ -252,6 +257,7 @@ export function PestanaEquipo({ equipo }: { equipo: Integrante[] }) {
                   })),
                 ]}
                 value={personaId}
+                error={erroresDeCampo.usuarioId}
                 onChange={(evento) => {
                   elegirPersona(evento.target.value);
                 }}

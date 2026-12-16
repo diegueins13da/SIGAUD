@@ -11,7 +11,7 @@ import {
 } from '@sigaud/ui';
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useCambioPlan, useIndicadores } from './api';
@@ -131,6 +131,7 @@ function DialogoRegistro({
   const { ejecutar, ejecutando } = useCambioPlan();
   const [valor, setValor] = useState(indicador.valor === null ? '' : String(indicador.valor));
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function guardar(): Promise<void> {
     setError(undefined);
@@ -147,7 +148,9 @@ function DialogoRegistro({
       });
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -180,6 +183,7 @@ function DialogoRegistro({
         etiqueta={t('paar.indicadores.valor')}
         inputMode="numeric"
         value={valor}
+        error={erroresDeCampo.valor}
         onChange={(e) => {
           setValor(e.target.value);
         }}

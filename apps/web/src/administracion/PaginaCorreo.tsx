@@ -11,7 +11,7 @@ import {
 } from '@sigaud/ui';
 import { AlertCircle, Mail, Save, Send } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { t } from '../i18n/textos';
 import { useGuardarSmtp, useProbarSmtp, useSmtp } from './api-administracion';
@@ -49,6 +49,7 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
   const [correoPrueba, setCorreoPrueba] = useState('');
   const [resultado, setResultado] = useState<ResultadoPruebaAdministracion | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   const cuerpo = () => ({
     servidor,
@@ -67,7 +68,11 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
       setContrasena('');
       avisos.mostrar(t('correo.guardado'));
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -82,7 +87,11 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
         }),
       );
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -96,6 +105,7 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
           etiqueta={t('correo.campos.servidor')}
           ayuda={t('correo.campos.servidorAyuda')}
           value={servidor}
+          error={erroresDeCampo.servidor}
           onChange={(e) => {
             setServidor(e.target.value);
           }}
@@ -104,6 +114,7 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
           etiqueta={t('correo.campos.puerto')}
           type="number"
           value={puerto}
+          error={erroresDeCampo.puerto}
           onChange={(e) => {
             setPuerto(e.target.value);
           }}
@@ -121,6 +132,7 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
           ayuda={t('correo.campos.usuarioAyuda')}
           autoComplete="off"
           value={usuario}
+          error={erroresDeCampo.usuario}
           onChange={(e) => {
             setUsuario(e.target.value);
           }}
@@ -131,6 +143,7 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
           type="password"
           autoComplete="new-password"
           value={contrasena}
+          error={erroresDeCampo.contrasena}
           onChange={(e) => {
             setContrasena(e.target.value);
           }}
@@ -139,6 +152,7 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
           etiqueta={t('correo.campos.remitente')}
           ayuda={t('correo.campos.remitenteAyuda')}
           value={remitente}
+          error={erroresDeCampo.remitente}
           onChange={(e) => {
             setRemitente(e.target.value);
           }}
@@ -156,6 +170,7 @@ function FormularioCorreo({ inicial }: { inicial: RespuestaSmtp }) {
           ayuda={t('correo.campos.correoPruebaAyuda')}
           type="email"
           value={correoPrueba}
+          error={erroresDeCampo.correoPrueba}
           onChange={(e) => {
             setCorreoPrueba(e.target.value);
           }}

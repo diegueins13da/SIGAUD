@@ -20,7 +20,7 @@ import { AlertCircle, FileText, FolderOpen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useFiltrosUrl } from '../api/filtros-url';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo, erroresPorCampo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useActividades } from '../paar/api';
@@ -205,9 +205,11 @@ function NuevoInforme({ alCerrar }: { alCerrar: () => void }) {
   const [codigo, setCodigo] = useState('');
   const [actividadId, setActividadId] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function crear(): Promise<void> {
     setError(undefined);
+    setErroresDeCampo({});
     const analizado = esquemaCrearInforme.safeParse({
       asunto,
       origen,
@@ -215,7 +217,8 @@ function NuevoInforme({ alCerrar }: { alCerrar: () => void }) {
       ...(actividadId !== '' ? { actividadId } : {}),
     });
     if (!analizado.success) {
-      setError(textoDeValidacion(analizado.error.issues));
+      setErroresDeCampo(erroresPorCampo(analizado.error.issues));
+      setError(t('errores.ERROR_VALIDACION'));
       return;
     }
     try {
@@ -226,7 +229,11 @@ function NuevoInforme({ alCerrar }: { alCerrar: () => void }) {
       alCerrar();
       void navegar(`/informes/${creado.id}`);
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -257,6 +264,7 @@ function NuevoInforme({ alCerrar }: { alCerrar: () => void }) {
         <CampoTexto
           etiqueta={t('informes.nuevo.asunto')}
           value={asunto}
+          error={erroresDeCampo.asunto}
           maxLength={300}
           onChange={(evento) => {
             setAsunto(evento.target.value);
@@ -265,6 +273,7 @@ function NuevoInforme({ alCerrar }: { alCerrar: () => void }) {
         <CampoSeleccion
           etiqueta={t('informes.nuevo.origen')}
           value={origen}
+          error={erroresDeCampo.origen}
           opciones={ORIGENES_INFORME.map((valor) => ({
             valor,
             etiqueta: t(`informes.origen.${valor}`),
@@ -276,6 +285,7 @@ function NuevoInforme({ alCerrar }: { alCerrar: () => void }) {
         <CampoSeleccion
           etiqueta={t('informes.nuevo.actividad')}
           value={actividadId}
+          error={erroresDeCampo.actividadId}
           opciones={[
             { valor: '', etiqueta: t('informes.nuevo.sinActividad') },
             ...(actividades.data ?? []).map((actividad) => ({
@@ -291,6 +301,7 @@ function NuevoInforme({ alCerrar }: { alCerrar: () => void }) {
           etiqueta={t('informes.nuevo.codigo')}
           ayuda={t('informes.nuevo.codigoAyuda')}
           value={codigo}
+          error={erroresDeCampo.codigo}
           maxLength={60}
           onChange={(evento) => {
             setCodigo(evento.target.value);

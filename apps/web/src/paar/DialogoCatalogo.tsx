@@ -5,7 +5,7 @@ import {
 } from '@sigaud/shared';
 import { Boton, CasillaVerificacion, EstadoVacio, Modal, Pildora } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioPlan, useCatalogoNormativo } from './api';
 
@@ -50,7 +50,8 @@ export function DialogoCatalogo({ anio, alCerrar }: { anio: number; alCerrar: ()
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 

@@ -18,7 +18,7 @@ import {
 import { Link2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ErrorApi } from '../api/cliente';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion, camposDeFallo, erroresPorCampo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
 
@@ -50,6 +50,7 @@ export function TarjetaEvidencias({
   entregable: Entregable;
 }) {
   const { ejecutar, ejecutarConAviso, ejecutando } = useCambioHallazgo();
+  const [errorAvance, setErrorAvance] = useState<string | undefined>(undefined);
   const avisos = useAvisos();
   const entrada = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -65,13 +66,20 @@ export function TarjetaEvidencias({
   async function guardarAvance(): Promise<void> {
     const analizado = esquemaActualizarAvance.safeParse({ porcentajeAvance: Number(avance) });
     if (!analizado.success || avance.trim() === '') {
-      avisos.mostrar(textoDeValidacion(analizado.success ? [] : analizado.error.issues), 'error');
+      const porCampo = analizado.success ? {} : erroresPorCampo(analizado.error.issues);
+      setErrorAvance(porCampo.porcentajeAvance ?? t('errores.ERROR_VALIDACION'));
       return;
     }
-    await ejecutarConAviso(
-      { metodo: 'PATCH', ruta: ruta('avance'), cuerpo: analizado.data },
-      t('hallazgos.evidencias.avanceGuardado'),
-    );
+    setErrorAvance(undefined);
+    try {
+      await ejecutar(
+        { metodo: 'PATCH', ruta: ruta('avance'), cuerpo: analizado.data },
+        t('hallazgos.evidencias.avanceGuardado'),
+      );
+    } catch (fallo) {
+      const campos = camposDeFallo(fallo);
+      setErrorAvance(campos.porcentajeAvance ?? textoDeFallo(fallo));
+    }
   }
 
   async function subir(archivos: FileList | null): Promise<void> {
@@ -243,8 +251,10 @@ export function TarjetaEvidencias({
               min={0}
               max={100}
               value={avance}
+              error={errorAvance}
               onChange={(evento) => {
                 setAvance(evento.target.value);
+                setErrorAvance(undefined);
               }}
             />
             <div>
@@ -334,6 +344,7 @@ function DialogoEnlaceEvidencia({
   const [nombre, setNombre] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function agregar(): Promise<void> {
     setError(undefined);
@@ -349,7 +360,9 @@ function DialogoEnlaceEvidencia({
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -380,6 +393,7 @@ function DialogoEnlaceEvidencia({
         <CampoTexto
           etiqueta={t('hallazgos.evidencias.enlace.nombre')}
           value={nombre}
+          error={erroresDeCampo.nombre}
           maxLength={200}
           onChange={(evento) => {
             setNombre(evento.target.value);
@@ -389,6 +403,7 @@ function DialogoEnlaceEvidencia({
           etiqueta={t('hallazgos.evidencias.enlace.url')}
           type="url"
           value={url}
+          error={erroresDeCampo.url}
           onChange={(evento) => {
             setUrl(evento.target.value);
           }}

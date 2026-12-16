@@ -21,3 +21,7 @@ entregables_seguridad/
 
 # Archivos de compilación incremental de TypeScript (se regeneran)
 *.tsbuildinfo
+
+# Pruebas E2E (Playwright)
+test-results/
+playwright-report/

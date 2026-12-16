@@ -3,7 +3,7 @@ import { Boton, CampoTexto, DialogoConfirmacion, Modal, useAvisos } from '@sigau
 import { CheckCircle2, FileSpreadsheet, FileText, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useCambioPlan, usePrioridad } from './api';
@@ -99,6 +99,7 @@ function DialogoAprobar({ plan, alCerrar }: PropiedadesDialogo) {
   const prioridad = usePrioridad(plan.anio);
   const [acta, setActa] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   const pendientes: string[] = [];
   if (plan.cantidadActividades === 0) pendientes.push(t('paar.aprobar.sinActividades'));
@@ -119,7 +120,9 @@ function DialogoAprobar({ plan, alCerrar }: PropiedadesDialogo) {
       await ejecutar({ metodo: 'POST', ruta: `/${String(plan.anio)}/aprobar`, cuerpo: { acta } });
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -161,6 +164,7 @@ function DialogoAprobar({ plan, alCerrar }: PropiedadesDialogo) {
         etiqueta={t('paar.aprobar.acta')}
         ayuda={t('paar.aprobar.actaAyuda')}
         value={acta}
+        error={erroresDeCampo.acta}
         onChange={(evento) => {
           setActa(evento.target.value);
         }}
@@ -173,6 +177,7 @@ function DialogoAnular({ plan, alCerrar }: PropiedadesDialogo) {
   const { ejecutar, ejecutando } = useCambioPlan();
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function anular(): Promise<void> {
     setError(undefined);
@@ -184,7 +189,9 @@ function DialogoAnular({ plan, alCerrar }: PropiedadesDialogo) {
       });
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -215,6 +222,7 @@ function DialogoAnular({ plan, alCerrar }: PropiedadesDialogo) {
       <CampoTexto
         etiqueta={t('paar.anular.motivo')}
         value={motivo}
+        error={erroresDeCampo.motivo}
         onChange={(evento) => {
           setMotivo(evento.target.value);
         }}
@@ -229,6 +237,7 @@ function DialogoEnvio({ plan, alCerrar }: PropiedadesDialogo) {
   const hoy = new Date().toLocaleDateString('en-CA');
   const [fecha, setFecha] = useState(hoy);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function registrar(): Promise<void> {
     setError(undefined);
@@ -240,7 +249,9 @@ function DialogoEnvio({ plan, alCerrar }: PropiedadesDialogo) {
       if (respuesta.fueraDePlazo) avisos.mostrar(t('paar.envio.fueraDePlazo'), 'error');
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -272,6 +283,7 @@ function DialogoEnvio({ plan, alCerrar }: PropiedadesDialogo) {
         type="date"
         max={hoy}
         value={fecha}
+        error={erroresDeCampo.enviadoEl}
         {...(plan.fechaLimiteEnvio
           ? { ayuda: t('paar.envio.fechaLimite', { fecha: plan.fechaLimiteEnvio }) }
           : {})}

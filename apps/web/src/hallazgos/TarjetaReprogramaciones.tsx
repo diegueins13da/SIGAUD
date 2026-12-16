@@ -16,7 +16,7 @@ import {
   type ColumnaTabla,
 } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { camposDeFallo, erroresPorCampo, textoDeFallo } from '../api/mensajes';
 import { DialogoTexto } from '../informes/Dialogos';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
@@ -219,12 +219,14 @@ function DialogoSolicitar({
   const [fecha, setFecha] = useState('');
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function enviar(): Promise<void> {
     setError(undefined);
     const analizado = esquemaSolicitarReprogramacion.safeParse({ fechaNueva: fecha, motivo });
     if (!analizado.success) {
-      setError(textoDeValidacion(analizado.error.issues));
+      setErroresDeCampo(erroresPorCampo(analizado.error.issues));
+      setError(t('errores.ERROR_VALIDACION'));
       return;
     }
     try {
@@ -235,7 +237,9 @@ function DialogoSolicitar({
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -269,6 +273,7 @@ function DialogoSolicitar({
           etiqueta={t('hallazgos.reprogramacion.fechaNueva')}
           type="date"
           value={fecha}
+          error={erroresDeCampo.fechaNueva}
           onChange={(evento) => {
             setFecha(evento.target.value);
           }}
@@ -276,6 +281,7 @@ function DialogoSolicitar({
         <CampoAreaTexto
           etiqueta={t('hallazgos.reprogramacion.justificacion')}
           value={motivo}
+          error={erroresDeCampo.motivo}
           maxLength={1000}
           onChange={(evento) => {
             setMotivo(evento.target.value);

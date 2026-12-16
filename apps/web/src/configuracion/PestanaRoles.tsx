@@ -14,7 +14,7 @@ import {
 } from '@sigaud/ui';
 import { Lock, Pencil, ShieldPlus, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useGuardarConfiguracion } from './api';
 
@@ -41,6 +41,7 @@ export function PestanaRoles({ roles }: { roles: Rol[] }) {
   const [descripcion, setDescripcion] = useState('');
   const [base, setBase] = useState('auditor');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
 
   function abrir(destino: Rol | 'nuevo'): void {
@@ -71,7 +72,11 @@ export function PestanaRoles({ roles }: { roles: Rol[] }) {
       }
       setEditando(undefined);
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     } finally {
       setGuardando(false);
     }
@@ -212,6 +217,7 @@ export function PestanaRoles({ roles }: { roles: Rol[] }) {
           <CampoTexto
             etiqueta={t('configuracion.roles.nombre')}
             value={nombre}
+            error={erroresDeCampo.nombre}
             onChange={(evento) => {
               setNombre(evento.target.value);
             }}
@@ -219,6 +225,7 @@ export function PestanaRoles({ roles }: { roles: Rol[] }) {
           <CampoAreaTexto
             etiqueta={t('configuracion.roles.descripcionCampo')}
             value={descripcion}
+            error={erroresDeCampo.descripcion}
             onChange={(evento) => {
               setDescripcion(evento.target.value);
             }}
@@ -232,6 +239,7 @@ export function PestanaRoles({ roles }: { roles: Rol[] }) {
                 etiqueta: nombreDeBase(clave),
               }))}
               value={base}
+              error={erroresDeCampo.claveRolBase}
               onChange={(evento) => {
                 setBase(evento.target.value);
               }}

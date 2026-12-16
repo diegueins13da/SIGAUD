@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useGenerarTrimestral, useInformesTrimestrales } from './api';
@@ -118,6 +118,7 @@ function DialogoGenerar({ existentes, alCerrar }: { existentes: string[]; alCerr
   const opciones = periodosGenerables(new Date(), existentes);
   const [periodo, setPeriodo] = useState(opciones[0] ?? '');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function confirmar(): Promise<void> {
     setError(undefined);
@@ -126,7 +127,9 @@ function DialogoGenerar({ existentes, alCerrar }: { existentes: string[]; alCerr
       avisos.mostrar(t('trimestral.generado', { periodo: etiquetaDePeriodo(periodo) }));
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -164,6 +167,7 @@ function DialogoGenerar({ existentes, alCerrar }: { existentes: string[]; alCerr
           etiqueta={t('trimestral.trimestre')}
           opciones={opciones.map((valor) => ({ valor, etiqueta: etiquetaDePeriodo(valor) }))}
           value={periodo}
+          error={erroresDeCampo.periodo}
           onChange={(evento) => {
             setPeriodo(evento.target.value);
           }}

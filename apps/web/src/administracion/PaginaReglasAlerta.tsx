@@ -25,7 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import {
   useGuardarReglaAlerta,
@@ -74,6 +74,7 @@ function TarjetaRegla({ regla }: { regla: RespuestaReglaAlerta }) {
   const [asunto, setAsunto] = useState(regla.asuntoPlantilla);
   const [cuerpo, setCuerpo] = useState(regla.cuerpoPlantilla);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const Icono = ICONOS[regla.clave] ?? BellRing;
 
   async function guardarCambios(): Promise<void> {
@@ -90,7 +91,11 @@ function TarjetaRegla({ regla }: { regla: RespuestaReglaAlerta }) {
       });
       avisos.mostrar(t('reglasAlerta.guardado'));
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -121,6 +126,7 @@ function TarjetaRegla({ regla }: { regla: RespuestaReglaAlerta }) {
             min={1}
             max={365}
             value={dias}
+            error={erroresDeCampo.dias}
             onChange={(e) => {
               setDias(e.target.value);
             }}
@@ -144,6 +150,7 @@ function TarjetaRegla({ regla }: { regla: RespuestaReglaAlerta }) {
         <CampoTexto
           etiqueta={t('reglasAlerta.asunto')}
           value={asunto}
+          error={erroresDeCampo.asuntoPlantilla}
           onChange={(e) => {
             setAsunto(e.target.value);
           }}
@@ -152,6 +159,7 @@ function TarjetaRegla({ regla }: { regla: RespuestaReglaAlerta }) {
           etiqueta={t('reglasAlerta.cuerpo')}
           ayuda={t('reglasAlerta.marcadores')}
           value={cuerpo}
+          error={erroresDeCampo.cuerpoPlantilla}
           onChange={(e) => {
             setCuerpo(e.target.value);
           }}

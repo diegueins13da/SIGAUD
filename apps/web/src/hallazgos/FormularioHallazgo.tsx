@@ -6,7 +6,7 @@ import {
 } from '@sigaud/shared';
 import { Boton, CampoAreaTexto, CampoSeleccion, CampoTexto, Modal } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { camposDeFallo, erroresPorCampo, textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCargos } from '../paar/api';
 import { useCambioHallazgo, useHallazgo } from './api';
@@ -94,17 +94,24 @@ function Cuerpo({
   const cargos = useCargos();
   const [valores, setValores] = useState<Valores>(inicial);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const poner = (campo: keyof Valores) => (valor: string) => {
     setValores({ ...valores, [campo]: valor });
+    // Al corregir el campo, su mensaje desaparece.
+    setErroresDeCampo((anterior) => {
+      return Object.fromEntries(Object.entries(anterior).filter(([clave]) => clave !== campo));
+    });
   };
 
   async function guardar(): Promise<void> {
     setError(undefined);
+    setErroresDeCampo({});
     try {
       if (hallazgo && version !== undefined) {
         const analizado = esquemaActualizarHallazgo.safeParse({ ...valores, version });
         if (!analizado.success) {
-          setError(textoDeValidacion(analizado.error.issues));
+          setErroresDeCampo(erroresPorCampo(analizado.error.issues));
+          setError(t('errores.ERROR_VALIDACION'));
           return;
         }
         await ejecutar(
@@ -114,7 +121,8 @@ function Cuerpo({
       } else {
         const analizado = esquemaCrearHallazgo.safeParse({ ...valores, informeId });
         if (!analizado.success) {
-          setError(textoDeValidacion(analizado.error.issues));
+          setErroresDeCampo(erroresPorCampo(analizado.error.issues));
+          setError(t('errores.ERROR_VALIDACION'));
           return;
         }
         await ejecutar<{ codigo: string }>(
@@ -124,7 +132,11 @@ function Cuerpo({
       }
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -161,6 +173,7 @@ function Cuerpo({
         <CampoTexto
           etiqueta={t('hallazgos.formulario.titulo')}
           value={valores.titulo}
+          error={erroresDeCampo.titulo}
           maxLength={300}
           onChange={(e) => {
             poner('titulo')(e.target.value);
@@ -169,6 +182,7 @@ function Cuerpo({
         <CampoAreaTexto
           etiqueta={t('hallazgos.formulario.condicion')}
           value={valores.condicion}
+          error={erroresDeCampo.condicion}
           rows={4}
           onChange={(e) => {
             poner('condicion')(e.target.value);
@@ -177,6 +191,7 @@ function Cuerpo({
         <CampoAreaTexto
           etiqueta={t('hallazgos.formulario.criterio')}
           value={valores.criterio}
+          error={erroresDeCampo.criterio}
           onChange={(e) => {
             poner('criterio')(e.target.value);
           }}
@@ -184,6 +199,7 @@ function Cuerpo({
         <CampoAreaTexto
           etiqueta={t('hallazgos.formulario.causaRaiz')}
           value={valores.causaRaiz}
+          error={erroresDeCampo.causaRaiz}
           onChange={(e) => {
             poner('causaRaiz')(e.target.value);
           }}
@@ -191,6 +207,7 @@ function Cuerpo({
         <CampoAreaTexto
           etiqueta={t('hallazgos.formulario.recomendacion')}
           value={valores.recomendacion}
+          error={erroresDeCampo.recomendacion}
           onChange={(e) => {
             poner('recomendacion')(e.target.value);
           }}
@@ -198,6 +215,7 @@ function Cuerpo({
         <CampoSeleccion
           etiqueta={t('hallazgos.formulario.riesgo')}
           value={valores.riesgo}
+          error={erroresDeCampo.riesgo}
           opciones={RIESGOS_HALLAZGO.map((riesgo) => ({
             valor: riesgo,
             etiqueta: t(`hallazgos.riesgo.${riesgo}`),
@@ -209,6 +227,7 @@ function Cuerpo({
         <CampoSeleccion
           etiqueta={t('hallazgos.formulario.area')}
           value={valores.cargoId}
+          error={erroresDeCampo.cargoId}
           opciones={[
             { valor: '', etiqueta: t('hallazgos.formulario.elegirArea') },
             // Solo áreas que reciben hallazgos y tienen responsable (ADR-091). Se conserva el área ya asignada.
@@ -224,6 +243,7 @@ function Cuerpo({
           etiqueta={t('hallazgos.formulario.entregable')}
           ayuda={t('hallazgos.formulario.entregableAyuda')}
           value={valores.entregable}
+          error={erroresDeCampo.entregable}
           onChange={(e) => {
             poner('entregable')(e.target.value);
           }}

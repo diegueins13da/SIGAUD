@@ -7,7 +7,7 @@ import {
 } from '@sigaud/shared';
 import { Boton, CampoAreaTexto, CampoSeleccion, CampoTexto, Modal } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { camposDeFallo, erroresPorCampo, textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
 
@@ -30,6 +30,7 @@ export function DialogoResponder({
   const [argumento, setArgumento] = useState('');
   const [justificacion, setJustificacion] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   const { dias, fechaLimite } = hallazgo.plazoMaximo;
   const excede = fecha !== '' && diasEntre(fechaLimite, fecha) > 0;
@@ -44,7 +45,8 @@ export function DialogoResponder({
           : { postura, justificacion };
     const analizado = esquemaResponderHallazgo.safeParse(cuerpo);
     if (!analizado.success) {
-      setError(textoDeValidacion(analizado.error.issues));
+      setErroresDeCampo(erroresPorCampo(analizado.error.issues));
+      setError(t('errores.ERROR_VALIDACION'));
       return;
     }
     try {
@@ -57,7 +59,11 @@ export function DialogoResponder({
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -89,6 +95,7 @@ export function DialogoResponder({
         <CampoSeleccion
           etiqueta={t('hallazgos.responder.postura')}
           value={postura}
+          error={erroresDeCampo.postura}
           opciones={[
             { valor: '', etiqueta: t('hallazgos.responder.elegir') },
             ...POSTURAS_AUDITADO.map((valor) => ({
@@ -105,6 +112,7 @@ export function DialogoResponder({
             <CampoAreaTexto
               etiqueta={t('hallazgos.responder.accion')}
               value={accion}
+              error={erroresDeCampo.accion}
               onChange={(evento) => {
                 setAccion(evento.target.value);
               }}
@@ -112,6 +120,7 @@ export function DialogoResponder({
             <CampoTexto
               etiqueta={t('hallazgos.responder.ejecutor')}
               value={ejecutor}
+              error={erroresDeCampo.ejecutor}
               maxLength={200}
               onChange={(evento) => {
                 setEjecutor(evento.target.value);
@@ -122,6 +131,7 @@ export function DialogoResponder({
               type="date"
               ayuda={t('hallazgos.responder.plazo', { dias, fecha: enTexto(fechaLimite) })}
               value={fecha}
+              error={erroresDeCampo.fechaPropuesta}
               onChange={(evento) => {
                 setFecha(evento.target.value);
               }}
@@ -138,6 +148,7 @@ export function DialogoResponder({
             etiqueta={t('hallazgos.responder.argumento')}
             ayuda={t('hallazgos.responder.argumentoAyuda')}
             value={argumento}
+            error={erroresDeCampo.argumento}
             rows={5}
             onChange={(evento) => {
               setArgumento(evento.target.value);
@@ -149,6 +160,7 @@ export function DialogoResponder({
             etiqueta={t('hallazgos.responder.justificacion')}
             ayuda={t('hallazgos.responder.justificacionAyuda')}
             value={justificacion}
+            error={erroresDeCampo.justificacion}
             rows={5}
             onChange={(evento) => {
               setJustificacion(evento.target.value);

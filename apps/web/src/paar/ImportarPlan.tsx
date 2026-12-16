@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { solicitar } from '../api/cliente';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 
 const RUTA = '/api/v1/importaciones';
@@ -57,6 +57,7 @@ export function ImportarPlan({
   const [estrategia, setEstrategia] = useState<'agregar' | 'omitir_repetidas'>('omitir_repetidas');
   const [trabajando, setTrabajando] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function analizar(): Promise<void> {
     if (!archivo) {
@@ -76,7 +77,9 @@ export function ImportarPlan({
       setVista(analizada);
       setEstrategia(analizada.resumen.repetidas > 0 ? 'omitir_repetidas' : 'agregar');
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     } finally {
       setTrabajando(false);
     }
@@ -101,7 +104,9 @@ export function ImportarPlan({
       );
       alTerminar(resultado);
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
       setTrabajando(false);
     }
   }
@@ -238,6 +243,7 @@ export function ImportarPlan({
               etiqueta={t('importacion.estrategia')}
               ayuda={t('importacion.repetidas', { cantidad: vista.resumen.repetidas })}
               value={estrategia}
+              error={erroresDeCampo.estrategia}
               opciones={[
                 { valor: 'omitir_repetidas', etiqueta: t('importacion.omitirRepetidas') },
                 { valor: 'agregar', etiqueta: t('importacion.agregarTodo') },

@@ -3,6 +3,7 @@ import { esquemaOrganizacionInstalacion } from '@sigaud/shared';
 import { Boton, CampoTexto } from '@sigaud/ui';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { llamarAsistente } from './api';
 import { MensajeError, textoDeFallo, vacioAIndefinido, type PropiedadesPaso } from './comun';
@@ -10,6 +11,7 @@ import { MensajeError, textoDeFallo, vacioAIndefinido, type PropiedadesPaso } fr
 /** Paso 5: datos de la cooperativa. Con ellos se crea la configuración por defecto (editable después). */
 export function PasoCooperativa({ token, alContinuar }: PropiedadesPaso) {
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresServidor, setErroresServidor] = useState<Record<string, string>>({});
   const {
     register,
     handleSubmit,
@@ -22,11 +24,16 @@ export function PasoCooperativa({ token, alContinuar }: PropiedadesPaso) {
 
   const guardar = handleSubmit(async (entrada) => {
     setError(undefined);
+    setErroresServidor({});
     try {
       await llamarAsistente('POST', '/organizacion', token, entrada);
       alContinuar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresServidor(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   });
 
@@ -37,7 +44,7 @@ export function PasoCooperativa({ token, alContinuar }: PropiedadesPaso) {
       <CampoTexto
         etiqueta={t('instalacion.cooperativa.nombre')}
         autoComplete="organization"
-        error={errors.nombre ? t('ingreso.campoObligatorio') : undefined}
+        error={errors.nombre ? t('ingreso.campoObligatorio') : erroresServidor.nombre}
         {...register('nombre')}
       />
       <CampoTexto
@@ -50,7 +57,7 @@ export function PasoCooperativa({ token, alContinuar }: PropiedadesPaso) {
           etiqueta={t('instalacion.cooperativa.ruc')}
           ayuda={t('instalacion.cooperativa.rucAyuda')}
           inputMode="numeric"
-          error={errors.ruc ? t('instalacion.cooperativa.rucAyuda') : undefined}
+          error={errors.ruc ? t('instalacion.cooperativa.rucAyuda') : erroresServidor.ruc}
           {...register('ruc', opcional)}
         />
         <CampoTexto
@@ -62,7 +69,11 @@ export function PasoCooperativa({ token, alContinuar }: PropiedadesPaso) {
         <CampoTexto
           etiqueta={t('instalacion.cooperativa.siglaEnteControl')}
           ayuda={t('instalacion.cooperativa.siglaEnteControlAyuda')}
-          error={errors.siglaEnteControl ? t('ingreso.campoObligatorio') : undefined}
+          error={
+            errors.siglaEnteControl
+              ? t('ingreso.campoObligatorio')
+              : erroresServidor.siglaEnteControl
+          }
           {...register('siglaEnteControl')}
         />
         <CampoTexto
@@ -77,7 +88,7 @@ export function PasoCooperativa({ token, alContinuar }: PropiedadesPaso) {
       />
       <CampoTexto
         etiqueta={t('instalacion.cooperativa.zonaHoraria')}
-        error={errors.zonaHoraria ? t('ingreso.campoObligatorio') : undefined}
+        error={errors.zonaHoraria ? t('ingreso.campoObligatorio') : erroresServidor.zonaHoraria}
         {...register('zonaHoraria')}
       />
       <MensajeError texto={error} />

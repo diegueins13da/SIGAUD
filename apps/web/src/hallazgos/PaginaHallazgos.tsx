@@ -117,6 +117,7 @@ export default function PaginaHallazgos() {
       clave: 'detalle',
       titulo: '',
       alineacion: 'derecha',
+      fijada: true,
       celda: (fila) => (
         <Boton
           variante="secundario"

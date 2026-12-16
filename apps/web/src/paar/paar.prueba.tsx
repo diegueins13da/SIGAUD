@@ -1067,7 +1067,7 @@ describe('actividades', () => {
     const modal = await screen.findByRole('dialog', { name: 'Nueva actividad' });
     await userEvent.type(within(modal).getByLabelText('Nombre de la actividad'), 'Sin unidad');
     await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
-    expect(await within(modal).findByRole('alert')).toHaveTextContent('Falta «Unidad auditable».');
+    expect(await within(modal).findByText('Falta «Unidad auditable».')).toBeInTheDocument();
   });
 
   it('edita una actividad enviando la versión vigente y precargando sus datos', async () => {

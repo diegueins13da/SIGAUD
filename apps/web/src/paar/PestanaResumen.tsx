@@ -1,7 +1,7 @@
 import type { RespuestaPlan } from '@sigaud/shared';
 import { CampoAreaTexto, Tarjeta } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useCambioPlan } from './api';
@@ -145,7 +145,8 @@ function ListaEditable({
         cuerpo: { version, [campo]: lista },
       });
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
       setTexto(original);
     }
   }

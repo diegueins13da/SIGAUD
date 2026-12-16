@@ -7,7 +7,7 @@ import {
 import { Boton, CampoAreaTexto, CampoSeleccion, Modal, Pildora, Tarjeta } from '@sigaud/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { useCambioHallazgo } from './api';
 
@@ -113,6 +113,7 @@ function DialogoVerificacion({
   const [resultado, setResultado] = useState('');
   const [nota, setNota] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function registrar(): Promise<void> {
     setError(undefined);
@@ -140,7 +141,9 @@ function DialogoVerificacion({
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -172,6 +175,7 @@ function DialogoVerificacion({
         <CampoSeleccion
           etiqueta={t('hallazgos.verificacion.resultado')}
           value={resultado}
+          error={erroresDeCampo.resultado}
           opciones={[
             { valor: '', etiqueta: t('hallazgos.verificacion.elegir') },
             ...RESULTADOS_VERIFICACION.map((valor) => ({
@@ -191,6 +195,7 @@ function DialogoVerificacion({
               : t('hallazgos.verificacion.notaConfirmada')
           }
           value={nota}
+          error={erroresDeCampo.nota}
           maxLength={2000}
           rows={4}
           onChange={(evento) => {

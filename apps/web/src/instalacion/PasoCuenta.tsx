@@ -3,6 +3,7 @@ import { esquemaCuentaInstalacion } from '@sigaud/shared';
 import { Boton, CampoTexto } from '@sigaud/ui';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { llamarAsistente } from './api';
 import { MensajeError, textoDeFallo, type PropiedadesPaso } from './comun';
@@ -15,6 +16,7 @@ interface PropiedadesPasoCuenta extends PropiedadesPaso {
 /** Pasos 6 y 7: cuenta del Administrador o de la Jefatura de Auditoría, con la contraseña que eligen ahora. */
 export function PasoCuenta({ token, alContinuar, cuenta }: PropiedadesPasoCuenta) {
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresServidor, setErroresServidor] = useState<Record<string, string>>({});
   const [confirmacion, setConfirmacion] = useState('');
   const [errorConfirmacion, setErrorConfirmacion] = useState<string | undefined>(undefined);
   const {
@@ -25,6 +27,7 @@ export function PasoCuenta({ token, alContinuar, cuenta }: PropiedadesPasoCuenta
 
   const guardar = handleSubmit(async (entrada) => {
     setError(undefined);
+    setErroresServidor({});
     if (entrada.contrasena !== confirmacion) {
       setErrorConfirmacion(t('instalacion.cuenta.noCoinciden'));
       return;
@@ -34,7 +37,11 @@ export function PasoCuenta({ token, alContinuar, cuenta }: PropiedadesPasoCuenta
       await llamarAsistente('POST', `/${cuenta}`, token, entrada);
       alContinuar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresServidor(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   });
 
@@ -45,7 +52,9 @@ export function PasoCuenta({ token, alContinuar, cuenta }: PropiedadesPasoCuenta
       <CampoTexto
         etiqueta={t('instalacion.cuenta.nombreCompleto')}
         autoComplete="off"
-        error={errors.nombreCompleto ? t('ingreso.campoObligatorio') : undefined}
+        error={
+          errors.nombreCompleto ? t('ingreso.campoObligatorio') : erroresServidor.nombreCompleto
+        }
         {...register('nombreCompleto')}
       />
       <div className="asistente__fila">
@@ -53,14 +62,18 @@ export function PasoCuenta({ token, alContinuar, cuenta }: PropiedadesPasoCuenta
           etiqueta={t('instalacion.cuenta.nombreUsuario')}
           ayuda={t('instalacion.cuenta.nombreUsuarioAyuda')}
           autoComplete="off"
-          error={errors.nombreUsuario ? t('instalacion.cuenta.nombreUsuarioAyuda') : undefined}
+          error={
+            errors.nombreUsuario
+              ? t('instalacion.cuenta.nombreUsuarioAyuda')
+              : erroresServidor.nombreUsuario
+          }
           {...register('nombreUsuario')}
         />
         <CampoTexto
           etiqueta={t('instalacion.cuenta.correo')}
           type="email"
           autoComplete="off"
-          error={errors.correo ? t('ingreso.campoObligatorio') : undefined}
+          error={errors.correo ? t('ingreso.campoObligatorio') : erroresServidor.correo}
           {...register('correo')}
         />
       </div>
@@ -69,7 +82,9 @@ export function PasoCuenta({ token, alContinuar, cuenta }: PropiedadesPasoCuenta
         ayuda={t('instalacion.cuenta.contrasenaAyuda')}
         type="password"
         autoComplete="new-password"
-        error={errors.contrasena ? t('instalacion.cuenta.contrasenaAyuda') : undefined}
+        error={
+          errors.contrasena ? t('instalacion.cuenta.contrasenaAyuda') : erroresServidor.contrasena
+        }
         {...register('contrasena')}
       />
       <CampoTexto

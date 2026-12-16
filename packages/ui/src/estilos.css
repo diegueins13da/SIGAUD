@@ -391,6 +391,11 @@ a:hover {
   background: var(--solida-base);
   box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.12);
 }
+/* Un menú abierto dentro de la celda fija debe quedar encima de las filas siguientes (D-4, E2E). */
+.sg-tabla__fijada:focus-within,
+.sg-tabla__fijada:has([aria-expanded='true']) {
+  z-index: 10;
+}
 .sg-tabla-contenedor {
   overflow-x: auto;
   border: 1px solid var(--solida-borde);

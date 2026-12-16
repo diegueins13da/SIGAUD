@@ -16,7 +16,7 @@ import {
   type TonoPildora,
 } from '@sigaud/ui';
 import { useState } from 'react';
-import { textoDeFallo } from '../api/mensajes';
+import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { useCambioPlan, useSolicitudes } from './api';
@@ -43,6 +43,7 @@ export function DialogoReprogramar({ anio, actividad, alCerrar }: PropiedadesDia
   const [mesDestino, setMesDestino] = useState(String(primero ?? 1));
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -67,7 +68,9 @@ export function DialogoReprogramar({ anio, actividad, alCerrar }: PropiedadesDia
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -104,6 +107,7 @@ export function DialogoReprogramar({ anio, actividad, alCerrar }: PropiedadesDia
           etiqueta={t('paar.cambios.mesDestino')}
           ayuda={t('paar.cambios.mesDestinoAyuda')}
           value={mesDestino}
+          error={erroresDeCampo.datos}
           opciones={MESES.map((mes) => ({ valor: String(mes), etiqueta: nombreMes(mes) }))}
           onChange={(e) => {
             setMesDestino(e.target.value);
@@ -113,6 +117,7 @@ export function DialogoReprogramar({ anio, actividad, alCerrar }: PropiedadesDia
           etiqueta={t('paar.cambios.motivo')}
           ayuda={t('paar.cambios.motivoAyuda')}
           value={motivo}
+          error={erroresDeCampo.motivo}
           onChange={(e) => {
             setMotivo(e.target.value);
           }}
@@ -128,6 +133,7 @@ export function DialogoCancelar({ anio, actividad, alCerrar }: PropiedadesDialog
   const seAplica = useSeAplicaAlInstante();
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function enviar(): Promise<void> {
     setError(undefined);
@@ -147,7 +153,9 @@ export function DialogoCancelar({ anio, actividad, alCerrar }: PropiedadesDialog
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -179,6 +187,7 @@ export function DialogoCancelar({ anio, actividad, alCerrar }: PropiedadesDialog
         etiqueta={t('paar.cambios.motivo')}
         ayuda={t('paar.cambios.motivoAyuda')}
         value={motivo}
+        error={erroresDeCampo.motivo}
         onChange={(e) => {
           setMotivo(e.target.value);
         }}
@@ -345,6 +354,7 @@ export function DialogoRechazo({
   const { ejecutar, ejecutando } = useCambioPlan();
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function rechazar(): Promise<void> {
     setError(undefined);
@@ -363,7 +373,9 @@ export function DialogoRechazo({
       );
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -394,6 +406,7 @@ export function DialogoRechazo({
       <CampoAreaTexto
         etiqueta={t('paar.cambios.motivoRechazoCampo')}
         value={motivo}
+        error={erroresDeCampo.motivo}
         onChange={(e) => {
           setMotivo(e.target.value);
         }}

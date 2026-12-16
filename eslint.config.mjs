@@ -14,6 +14,8 @@ export default tseslint.config(
       'md/**',
       'build/out/**',
       'build/evaluacion/**',
+      // Script de preparación de la base de pruebas: ESLint con tipos admite 8 archivos por defecto y ya los usan los scripts de la raíz.
+      'scripts/e2e/**',
     ],
   },
   js.configs.recommended,

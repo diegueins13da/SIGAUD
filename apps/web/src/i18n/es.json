@@ -1732,6 +1732,7 @@
       "iniciar": "Iniciar",
       "iniciarTitulo": "Iniciar el trabajo {codigo}",
       "iniciarDescripcionAuditor": "Registre el programa y la declaración de independencia. La Jefatura aprobará el programa antes de que empiece el trabajo.",
+      "iniciarFaltan": "Para iniciar el trabajo, complete el programa, elija el área a notificar y declare la independencia.",
       "iniciarDescripcionJefatura": "Registre el programa y la declaración de independencia. Como Jefatura, el trabajo empieza de inmediato.",
       "programa": "Programa de auditoría",
       "programaAyuda": "El nombre del archivo o el enlace donde está el programa.",
@@ -2580,7 +2581,7 @@
   },
   "cargos": {
     "titulo": "Áreas y responsables",
-    "subtitulo": "Los hallazgos se asignan a un cargo, no a una persona: cuando cambia el responsable, los hallazgos siguen en el cargo y el nuevo responsable responde por ellos.",
+    "subtitulo": "Los hallazgos se asignan a un cargo, no a una persona. El responsable es quien responde por el área; el suplente responde solo mientras el responsable no está. Al cambiar el responsable, los hallazgos abiertos siguen en el cargo.",
     "nuevo": "Nuevo cargo",
     "filtros": {
       "grupo": "Filtrar áreas",
@@ -2629,7 +2630,7 @@
     "acciones": {
       "editar": "Editar",
       "cambiarTitular": "Cambiar el responsable de",
-      "responsableCorto": "Responsable",
+      "responsableCorto": "Cambiar",
       "activarHallazgos": "Activar para hallazgos",
       "desactivarHallazgos": "Desactivar para hallazgos",
       "suplencias": "Suplencias de",

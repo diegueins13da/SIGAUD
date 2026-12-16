@@ -30,7 +30,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useProveedores } from '../autenticacion/proveedores';
-import { textoDeFallo } from '../api/mensajes';
+import { camposDeFallo, textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import {
   useActualizarCargo,
@@ -428,6 +428,7 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
   const [responsableElegido, setResponsableElegido] = useState<string | undefined>(undefined);
   const responsable = responsableElegido ?? (cargo ? titularDe(cargo) : '');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const guardando = crear.isPending || actualizar.isPending || cambiar.isPending;
   // Si el área ya existe (por ejemplo, la trajo el directorio), al guardar se le asigna el responsable en lugar de crear otra.
   const existente = cargo
@@ -446,9 +447,10 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
 
   async function enviar(): Promise<void> {
     setError(undefined);
+    setErroresDeCampo({});
     const correo = aliasCorreo.trim() === '' ? null : aliasCorreo.trim();
     if (!cargo && !existente && area.trim() === '') {
-      setError(t('cargos.formulario.areaRequerida'));
+      setErroresDeCampo({ area: t('cargos.formulario.areaRequerida') });
       return;
     }
     try {
@@ -486,7 +488,11 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
       }
       alCerrar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   }
 
@@ -533,6 +539,7 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
         <CampoTexto
           etiqueta={t('cargos.formulario.area')}
           value={area}
+          error={erroresDeCampo.area}
           readOnly={bloqueado}
           onChange={(e) => {
             setArea(e.target.value);
@@ -550,6 +557,7 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
           etiqueta={t('cargos.formulario.aliasCorreo')}
           type="email"
           value={aliasCorreo}
+          error={erroresDeCampo.aliasCorreo}
           readOnly={bloqueado}
           onChange={(e) => {
             setAliasCorreo(e.target.value);

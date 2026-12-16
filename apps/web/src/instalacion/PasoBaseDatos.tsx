@@ -7,6 +7,7 @@ import {
 import { Boton, CampoSeleccion, CampoTexto, CasillaVerificacion, Pildora } from '@sigaud/ui';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import { llamarAsistente } from './api';
 import { MensajeError, textoDeFallo, type PropiedadesPaso } from './comun';
@@ -16,6 +17,7 @@ export function PasoBaseDatos({ token, alContinuar }: PropiedadesPaso) {
   const [resultado, setResultado] = useState<RespuestaPruebaBaseDatos | undefined>(undefined);
   const [crearRoles, setCrearRoles] = useState(true);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresServidor, setErroresServidor] = useState<Record<string, string>>({});
   const [instalando, setInstalando] = useState(false);
 
   const {
@@ -37,6 +39,7 @@ export function PasoBaseDatos({ token, alContinuar }: PropiedadesPaso) {
 
   const probar = handleSubmit(async (conexion) => {
     setError(undefined);
+    setErroresServidor({});
     setResultado(undefined);
     try {
       const respuesta = await llamarAsistente<RespuestaPruebaBaseDatos>(
@@ -49,7 +52,11 @@ export function PasoBaseDatos({ token, alContinuar }: PropiedadesPaso) {
       // Sin permiso para crear roles, la opción no tiene sentido y se desmarca.
       setCrearRoles(respuesta.puedeCrearRoles === true);
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresServidor(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     }
   });
 
@@ -64,7 +71,11 @@ export function PasoBaseDatos({ token, alContinuar }: PropiedadesPaso) {
       await llamarAsistente('POST', '/base-datos/aplicar', token, entrada);
       alContinuar();
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresServidor(campos);
+      setError(
+        Object.keys(campos).length > 0 ? t('errores.ERROR_VALIDACION') : textoDeFallo(fallo),
+      );
     } finally {
       setInstalando(false);
     }
@@ -80,28 +91,30 @@ export function PasoBaseDatos({ token, alContinuar }: PropiedadesPaso) {
       <div className="asistente__fila">
         <CampoTexto
           etiqueta={t('instalacion.baseDatos.servidor')}
-          error={errors.servidor ? t('ingreso.campoObligatorio') : undefined}
+          error={errors.servidor ? t('ingreso.campoObligatorio') : erroresServidor.servidor}
           {...register('servidor')}
         />
         <CampoTexto
           etiqueta={t('instalacion.baseDatos.puerto')}
           type="number"
           inputMode="numeric"
-          error={errors.puerto ? t('ingreso.campoObligatorio') : undefined}
+          error={errors.puerto ? t('ingreso.campoObligatorio') : erroresServidor.puerto}
           {...register('puerto', { valueAsNumber: true })}
         />
       </div>
       <CampoTexto
         etiqueta={t('instalacion.baseDatos.nombre')}
         ayuda={t('instalacion.baseDatos.nombreAyuda')}
-        error={errors.baseDatos ? t('instalacion.baseDatos.nombreAyuda') : undefined}
+        error={
+          errors.baseDatos ? t('instalacion.baseDatos.nombreAyuda') : erroresServidor.baseDatos
+        }
         {...register('baseDatos')}
       />
       <div className="asistente__fila">
         <CampoTexto
           etiqueta={t('instalacion.baseDatos.usuario')}
           autoComplete="off"
-          error={errors.usuario ? t('ingreso.campoObligatorio') : undefined}
+          error={errors.usuario ? t('ingreso.campoObligatorio') : erroresServidor.usuario}
           {...register('usuario')}
         />
         <CampoTexto

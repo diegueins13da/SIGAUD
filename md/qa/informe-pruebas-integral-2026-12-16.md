@@ -218,7 +218,7 @@ Ejecutado en la pasada anterior y revalidado en esta. Resultado: **aprobado** en
 | ID | Perfil | Resumen |
 |---|---|---|
 | H-AD15 (corregido, ADR-091) | Admin | **Regla contradictoria y mensaje engañoso.** Crear un Auditado sin área se rechaza con «Área responsable no es válido». La regla (ADR-075, A-04: el Auditado debe tener área) es intencional, pero la sincronización del directorio crea Auditados sin área (ADR-082) y la pantalla de Personas muestra varios así. **Corregido** (ADR-091): todo Auditado tiene área; las altas del directorio nacen pendientes; el mensaje del alta es el correcto. |
-| H-QA-1 | Calidad | **No hay pruebas E2E.** La estrategia (`09`) pide Playwright en el pipeline, pero la suite no existe; solo hay fixtures. Por eso la regresión en la interfaz depende de esta revisión manual. |
+| H-QA-1 | Corregido (ADR-093) | Playwright con 26 pruebas en `e2e/`: ingreso y menú por rol, flujos F-01 a F-05 y F-09 a F-13, respuesta y reprogramación (F-05, F-07), requisitos de emisión (F-04), emisión, aprobación de cierre y verificación posterior con cambio de estado (F-04, F-06, F-08), y revisión de diseño (H-A3, H-A7). No cubren revertir emisión, reabrir cierre ni reincidencia desde la interfaz |
 | H-A2 | Auditor | Campos obligatorios sin marca visual. Un selector vacío dice «no es válido» en lugar de «falta». |
 | H-A3 | Auditor | Modal del hallazgo más alto que la pantalla a 768 px. El error queda sobre los botones. |
 | H-A4 | Auditor | Columnas de Hallazgos cortadas a 1024 px (D-1). |
@@ -363,18 +363,18 @@ Decisión del usuario: se aplican todos los hallazgos pendientes, incluidos los 
 | H-J3 | Corregido | «Sin plan de acción» en todo el texto de hallazgos |
 | H-J8, D-10 | Corregido | Segmento con descripción |
 | H-AD5, D-6 | Corregido | Texto de ayuda del área más corto |
-| H-AD7 | Pendiente | Tres conceptos de responsable: requiere revisar el texto de la pantalla |
+| H-AD7 | Corregido | El subtítulo define responsable y suplente; la acción de la tabla dice «Cambiar» |
 | H-AD8, D-3 | Corregido | Acciones de Áreas con texto visible |
 | H-A7, D-2 | Corregido | La barra lateral conserva etiquetas desde 1024 px |
-| H-A8, H-A4, D-1 | Corregido en tablas `Tabla` | Columna de acciones fijada a la derecha. La tabla de Hallazgos de la lista no usa `Tabla` y queda por revisar |
+| H-A8, H-A4, D-1 | Corregido | Columna de acciones (o «Ver detalle») fijada a la derecha en Hallazgos y demás tablas. Verificado en navegador a 1024 y 768 px |
 | D-7, H-AD13 | Corregido | Títulos en dos líneas en celular |
 | D-8, H-P1 | Corregido | Leyenda de celdas con trama bajo el cronograma |
-| D-4 | Pendiente | Mensajes junto a cada campo: cambio amplio en formularios, no se aplicó en esta pasada |
+| D-4 | Corregido | El error del servidor va junto a cada campo en los formularios con validación de campos (áreas, personas, hallazgo, informe, actividad del PAAR, respuesta, reprogramación, verificación, cierre, configuración, almacenamiento, correo, respaldos, reglas, autenticación, encuesta, trimestral y asistente de instalación). El avance de evidencias y el SMTP opcional también muestran el error junto al campo |
 | D-9, H-D1 | No confirmado | No se reprodujo el bloque vacío |
 | D-11 | No aplica | El menú ya filtra por permiso; el Administrador tiene los módulos de sistema según 02_FLUJOS §1 |
-| H-A3 | Pendiente de verificación | El modal ya tiene altura máxima y desplazamiento; confirmar en navegador a 768 px |
+| H-A3 | Corregido | El modal del hallazgo cabe en 768 px y su botón queda a la vista (prueba `e2e/visual.spec.ts`) |
 | H-A6 | Parcial | Explicaciones de «papeles de trabajo» y «reunión de cierre» en la pantalla del informe |
 | H-AD6 | Fuera de alcance | Áreas del directorio (AD) |
 | H-AD11 | Fuera de alcance | Vista previa con correos del directorio (AD) |
 | H-AD9, H-A9, H-J2, H-AD12 | Datos de demostración | Decisión sobre datos de prueba, no de código |
-| H-QA-1 | Pendiente | Suite E2E (Playwright) no creada |
+| H-QA-1 | Parcial (ADR-093) | Playwright con 23 pruebas en `e2e/`: ingreso y menú por rol, flujos F-01 a F-05 y F-09 a F-13 hasta el estado que la interfaz permite validar, F-06 a F-08 en sus pantallas, requisitos de emisión del informe y revisión de diseño (H-A3, H-A7). No ejecutan emisión, aprobaciones de cierre ni verificación con cambio de estado |

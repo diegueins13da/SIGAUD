@@ -13,7 +13,7 @@ import {
 import { AlertCircle, ClipboardList, FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { textoDeFallo, textoDeValidacion } from '../api/mensajes';
+import { textoDeFallo, textoDeValidacion, camposDeFallo } from '../api/mensajes';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import { usePlanes, useCambioPlan, type ResumenPlan } from './api';
@@ -175,6 +175,7 @@ function NuevoPlan({
   const [importando, setImportando] = useState(false);
   const [copiarDesde, setCopiarDesde] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
 
   async function crear(): Promise<void> {
     setError(undefined);
@@ -202,7 +203,9 @@ function NuevoPlan({
       alCerrar();
       void navegar(`/paar/${anio}`);
     } catch (fallo) {
-      setError(textoDeFallo(fallo));
+      const campos = camposDeFallo(fallo);
+      setErroresDeCampo(campos);
+      setError(Object.keys(campos).length > 0 ? undefined : textoDeFallo(fallo));
     }
   }
 
@@ -237,6 +240,7 @@ function NuevoPlan({
             min={2000}
             max={2100}
             value={anio}
+            error={erroresDeCampo.anio}
             onChange={(evento) => {
               setAnio(evento.target.value);
             }}
@@ -244,6 +248,7 @@ function NuevoPlan({
           <CampoSeleccion
             etiqueta={t('paar.nuevo.origen')}
             value={origen}
+            error={erroresDeCampo.origen}
             opciones={[
               { valor: 'en_blanco', etiqueta: t('paar.nuevo.enBlanco') },
               ...(anios.length > 0 ? [{ valor: 'copia', etiqueta: t('paar.nuevo.copia') }] : []),
