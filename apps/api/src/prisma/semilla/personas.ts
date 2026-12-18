@@ -38,6 +38,7 @@ const USUARIOS_DEMO: readonly UsuarioDemo[] = [
   { nombreUsuario: 'fyanez', nombreCompleto: 'Fernando Yánez', rol: 'auditado' },
   { nombreUsuario: 'gerencia', nombreCompleto: 'Héctor Benítez', rol: 'gerencia' },
   { nombreUsuario: 'consejo', nombreCompleto: 'Lucía Maldonado', rol: 'organo_aprobador' },
+  { nombreUsuario: 'uvillacis', nombreCompleto: 'Úrsula Villacís', rol: 'usuario' },
 ];
 
 const EQUIPO: Record<CodigoEquipo, { nombre: string; puesto: string; especialidad: string }> = {

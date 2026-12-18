@@ -62,7 +62,8 @@ export async function guardarOrganizacion(
         update: datos,
       });
 
-      if ((await tx.rol.count()) === 0) {
+      // Los roles base y la configuración por defecto se cargan una vez; el rol Usuario puede venir de la migración (ADR-099).
+      if ((await tx.configuracionAuditoria.count()) === 0) {
         await cargarConfiguracionPorDefecto(tx, { zonaHoraria: entrada.zonaHoraria });
       } else {
         await tx.configuracionSistema.upsert({

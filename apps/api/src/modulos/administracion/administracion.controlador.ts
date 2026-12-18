@@ -42,7 +42,7 @@ export class AdministracionUsuariosControlador {
     private readonly sincronizacion: SincronizacionDirectorioServicio,
   ) {}
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('responsables.administrar')
   @Get('usuarios')
   async listar() {
     return { datos: await this.usuarios.listar() };
@@ -56,7 +56,7 @@ export class AdministracionUsuariosControlador {
     return { datos: await this.sincronizacion.sincronizar(actor) };
   }
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('responsables.administrar')
   @Get('roles')
   async roles() {
     return { datos: await this.usuarios.roles() };

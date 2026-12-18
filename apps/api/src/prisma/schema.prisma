@@ -192,6 +192,9 @@ model Usuario {
   notificaciones         Notificacion[]
   detallesRevision       DetalleRevisionAcceso[]
   tokensRecuperacion     TokenRecuperacionContrasena[]
+  /// Área a la que pertenece la persona (toda persona la tiene, ADR-099). Distinta del cargo que responde por ella.
+  areaPertenenciaId      String?                       @map("area_pertenencia_id") @db.Uuid
+  areaPertenencia        Cargo?                        @relation("AreaDePertenencia", fields: [areaPertenenciaId], references: [id])
 
   @@map("usuarios")
 }
@@ -321,6 +324,8 @@ model Cargo {
   hallazgos        Hallazgo[]
   encuestas        Encuesta[]
   iniciosActividad InicioActividad[]
+  /// Personas que pertenecen a esta área (ADR-099).
+  personasDeArea   Usuario[]         @relation("AreaDePertenencia")
 
   @@map("cargos")
 }
@@ -337,16 +342,16 @@ model AreaSugerida {
 }
 
 model TitularCargo {
-  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  cargoId                String    @map("cargo_id") @db.Uuid
-  nombreTitular          String    @map("nombre_titular")
-  correoTitular          String    @map("correo_titular")
-  usuarioId              String?   @map("usuario_id") @db.Uuid
-  desde                  DateTime  @db.Date
-  hasta                  DateTime? @db.Date
-  cargo                  Cargo     @relation(fields: [cargoId], references: [id])
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cargoId       String     @map("cargo_id") @db.Uuid
+  nombreTitular String     @map("nombre_titular")
+  correoTitular String     @map("correo_titular")
+  usuarioId     String?    @map("usuario_id") @db.Uuid
+  desde         DateTime   @db.Date
+  hasta         DateTime?  @db.Date
+  cargo         Cargo      @relation(fields: [cargoId], references: [id])
   /// Hallazgos que esta persona tuvo a su cargo. Los abiertos se reasignan al cambiar el responsable; los cerrados no.
-  hallazgos              Hallazgo[]
+  hallazgos     Hallazgo[]
 
   @@index([cargoId])
   @@map("titulares_cargo")
@@ -946,6 +951,8 @@ model MensajeSalida {
   proximoIntentoEn   DateTime? @map("proximo_intento_en") @db.Timestamptz(6)
   enviadoEn          DateTime? @map("enviado_en") @db.Timestamptz(6)
   claveDeduplicacion String?   @unique @map("clave_deduplicacion")
+  /// Área cuyo nombre aparece en el mensaje: se toma el nombre vigente al enviar (marca {{area}}).
+  cargoId            String?   @map("cargo_id") @db.Uuid
   creadoEn           DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
 
   @@index([estado, proximoIntentoEn, creadoEn])

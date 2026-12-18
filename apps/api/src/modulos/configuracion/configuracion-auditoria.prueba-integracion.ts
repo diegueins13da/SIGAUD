@@ -652,7 +652,7 @@ describe('roles (RF-96, CA-13.3)', () => {
   const rolDe = async (clave: string) =>
     (await leerConfiguracion()).roles.find((rol) => rol.clave === clave);
 
-  it('lista los seis roles base con cuántas personas los usan', async () => {
+  it('lista los siete roles base (con el Usuario, ADR-099) con cuántas personas los usan', async () => {
     const roles = (await leerConfiguracion()).roles;
     expect(
       roles
@@ -666,6 +666,7 @@ describe('roles (RF-96, CA-13.3)', () => {
       'gerencia',
       'jefatura_auditoria',
       'organo_aprobador',
+      'usuario',
     ]);
     expect((await rolDe('auditor'))?.usuarios).toBeGreaterThan(0);
   });

@@ -20,6 +20,7 @@ const USUARIO_POR_ROL: Record<ClaveRolBase, string> = {
   gerencia: 'gerencia',
   organo_aprobador: 'consejo',
   administrador: 'admin',
+  usuario: 'uvillacis',
 };
 
 /**
@@ -109,6 +110,8 @@ function descubrirRutas(): RutaDescubierta[] {
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
   for (const rol of CLAVES_ROL_BASE) {
+    // El rol Usuario no ingresa al sistema (ADR-099): su matriz la cubren las pruebas de ingreso.
+    if (rol === 'usuario') continue;
     sesiones.set(rol, await entorno.ingresar(USUARIO_POR_ROL[rol]));
   }
 }, 120_000);
@@ -146,6 +149,7 @@ describe('matriz automática de acceso rol × endpoint (CA-S.1)', () => {
     const incumplimientos: string[] = [];
     for (const ruta of descubrirRutas().filter(({ acceso }) => acceso.permisos.length > 0)) {
       for (const rol of CLAVES_ROL_BASE) {
+        if (rol === 'usuario') continue; // sin ingreso (ADR-099)
         const conexion = sesiones.get(rol);
         if (!conexion) throw new Error(`Sin sesión de prueba para ${rol}`);
         const debePasar = ruta.acceso.permisos.every((permiso) => tienePermiso(rol, permiso));
@@ -201,12 +205,13 @@ describe('matriz automática de acceso rol × endpoint (CA-S.1)', () => {
     expect(incumplimientos).toEqual([]);
   });
 
-  it('las rutas que solo piden sesión funcionan para los seis roles', async () => {
+  it('las rutas que solo piden sesión funcionan para los roles que ingresan', async () => {
     const incumplimientos: string[] = [];
     for (const ruta of descubrirRutas().filter(
       ({ acceso }) => acceso.soloAutenticado && acceso.permisos.length === 0,
     )) {
       for (const rol of CLAVES_ROL_BASE) {
+        if (rol === 'usuario') continue; // sin ingreso (ADR-099)
         const conexion = sesiones.get(rol);
         if (!conexion) throw new Error(`Sin sesión de prueba para ${rol}`);
         const { estado } = await entorno.peticion(

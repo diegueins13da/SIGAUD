@@ -466,6 +466,7 @@ describe('Asistente de instalación (T-201)', () => {
           'gerencia',
           'jefatura_auditoria',
           'organo_aprobador',
+          'usuario',
         ]);
         const niveles = await cliente.query('SELECT 1 FROM niveles_riesgo');
         expect(niveles.rowCount).toBeGreaterThan(0);
@@ -492,7 +493,7 @@ describe('Asistente de instalación (T-201)', () => {
         );
         expect(organizacion.rows).toEqual([{ ciudad: 'Ambato' }]);
         const roles = await cliente.query('SELECT 1 FROM roles');
-        expect(roles.rowCount).toBe(6);
+        expect(roles.rowCount).toBe(7);
       }, conexion.baseDatos);
     });
 

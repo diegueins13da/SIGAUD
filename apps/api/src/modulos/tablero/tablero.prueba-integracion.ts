@@ -287,6 +287,16 @@ describe('vista de hallazgos (H2 a H7)', () => {
     expect((await entorno.peticion('GET', `${RUTA_VISTA}?origen=XYZ`, gerencia)).estado).toBe(400);
   });
 
+  it('reparte los hallazgos por estado y por riesgo, y los totales suman lo mismo que la lista (ADR-103)', async () => {
+    const datos = (await entorno.peticion('GET', RUTA_VISTA, gerencia)).cuerpo
+      .datos as RespuestaVistaHallazgos;
+    const total = await prisma().hallazgo.count({
+      where: { eliminadoEn: null, informe: { estado: 'emitido', eliminadoEn: null } },
+    });
+    expect(datos.distribucion.porEstado.reduce((suma, fila) => suma + fila.total, 0)).toBe(total);
+    expect(datos.distribucion.porRiesgo.reduce((suma, fila) => suma + fila.total, 0)).toBe(total);
+  });
+
   it('trae las cifras con sus parámetros de la configuración y la cantidad de casos de cada una', async () => {
     const respuesta = await entorno.peticion('GET', RUTA_VISTA, gerencia);
     const datos = respuesta.cuerpo.datos as RespuestaVistaHallazgos;

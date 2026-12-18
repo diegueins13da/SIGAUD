@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PrevisualizacionTraspaso, RespuestaCargo } from '@sigaud/shared';
-import { crearCargo, crearHallazgo } from '../../soporte-pruebas/fabricas.js';
+import { crearCargo, crearHallazgo, areaDePrueba } from '../../soporte-pruebas/fabricas.js';
 import {
   RelojPrueba,
   iniciarEntornoHttp,
@@ -13,6 +13,7 @@ import {
 const RUTA = '/api/v1/administracion/cargos';
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
 let entorno: EntornoHttp;
+let AREA_PRUEBA = '';
 let admin: Conexion;
 let jefatura: Conexion;
 let auditor: Conexion;
@@ -33,9 +34,13 @@ async function crearCuenta(nombreUsuario: string, nombre: string): Promise<Cuent
   const area = await entorno.peticion('POST', RUTA, admin, { area: `Área ${nombreUsuario}` });
   const respuesta = await entorno.peticion('POST', '/api/v1/administracion/usuarios', admin, {
     nombreUsuario,
+    cargo: 'Auditor de pruebas',
+    telefono: '022345678',
+    areaPertenenciaId: AREA_PRUEBA,
+    oficina: 'Matriz',
     nombreCompleto: nombre,
     correo,
-    rol: 'auditado',
+    rol: 'usuario',
     cargoId: (area.cuerpo.datos as { id: string }).id,
   });
   expect(respuesta.estado).toBe(201);
@@ -65,6 +70,7 @@ async function leer(id: string): Promise<RespuestaCargo> {
 
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
+  AREA_PRUEBA = await areaDePrueba(entorno.baseDatos.prisma);
   admin = await entorno.ingresar('admin');
   jefatura = await entorno.ingresar('pvega');
   auditor = await entorno.ingresar('amolina');
@@ -78,12 +84,13 @@ afterAll(async () => {
 });
 
 describe('cargos: permisos', () => {
-  it('solo el Administrador administra los cargos', async () => {
+  it('solo el Administrador administra áreas y responsables; la Jefatura no entra (ADR-096, ADR-101)', async () => {
     expect((await entorno.peticion('GET', RUTA, nuevaConexion())).estado).toBe(401);
+    expect((await entorno.peticion('GET', RUTA, auditor)).estado).toBe(403);
     for (const conexion of [jefatura, auditor]) {
-      expect((await entorno.peticion('GET', RUTA, conexion)).estado).toBe(403);
       expect((await entorno.peticion('POST', RUTA, conexion, { area: 'X' })).estado).toBe(403);
     }
+    expect((await entorno.peticion('GET', RUTA, jefatura)).estado).toBe(403);
     expect((await entorno.peticion('GET', RUTA, admin)).estado).toBe(200);
   });
 });

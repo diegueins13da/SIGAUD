@@ -7,6 +7,7 @@ import {
   semaforoDe,
   serieDeAbiertos,
   sumarDias,
+  vencidosAl,
 } from './indicadores.js';
 import type { HallazgoParaTablero } from './tablero.js';
 
@@ -63,9 +64,9 @@ describe('abiertosAl y serieDeAbiertos', () => {
   it('la serie termina en el mes de hoy y el último punto llega hasta hoy', () => {
     const serie = serieDeAbiertos(lista, '2027-03-10', 3);
     expect(serie).toEqual([
-      { mes: '2027-01', abiertos: 1 },
-      { mes: '2027-02', abiertos: 3 },
-      { mes: '2027-03', abiertos: 3 },
+      { mes: '2027-01', abiertos: 1, vencidos: 0 },
+      { mes: '2027-02', abiertos: 3, vencidos: 0 },
+      { mes: '2027-03', abiertos: 3, vencidos: 0 },
     ]);
   });
 });
@@ -151,5 +152,22 @@ describe('cumplimientoPaarALaFecha', () => {
 
   it('antes de que venza el primer trabajo no hay porcentaje', () => {
     expect(cumplimientoPaarALaFecha(actividades, 0).porcentaje).toBeNull();
+  });
+});
+
+describe('vencidosAl', () => {
+  it('cuenta los abiertos cuya fecha compromiso ya había pasado ese día, no los cerrados ni los que vencen después', () => {
+    const lista = [
+      hallazgo({ creadoEl: '2027-01-10', fechaCompromiso: '2027-02-01' }),
+      hallazgo({ creadoEl: '2027-01-10', fechaCompromiso: '2027-03-20' }),
+      hallazgo({
+        creadoEl: '2027-01-10',
+        fechaCompromiso: '2027-02-01',
+        estado: 'completado',
+        cerradoEl: '2027-02-10',
+      }),
+    ];
+    expect(vencidosAl(lista, '2027-03-01')).toBe(1);
+    expect(vencidosAl(lista, '2027-01-20')).toBe(0);
   });
 });

@@ -41,6 +41,7 @@ const CLAVE_ADMINISTRADOR = 'administrador';
 
 const incluirRol = {
   rolUsuario: { include: { rol: true } },
+  areaPertenencia: { select: { id: true, area: true } },
   secretoDobleFactor: true,
   dobleRolJefatura: true,
 } as const;
@@ -124,10 +125,8 @@ export class UsuariosAdminServicio {
         claveBase: rol?.claveRolBase ?? rol?.clave ?? null,
       },
       activo: usuario.activo,
-      atributosDirectorio:
-        usuario.origenAutenticacion === 'ldap'
-          ? (usuario.atributosDirectorio as Record<string, string | null> | null)
-          : null,
+      areaPertenencia: usuario.areaPertenencia ?? null,
+      atributosDirectorio: atributosDeCuenta(usuario),
       sincronizadoEn: usuario.sincronizadoEn?.toISOString() ?? null,
       editable: usuario.origenAutenticacion === 'local',
       bloqueado: usuario.bloqueadoHasta !== null && usuario.bloqueadoHasta > ahora,
@@ -150,21 +149,12 @@ export class UsuariosAdminServicio {
     return usuario;
   }
 
-  /** Un Auditado representa un área (ADR-091): sin titular vigente no puede estar activo. */
-  private async exigirAreaSiEsAuditado(
-    usuario: UsuarioConRol,
-    cliente: ClienteBaseDatos,
-  ): Promise<void> {
-    const rol = usuario.rolUsuario?.rol;
-    if ((rol?.claveRolBase ?? rol?.clave) !== 'auditado') return;
-    const titular = await cliente.titularCargo.findFirst({
-      where: { usuarioId: usuario.id, hasta: null },
-      select: { id: true },
-    });
-    if (!titular) {
+  /** Toda persona pertenece a un área (ADR-099): sin área de pertenencia no se activa. */
+  private exigirAreaDePertenencia(usuario: UsuarioConRol): void {
+    if (usuario.areaPertenenciaId === null) {
       throw new ErrorDeNegocio(
-        'AUDITADO_SIN_AREA',
-        'El auditado debe tener un área antes de activarse. Asígnele un área.',
+        'SIN_AREA_DE_PERTENENCIA',
+        'La persona debe pertenecer a un área antes de activarse. Asígnele un área.',
       );
     }
   }
@@ -303,6 +293,8 @@ export class UsuariosAdminServicio {
       },
       tx,
     );
+    // Quien pasa a ser responsable de un área queda con el rol Auditado (ADR-099).
+    await this.cargos.sincronizarRolEn(tx, usuario.id, actor);
     // H-AD14: los hallazgos abiertos del área (que no tenían responsable) pasan a la nueva titular.
     const abiertos = await tx.hallazgo.findMany({
       where: { cargoId, eliminadoEn: null, estado: { notIn: [...ESTADOS_HALLAZGO_CERRADO] } },
@@ -374,7 +366,19 @@ export class UsuariosAdminServicio {
       throw new ErrorDeNegocio('METODO_NO_HABILITADO', 'Ese método de ingreso no está habilitado');
     }
     return this.prisma.$transaction(async (tx) => {
+      // El rol Auditado no se elige: lo tiene quien es responsable de un área (ADR-099).
+      if (entrada.rol === 'auditado') {
+        throw new ErrorDeNegocio(
+          'ROL_AUDITADO_DERIVADO',
+          'El rol Auditado lo tiene quien es responsable de un área o suplente. Asígnele el área en Áreas.',
+        );
+      }
       const rol = await this.rolPorClave(entrada.rol, tx);
+      const areaDePertenencia = await tx.cargo.findFirst({
+        where: { id: entrada.areaPertenenciaId, eliminadoEn: null },
+        select: { id: true },
+      });
+      if (!areaDePertenencia) throw new ErrorNoEncontrado('El área no existe');
       // Segregación: la Jefatura crea personas, pero no cuentas con poder de administración del sistema.
       if (
         actor.rolBase === 'jefatura_auditoria' &&
@@ -383,15 +387,6 @@ export class UsuariosAdminServicio {
         throw new ErrorProhibido(
           'VIOLACION_SEGREGACION',
           'La Jefatura de Auditoría no puede crear cuentas de Administrador',
-        );
-      }
-      if (
-        (cargoId !== undefined || areaSugeridaId !== undefined) &&
-        (rol.claveRolBase ?? rol.clave) !== 'auditado'
-      ) {
-        throw new ErrorDeNegocio(
-          'PERSONA_NO_ES_AUDITADO',
-          'Solo una persona con el rol de Auditado puede representar un área',
         );
       }
       const existente = await tx.usuario.findFirst({
@@ -412,6 +407,12 @@ export class UsuariosAdminServicio {
           correo: entrada.correo,
           requiereDobleFactor: entrada.requiereDobleFactor ?? false,
           origenAutenticacion: 'local',
+          areaPertenenciaId: entrada.areaPertenenciaId,
+          atributosDirectorio: {
+            cargo: entrada.cargo,
+            telefono: entrada.telefono,
+            oficina: entrada.oficina,
+          },
           creadoPor: actor.usuarioId,
           rolUsuario: { create: { rolId: rol.id } },
         },
@@ -450,6 +451,22 @@ export class UsuariosAdminServicio {
         cambios.rol !== undefined && cambios.rol !== antes.rolUsuario?.rol.clave
           ? await this.rolPorClave(cambios.rol, tx)
           : undefined;
+      if (rolNuevo?.clave === 'auditado') {
+        throw new ErrorDeNegocio(
+          'ROL_AUDITADO_DERIVADO',
+          'El rol Auditado lo tiene quien es responsable de un área o suplente. Asígnele el área en Áreas.',
+        );
+      }
+      if (
+        rolNuevo !== undefined &&
+        antes.rolUsuario?.rol.clave === 'auditado' &&
+        (await this.cargos.esResponsableVigente(tx, id))
+      ) {
+        throw new ErrorDeNegocio(
+          'ROL_AUDITADO_DERIVADO',
+          'Es responsable de un área: para cambiar su rol, primero cambie el responsable en Áreas.',
+        );
+      }
       if (rolNuevo) {
         // Cambiar el propio rol o dejar sin Administrador cierra el acceso de quien administra.
         await this.protegerAcceso(actor, antes, tx);
@@ -464,21 +481,31 @@ export class UsuariosAdminServicio {
         );
       }
       if (cambios.correo !== undefined) await this.verificarCorreoLibre(cambios.correo, id, tx);
-      if (cambios.cargoId !== undefined || cambios.areaSugeridaId !== undefined) {
-        const rolBase = rolNuevo
-          ? (rolNuevo.claveRolBase ?? rolNuevo.clave)
-          : (antes.rolUsuario?.rol.claveRolBase ?? antes.rolUsuario?.rol.clave);
-        if (rolBase !== 'auditado' || !antes.activo) {
-          throw new ErrorDeNegocio(
-            'PERSONA_NO_ES_AUDITADO',
-            'Solo una cuenta activa con el rol de Auditado puede representar un área',
-          );
-        }
+      if (
+        (cambios.cargoId !== undefined || cambios.areaSugeridaId !== undefined) &&
+        !antes.activo
+      ) {
+        throw new ErrorDeNegocio(
+          'PERSONA_SIN_CUENTA_ACTIVA',
+          'Solo una cuenta activa puede responder por un área',
+        );
+      }
+      if (cambios.areaPertenenciaId !== undefined) {
+        const area = await tx.cargo.findFirst({
+          where: { id: cambios.areaPertenenciaId, eliminadoEn: null },
+          select: { id: true },
+        });
+        if (!area) throw new ErrorNoEncontrado('El área no existe');
       }
 
+      const datosDeCuenta = atributosLocales(antes.atributosDirectorio, cambios);
       const { count } = await tx.usuario.updateMany({
         where: { id, version },
         data: {
+          ...(datosDeCuenta !== undefined && { atributosDirectorio: datosDeCuenta }),
+          ...(cambios.areaPertenenciaId !== undefined && {
+            areaPertenenciaId: cambios.areaPertenenciaId,
+          }),
           ...(cambios.nombreCompleto !== undefined && { nombreCompleto: cambios.nombreCompleto }),
           ...(cambios.correo !== undefined && { correo: cambios.correo }),
           ...(cambios.requiereDobleFactor !== undefined && {
@@ -612,36 +639,22 @@ export class UsuariosAdminServicio {
    * un área con hallazgos abiertos exige reemplazo. Sus suplencias vigentes o próximas se terminan. Todo ocurre en la
    * misma transacción que la baja: si algo falla, no queda nada a medias.
    */
-  private async resolverResponsabilidades(
+  /**
+   * Una persona con áreas o suplencias a su cargo no se da de baja ni se elimina: antes se cambia cada responsable
+   * desde Áreas, y se termina cada suplencia (ADR-097). Así ningún hallazgo queda sin dueño por una baja.
+   */
+  private async exigirSinResponsabilidades(
     tx: ClienteBaseDatos,
     usuario: UsuarioConRol,
-    reemplazos: EntradaBajaUsuario['reemplazos'],
-    actor: Actor,
   ): Promise<void> {
-    const { areas } = await this.cargos.responsabilidadesDe(usuario.id, tx);
-    const reemplazoPorArea = new Map(reemplazos.map((r) => [r.cargoId, r.usuarioId]));
-    const sinReemplazo = areas.filter((a) => a.obligatorio && !reemplazoPorArea.has(a.cargoId));
-    if (sinReemplazo.length > 0) {
+    const { areas, suplencias } = await this.cargos.responsabilidadesDe(usuario.id, tx);
+    if (areas.length > 0 || suplencias > 0) {
       throw new ErrorDeNegocio(
-        'REEMPLAZO_REQUERIDO',
-        'La persona es titular de áreas con hallazgos abiertos: elija quién las reemplaza',
-        { areas: sinReemplazo.map((a) => a.area) },
+        'TIENE_RESPONSABILIDADES',
+        'Tiene áreas o suplencias a su cargo: cambie el responsable en Áreas antes de desactivar la cuenta',
+        { areas: areas.map((area) => area.area), suplencias },
       );
     }
-    for (const area of areas) {
-      const reemplazo = reemplazoPorArea.get(area.cargoId);
-      if (reemplazo === undefined) {
-        await this.cargos.retirarTitularEn(tx, area.cargoId, actor);
-      } else if (reemplazo === usuario.id) {
-        throw new ErrorDeNegocio(
-          'REEMPLAZO_INVALIDO',
-          'El reemplazo no puede ser la misma persona que se da de baja',
-        );
-      } else {
-        await this.cargos.traspasarAUsuario(tx, area.cargoId, reemplazo, actor);
-      }
-    }
-    await this.cargos.terminarSuplenciasDeEn(tx, usuario.id, actor);
   }
 
   async deshabilitar(id: string, baja: EntradaBajaUsuario, actor: Actor): Promise<void> {
@@ -650,7 +663,7 @@ export class UsuariosAdminServicio {
       const usuario = await this.cargar(id, tx);
       if (!usuario.activo) return;
       await this.protegerAcceso(actor, usuario, tx);
-      await this.resolverResponsabilidades(tx, usuario, baja.reemplazos, actor);
+      await this.exigirSinResponsabilidades(tx, usuario);
       await tx.usuario.update({
         where: { id },
         data: { activo: false, actualizadoPor: actor.usuarioId, version: { increment: 1 } },
@@ -674,7 +687,7 @@ export class UsuariosAdminServicio {
     await this.prisma.$transaction(async (tx) => {
       const usuario = await this.cargar(id, tx);
       if (usuario.activo) return;
-      await this.exigirAreaSiEsAuditado(usuario, tx);
+      this.exigirAreaDePertenencia(usuario);
       await tx.usuario.update({
         where: { id },
         data: {
@@ -823,8 +836,7 @@ export class UsuariosAdminServicio {
         exigirCuentaLocal(usuario);
         await this.protegerAcceso(actor, usuario, tx);
         const huellas = await tx.bitacora.count({ where: { actorId: id } });
-        // Un hallazgo o una actividad a su nombre son historia de la auditoría: no se borra a la persona. Las áreas
-        // que representa se resuelven antes, con el reemplazo de la baja (REEMPLAZO_REQUERIDO).
+        // Un hallazgo o una actividad a su nombre son historia de la auditoría: no se borra a la persona.
         const hallazgos = await tx.hallazgo.count({ where: { levantadoPor: id } });
         const actividades = await tx.integranteEquipoAuditoria.count({
           where: { usuarioId: id },
@@ -835,7 +847,7 @@ export class UsuariosAdminServicio {
             'La persona ya ingresó o dejó registros: desactívela en lugar de eliminarla',
           );
         }
-        await this.resolverResponsabilidades(tx, usuario, baja.reemplazos, actor);
+        await this.exigirSinResponsabilidades(tx, usuario);
         // Los titulares y suplencias pasados se conservan con su nombre, pero ya no apuntan a una cuenta que no existe.
         await tx.titularCargo.updateMany({ where: { usuarioId: id }, data: { usuarioId: null } });
         await tx.suplencia.updateMany({ where: { usuarioId: id }, data: { usuarioId: null } });
@@ -867,4 +879,36 @@ export class UsuariosAdminServicio {
       throw error;
     }
   }
+}
+
+/** Los datos que trae el directorio, en su forma de presentación: cargo, departamento, teléfono y oficina (ADR-098). */
+function atributosDeCuenta(usuario: UsuarioConRol): Record<string, string | null> | null {
+  const valor = usuario.atributosDirectorio;
+  if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) return null;
+  return valor as Record<string, string | null>;
+}
+
+/**
+ * Los datos de una cuenta local (cargo, teléfono, oficina) con los cambios aplicados. `undefined` si no hay nada que
+ * cambiar. Las cuentas del directorio no llegan aquí: se sincronizan.
+ */
+function atributosLocales(
+  actuales: Prisma.JsonValue,
+  cambios: Pick<EntradaActualizarUsuario, 'cargo' | 'telefono' | 'oficina'>,
+): Prisma.InputJsonObject | undefined {
+  if (
+    cambios.cargo === undefined &&
+    cambios.telefono === undefined &&
+    cambios.oficina === undefined
+  ) {
+    return undefined;
+  }
+  const base: Prisma.InputJsonObject =
+    actuales !== null && typeof actuales === 'object' && !Array.isArray(actuales) ? actuales : {};
+  return {
+    ...base,
+    ...(cambios.cargo !== undefined && { cargo: cambios.cargo }),
+    ...(cambios.telefono !== undefined && { telefono: cambios.telefono }),
+    ...(cambios.oficina !== undefined && { oficina: cambios.oficina }),
+  };
 }

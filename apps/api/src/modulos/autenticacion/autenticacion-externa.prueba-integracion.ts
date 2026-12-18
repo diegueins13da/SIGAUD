@@ -9,10 +9,12 @@ import {
   type EntornoHttp,
 } from '../../soporte-pruebas/entorno-http.js';
 import { TOKEN_CLIENTE_LDAP, type ClienteLdap } from './ldap.servicio.js';
+import { areaDePrueba } from '../../soporte-pruebas/fabricas.js';
 
 const BASE = '/api/v1/administracion';
 const reloj = new RelojPrueba(new Date('2026-11-10T15:00:00Z'));
 let entorno: EntornoHttp;
+let AREA_PRUEBA = '';
 let admin: Conexion;
 
 const configuracion = {
@@ -72,6 +74,10 @@ async function crearCuenta(
   });
   const respuesta = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
     nombreUsuario,
+    cargo: 'Auditor de pruebas',
+    telefono: '022345678',
+    areaPertenenciaId: AREA_PRUEBA,
+    oficina: 'Matriz',
     nombreCompleto,
     correo,
     rol,
@@ -83,6 +89,7 @@ async function crearCuenta(
 
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
+  AREA_PRUEBA = await areaDePrueba(entorno.baseDatos.prisma);
   admin = await entorno.ingresar('admin');
 }, 120_000);
 
@@ -286,6 +293,10 @@ describe('ingreso con el directorio activo (RF-02)', () => {
     // Una cuenta que se crea a mano es siempre local, aunque se pida otro origen: las del directorio llegan sincronizadas.
     const creada = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
       nombreUsuario: 'otra',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Otra Persona',
       correo: 'otra@coac.test',
       rol: 'auditor',

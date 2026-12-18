@@ -23,6 +23,9 @@ import { ConfiguracionAutenticacionServicio } from './configuracion-autenticacio
 import { ContrasenasServicio } from './contrasenas.servicio.js';
 import { DobleFactorServicio, type InscripcionDobleFactor } from './doble-factor.servicio.js';
 import { LdapServicio } from './ldap.servicio.js';
+
+/** Rol base sin funciones de auditoría (ADR-099): sus cuentas no pueden ingresar. */
+const CLAVE_ROL_SIN_FUNCIONES = 'usuario';
 import { SesionesServicio, type SesionCreada } from './sesiones.servicio.js';
 
 /** Datos de la conexión que se registran en la bitácora y en la sesión. */
@@ -74,8 +77,10 @@ export class AutenticacionServicio {
       where: { nombreUsuario: { equals: entrada.nombreUsuario, mode: 'insensitive' } },
       include: { rolUsuario: { include: { rol: true } } },
     });
+    // Una persona sin funciones (rol Usuario, ADR-099) no ingresa: se responde como una credencial incorrecta.
+    const sinFunciones = usuario?.rolUsuario?.rol.clave === CLAVE_ROL_SIN_FUNCIONES;
     const origen =
-      usuario?.activo === true
+      usuario?.activo === true && !sinFunciones
         ? usuario.origenAutenticacion === 'local' && politica.cuentasLocales
           ? 'local'
           : usuario.origenAutenticacion === 'ldap' && politica.ldap.habilitado
@@ -85,12 +90,15 @@ export class AutenticacionServicio {
 
     if (!usuario || origen === undefined) {
       await this.contrasenas.verificar(null, entrada.contrasena);
-      await this.registrarFallo(
-        entrada.nombreUsuario,
-        usuario?.id,
-        'usuario_o_cuenta_no_valida',
-        conexion,
-      );
+      // Las cuentas sin funciones no suman fallos: no deben quedar bloqueadas al volver a tener rol.
+      if (!sinFunciones) {
+        await this.registrarFallo(
+          entrada.nombreUsuario,
+          usuario?.id,
+          'usuario_o_cuenta_no_valida',
+          conexion,
+        );
+      }
       throw new ErrorAplicacion('CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos');
     }
 

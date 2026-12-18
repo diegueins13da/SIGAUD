@@ -55,9 +55,9 @@ describe('semilla de demostración (04 §7)', () => {
 
   it('crea los usuarios de demostración con un solo rol cada uno y contraseña "demo"', async () => {
     const { prisma } = baseDatos;
-    expect(resumen.usuarios).toBe(13);
-    expect(await prisma.rol.count()).toBe(6);
-    expect(await prisma.rolUsuario.count()).toBe(13);
+    expect(resumen.usuarios).toBe(14);
+    expect(await prisma.rol.count()).toBe(7);
+    expect(await prisma.rolUsuario.count()).toBe(14);
 
     const jefa = await prisma.usuario.findUniqueOrThrow({
       where: { nombreUsuario: 'pvega' },

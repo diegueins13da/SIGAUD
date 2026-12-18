@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
+import { escaparHtml } from './plantilla-correo.js';
 import type { MensajeParaEnviar } from './transporte-correo.js';
+
+/** Marca que se escribe en el asunto o el cuerpo donde va el nombre de un área; se reemplaza al enviar. */
+export const MARCA_AREA = '{{area}}';
 
 /** Intentos fallidos antes de dar un mensaje por fallido (03 §6: "5 intentos"). */
 export const MAXIMO_INTENTOS = 5;
@@ -22,6 +26,8 @@ export interface MensajeParaEncolar {
    * hallazgo (ADR-007). Si ya existe un mensaje con esta clave, no se encola otro.
    */
   readonly claveDeduplicacion?: string;
+  /** Área cuyo nombre vigente reemplaza la marca {{area}} al enviar. */
+  readonly cargoId?: string;
 }
 
 interface FilaMensajeReclamado {
@@ -30,6 +36,18 @@ interface FilaMensajeReclamado {
   con_copia: string[];
   asunto: string;
   html: string;
+  cargo_id: string | null;
+}
+
+/** Cambia la marca {{area}} por el nombre vigente; en el cuerpo el nombre va escapado. */
+export function reemplazarMarcaArea(
+  mensaje: { readonly asunto: string; readonly html: string },
+  nombreArea: string,
+): { asunto: string; html: string } {
+  return {
+    asunto: mensaje.asunto.split(MARCA_AREA).join(nombreArea),
+    html: mensaje.html.split(MARCA_AREA).join(escaparHtml(nombreArea)),
+  };
 }
 
 /** Segundos de espera antes del siguiente intento, según cuántos intentos fallidos lleva el mensaje. */
@@ -65,6 +83,7 @@ export class BandejaSalidaServicio {
           ...(mensaje.claveDeduplicacion !== undefined
             ? { claveDeduplicacion: mensaje.claveDeduplicacion }
             : {}),
+          ...(mensaje.cargoId !== undefined ? { cargoId: mensaje.cargoId } : {}),
         },
       ],
       skipDuplicates: true,
@@ -87,14 +106,42 @@ export class BandejaSalidaServicio {
         LIMIT ${limite}
         FOR UPDATE SKIP LOCKED
       )
-      RETURNING id, destinatarios, con_copia, asunto, html`;
-    return filas.map((fila) => ({
-      id: fila.id,
-      destinatarios: fila.destinatarios,
-      conCopia: fila.con_copia,
-      asunto: fila.asunto,
-      html: fila.html,
-    }));
+      RETURNING id, destinatarios, con_copia, asunto, html, cargo_id`;
+    const idsConArea = filas.flatMap((fila) => (fila.cargo_id === null ? [] : [fila.cargo_id]));
+    const nombres = new Map(
+      idsConArea.length === 0
+        ? []
+        : (
+            await this.prisma.cargo.findMany({
+              where: { id: { in: idsConArea } },
+              select: { id: true, area: true },
+            })
+          ).map((cargo) => [cargo.id, cargo.area] as const),
+    );
+    // El nombre vigente se escribe en la fila al alquilarla: lo que queda registrado es lo que se envía.
+    return Promise.all(
+      filas.map(async (fila) => {
+        const nombre = fila.cargo_id === null ? undefined : nombres.get(fila.cargo_id);
+        if (nombre === undefined) {
+          return {
+            id: fila.id,
+            destinatarios: fila.destinatarios,
+            conCopia: fila.con_copia,
+            asunto: fila.asunto,
+            html: fila.html,
+          };
+        }
+        const { asunto, html } = reemplazarMarcaArea(fila, nombre);
+        await this.prisma.mensajeSalida.update({ where: { id: fila.id }, data: { asunto, html } });
+        return {
+          id: fila.id,
+          destinatarios: fila.destinatarios,
+          conCopia: fila.con_copia,
+          asunto,
+          html,
+        };
+      }),
+    );
   }
 
   async marcarEnviado(id: string, ahora: Date): Promise<void> {

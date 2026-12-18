@@ -35,7 +35,7 @@ import {
 } from '../../dominio/cargo.js';
 import { PrismaServicio, type ClienteBaseDatos } from '../base-datos/prisma.servicio.js';
 import { BitacoraServicio } from '../bitacora/bitacora.servicio.js';
-import { BandejaSalidaServicio } from '../notificaciones/bandeja-salida.servicio.js';
+import { BandejaSalidaServicio, MARCA_AREA } from '../notificaciones/bandeja-salida.servicio.js';
 import { armarCorreoHtml } from '../notificaciones/plantilla-correo.js';
 
 const dia = (fecha: Date): string => formatearFechaNegocio(fecha);
@@ -119,15 +119,10 @@ export class CargosServicio {
       where: { id: persona.usuarioId },
       include: { rolUsuario: { include: { rol: true } } },
     });
-    const rol = usuario?.rolUsuario?.rol;
-    if (
-      !usuario?.activo ||
-      usuario.correo === null ||
-      (rol?.claveRolBase ?? rol?.clave) !== 'auditado'
-    ) {
+    if (!usuario?.activo || usuario.correo === null) {
       throw new ErrorDeNegocio(
-        'PERSONA_NO_ES_AUDITADO',
-        'La persona debe tener una cuenta activa con el rol de Auditado y un correo',
+        'PERSONA_SIN_CUENTA_ACTIVA',
+        'La persona debe tener una cuenta activa y un correo',
       );
     }
     return { nombre: usuario.nombreCompleto, correo: usuario.correo, usuarioId: usuario.id };
@@ -291,6 +286,13 @@ export class CargosServicio {
         const otro = await tx.cargo.findUnique({ where: { area: cambios.area } });
         if (otro)
           throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
+        // Igual que al crear: «CONTABILIDAD» no puede quedar junto a «Contabilidad».
+        const vigentes = await tx.cargo.findMany({
+          where: { eliminadoEn: null, id: { not: id } },
+          select: { area: true },
+        });
+        if (vigentes.some((otra) => claveDeArea(otra.area) === claveDeArea(cambios.area ?? '')))
+          throw new ErrorDeConflicto('DUPLICADO', 'Ya existe un cargo con ese nombre de área');
       }
       // `null` quita al jefe; un identificador lo cambia por los datos de esa cuenta.
       const jefe =
@@ -358,10 +360,15 @@ export class CargosServicio {
         );
       }
       await this.retirarTitularEn(tx, id, actor);
+      const suplentes = await tx.suplencia.findMany({
+        where: { cargoId: id, terminadaEn: null },
+        select: { usuarioId: true },
+      });
       await tx.suplencia.updateMany({
         where: { cargoId: id, terminadaEn: null },
         data: { terminadaEn: this.reloj.ahora() },
       });
+      for (const suplente of suplentes) await this.sincronizarRolEn(tx, suplente.usuarioId, actor);
       await tx.cargo.update({
         where: { id },
         data: { eliminadoEn: this.reloj.ahora(), version: { increment: 1 } },
@@ -483,7 +490,8 @@ export class CargosServicio {
         desde: alDia(entrada.desde),
       },
     });
-    await this.pasarAPendienteSiSinArea(tx, anterior?.usuarioId ?? null, actor);
+    await this.sincronizarRolEn(tx, anterior?.usuarioId ?? null, actor);
+    await this.sincronizarRolEn(tx, persona.usuarioId, actor);
     const hallazgos = await this.hallazgosAbiertosDelCargo(id, tx);
     if (hallazgos.length > 0) {
       // Los abiertos pasan a la persona nueva; los cerrados no se tocan y conservan al responsable que los tenía.
@@ -509,12 +517,14 @@ export class CargosServicio {
       {
         destinatarios: [persona.correo],
         conCopia: await this.copiasDelTraspaso(cargo.correoJefe),
-        asunto: `Traspaso de hallazgos del cargo ${cargo.area}`,
+        asunto: `Traspaso de hallazgos del cargo ${MARCA_AREA}`,
+        // El nombre del área se toma al enviar, así que un cambio de nombre llega a este aviso pendiente.
+        cargoId: cargo.id,
         html: armarCorreoHtml({
           organizacion: organizacion.nombre,
-          titulo: `Traspaso de hallazgos del cargo ${cargo.area}`,
+          titulo: `Traspaso de hallazgos del cargo ${MARCA_AREA}`,
           parrafos: [
-            `Hola ${persona.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${cargo.area}.`,
+            `Hola ${persona.nombre}: desde el ${entrada.desde} usted es el titular del cargo ${MARCA_AREA}.`,
             hallazgos.length === 0
               ? 'Por ahora el cargo no tiene hallazgos abiertos.'
               : `Se le asignan ${String(hallazgos.length)} hallazgos abiertos: ${hallazgos.map((h) => h.codigo).join(', ')}.`,
@@ -541,16 +551,6 @@ export class CargosServicio {
     );
   }
 
-  /** Traspasa el área a una cuenta ya elegida (nombre y correo salen de la cuenta), desde hoy. */
-  async traspasarAUsuario(
-    tx: ClienteBaseDatos,
-    cargoId: string,
-    usuarioId: string,
-    actor: Actor,
-  ): Promise<void> {
-    await this.cambiarTitularEn(tx, cargoId, { usuarioId, desde: this.hoy() }, actor);
-  }
-
   /** Deja el área sin titular: el actual termina hoy. Solo se usa si el área no tiene hallazgos abiertos. */
   async retirarTitularEn(tx: ClienteBaseDatos, cargoId: string, actor: Actor): Promise<void> {
     const cargo = await this.cargoVigente(cargoId, tx);
@@ -563,7 +563,7 @@ export class CargosServicio {
       where: { id: titular.id },
       data: { hasta: alDia(hastaDelTitularAnterior(this.hoy(), dia(titular.desde))) },
     });
-    await this.pasarAPendienteSiSinArea(tx, titular.usuarioId, actor);
+    await this.sincronizarRolEn(tx, titular.usuarioId, actor);
     await this.bitacora.registrar(
       {
         accion: 'cargo.titular_retirado',
@@ -577,68 +577,64 @@ export class CargosServicio {
     );
   }
 
+  /** ¿Es responsable hoy de un área (titular vigente) o suplente vigente o próximo? (ADR-099). */
+  async esResponsableVigente(cliente: ClienteBaseDatos, usuarioId: string): Promise<boolean> {
+    const titular = await cliente.titularCargo.count({
+      where: { usuarioId, hasta: null, cargo: { eliminadoEn: null } },
+    });
+    if (titular > 0) return true;
+    const suplente = await cliente.suplencia.count({
+      where: {
+        usuarioId,
+        terminadaEn: null,
+        hasta: { gte: alDia(this.hoy()) },
+        cargo: { eliminadoEn: null },
+      },
+    });
+    return suplente > 0;
+  }
+
   /**
-   * Un Auditado representa un área (ADR-091): si pierde su última área queda pendiente, desactivado y sin sesiones.
-   * La Jefatura le asigna un área y lo activa de nuevo.
+   * El rol Auditado lo tiene quien es responsable de un área o suplente; quien deja de serlo vuelve a Usuario (ADR-099).
+   * Una persona con otro rol (Auditor, Jefatura…) conserva ese rol. Se llama donde cambia un responsable o una suplencia.
    */
-  private async pasarAPendienteSiSinArea(
+  async sincronizarRolEn(
     tx: ClienteBaseDatos,
     usuarioId: string | null,
     actor: Actor,
   ): Promise<void> {
     if (usuarioId === null) return;
-    const quedan = await tx.titularCargo.count({ where: { usuarioId, hasta: null } });
-    if (quedan > 0) return;
     const usuario = await tx.usuario.findUnique({
       where: { id: usuarioId },
-      select: { activo: true },
+      include: { rolUsuario: { include: { rol: true } } },
     });
-    if (!usuario?.activo) return;
+    const rolActual = usuario?.rolUsuario?.rol.clave;
+    if (!usuario || (rolActual !== 'usuario' && rolActual !== 'auditado')) return;
+    const responsable = await this.esResponsableVigente(tx, usuarioId);
+    const destino = responsable ? 'auditado' : 'usuario';
+    if (destino === rolActual) return;
+    const nuevo = await tx.rol.findUniqueOrThrow({ where: { clave: destino } });
+    await tx.rolUsuario.update({ where: { usuarioId }, data: { rolId: nuevo.id } });
+    // Los permisos cambian: la sesión abierta debe volver a leerlos.
+    await tx.sesion.deleteMany({ where: { usuarioId } });
     await tx.usuario.update({
       where: { id: usuarioId },
-      data: { activo: false, actualizadoPor: actor.usuarioId, version: { increment: 1 } },
+      data: { actualizadoPor: actor.usuarioId, version: { increment: 1 } },
     });
-    await tx.sesion.deleteMany({ where: { usuarioId } });
     await this.bitacora.registrar(
       {
-        accion: 'usuario.pendiente_de_area',
+        accion: 'usuario.rol_cambiado',
         entidad: 'usuarios',
         entidadId: usuarioId,
-        antes: { activo: true },
-        despues: { activo: false, motivo: 'sin_area' },
+        antes: { rol: rolActual },
+        despues: {
+          rol: destino,
+          motivo: responsable ? 'responsable de área' : 'dejó de ser responsable',
+        },
         actor,
       },
       tx,
     );
-  }
-
-  /** Termina las suplencias vigentes o próximas de una persona; el historial de quién cubrió el cargo se conserva. */
-  async terminarSuplenciasDeEn(
-    tx: ClienteBaseDatos,
-    usuarioId: string,
-    actor: Actor,
-  ): Promise<number> {
-    const suplencias = await tx.suplencia.findMany({
-      where: { usuarioId, terminadaEn: null, hasta: { gte: alDia(this.hoy()) } },
-    });
-    for (const suplencia of suplencias) {
-      await tx.suplencia.update({
-        where: { id: suplencia.id },
-        data: { terminadaEn: this.reloj.ahora() },
-      });
-      await this.bitacora.registrar(
-        {
-          accion: 'cargo.suplencia_terminada',
-          entidad: 'cargos',
-          entidadId: suplencia.cargoId,
-          antes: { suplente: suplencia.nombre },
-          despues: { motivo: 'Baja de la persona' },
-          actor,
-        },
-        tx,
-      );
-    }
-    return suplencias.length;
   }
 
   /** Las áreas de las que una persona es titular hoy, con sus hallazgos abiertos, y sus suplencias vigentes o próximas. */
@@ -711,6 +707,7 @@ export class CargosServicio {
           hasta: alDia(entrada.hasta),
         },
       });
+      await this.sincronizarRolEn(tx, persona.usuarioId, actor);
       await this.bitacora.registrar(
         {
           accion: 'cargo.suplencia_agregada',
@@ -731,6 +728,7 @@ export class CargosServicio {
       const suplencia = await tx.suplencia.findUnique({ where: { id } });
       if (suplencia?.terminadaEn !== null) throw new ErrorNoEncontrado('La suplencia no existe');
       await tx.suplencia.update({ where: { id }, data: { terminadaEn: this.reloj.ahora() } });
+      await this.sincronizarRolEn(tx, suplencia.usuarioId, actor);
       await this.bitacora.registrar(
         {
           accion: 'cargo.suplencia_terminada',

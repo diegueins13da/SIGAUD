@@ -6,6 +6,7 @@ import {
   type Conexion,
   type EntornoHttp,
 } from '../../soporte-pruebas/entorno-http.js';
+import { areaDePrueba } from '../../soporte-pruebas/fabricas.js';
 
 /**
  * Regla de ADR-091: todo Auditado tiene área y toda área tiene responsable.
@@ -16,6 +17,7 @@ const CARGOS = '/api/v1/administracion/cargos';
 const USUARIOS = '/api/v1/administracion/usuarios';
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
 let entorno: EntornoHttp;
+let AREA_PRUEBA = '';
 let admin: Conexion;
 let auditor: Conexion;
 let contador = 0;
@@ -40,9 +42,13 @@ async function auditadoConArea(): Promise<{ id: string; nombreUsuario: string }>
   const cargoId = (area.cuerpo.datos as { id: string }).id;
   const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
     nombreUsuario,
+    cargo: 'Auditor de pruebas',
+    telefono: '022345678',
+    areaPertenenciaId: AREA_PRUEBA,
+    oficina: 'Matriz',
     nombreCompleto: `Persona ${nombreUsuario}`,
     correo: `${nombreUsuario}@ejemplo.test`,
-    rol: 'auditado',
+    rol: 'usuario',
     cargoId,
   });
   expect(respuesta.estado).toBe(201);
@@ -51,6 +57,7 @@ async function auditadoConArea(): Promise<{ id: string; nombreUsuario: string }>
 
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
+  AREA_PRUEBA = await areaDePrueba(entorno.baseDatos.prisma);
   admin = await entorno.ingresar('admin');
   auditor = await entorno.ingresar('amolina');
 }, 120_000);
@@ -85,8 +92,8 @@ describe('toda área tiene responsable (ADR-091)', () => {
   });
 });
 
-describe('todo Auditado tiene área (ADR-091)', () => {
-  it('quien pierde su última área queda pendiente: desactivado y con su bitácora', async () => {
+describe('el rol Auditado lo da el área; la pertenencia es obligatoria (ADR-099)', () => {
+  it('quien deja de ser responsable vuelve a Usuario y sigue activo; el nuevo responsable pasa a Auditado', async () => {
     const anterior = await auditadoConArea();
     const otro = await auditadoConArea();
     const cargoDeAnterior = await entorno.baseDatos.prisma.titularCargo.findFirstOrThrow({
@@ -94,7 +101,7 @@ describe('todo Auditado tiene área (ADR-091)', () => {
       select: { cargoId: true },
     });
 
-    // El otro Auditado pasa a ser titular del área de `anterior`: `anterior` ya no tiene área.
+    // El otro pasa a ser responsable del área de `anterior`: `anterior` deja de responder por ella.
     const cambio = await entorno.peticion(
       'POST',
       `${CARGOS}/${cargoDeAnterior.cargoId}/cambio-titular`,
@@ -105,24 +112,35 @@ describe('todo Auditado tiene área (ADR-091)', () => {
 
     const persona = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
       where: { id: anterior.id },
+      include: { rolUsuario: { include: { rol: true } } },
     });
-    expect(persona.activo).toBe(false);
-    const pendiente = await entorno.baseDatos.prisma.bitacora.findFirst({
-      where: { accion: 'usuario.pendiente_de_area', entidadId: anterior.id },
+    expect(persona.activo).toBe(true);
+    expect(persona.rolUsuario?.rol.clave).toBe('usuario');
+    const cambioDeRol = await entorno.baseDatos.prisma.bitacora.findFirst({
+      where: {
+        accion: 'usuario.rol_cambiado',
+        entidadId: anterior.id,
+        despues: { path: ['rol'], equals: 'usuario' },
+      },
     });
-    expect(pendiente).not.toBeNull();
+    expect(cambioDeRol?.despues).toMatchObject({ rol: 'usuario' });
+
+    const nuevo = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { id: otro.id },
+      include: { rolUsuario: { include: { rol: true } } },
+    });
+    expect(nuevo.rolUsuario?.rol.clave).toBe('auditado');
   });
 
-  it('activar a un Auditado sin área responde AUDITADO_SIN_AREA', async () => {
+  it('activar a una persona sin área de pertenencia responde SIN_AREA_DE_PERTENENCIA', async () => {
     const persona = await auditadoConArea();
-    // Sin titularidades (la persona no tiene hallazgos a su nombre en esta prueba).
     await entorno.baseDatos.prisma.titularCargo.deleteMany({ where: { usuarioId: persona.id } });
     await entorno.baseDatos.prisma.usuario.update({
       where: { id: persona.id },
-      data: { activo: false },
+      data: { activo: false, areaPertenenciaId: null },
     });
     const respuesta = await entorno.peticion('POST', `${USUARIOS}/${persona.id}/habilitar`, admin);
     expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('AUDITADO_SIN_AREA');
+    expect(respuesta.cuerpo.error.codigo).toBe('SIN_AREA_DE_PERTENENCIA');
   });
 });

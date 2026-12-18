@@ -94,6 +94,7 @@ export class AlcanceDatosServicio {
           informe: informeEmitido,
         };
       case 'administrador':
+      case 'usuario':
         return NADA;
     }
   }
@@ -116,6 +117,7 @@ export class AlcanceDatosServicio {
           },
         };
       case 'administrador':
+      case 'usuario':
         return NADA;
     }
   }
@@ -131,6 +133,7 @@ export class AlcanceDatosServicio {
         return { eliminadoEn: null, estado: { in: ['aprobado', 'enviado'] } };
       case 'auditado':
       case 'administrador':
+      case 'usuario':
         return NADA;
     }
   }

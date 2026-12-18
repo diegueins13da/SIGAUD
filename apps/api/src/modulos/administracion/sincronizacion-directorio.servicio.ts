@@ -14,7 +14,7 @@ import { TrabajosServicio } from '../trabajos/trabajos.servicio.js';
 /** Nombre del trabajo programado. Corre cada 5 minutos y decide si ya toca sincronizar (ver `sincronizarSiToca`). */
 export const NOMBRE_TRABAJO_SINCRONIZACION_DIRECTORIO = 'directorio.sincronizar';
 const CADA_CINCO_MINUTOS = '*/5 * * * *';
-const CLAVE_ROL_NUEVO = 'auditado';
+const CLAVE_ROL_NUEVO = 'usuario';
 const TIPO_AVISO_CAMBIO_RESPONSABLE = 'directorio.cambio_responsable';
 const ESPERA_TRANSACCION_MS = 120_000;
 
@@ -125,14 +125,6 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
         const porNombre = new Map<string, PersonaLocal>(
           locales.map((u) => [u.nombreUsuario.toLowerCase(), u]),
         );
-        // Un Auditado representa un área (ADR-091): sin titular vigente no se activa.
-        const titularesVigentes = await tx.titularCargo.findMany({
-          where: { hasta: null, usuarioId: { not: null } },
-          select: { usuarioId: true },
-        });
-        const conArea = new Set(
-          titularesVigentes.flatMap((titular) => (titular.usuarioId ? [titular.usuarioId] : [])),
-        );
 
         for (const persona of personas) {
           const clave = persona.usuario.toLowerCase();
@@ -156,8 +148,8 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
                 atributosDirectorio: persona.atributos,
                 sincronizadoEn: ahora,
                 creadoPor: actor?.usuarioId ?? null,
-                // Nace pendiente de área: la Jefatura le asigna un área y después la activa (ADR-091).
-                activo: false,
+                // Nace activa y con el rol Usuario; su área sale del departamento del directorio (ADR-099).
+                activo: true,
                 rolUsuario: { create: { rolId: rol.id } },
               },
               select: { id: true },
@@ -182,9 +174,8 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
             continue;
           }
 
-          // Activa solo si el directorio la tiene activa y tiene área. Una cuenta ya activa sin área se conserva
-          // hasta que la Jefatura la revise; no se activa sola cuando le asignan un área (ADR-091).
-          const nuevoActivo = persona.activa && (conArea.has(existente.id) || existente.activo);
+          // Activa mientras el directorio la tenga activa (ADR-099).
+          const nuevoActivo = persona.activa;
           const cambioActivo = existente.activo !== nuevoActivo;
           await tx.usuario.update({
             where: { id: existente.id },
@@ -278,6 +269,8 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
           }
         }
 
+        await this.alinearAreasYRoles(tx, actor);
+
         await this.bitacora.registrar(
           {
             accion: 'directorio.sincronizado',
@@ -301,6 +294,80 @@ export class SincronizacionDirectorioServicio implements OnModuleInit {
       `Directorio sincronizado: ${resultado.creadas} nuevas, ${resultado.actualizadas} actualizadas, ${resultado.desactivadas} dadas de baja`,
     );
     return resultado;
+  }
+
+  /**
+   * Cada persona del directorio pertenece al área de su departamento, y tiene el rol Auditado solo si es responsable
+   * de un área o suplente (ADR-099). Corre al final de la sincronización, cuando ya existen las áreas nuevas.
+   */
+  private async alinearAreasYRoles(tx: ClienteBaseDatos, actor: Actor | null): Promise<void> {
+    const areas = await tx.cargo.findMany({
+      where: { eliminadoEn: null },
+      select: { id: true, area: true },
+    });
+    const idPorClave = new Map(areas.map((area) => [claveDeArea(area.area), area.id]));
+    const cuentas = await tx.usuario.findMany({
+      where: { origenAutenticacion: 'ldap' },
+      select: {
+        id: true,
+        nombreUsuario: true,
+        areaPertenenciaId: true,
+        atributosDirectorio: true,
+        rolUsuario: { select: { rol: { select: { clave: true } } } },
+      },
+    });
+    for (const cuenta of cuentas) {
+      const atributos = cuenta.atributosDirectorio;
+      const departamento =
+        atributos !== null && typeof atributos === 'object' && !Array.isArray(atributos)
+          ? atributos.departamento
+          : null;
+      const idArea =
+        typeof departamento === 'string' && departamento.trim() !== ''
+          ? idPorClave.get(claveDeArea(departamento))
+          : undefined;
+      if (idArea !== undefined && idArea !== cuenta.areaPertenenciaId) {
+        await tx.usuario.update({ where: { id: cuenta.id }, data: { areaPertenenciaId: idArea } });
+      }
+    }
+    const responsables = new Set<string>([
+      ...(
+        await tx.titularCargo.findMany({
+          where: { hasta: null, usuarioId: { not: null }, cargo: { eliminadoEn: null } },
+          select: { usuarioId: true },
+        })
+      ).flatMap((titular) => (titular.usuarioId ? [titular.usuarioId] : [])),
+      ...(
+        await tx.suplencia.findMany({
+          where: { terminadaEn: null, usuarioId: { not: null } },
+          select: { usuarioId: true },
+        })
+      ).flatMap((suplencia) => (suplencia.usuarioId ? [suplencia.usuarioId] : [])),
+    ]);
+    const rolUsuario = await tx.rol.findUniqueOrThrow({ where: { clave: 'usuario' } });
+    const rolAuditado = await tx.rol.findUniqueOrThrow({ where: { clave: 'auditado' } });
+    for (const cuenta of cuentas) {
+      const actual = cuenta.rolUsuario?.rol.clave;
+      if (actual !== 'usuario' && actual !== 'auditado') continue;
+      const destino = responsables.has(cuenta.id) ? 'auditado' : 'usuario';
+      if (destino === actual) continue;
+      await tx.rolUsuario.update({
+        where: { usuarioId: cuenta.id },
+        data: { rolId: destino === 'auditado' ? rolAuditado.id : rolUsuario.id },
+      });
+      await tx.sesion.deleteMany({ where: { usuarioId: cuenta.id } });
+      await this.bitacora.registrar(
+        {
+          accion: 'usuario.rol_cambiado',
+          entidad: 'usuarios',
+          entidadId: cuenta.id,
+          antes: { rol: actual },
+          despues: { rol: destino, motivo: 'sincronización con el directorio' },
+          actor,
+        },
+        tx,
+      );
+    }
   }
 
   private async registrarBajaDeDirectorio(

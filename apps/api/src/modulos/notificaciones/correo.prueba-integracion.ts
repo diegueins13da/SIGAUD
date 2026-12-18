@@ -6,6 +6,7 @@ import {
   DURACION_ALQUILER_SEGUNDOS,
   ESPERA_BASE_SEGUNDOS,
   MAXIMO_INTENTOS,
+  MARCA_AREA,
   calcularEsperaReintentoSegundos,
   type MensajeParaEncolar,
 } from './bandeja-salida.servicio.js';
@@ -245,5 +246,34 @@ describe('DespachoCorreoServicio', () => {
     await despacho.despachar();
     await bandeja.encolar(mensajeEjemplo('Dos'));
     expect(await bandeja.contarPorEstado()).toEqual({ pendiente: 1, enviado: 1, fallido: 0 });
+  });
+});
+
+describe('el nombre del área en los mensajes', () => {
+  it('un mensaje pendiente usa el nombre vigente al enviarse, y uno ya enviado conserva el que tuvo', async () => {
+    const cargo = await baseDatos.prisma.cargo.create({ data: { area: 'Contabilidad general' } });
+    const plantilla = (asunto: string): MensajeParaEncolar =>
+      mensajeEjemplo(`Traspaso de ${MARCA_AREA}: ${asunto}`, {
+        cargoId: cargo.id,
+        html: `<p>Titular de ${MARCA_AREA} & su equipo</p>`,
+      });
+    await bandeja.encolar(plantilla('enviado'));
+    await bandeja.encolar(plantilla('pendiente'));
+
+    // Se alquila y se envía el primero antes del cambio de nombre.
+    const primero = await bandeja.reclamarLote(1, reloj.ahora());
+    const idEnviado = primero[0]?.id ?? '';
+    await bandeja.marcarEnviado(idEnviado, reloj.ahora());
+    await baseDatos.prisma.cargo.update({
+      where: { id: cargo.id },
+      data: { area: 'Contabilidad y finanzas' },
+    });
+
+    const segundo = await bandeja.reclamarLote(1, reloj.ahora());
+    expect(segundo[0]?.asunto).toBe('Traspaso de Contabilidad y finanzas: pendiente');
+    expect(segundo[0]?.html).toContain('Titular de Contabilidad y finanzas & su equipo');
+
+    const enviado = await baseDatos.prisma.mensajeSalida.findUnique({ where: { id: idEnviado } });
+    expect(enviado?.asunto).toBe('Traspaso de Contabilidad general: enviado');
   });
 });

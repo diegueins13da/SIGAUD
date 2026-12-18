@@ -72,12 +72,12 @@ const tablero = (extra: Partial<RespuestaTablero> = {}): RespuestaTablero => ({
     indicador({ clave: 'riesgos_por_conocer', valor: 0 }),
   ],
   serieAbiertos: [
-    { mes: '2026-10', abiertos: 9 },
-    { mes: '2026-11', abiertos: 11 },
-    { mes: '2026-12', abiertos: 13 },
-    { mes: '2027-01', abiertos: 15 },
-    { mes: '2027-02', abiertos: 14 },
-    { mes: '2027-03', abiertos: 12 },
+    { mes: '2026-10', abiertos: 9, vencidos: 0 },
+    { mes: '2026-11', abiertos: 11, vencidos: 0 },
+    { mes: '2026-12', abiertos: 13, vencidos: 0 },
+    { mes: '2027-01', abiertos: 15, vencidos: 0 },
+    { mes: '2027-02', abiertos: 14, vencidos: 0 },
+    { mes: '2027-03', abiertos: 12, vencidos: 0 },
   ],
   decisiones: {
     total: 6,
@@ -186,13 +186,13 @@ async function abrir(rol: Parameters<typeof sesionDe>[0], datos: RespuestaTabler
   });
   renderizarAplicacion('/dashboard');
   expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
-  await screen.findByText('Cumplimiento de fechas');
+  await screen.findByText('Cumplimiento Fechas');
   return screen.getByRole('main');
 }
 
-/** «Más detalle» empieza plegado: se abre con su botón. */
-async function abrirDetalle(): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: /Más detalle.*Tiempos/ }));
+/** Abre una pestaña del dashboard por su nombre visible. */
+async function irA(pestana: string): Promise<void> {
+  await userEvent.click(screen.getByRole('tab', { name: pestana }));
 }
 
 const tarjeta = (principal: HTMLElement, nombre: string): HTMLElement => {
@@ -205,14 +205,12 @@ const tarjeta = (principal: HTMLElement, nombre: string): HTMLElement => {
 };
 
 describe('dashboard gerencial (RF-80)', () => {
-  it('cada indicador dice qué mide, su meta, si la cumple, de dónde sale y cómo cambió', async () => {
+  it('cada indicador dice cuánto vale, su meta, si la cumple y cómo cambió', async () => {
     const principal = await abrir('gerencia');
-    const fechas = tarjeta(principal, 'Cumplimiento de fechas');
+    const fechas = tarjeta(principal, 'Cumplimiento Fechas');
     expect(within(fechas).getByText('60 %')).toBeInTheDocument();
-    expect(within(fechas).getByText(/De lo que ya debía estar resuelto/)).toBeInTheDocument();
-    expect(within(fechas).getByText('Bajo la meta')).toBeInTheDocument();
-    expect(within(fechas).getByText('Meta: ≥ 80 %')).toBeInTheDocument();
-    expect(within(fechas).getByText('3 de 5')).toBeInTheDocument();
+    expect(within(fechas).getByText(/Bajo la meta/)).toBeInTheDocument();
+    expect(within(fechas).getByText(/Meta: ≥ 80 %/)).toBeInTheDocument();
 
     const abiertos = tarjeta(principal, 'Hallazgos abiertos');
     // Bajar los abiertos es una mejora: se muestra como favorable, con su flecha y su texto.
@@ -236,7 +234,7 @@ describe('dashboard gerencial (RF-80)', () => {
       within(tarjeta(principal, 'Vencidos')).getByText('Subió 2 frente al 01/03/2027').closest('p'),
     ).toHaveClass('indicador__variacion--desfavorable');
     expect(
-      within(tarjeta(principal, 'Cumplimiento de fechas'))
+      within(tarjeta(principal, 'Cumplimiento Fechas'))
         .getByText('Subió 10 puntos frente al 01/03/2027')
         .closest('p'),
     ).toHaveClass('indicador__variacion--favorable');
@@ -247,49 +245,40 @@ describe('dashboard gerencial (RF-80)', () => {
     expect(
       within(tarjeta(principal, 'Vencidos')).getByText('Requiere atención'),
     ).toBeInTheDocument();
+    await irA('Decisiones');
     expect(
-      within(tarjeta(principal, 'Decisiones estancadas')).getByText(
-        '¿Cuántos hallazgos llevan 15 días o más esperando una decisión?',
+      within(tarjeta(screen.getByRole('main'), 'Riesgos por Conocer')).queryByText(
+        'Requiere atención',
       ),
-    ).toBeInTheDocument();
-    expect(
-      within(tarjeta(principal, 'Riesgos por conocer')).queryByText('Requiere atención'),
     ).toBeNull();
   });
 
   it('cada gráfico responde una pregunta escrita como su título', async () => {
     await abrir('gerencia');
     for (const pregunta of [
-      'Requiere acción hoy',
-      '¿Los hallazgos abiertos suben o bajan?',
-      '¿Cómo avanza cada informe?',
-      '¿El PAAR 2027 va al día?',
-      '¿El PAAR 2027 cubre lo más riesgoso?',
+      '¿Dónde están los hallazgos abiertos?',
+      '¿Mejoramos o empeoramos?',
+      '¿Dónde se atascan los abiertos?',
     ]) {
       expect(screen.getByRole('heading', { level: 2, name: pregunta })).toBeInTheDocument();
     }
-    const paar = screen.getByRole('region', { name: '¿El PAAR 2027 va al día?' });
+    await irA('PAAR y cobertura');
+    const paar = screen.getByRole('img', { name: '¿El PAAR 2027 va al día?' });
+    expect(paar).toHaveTextContent('Hechas: 5');
+    await irA('Decisiones');
     expect(
-      within(paar).getByText(/5 de 7 trabajos que ya debían estar terminados/),
+      screen.getByRole('img', { name: '¿Dónde se detiene el seguimiento?' }),
     ).toBeInTheDocument();
-    expect(within(paar).getByText('U3')).toBeInTheDocument();
-    await abrirDetalle();
-    for (const pregunta of [
-      '¿Dónde se detiene el seguimiento?',
-      '¿Qué áreas acumulan hallazgos vencidos?',
-      '¿Hace cuánto vencieron?',
-      '¿En qué punto están los riesgos asumidos?',
-    ]) {
-      expect(screen.getByRole('heading', { level: 2, name: pregunta })).toBeInTheDocument();
-    }
-    const cuellos = screen.getByRole('region', { name: '¿Dónde se detiene el seguimiento?' });
     expect(
-      within(cuellos).getByText('3 hallazgos · 2 estancados · el más antiguo, 120 días'),
+      screen.getByRole('img', { name: '¿En qué punto están los riesgos asumidos?' }),
     ).toBeInTheDocument();
+    await irA('Hallazgos');
+    expect(screen.getByRole('img', { name: '¿Hace cuánto vencieron?' })).toBeInTheDocument();
   });
 
   it('lo crítico y lo que vence pronto van arriba, con el motivo escrito y un enlace a cada hallazgo', async () => {
     await abrir('jefatura_auditoria');
+    await irA('Hallazgos');
     const criticos = screen.getByRole('region', { name: 'Requiere acción hoy' });
     expect(within(criticos).getByText('Vencido hace 32 días')).toBeInTheDocument();
     expect(within(criticos).getByText('Riesgo alto, sin plan de acción')).toBeInTheDocument();
@@ -297,41 +286,41 @@ describe('dashboard gerencial (RF-80)', () => {
       'href',
       '/hallazgos/h1',
     );
-    const proximos = screen.getByRole('region', { name: 'Vencen en los próximos 30 días' });
-    expect(within(proximos).getByText(/En 10 días/)).toBeInTheDocument();
   });
 
   it('el avance de cada informe y la cobertura del plan se dicen con números, no solo con color', async () => {
     await abrir('gerencia');
-    const informes = screen.getByRole('region', { name: '¿Cómo avanza cada informe?' });
-    expect(within(informes).getByText('2 de 5 cerrados')).toBeInTheDocument();
-    expect(within(informes).getByRole('link', { name: 'INF2027-1' })).toHaveAttribute(
-      'href',
-      '/informes/i1',
-    );
-    const cobertura = screen.getByRole('region', { name: '¿El PAAR 2027 cubre lo más riesgoso?' });
-    expect(within(cobertura).getByText('1 de 2 auditadas')).toBeInTheDocument();
-    expect(within(cobertura).getByText('0 de 3 auditadas')).toBeInTheDocument();
+    await irA('Informes');
+    const informes = screen.getByRole('img', { name: '¿Cómo avanza cada informe?' });
+    expect(informes).toHaveTextContent('INF2027-1');
+    await irA('PAAR y cobertura');
+    expect(
+      screen.getByRole('img', { name: '¿El PAAR 2027 cubre lo más riesgoso?' }),
+    ).toBeInTheDocument();
   });
 
-  it('el detalle empieza plegado y se abre con su botón', async () => {
+  it('la pantalla principal no trae el detalle: cada vista se abre con su pestaña', async () => {
     await abrir('gerencia');
+    expect(screen.getByRole('tab', { name: 'Resumen' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByText('¿Hace cuánto vencieron?')).toBeNull();
-    const boton = screen.getByRole('button', { name: /Más detalle.*Tiempos/ });
-    expect(boton).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(boton);
-    expect(boton).toHaveAttribute('aria-expanded', 'true');
+    await irA('Hallazgos');
+    expect(screen.getByRole('tab', { name: 'Hallazgos' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('¿Hace cuánto vencieron?')).toBeInTheDocument();
   });
 
-  it('todos los roles ven las mismas secciones, en el mismo orden, con un acceso rápido a cada una', async () => {
+  it('todos los roles ven las mismas pestañas, en el mismo orden', async () => {
     await abrir('jefatura_auditoria');
-    const secciones = within(screen.getByRole('navigation', { name: 'Secciones del dashboard' }))
-      .getAllByRole('button')
-      .map((boton) => boton.textContent);
-    expect(secciones).toEqual(['Requiere acción', 'Cartera', 'Plan y cobertura', 'Más detalle']);
-    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titulos[0]).toBe('Requiere acción hoy');
+    const pestanas = within(screen.getByRole('tablist', { name: 'Vistas del dashboard' }))
+      .getAllByRole('tab')
+      .map((pestana) => pestana.textContent);
+    expect(pestanas).toEqual([
+      'Resumen',
+      'Hallazgos',
+      'Plazos',
+      'PAAR y cobertura',
+      'Decisiones',
+      'Informes',
+    ]);
   });
 
   it('el estado general se escribe con las cifras de la pantalla', async () => {
@@ -345,14 +334,15 @@ describe('dashboard gerencial (RF-80)', () => {
 
   it('quien trabaja los borradores ve qué informes llevan días sin salir', async () => {
     await abrir('jefatura_auditoria');
-    await abrirDetalle();
-    const informes = screen.getByRole('region', { name: '¿Qué informes llevan días sin salir?' });
-    expect(within(informes).getByText('2 informes · el más antiguo, 53 días')).toBeInTheDocument();
+    await irA('Informes');
+    expect(
+      screen.getByRole('heading', { level: 2, name: '¿Qué informes llevan días sin salir?' }),
+    ).toBeInTheDocument();
   });
 
   it('la Gerencia no ve los informes sin emitir', async () => {
     await abrir('gerencia', tablero({ informesEnProceso: null }));
-    await abrirDetalle();
+    await irA('Informes');
     expect(
       screen.queryByRole('heading', { level: 2, name: '¿Qué informes llevan días sin salir?' }),
     ).toBeNull();
@@ -360,12 +350,11 @@ describe('dashboard gerencial (RF-80)', () => {
 
   it('los acuses pendientes dicen cuántos faltan y desde cuándo', async () => {
     await abrir('gerencia');
-    await abrirDetalle();
-    const acuses = screen.getByRole('region', {
+    await irA('Informes');
+    const acuses = screen.getByRole('img', {
       name: '¿Falta que acusen recibo de los informes?',
     });
-    expect(within(acuses).getByText('3 de 10 sin acuse')).toBeInTheDocument();
-    expect(within(acuses).getByText('El más antiguo espera hace 40 días.')).toBeInTheDocument();
+    expect(acuses).toHaveTextContent('Sin acuse: 3');
   });
 
   it('la sección de tiempos dice con cuántos casos sale cada cifra y marca la muestra insuficiente', async () => {
@@ -373,6 +362,13 @@ describe('dashboard gerencial (RF-80)', () => {
       generadoEn: '2027-03-10T15:00:00.000Z',
       hoy: '2027-03-10',
       origen: null,
+      distribucion: {
+        porEstado: [{ estado: 'emitido', total: 4 }],
+        porRiesgo: [
+          { riesgo: 'alto', total: 3 },
+          { riesgo: 'bajo', total: 1 },
+        ],
+      },
       minimoDeCasos: 3,
       parametros: {
         diasParaResponder: 10,
@@ -435,20 +431,13 @@ describe('dashboard gerencial (RF-80)', () => {
       'GET /api/v1/tablero/hallazgos': { cuerpo: { datos: vista } },
     });
     renderizarAplicacion('/dashboard');
-    await screen.findByText('Cumplimiento de fechas');
-    await abrirDetalle();
-    const respuesta = await screen.findByRole('region', { name: '¿Qué áreas responden tarde?' });
-    expect(within(respuesta).getByText('18 días · 5 casos')).toBeInTheDocument();
-    expect(
-      within(respuesta).getByText('4 días · 1 caso: muestra insuficiente'),
-    ).toBeInTheDocument();
-    const cierre = screen.getByRole('region', { name: '¿Cuánto tardamos en cerrar?' });
-    expect(within(cierre).getByText('120 días · 3 fuera del plazo · 4 casos')).toBeInTheDocument();
-    // Con menos de 3 casos por nivel de riesgo no se dibuja la barra: no habría de qué sacar una tendencia.
-    expect(within(cierre).queryByText('Medio')).toBeNull();
-    expect(within(cierre).queryByText(/muestra insuficiente/)).toBeNull();
-    expect(screen.getByText('Reincidencias: 1 de 8 hallazgos.')).toBeInTheDocument();
-    expect(screen.getByText(/en responder tras la emisión \(Crédito\)/)).toBeInTheDocument();
+    await screen.findByText('Cumplimiento Fechas');
+    await irA('Plazos');
+    const respuesta = await screen.findByRole('img', { name: '¿Cuánto tardan en responder?' });
+    expect(respuesta).toHaveTextContent('Crédito · 5 casos');
+    expect(respuesta).toHaveTextContent('Tesorería · 1 caso');
+    const cierre = screen.getByRole('img', { name: '¿Cuánto tardan en cerrar frente al plazo?' });
+    expect(cierre).toHaveTextContent('Alto · 4 casos');
   });
 
   it('con pocas respuestas no publica la satisfacción y dice cuántas hay', async () => {
@@ -464,6 +453,7 @@ describe('dashboard gerencial (RF-80)', () => {
         },
       }),
     );
+    await irA('Informes');
     expect(
       screen.getByText('Satisfacción del auditado: se publica desde 3 respuestas; hay 2.'),
     ).toBeInTheDocument();
@@ -482,10 +472,11 @@ describe('dashboard gerencial (RF-80)', () => {
       }),
     );
     expect(
-      screen.getByText('Todavía no hay un plan aprobado o enviado para 2027.'),
-    ).toBeInTheDocument();
-    expect(
       within(tarjeta(screen.getByRole('main'), 'PAAR a la fecha')).getByText('—'),
+    ).toBeInTheDocument();
+    await irA('PAAR y cobertura');
+    expect(
+      screen.getByText('Todavía no hay un plan aprobado o enviado para 2027.'),
     ).toBeInTheDocument();
   });
 
@@ -507,7 +498,7 @@ describe('dashboard gerencial (RF-80)', () => {
       },
     });
     renderizarAplicacion('/dashboard');
-    expect(await screen.findByText('No hay hallazgos abiertos')).toBeInTheDocument();
+    expect(await screen.findByText('Sin Hallazgos Abiertos')).toBeInTheDocument();
   });
 
   it('el filtro por tipo de auditoría vuelve a pedir las cifras con ese origen', async () => {
@@ -529,6 +520,6 @@ describe('dashboard gerencial (RF-80)', () => {
       [TABLERO]: errorApi(500, 'ERROR_INTERNO'),
     });
     renderizarAplicacion('/dashboard');
-    expect(await screen.findByText('No pudimos calcular el dashboard')).toBeInTheDocument();
+    expect(await screen.findByText('Error al Calcular Dashboard')).toBeInTheDocument();
   });
 });

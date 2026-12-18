@@ -40,10 +40,25 @@ const esCerrado = (estado: EstadoHallazgo): boolean =>
   (ESTADOS_HALLAZGO_CERRADO as readonly string[]).includes(estado);
 
 /** Hallazgos abiertos en un día: ya existían y todavía no se habían cerrado. Se reconstruye con las fechas de alta y cierre. */
+function estabaAbiertoAl(h: HallazgoParaTablero, dia: string): boolean {
+  return h.creadoEl <= dia && (!esCerrado(h.estado) || (h.cerradoEl !== null && h.cerradoEl > dia));
+}
+
 export function abiertosAl(hallazgos: readonly HallazgoParaTablero[], dia: string): number {
+  return hallazgos.filter((h) => estabaAbiertoAl(h, dia)).length;
+}
+
+/**
+ * Hallazgos vencidos al cierre de `dia`: abiertos con plazo cuya fecha compromiso ya había pasado. Usa la fecha
+ * compromiso vigente (no reconstruye las reprogramaciones), así que es una aproximación para meses anteriores.
+ */
+export function vencidosAl(hallazgos: readonly HallazgoParaTablero[], dia: string): number {
   return hallazgos.filter(
     (h) =>
-      h.creadoEl <= dia && (!esCerrado(h.estado) || (h.cerradoEl !== null && h.cerradoEl > dia)),
+      estabaAbiertoAl(h, dia) &&
+      (ESTADOS_HALLAZGO_CON_PLAZO as readonly string[]).includes(h.estado) &&
+      h.fechaCompromiso !== null &&
+      h.fechaCompromiso < dia,
   ).length;
 }
 
@@ -54,15 +69,16 @@ function ultimoDiaDelMes(mes: string): string {
   return fecha.toISOString().slice(0, 10);
 }
 
-/** Hallazgos abiertos al cierre de cada uno de los últimos meses (el actual, hasta hoy), del más antiguo al actual. */
+/** Hallazgos abiertos y vencidos al cierre de cada uno de los últimos meses (el actual, hasta hoy), del más antiguo al actual. */
 export function serieDeAbiertos(
   hallazgos: readonly HallazgoParaTablero[],
   hoy: string,
   cantidadDeMeses: number,
-): { mes: string; abiertos: number }[] {
+): { mes: string; abiertos: number; vencidos: number }[] {
   return mesesHasta(hoy, cantidadDeMeses).map((mes) => {
     const cierre = ultimoDiaDelMes(mes);
-    return { mes, abiertos: abiertosAl(hallazgos, cierre < hoy ? cierre : hoy) };
+    const dia = cierre < hoy ? cierre : hoy;
+    return { mes, abiertos: abiertosAl(hallazgos, dia), vencidos: vencidosAl(hallazgos, dia) };
   });
 }
 

@@ -181,6 +181,16 @@ describe('ingreso con usuario y contraseña (RF-01)', () => {
     });
   });
 
+  it('una persona con rol Usuario (sin funciones, ADR-099) no ingresa aunque la contraseña sea correcta', async () => {
+    const { estado, cuerpo } = await ingresar('uvillacis');
+    expect(estado).toBe(401);
+    expect(cuerpo.error.codigo).toBe('CREDENCIALES_INVALIDAS');
+    const cuenta = await baseDatos.prisma.usuario.findUnique({
+      where: { nombreUsuario: 'uvillacis' },
+    });
+    expect(cuenta?.intentosFallidos).toBe(0);
+  });
+
   it('guarda solo el SHA-256 del token de sesión, nunca el token', async () => {
     const { conexion } = await ingresar('gortiz');
     const sesiones = await baseDatos.prisma.sesion.findMany({

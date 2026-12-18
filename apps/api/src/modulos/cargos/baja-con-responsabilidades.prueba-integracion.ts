@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RespuestaCargo, RespuestaResponsabilidades, RespuestaUsuario } from '@sigaud/shared';
-import { crearHallazgo } from '../../soporte-pruebas/fabricas.js';
+import { crearHallazgo, areaDePrueba } from '../../soporte-pruebas/fabricas.js';
 import {
   RelojPrueba,
   iniciarEntornoHttp,
@@ -9,12 +9,14 @@ import {
   type EntornoHttp,
 } from '../../soporte-pruebas/entorno-http.js';
 
-/** Dar de baja a una persona que es titular de áreas: el reemplazo se resuelve en la misma operación (ADR-070). */
+/** Una persona con áreas o suplencias a su cargo no se da de baja ni se elimina (ADR-097). */
 
 const CARGOS = '/api/v1/administracion/cargos';
 const USUARIOS = '/api/v1/administracion/usuarios';
+const BASE_SUPLENCIAS = '/api/v1/administracion/suplencias';
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
 let entorno: EntornoHttp;
+let AREA_PRUEBA = '';
 let admin: Conexion;
 let contador = 0;
 
@@ -38,9 +40,13 @@ async function nuevoAuditado(): Promise<{ id: string; nombreUsuario: string }> {
   const cargoId = (area.cuerpo.datos as { id: string }).id;
   const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
     nombreUsuario,
+    cargo: 'Auditor de pruebas',
+    telefono: '022345678',
+    areaPertenenciaId: AREA_PRUEBA,
+    oficina: 'Matriz',
     nombreCompleto: `Persona ${nombreUsuario}`,
     correo: `${nombreUsuario}@ejemplo.test`,
-    rol: 'auditado',
+    rol: 'usuario',
     cargoId,
   });
   expect(respuesta.estado).toBe(201);
@@ -72,6 +78,7 @@ async function reautenticar(): Promise<void> {
 
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
+  AREA_PRUEBA = await areaDePrueba(entorno.baseDatos.prisma);
   admin = await entorno.ingresar('admin');
 }, 120_000);
 
@@ -104,6 +111,10 @@ describe('responsabilidades de una persona', () => {
     // Un Auditado siempre tiene área (A-04); una persona sin áreas es, p. ej., un auditor.
     const creada = await entorno.peticion('POST', USUARIOS, admin, {
       nombreUsuario: 'sinarea',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Persona sin área',
       correo: 'sinarea@ejemplo.test',
       rol: 'auditor',
@@ -115,130 +126,84 @@ describe('responsabilidades de una persona', () => {
   });
 });
 
-describe('desactivar a un titular', () => {
-  it('con hallazgos abiertos exige reemplazo y no cambia nada', async () => {
+describe('desactivar y eliminar a una persona con responsabilidades', () => {
+  it('con un área no se desactiva ni se elimina, y no cambia nada', async () => {
     const a = await nuevoAuditado();
     const area = await nuevaArea(a.id, true);
-    const respuesta = await entorno.peticion('POST', `${USUARIOS}/${a.id}/deshabilitar`, admin, {
+    const desactiva = await entorno.peticion('POST', `${USUARIOS}/${a.id}/deshabilitar`, admin, {
       motivo: 'Se va',
     });
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('REEMPLAZO_REQUERIDO');
+    expect(desactiva.estado).toBe(422);
+    expect(desactiva.cuerpo.error.codigo).toBe('TIENE_RESPONSABILIDADES');
     expect((await persona(a.nombreUsuario)).activo).toBe(true);
     expect((await cargoPorId(area))?.titular?.nombre).toBe(`Persona ${a.nombreUsuario}`);
+
+    // Puede pedir confirmar la identidad antes de evaluar la regla.
+    const elimina = await entorno.peticion('DELETE', `${USUARIOS}/${a.id}`, admin, {
+      motivo: 'Error de carga',
+    });
+    if (elimina.estado === 403) await reautenticar();
+    const eliminacion = await entorno.peticion('DELETE', `${USUARIOS}/${a.id}`, admin, {
+      motivo: 'Error de carga',
+    });
+    expect(eliminacion.estado).toBe(422);
+    expect(eliminacion.cuerpo.error.codigo).toBe('TIENE_RESPONSABILIDADES');
+    expect((await usuarios()).some((u) => u.id === a.id)).toBe(true);
   });
 
-  it('con reemplazo: traspasa los hallazgos, avisa al nuevo titular y desactiva la cuenta', async () => {
-    const a = await nuevoAuditado();
-    const b = await nuevoAuditado();
-    const area = await nuevaArea(a.id, true);
-    const correosAntes = await entorno.baseDatos.prisma.mensajeSalida.count();
-    const respuesta = await entorno.peticion('POST', `${USUARIOS}/${a.id}/deshabilitar`, admin, {
-      motivo: 'Renunció',
-      reemplazos: [{ cargoId: area, usuarioId: b.id }],
-    });
-    expect(respuesta.estado).toBe(204);
-    expect((await persona(a.nombreUsuario)).activo).toBe(false);
-    const cargo = await cargoPorId(area);
-    expect(cargo?.titular?.nombre).toBe(`Persona ${b.nombreUsuario}`);
-    // Cada hallazgo abierto deja constancia del cambio y el nuevo titular recibe el aviso.
-    const eventos = await entorno.baseDatos.prisma.eventoHallazgo.count({
-      where: { tipo: 'titular_cambiado', hallazgo: { cargoId: area } },
-    });
-    expect(eventos).toBe(1);
-    expect(await entorno.baseDatos.prisma.mensajeSalida.count()).toBeGreaterThan(correosAntes);
-    // La persona ya no representa ninguna área.
-    expect((await persona(a.nombreUsuario)).areas).toEqual([]);
-  });
-
-  it('el reemplazo no puede ser la misma persona ni alguien que no sea Auditado, y no queda nada a medias', async () => {
-    const a = await nuevoAuditado();
-    const area = await nuevaArea(a.id, true);
-    const consigo = await entorno.peticion('POST', `${USUARIOS}/${a.id}/deshabilitar`, admin, {
-      motivo: 'x',
-      reemplazos: [{ cargoId: area, usuarioId: a.id }],
-    });
-    expect(consigo.cuerpo.error.codigo).toBe('REEMPLAZO_INVALIDO');
-    const auditor = (await usuarios()).find((u) => u.nombreUsuario === 'amolina');
-    const aOtroRol = await entorno.peticion('POST', `${USUARIOS}/${a.id}/deshabilitar`, admin, {
-      motivo: 'x',
-      reemplazos: [{ cargoId: area, usuarioId: auditor?.id ?? '' }],
-    });
-    expect(aOtroRol.estado).toBe(422);
-    expect(aOtroRol.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
-    expect((await persona(a.nombreUsuario)).activo).toBe(true);
-    expect((await cargoPorId(area))?.titular?.nombre).toBe(`Persona ${a.nombreUsuario}`);
-  });
-
-  it('un área sin hallazgos abiertos puede quedar sin titular', async () => {
-    const a = await nuevoAuditado();
-    const area = await nuevaArea(a.id, false);
-    const respuesta = await entorno.peticion('POST', `${USUARIOS}/${a.id}/deshabilitar`, admin, {
-      motivo: 'Se va',
-    });
-    expect(respuesta.estado).toBe(204);
-    expect((await cargoPorId(area))?.titular).toBeNull();
-    const retiro = await entorno.baseDatos.prisma.bitacora.findFirst({
-      where: { accion: 'cargo.titular_retirado', entidadId: area },
-    });
-    expect(retiro).not.toBeNull();
-  });
-
-  it('termina sus suplencias vigentes', async () => {
+  it('una suplencia vigente bloquea la baja; al terminarla deja de contar', async () => {
     const titular = await nuevoAuditado();
-    const suplente = await nuevoAuditado();
     const area = await nuevaArea(titular.id, false);
+    const suplente = await nuevoAuditado();
     const suplencia = await entorno.peticion('POST', `${CARGOS}/${area}/suplencias`, admin, {
-      nombre: 'x',
-      correo: 'x@ejemplo.test',
+      nombre: 'Persona suplente',
+      correo: `${suplente.nombreUsuario}@ejemplo.test`,
       usuarioId: suplente.id,
       desde: '2027-03-10',
       hasta: '2027-03-31',
     });
     expect(suplencia.estado).toBe(201);
-    expect((await cargoPorId(area))?.suplencias).toHaveLength(1);
-    const datos = (
+    const id = (suplencia.cuerpo.datos as { id: string }).id;
+    const enCurso = (
       await entorno.peticion('GET', `${USUARIOS}/${suplente.id}/responsabilidades`, admin)
     ).cuerpo.datos as RespuestaResponsabilidades;
-    expect(datos.suplencias).toBe(1);
-    const baja = await entorno.peticion('POST', `${USUARIOS}/${suplente.id}/deshabilitar`, admin, {
-      motivo: 'Se va',
-    });
-    expect(baja.estado).toBe(204);
-    expect((await cargoPorId(area))?.suplencias).toHaveLength(0);
+    expect(enCurso.suplencias).toBe(1);
+
+    const terminada = await entorno.peticion('DELETE', `${BASE_SUPLENCIAS}/${id}`, admin);
+    expect(terminada.estado).toBe(204);
+    const despues = (
+      await entorno.peticion('GET', `${USUARIOS}/${suplente.id}/responsabilidades`, admin)
+    ).cuerpo.datos as RespuestaResponsabilidades;
+    expect(despues.suplencias).toBe(0);
   });
-});
 
-describe('eliminar a un titular', () => {
-  it('con reemplazo pasa el área y la cuenta desaparece sin dejar referencias colgando', async () => {
-    const a = await nuevoAuditado();
-    const b = await nuevoAuditado();
-    const area = await nuevaArea(a.id, true);
-    const sinReemplazo = await entorno.peticion('DELETE', `${USUARIOS}/${a.id}`, admin, {
+  it('una persona sin responsabilidades se desactiva y se elimina sin reemplazo', async () => {
+    const creada = await entorno.peticion('POST', USUARIOS, admin, {
+      nombreUsuario: 'sinresp',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
+      nombreCompleto: 'Persona sin responsabilidades',
+      correo: 'sinresp@ejemplo.test',
+      rol: 'auditor',
+    });
+    const id = (creada.cuerpo.datos as { id: string }).id;
+    expect(
+      (await entorno.peticion('POST', `${USUARIOS}/${id}/deshabilitar`, admin, { motivo: 'Se va' }))
+        .estado,
+    ).toBe(204);
+    // Desactivada y sin historial, se puede eliminar (con reautenticación si la pide).
+    let eliminacion = await entorno.peticion('DELETE', `${USUARIOS}/${id}`, admin, {
       motivo: 'Error de carga',
     });
-    // Puede pedir confirmar la identidad antes de evaluar la regla.
-    if (sinReemplazo.estado === 403) await reautenticar();
-    const sin = await entorno.peticion('DELETE', `${USUARIOS}/${a.id}`, admin, {
-      motivo: 'Error de carga',
-    });
-    expect(sin.estado).toBe(422);
-    expect(sin.cuerpo.error.codigo).toBe('REEMPLAZO_REQUERIDO');
-
-    const con = await entorno.peticion('DELETE', `${USUARIOS}/${a.id}`, admin, {
-      motivo: 'Error de carga',
-      reemplazos: [{ cargoId: area, usuarioId: b.id }],
-    });
-    expect(con.estado).toBe(204);
-    expect((await usuarios()).some((u) => u.id === a.id)).toBe(false);
-    expect((await cargoPorId(area))?.titular?.nombre).toBe(`Persona ${b.nombreUsuario}`);
-    // El titular anterior se conserva con su nombre, pero ya no apunta a una cuenta inexistente.
-    const anteriores = await entorno.baseDatos.prisma.titularCargo.findMany({
-      where: { cargoId: area, hasta: { not: null } },
-    });
-    expect(anteriores).toHaveLength(1);
-    expect(anteriores[0]?.usuarioId).toBeNull();
-    expect(anteriores[0]?.nombreTitular).toBe(`Persona ${a.nombreUsuario}`);
+    if (eliminacion.estado === 403) {
+      await reautenticar();
+      eliminacion = await entorno.peticion('DELETE', `${USUARIOS}/${id}`, admin, {
+        motivo: 'Error de carga',
+      });
+    }
+    expect(eliminacion.estado).toBe(204);
   });
 });
 
@@ -272,7 +237,7 @@ describe('asignar un área al editar una persona', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('CARGO_CON_TITULAR');
   });
 
-  it('solo para una cuenta con el rol de Auditado', async () => {
+  it('cualquier cuenta activa puede responder por un área, y su rol de Auditor no cambia (ADR-099)', async () => {
     const auditor = await persona('amolina');
     const libre = (
       await entorno.peticion('POST', CARGOS, admin, { area: `Libre ${String(++contador)}` })
@@ -281,7 +246,11 @@ describe('asignar un área al editar una persona', () => {
       version: auditor.version,
       cargoId: libre.id,
     });
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+    expect(respuesta.estado).toBe(204);
+    const cuenta = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { id: auditor.id },
+      include: { rolUsuario: { include: { rol: true } } },
+    });
+    expect(cuenta.rolUsuario?.rol.clave).toBe('auditor');
   });
 });

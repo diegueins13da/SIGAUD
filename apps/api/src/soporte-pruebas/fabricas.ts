@@ -63,3 +63,13 @@ export async function crearEntregable(
     data: { hallazgoId, descripcion: 'Entregable de prueba', estado },
   });
 }
+
+/** Un área de la demostración: a ella pertenecen las personas que crean las pruebas (ADR-099). */
+export async function areaDePrueba(prisma: PrismaClient): Promise<string> {
+  const area = await prisma.cargo.findFirstOrThrow({
+    where: { eliminadoEn: null },
+    orderBy: { area: 'asc' },
+    select: { id: true },
+  });
+  return area.id;
+}

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { POLITICA_CONTENIDO } from '../comun/cabeceras-seguridad.js';
 import { contieneByteNulo } from '../comun/tuberia-zod.js';
 import { armarCorreoHtml } from '../modulos/notificaciones/plantilla-correo.js';
-import { crearHallazgo } from '../soporte-pruebas/fabricas.js';
+import { crearHallazgo, areaDePrueba } from '../soporte-pruebas/fabricas.js';
 import {
   ORIGEN_PERMITIDO,
   RelojPrueba,
@@ -21,6 +21,7 @@ import {
 
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
 let entorno: EntornoHttp;
+let AREA_PRUEBA = '';
 let admin: Conexion;
 let jefatura: Conexion;
 
@@ -56,6 +57,7 @@ const FILTRACIONES =
 
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
+  AREA_PRUEBA = await areaDePrueba(entorno.baseDatos.prisma);
   admin = await entorno.ingresar('admin');
   jefatura = await entorno.ingresar('pvega');
 }, 120_000);
@@ -149,9 +151,13 @@ describe('entradas hostiles no rompen ni filtran nada (ASVS 5)', () => {
       conexion: admin,
       cuerpo: JSON.stringify({
         nombreUsuario: 'largo1',
+        cargo: 'Auditor de pruebas',
+        telefono: '022345678',
+        areaPertenenciaId: AREA_PRUEBA,
+        oficina: 'Matriz',
         nombreCompleto: 'a'.repeat(200_000),
         correo: 'largo@ejemplo.test',
-        rol: 'auditado',
+        rol: 'usuario',
       }),
     });
     expect(respuesta.statusCode).toBe(400);
@@ -160,9 +166,13 @@ describe('entradas hostiles no rompen ni filtran nada (ASVS 5)', () => {
   it('un byte nulo dentro de un texto no provoca un error 500 (PostgreSQL no lo admite)', async () => {
     const respuesta = await entorno.peticion('POST', '/api/v1/administracion/usuarios', admin, {
       nombreUsuario: 'nulo1',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Ana\u0000Pérez',
       correo: 'nulo1@ejemplo.test',
-      rol: 'auditado',
+      rol: 'usuario',
     });
     expect(respuesta.estado).toBeLessThan(500);
   });
@@ -174,9 +184,13 @@ describe('entradas hostiles no rompen ni filtran nada (ASVS 5)', () => {
     expect(respuesta.statusCode).toBe(400);
     const anidado = await entorno.peticion('POST', '/api/v1/administracion/usuarios', admin, {
       nombreUsuario: 'nulo2',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Ana Pérez',
       correo: 'nulo2@ejemplo.test',
-      rol: 'auditado',
+      rol: 'usuario',
       extra: { profundo: ['limpio', 'sucio\u0000'] },
     });
     expect(anidado.estado).toBe(400);
@@ -253,6 +267,10 @@ describe('asignación masiva (ASVS 5.1.2)', () => {
   it('los campos que no son del esquema se ignoran: nadie fija su propio hash ni su estado al crear una cuenta', async () => {
     const respuesta = await entorno.peticion('POST', '/api/v1/administracion/usuarios', admin, {
       nombreUsuario: 'masiva1',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Persona Masiva',
       correo: 'masiva1@ejemplo.test',
       rol: 'auditor',

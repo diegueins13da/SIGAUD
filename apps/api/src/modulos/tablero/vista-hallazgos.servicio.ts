@@ -119,11 +119,21 @@ export class VistaHallazgosServicio {
       metaCumplimiento: definicion?.meta ?? null,
     };
     const vista = armarVistaDeHallazgos(hallazgos, parametros);
+    const porEstado = new Map<string, number>();
+    const porRiesgo = new Map<RiesgoHallazgo, number>();
+    for (const hallazgo of hallazgos) {
+      porEstado.set(hallazgo.estado, (porEstado.get(hallazgo.estado) ?? 0) + 1);
+      porRiesgo.set(hallazgo.riesgo, (porRiesgo.get(hallazgo.riesgo) ?? 0) + 1);
+    }
     return {
       generadoEn: ahora.toISOString(),
       hoy,
       origen,
       minimoDeCasos: MINIMO_DE_CASOS,
+      distribucion: {
+        porEstado: [...porEstado].map(([estado, total]) => ({ estado, total })),
+        porRiesgo: [...porRiesgo].map(([riesgo, total]) => ({ riesgo, total })),
+      },
       parametros: {
         diasParaResponder: parametros.diasParaResponder,
         plazoDeCierre: parametros.plazoDeCierre,

@@ -173,6 +173,11 @@ export const REGLAS_ALERTA: readonly {
 
 /** Nombre y descripción por defecto de cada rol base; la cooperativa puede renombrarlos (RF-96). */
 export const ROLES_BASE: Record<ClaveRolBase, { nombre: string; descripcion: string }> = {
+  usuario: {
+    nombre: 'Usuario',
+    descripcion:
+      'Persona de la cooperativa sin permisos de auditoría. Pasa a Auditado al ser responsable de un área',
+  },
   auditor: {
     nombre: 'Auditor',
     descripcion: 'Integrante del equipo de auditoría bajo la Jefatura',
@@ -218,8 +223,13 @@ export async function cargarConfiguracionPorDefecto(
 ): Promise<void> {
   for (const clave of CLAVES_ROL_BASE) {
     // La clave sale de la lista fija de roles base, no de datos externos.
-    // eslint-disable-next-line security/detect-object-injection
-    await cliente.rol.create({ data: { clave, ...ROLES_BASE[clave] } });
+    // Upsert: la migración que añade el rol Usuario (ADR-099) puede haberlo creado ya.
+    await cliente.rol.upsert({
+      where: { clave },
+      // eslint-disable-next-line security/detect-object-injection
+      create: { clave, ...ROLES_BASE[clave] },
+      update: {},
+    });
   }
 
   await cliente.configuracionAuditoria.create({

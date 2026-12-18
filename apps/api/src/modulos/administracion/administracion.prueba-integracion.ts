@@ -7,6 +7,7 @@ import type {
   RespuestaSmtp,
   RespuestaUsuario,
 } from '@sigaud/shared';
+import { areaDePrueba } from '../../soporte-pruebas/fabricas.js';
 import {
   RelojPrueba,
   iniciarEntornoHttp,
@@ -18,6 +19,7 @@ import {
 const BASE = '/api/v1/administracion';
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
 let entorno: EntornoHttp;
+let AREA_PRUEBA = '';
 let admin: Conexion;
 let jefatura: Conexion;
 let auditor: Conexion;
@@ -29,11 +31,22 @@ const nueva: {
   correo: string;
   rol: string;
   cargoId?: string;
+  cargo: string;
+  telefono: string;
+  areaPertenenciaId: string;
+  oficina: string;
 } = {
   nombreUsuario: 'lcondor',
   nombreCompleto: 'Lucía Cóndor',
   correo: 'lucia.condor@ejemplo.test',
-  rol: 'auditado',
+  rol: 'usuario',
+  cargo: 'Auditor de pruebas',
+  telefono: '022345678',
+  // Se lee al usarla: el área de prueba se conoce cuando arranca el entorno.
+  get areaPertenenciaId() {
+    return AREA_PRUEBA;
+  },
+  oficina: 'Matriz',
 };
 
 /** Crea un cargo sin titular y devuelve su identificador. */
@@ -67,6 +80,7 @@ async function buscar(nombreUsuario: string): Promise<RespuestaUsuario> {
 
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
+  AREA_PRUEBA = await areaDePrueba(entorno.baseDatos.prisma);
   admin = await entorno.ingresar('admin');
   jefatura = await entorno.ingresar('pvega');
   auditor = await entorno.ingresar('amolina');
@@ -78,8 +92,14 @@ afterAll(async () => {
 });
 
 describe('administración: permisos', () => {
-  it('solo el Administrador entra; las acciones sensibles piden reautenticación', async () => {
-    for (const ruta of ['usuarios', 'roles', 'configuracion/smtp', 'reglas-alerta', 'sistema']) {
+  it('solo el Administrador entra a personas y roles; la Jefatura no (ADR-101); las acciones sensibles piden reautenticación', async () => {
+    for (const ruta of ['usuarios', 'roles']) {
+      expect((await entorno.peticion('GET', `${BASE}/${ruta}`, nuevaConexion())).estado).toBe(401);
+      expect((await entorno.peticion('GET', `${BASE}/${ruta}`, jefatura)).estado).toBe(403);
+      expect((await entorno.peticion('GET', `${BASE}/${ruta}`, auditor)).estado).toBe(403);
+      expect((await entorno.peticion('GET', `${BASE}/${ruta}`, admin)).estado).toBe(200);
+    }
+    for (const ruta of ['configuracion/smtp', 'reglas-alerta', 'sistema']) {
       expect((await entorno.peticion('GET', `${BASE}/${ruta}`, nuevaConexion())).estado).toBe(401);
       expect((await entorno.peticion('GET', `${BASE}/${ruta}`, jefatura)).estado).toBe(403);
       expect((await entorno.peticion('GET', `${BASE}/${ruta}`, auditor)).estado).toBe(403);
@@ -98,6 +118,7 @@ describe('usuarios (RF-100, SoD-1)', () => {
     const respuesta = await entorno.peticion('POST', `${BASE}/usuarios`, admin, nueva);
     expect(respuesta.estado).toBe(201);
     const usuario = await buscar('lcondor');
+    // La cuenta nace con un área que responde (cargoId): queda como Auditado (ADR-099).
     expect(usuario.rol.clave).toBe('auditado');
     expect(usuario.sinContrasena).toBe(true);
     expect(usuario.activo).toBe(true);
@@ -112,9 +133,61 @@ describe('usuarios (RF-100, SoD-1)', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('una cuenta local exige cargo, teléfono y oficina, y los guarda para editarlos (ADR-098)', async () => {
+    const base = {
+      nombreUsuario: 'faltantes',
+      nombreCompleto: 'Persona Faltante',
+      correo: 'faltante@ejemplo.test',
+      rol: 'auditor',
+    };
+    const sinDatos = await entorno.peticion('POST', `${BASE}/usuarios`, admin, base);
+    expect(sinDatos.estado).toBe(400);
+    const vacio = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
+      ...base,
+      cargo: 'Auditor',
+      telefono: '',
+      oficina: 'Matriz',
+    });
+    expect(vacio.estado).toBe(400);
+    expect(
+      await entorno.baseDatos.prisma.usuario.count({ where: { nombreUsuario: 'faltantes' } }),
+    ).toBe(0);
+
+    const creada = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
+      ...base,
+      cargo: 'Auditor',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
+    });
+    expect(creada.estado).toBe(201);
+    const id = (creada.cuerpo.datos as { id: string }).id;
+    const usuario = await buscar('faltantes');
+    expect(usuario.atributosDirectorio).toEqual({
+      cargo: 'Auditor',
+      telefono: '022345678',
+      oficina: 'Matriz',
+    });
+
+    const editada = await entorno.peticion('PATCH', `${BASE}/usuarios/${id}`, admin, {
+      version: usuario.version,
+      oficina: 'Agencia Norte',
+    });
+    expect(editada.estado).toBe(204);
+    expect((await buscar('faltantes')).atributosDirectorio).toEqual({
+      cargo: 'Auditor',
+      telefono: '022345678',
+      oficina: 'Agencia Norte',
+    });
+  });
+
   it('la Jefatura crea cuentas locales, queda registrada como quien las creó y no crea Administradores', async () => {
     const creada = await entorno.peticion('POST', `${BASE}/usuarios`, jefatura, {
       nombreUsuario: 'jrios',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Jorge Ríos',
       correo: 'jorge.rios@ejemplo.test',
       rol: 'auditor',
@@ -134,6 +207,10 @@ describe('usuarios (RF-100, SoD-1)', () => {
 
     const admin2 = await entorno.peticion('POST', `${BASE}/usuarios`, jefatura, {
       nombreUsuario: 'otroadmin',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Otro Administrador',
       correo: 'otro.admin@ejemplo.test',
       rol: 'administrador',
@@ -143,9 +220,13 @@ describe('usuarios (RF-100, SoD-1)', () => {
 
     const auditorCrea = await entorno.peticion('POST', `${BASE}/usuarios`, auditor, {
       nombreUsuario: 'xauditor',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Xavier Auditor',
       correo: 'xavier@ejemplo.test',
-      rol: 'auditado',
+      rol: 'usuario',
     });
     expect(auditorCrea.estado).toBe(403);
   });
@@ -188,6 +269,10 @@ describe('usuarios (RF-100, SoD-1)', () => {
     // Solo una persona a la vez: otra Jefatura no puede recibir el segundo rol mientras esté asignado.
     const segunda = await entorno.peticion('POST', `${BASE}/usuarios`, jefatura, {
       nombreUsuario: 'jdos',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Julia Dos',
       correo: 'julia.dos@ejemplo.test',
       rol: 'jefatura_auditoria',
@@ -234,6 +319,10 @@ describe('usuarios (RF-100, SoD-1)', () => {
   it('SoD-1: la misma persona no puede tener otra cuenta con otro rol', async () => {
     const otraCuenta = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
       nombreUsuario: 'lucia2',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'LUCIA   condor',
       correo: 'otra@ejemplo.test',
       rol: 'auditor',
@@ -246,6 +335,10 @@ describe('usuarios (RF-100, SoD-1)', () => {
     const usuarioRepetido = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
       ...nueva,
       nombreUsuario: 'LCONDOR',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Otra Persona',
       correo: 'distinto@ejemplo.test',
     });
@@ -253,12 +346,20 @@ describe('usuarios (RF-100, SoD-1)', () => {
     const correoRepetido = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
       ...nueva,
       nombreUsuario: 'otro',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Otra Persona',
     });
     expect(correoRepetido.estado).toBe(409);
     const sinRol = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
       ...nueva,
       nombreUsuario: 'nuevo',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Persona Nueva',
       correo: 'nuevo@ejemplo.test',
       rol: 'no_existe',
@@ -267,17 +368,34 @@ describe('usuarios (RF-100, SoD-1)', () => {
     expect(sinRol.cuerpo.error.codigo).toBe('ROL_NO_EXISTE');
   });
 
-  it('edita con control de versión; cambiar el rol cierra sus sesiones', async () => {
-    const usuario = await buscar('lcondor');
-    const bien = await entorno.peticion('PATCH', `${BASE}/usuarios/${usuario.id}`, admin, {
+  it('edita con control de versión; quien responde por un área no cambia de rol a mano (ADR-099)', async () => {
+    const responsable = await buscar('lcondor');
+    const conRol = await entorno.peticion('PATCH', `${BASE}/usuarios/${responsable.id}`, admin, {
       rol: 'gerencia',
-      version: usuario.version,
+      version: responsable.version,
+    });
+    expect(conRol.estado).toBe(422);
+    expect(conRol.cuerpo.error.codigo).toBe('ROL_AUDITADO_DERIVADO');
+
+    // Sin área, la persona sí puede cambiar su rol; una versión vieja responde 409.
+    const alta = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
+      ...nueva,
+      nombreUsuario: 'cambio1',
+      nombreCompleto: 'Cambia Rol',
+      correo: 'cambia.rol@ejemplo.test',
+      cargoId: undefined,
+    });
+    expect(alta.estado).toBe(201);
+    const persona = await buscar('cambio1');
+    const bien = await entorno.peticion('PATCH', `${BASE}/usuarios/${persona.id}`, admin, {
+      rol: 'gerencia',
+      version: persona.version,
     });
     expect(bien.estado).toBe(204);
-    expect((await buscar('lcondor')).rol.clave).toBe('gerencia');
-    const viejo = await entorno.peticion('PATCH', `${BASE}/usuarios/${usuario.id}`, admin, {
-      rol: 'auditado',
-      version: usuario.version,
+    expect((await buscar('cambio1')).rol.clave).toBe('gerencia');
+    const viejo = await entorno.peticion('PATCH', `${BASE}/usuarios/${persona.id}`, admin, {
+      rol: 'usuario',
+      version: persona.version,
     });
     expect(viejo.estado).toBe(409);
   });
@@ -301,7 +419,7 @@ describe('usuarios (RF-100, SoD-1)', () => {
     expect(cambioDeRol.cuerpo.error.codigo).toBe('ACCION_SOBRE_SI_MISMO');
   });
 
-  it('deshabilita y habilita, y al deshabilitar cierra las sesiones', async () => {
+  it('no da de baja a quien tiene un área a su cargo, y sí a quien no tiene ninguna', async () => {
     const colega = await entorno.ingresar('enavarrete');
     const usuario = await buscar('enavarrete');
     const sinMotivo = await entorno.peticion(
@@ -311,41 +429,32 @@ describe('usuarios (RF-100, SoD-1)', () => {
       {},
     );
     expect(sinMotivo.estado).toBe(400);
-    // Es titular de un área con hallazgos abiertos: primero hay que decir quién la reemplaza (ADR-070).
-    const sinReemplazo = await entorno.peticion(
+    // Es titular de un área: primero se cambia su responsable desde Áreas (ADR-097).
+    const conArea = await entorno.peticion(
       'POST',
       `${BASE}/usuarios/${usuario.id}/deshabilitar`,
       admin,
-      { motivo: 'Dejó la cooperativa' },
+      { motivo: 'Se va' },
     );
-    expect(sinReemplazo.estado).toBe(422);
-    expect(sinReemplazo.cuerpo.error.codigo).toBe('REEMPLAZO_REQUERIDO');
+    expect(conArea.estado).toBe(422);
+    expect(conArea.cuerpo.error.codigo).toBe('TIENE_RESPONSABILIDADES');
     expect((await buscar('enavarrete')).activo).toBe(true);
-    const { areas } = (
-      await entorno.peticion('GET', `${BASE}/usuarios/${usuario.id}/responsabilidades`, admin)
-    ).cuerpo.datos as { areas: { cargoId: string }[] };
-    const reemplazo = await buscar('crios');
-    expect(
-      (
-        await entorno.peticion('POST', `${BASE}/usuarios/${usuario.id}/deshabilitar`, admin, {
-          motivo: 'Dejó la cooperativa',
-          reemplazos: areas.map((area) => ({ cargoId: area.cargoId, usuarioId: reemplazo.id })),
-        })
-      ).estado,
-    ).toBe(204);
-    expect((await buscar('enavarrete')).activo).toBe(false);
     expect((await entorno.peticion('GET', '/api/v1/autenticacion/sesion', colega)).estado).toBe(
-      401,
+      200,
     );
-    // Sin área no se vuelve a activar: primero hay que asignarle un área (ADR-091).
-    const sinArea = await entorno.peticion(
+
+    // Sin áreas ni suplencias, la baja cierra sus sesiones.
+    const libre = await buscar('amolina');
+    const otra = await entorno.ingresar('amolina');
+    const baja = await entorno.peticion(
       'POST',
-      `${BASE}/usuarios/${usuario.id}/habilitar`,
+      `${BASE}/usuarios/${libre.id}/deshabilitar`,
       admin,
+      { motivo: 'Se va' },
     );
-    expect(sinArea.estado).toBe(422);
-    expect(sinArea.cuerpo.error.codigo).toBe('AUDITADO_SIN_AREA');
-    expect((await buscar('enavarrete')).activo).toBe(false);
+    expect(baja.estado).toBe(204);
+    expect((await entorno.peticion('GET', '/api/v1/autenticacion/sesion', otra)).estado).toBe(401);
+    expect((await buscar('amolina')).activo).toBe(false);
   });
 
   it('cierra las sesiones de otra persona y restablece su doble factor (con reautenticación)', async () => {
@@ -378,6 +487,10 @@ describe('usuarios (RF-100, SoD-1)', () => {
   it('elimina solo cuentas sin historial', async () => {
     const creada = await entorno.peticion('POST', `${BASE}/usuarios`, admin, {
       nombreUsuario: 'temporal',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Cuenta Temporal',
       correo: 'temporal@ejemplo.test',
       // Un auditor no representa un área: sin hallazgos ni historial, la cuenta sí se puede eliminar.

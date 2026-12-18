@@ -7,6 +7,7 @@ import {
   type Conexion,
   type EntornoHttp,
 } from '../../soporte-pruebas/entorno-http.js';
+import { areaDePrueba } from '../../soporte-pruebas/fabricas.js';
 
 /** Catálogo de áreas sugeridas y vinculación de cargos con cuentas de usuario (ADR-069). */
 
@@ -14,6 +15,7 @@ const CARGOS = '/api/v1/administracion/cargos';
 const USUARIOS = '/api/v1/administracion/usuarios';
 const reloj = new RelojPrueba(new Date('2027-03-10T15:00:00Z'));
 let entorno: EntornoHttp;
+let AREA_PRUEBA = '';
 let admin: Conexion;
 let jefatura: Conexion;
 
@@ -46,9 +48,13 @@ async function crearAuditado(nombreUsuario: string, extra: object = {}) {
       ).id;
   return entorno.peticion('POST', USUARIOS, admin, {
     nombreUsuario,
+    cargo: 'Auditor de pruebas',
+    telefono: '022345678',
+    areaPertenenciaId: AREA_PRUEBA,
+    oficina: 'Matriz',
     nombreCompleto: `Persona ${nombreUsuario}`,
     correo: `${nombreUsuario}@ejemplo.test`,
-    rol: 'auditado',
+    rol: 'usuario',
     ...(cargoId ? { cargoId } : {}),
     ...extra,
   });
@@ -56,6 +62,7 @@ async function crearAuditado(nombreUsuario: string, extra: object = {}) {
 
 beforeAll(async () => {
   entorno = await iniciarEntornoHttp(reloj);
+  AREA_PRUEBA = await areaDePrueba(entorno.baseDatos.prisma);
   admin = await entorno.ingresar('admin');
   jefatura = await entorno.ingresar('pvega');
 }, 120_000);
@@ -117,36 +124,27 @@ describe('titular elegido de la lista de cuentas', () => {
     expect((await usuarios()).find((u) => u.id === usuarioId)?.areas).toContain('Marketing');
   });
 
-  it('rechaza a quien no es Auditado: ve datos de otros roles y no debe responder por un área', async () => {
+  it('cualquier persona activa con correo puede responder por un área, de cualquier rol, y su rol no cambia (ADR-099)', async () => {
     const auditorId = await idDe('amolina');
     const respuesta = await entorno.peticion('POST', CARGOS, admin, {
       area: 'Planificación',
       titular: { nombre: 'x', correo: 'x@ejemplo.test', usuarioId: auditorId, desde: '2027-03-10' },
     });
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+    expect(respuesta.estado).toBe(201);
+    const persona = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { id: auditorId },
+      include: { rolUsuario: { include: { rol: true } } },
+    });
+    expect(persona.rolUsuario?.rol.clave).toBe('auditor');
   });
-
   it('rechaza una cuenta desactivada como titular o suplente', async () => {
     expect((await crearAuditado('inactivo1')).estado).toBe(201);
     const usuarioId = await idDe('inactivo1');
-    const deshabilitada = await entorno.peticion(
-      'POST',
-      `${USUARIOS}/${usuarioId}/deshabilitar`,
-      admin,
-      {
-        motivo: 'Prueba',
-      },
-    );
-    // Puede exigir confirmar la identidad: en ese caso se intenta de nuevo ya confirmada.
-    if (deshabilitada.estado === 403) {
-      await entorno.peticion('POST', '/api/v1/autenticacion/reautenticar', admin, {
-        contrasena: 'demo',
-      });
-      await entorno.peticion('POST', `${USUARIOS}/${usuarioId}/deshabilitar`, admin, {
-        motivo: 'Prueba',
-      });
-    }
+    // Un Auditado con área no se da de baja (ADR-097): la cuenta se desactiva directamente en la base de la prueba.
+    await entorno.baseDatos.prisma.usuario.update({
+      where: { id: usuarioId },
+      data: { activo: false },
+    });
     const cargoId = (await cargos())[0]?.id ?? '';
     const suplente = await entorno.peticion('POST', `${CARGOS}/${cargoId}/suplencias`, admin, {
       nombre: 'x',
@@ -156,7 +154,7 @@ describe('titular elegido de la lista de cuentas', () => {
       hasta: '2027-03-20',
     });
     expect(suplente.estado).toBe(422);
-    expect(suplente.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+    expect(suplente.cuerpo.error.codigo).toBe('PERSONA_SIN_CUENTA_ACTIVA');
   });
 
   it('no admite a una persona escrita a mano: las áreas solo relacionan con una cuenta (ADR-071)', async () => {
@@ -215,10 +213,7 @@ describe('jefe del área elegido de las cuentas (ADR-071)', () => {
   it('rechaza una cuenta desactivada o que no existe', async () => {
     expect((await crearAuditado('jefebaja')).estado).toBe(201);
     const id = await idDe('jefebaja');
-    const baja = await entorno.peticion('POST', `${USUARIOS}/${id}/deshabilitar`, admin, {
-      motivo: 'Prueba',
-    });
-    expect(baja.estado).toBe(204);
+    await entorno.baseDatos.prisma.usuario.update({ where: { id }, data: { activo: false } });
     for (const jefeUsuarioId of [id, '00000000-0000-4000-8000-000000000000']) {
       const respuesta = await entorno.peticion('POST', CARGOS, admin, {
         area: `Jefe inválido ${jefeUsuarioId.slice(0, 4)}`,
@@ -302,20 +297,42 @@ describe('área al crear una persona', () => {
     expect((await usuarios()).some((u) => u.nombreUsuario === 'segundo')).toBe(false);
   });
 
-  it('solo una persona con el rol de Auditado puede representar un área', async () => {
+  it('un área puede tener como responsable a una persona de otro rol: el rol de Auditor no cambia (ADR-099)', async () => {
     const cargo = await entorno.peticion('POST', CARGOS, admin, { area: 'Proyectos' });
     const cargoId = (cargo.cuerpo.datos as { id: string }).id;
     const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
       nombreUsuario: 'otroauditor',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Otro Auditor',
       correo: 'otroauditor@ejemplo.test',
       rol: 'auditor',
       cargoId,
     });
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+    expect(respuesta.estado).toBe(201);
+    const persona = await entorno.baseDatos.prisma.usuario.findUniqueOrThrow({
+      where: { nombreUsuario: 'otroauditor' },
+      include: { rolUsuario: { include: { rol: true } } },
+    });
+    expect(persona.rolUsuario?.rol.clave).toBe('auditor');
   });
 
+  it('no se puede crear con el rol Auditado a mano: lo da el área (ADR-099)', async () => {
+    const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
+      nombreUsuario: 'manualauditado',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
+      nombreCompleto: 'Auditado Manual',
+      correo: 'manual@ejemplo.test',
+      rol: 'auditado',
+    });
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('ROL_AUDITADO_DERIVADO');
+  });
   it('un área que no existe responde 404 y no crea la cuenta', async () => {
     const respuesta = await crearAuditado('fantasma', {
       cargoId: '00000000-0000-4000-8000-000000000000',
@@ -362,20 +379,22 @@ describe('cargar el área desde el catálogo al crear o editar a una persona (AD
     expect((await cargos()).filter((c) => c.area === area.nombre)).toHaveLength(1);
   });
 
-  it('solo para el rol de Auditado, y si falla no queda el cargo creado a medias', async () => {
+  it('si la cuenta no se puede crear, no queda el cargo creado a medias', async () => {
     const area = await sugerida('Asesoría Jurídica');
     const respuesta = await entorno.peticion('POST', USUARIOS, admin, {
-      nombreUsuario: 'juridicoauditor',
+      nombreUsuario: 'amolina',
+      cargo: 'Auditor de pruebas',
+      telefono: '022345678',
+      areaPertenenciaId: AREA_PRUEBA,
+      oficina: 'Matriz',
       nombreCompleto: 'Auditor Jurídico',
       correo: 'juridicoauditor@ejemplo.test',
       rol: 'auditor',
       areaSugeridaId: area.id,
     });
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('PERSONA_NO_ES_AUDITADO');
+    expect(respuesta.estado).toBe(409);
     expect((await cargos()).some((c) => c.area === area.nombre)).toBe(false);
   });
-
   it('un área sugerida que no existe responde 404 y no crea la cuenta', async () => {
     const respuesta = await crearAuditado('sinsugerida', {
       areaSugeridaId: '00000000-0000-4000-8000-000000000000',
@@ -407,6 +426,28 @@ describe('un solo titular por área (ADR-072)', () => {
       expect(repetida.estado).toBe(409);
       expect(repetida.cuerpo.error.codigo).toBe('DUPLICADO');
     }
+  });
+
+  it('al renombrar un área tampoco se admite un nombre que coincida con otra sin importar mayúsculas o tildes', async () => {
+    const nombre = `Contabilidad renombre ${Date.now()}`;
+    await entorno.peticion('POST', CARGOS, admin, { area: nombre });
+    const otra = await entorno.peticion('POST', CARGOS, admin, {
+      area: `Tesorería renombre ${Date.now()}`,
+    });
+    expect(otra.estado).toBe(201);
+    const id = (otra.cuerpo.datos as { id: string }).id;
+    const version = (await cargos()).find((c) => c.id === id)?.version;
+    const repetida = await entorno.peticion('PATCH', `${CARGOS}/${id}`, admin, {
+      area: nombre.toUpperCase(),
+      version,
+    });
+    expect(repetida.estado).toBe(409);
+    expect(repetida.cuerpo.error.codigo).toBe('DUPLICADO');
+    const cambio = await entorno.peticion('PATCH', `${CARGOS}/${id}`, admin, {
+      area: `Otra área renombre ${Date.now()}`,
+      version,
+    });
+    expect(cambio.estado).toBe(204);
   });
 
   it('una persona nueva no puede quedar titular de «Tecnología de la Información» si «Jefatura de TI» ya tiene titular', async () => {

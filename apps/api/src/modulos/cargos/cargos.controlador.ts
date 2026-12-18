@@ -25,7 +25,7 @@ const identificador = () => new TuberiaZod(esquemaIdentificador, '(identificador
 export class CargosAdminControlador {
   constructor(private readonly cargos: CargosServicio) {}
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('responsables.administrar')
   @Get()
   async listar() {
     return { datos: await this.cargos.listar() };
@@ -69,7 +69,7 @@ export class CargosAdminControlador {
     await this.cargos.eliminar(id, entrada, actor);
   }
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('responsables.administrar')
   @Post(':id/cambio-titular/previsualizar')
   @HttpCode(200)
   async previsualizar(
@@ -79,7 +79,7 @@ export class CargosAdminControlador {
     return { datos: await this.cargos.previsualizarTraspaso(id, entrada) };
   }
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('responsables.administrar')
   @Post(':id/cambio-titular')
   @HttpCode(204)
   async cambiarTitular(
@@ -90,7 +90,7 @@ export class CargosAdminControlador {
     await this.cargos.cambiarTitular(id, entrada, actor);
   }
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('responsables.administrar')
   @Post(':id/suplencias')
   async agregarSuplencia(
     @ActorActual() actor: Actor,
@@ -106,7 +106,7 @@ export class CargosAdminControlador {
 export class SuplenciasControlador {
   constructor(private readonly cargos: CargosServicio) {}
 
-  @RequierePermiso('sistema.administrar')
+  @RequierePermiso('responsables.administrar')
   @Delete(':id')
   @HttpCode(204)
   async terminar(

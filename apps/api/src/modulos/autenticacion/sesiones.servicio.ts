@@ -92,7 +92,12 @@ export class SesionesServicio {
     const { inactividadMinutos } = await this.configuracion.obtener();
     const estado = evaluarSesion(sesion, ahora, inactividadMinutos);
     const rol = sesion.usuario.rolUsuario?.rol;
-    if (estado.startsWith('expirada') || !sesion.usuario.activo || !rol) {
+    if (
+      estado.startsWith('expirada') ||
+      !sesion.usuario.activo ||
+      !rol ||
+      rol.clave === 'usuario'
+    ) {
       await this.prisma.sesion.deleteMany({ where: { id } });
       return null;
     }
