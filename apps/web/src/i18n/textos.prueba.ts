@@ -3,7 +3,7 @@ import { mensajeDeError, t } from './textos';
 
 describe('t', () => {
   it('devuelve el texto de una clave anidada', () => {
-    expect(t('ingreso.titulo')).toBe('Ingreso a SIGAUD');
+    expect(t('ingreso.titulo')).toBe('Ingreso SIGAUD');
   });
 
   it('devuelve la propia clave si no existe, para que el fallo se vea', () => {

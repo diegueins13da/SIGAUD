@@ -149,7 +149,7 @@ describe('informe trimestral (RF-82)', () => {
     });
     renderizarAplicacion('/trimestral');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Informe trimestral' }),
+      await screen.findByRole('heading', { level: 1, name: 'Informe Trimestral' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('3.er trimestre de 2026')).toBeInTheDocument();
     expect(screen.getByText('Espera la revisión de la Jefatura')).toBeInTheDocument();
@@ -349,8 +349,6 @@ describe('revisión de accesos (RF-101)', () => {
   it('el Administrador no la certifica: no entra', async () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('administrador')) });
     renderizarAplicacion('/revision-accesos');
-    expect(
-      await screen.findByText('No tiene acceso a esta sección', { selector: 'p' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Sin Acceso', { selector: 'p' })).toBeInTheDocument();
   });
 });

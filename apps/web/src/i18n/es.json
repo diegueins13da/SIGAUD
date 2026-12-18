@@ -11,7 +11,7 @@
     "no": "No"
   },
   "ingreso": {
-    "titulo": "Ingreso a SIGAUD",
+    "titulo": "Ingreso SIGAUD",
     "subtitulo": "Sistema de Seguimiento de Auditoría",
     "usuario": "Usuario",
     "usuarioAyuda": "El nombre de usuario que le entregó el Administrador.",
@@ -20,21 +20,21 @@
     "campoObligatorio": "Este dato es obligatorio.",
     "sesionTerminada": "Su sesión terminó. Ingrese de nuevo para continuar.",
     "verificacion": {
-      "titulo": "Verificación en dos pasos",
+      "titulo": "Verificación Dos Pasos",
       "descripcion": "Escriba el código de 6 dígitos de su aplicación autenticadora, o uno de sus códigos de recuperación.",
       "codigo": "Código",
       "verificar": "Verificar",
       "configurar": "Configurar la aplicación autenticadora"
     },
     "inscripcion": {
-      "titulo": "Active la verificación en dos pasos",
+      "titulo": "Activar Verificación Dos Pasos",
       "descripcion": "Su rol exige un segundo factor. Escanee el código QR con una aplicación autenticadora y escriba el código de 6 dígitos que muestra.",
       "qr": "Código QR para su aplicación autenticadora",
       "secreto": "¿No puede escanear? Escriba esta clave en la aplicación:",
       "activar": "Activar"
     },
     "recuperacion": {
-      "titulo": "Guarde sus códigos de recuperación",
+      "titulo": "Códigos Recuperación",
       "descripcion": "Cada código sirve una sola vez si pierde acceso a su aplicación autenticadora. Se muestran solo ahora: guárdelos en un lugar seguro.",
       "listo": "Ya los guardé"
     }
@@ -73,10 +73,7 @@
     "INTEGRANTE_CON_HORAS": "Esa persona tiene horas asignadas en el plan. Desactívela en lugar de quitarla.",
     "CARGO_CON_HALLAZGOS": "El área tiene hallazgos y no se puede eliminar: se conserva para la trazabilidad.",
     "CARGO_DEL_DIRECTORIO": "Esta área viene del directorio: no se elimina, se apaga para hallazgos.",
-    "PERSONA_NO_ES_AUDITADO": "La persona debe tener una cuenta activa con el rol de Auditado y un correo registrado.",
     "JEFE_NO_VALIDO": "El jefe del área debe ser una cuenta activa con correo registrado.",
-    "REEMPLAZO_REQUERIDO": "La persona es titular de áreas con hallazgos abiertos: elija quién las reemplaza.",
-    "REEMPLAZO_INVALIDO": "El reemplazo no puede ser la misma persona que se da de baja.",
     "CARGO_CON_TITULAR": "El área ya tiene titular. Cámbielo desde Cargos para que se avise y se traspasen los hallazgos abiertos.",
     "ACCION_SOBRE_SI_MISMO": "No puede hacer esto con su propia cuenta: se quedaría sin acceso.",
     "ULTIMO_ADMINISTRADOR": "Debe quedar al menos un Administrador activo.",
@@ -132,20 +129,18 @@
       "PUNTOS_IMPACTO_INCOMPLETOS": "Falta algún punto de la escala de impacto.",
       "PUNTOS_PROBABILIDAD_INCOMPLETOS": "Falta algún punto de la escala de probabilidad.",
       "FORMATO_INVALIDO": "El formato de «{campo}» no es válido.",
-      "AUDITADO_SIN_AREA": "El auditado debe tener un área. Elija el área que representa.",
       "INVALIDO": "El valor de «{campo}» no es válido.",
       "REQUERIDO": "Falta «{campo}».",
       "VALOR_MUY_BAJO": "El valor de «{campo}» es demasiado bajo.",
       "VALOR_MUY_ALTO": "El valor de «{campo}» es demasiado alto.",
       "NO_EXISTE": "«{campo}» no existe.",
-      "FECHA_FUTURA": "«{campo}» no puede ser posterior a hoy.",
+      "FECHA_FUTURA": "La fecha de envío no puede ser posterior a hoy.",
       "NO_EDITABLE": "«{campo}» no se puede cambiar en este indicador.",
       "PATRON_REPETIDO": "Los dos tipos de informe no pueden usar el mismo patrón de código.",
       "CAMPO_DESCONOCIDO": "Hay un dato que no corresponde.",
       "TEXTO_INVALIDO": "Hay un texto con caracteres que no se pueden guardar.",
       "FUERA_DE_ESCALA": "«{campo}» no puede ser mayor que el tamaño de la escala de riesgo.",
       "REPETIDO": "«{campo}» está repetido.",
-      "FECHA_FUTURA": "La fecha de envío no puede ser posterior a hoy.",
       "NO_APLICA": "«{campo}» solo aplica a las solicitudes de la dirección.",
       "SIN_CAMBIOS": "No hay nada que cambiar: los datos son los mismos que ya tiene la actividad.",
       "SIN_MESES": "La actividad no tiene meses programados; márquelos antes de reprogramarla.",
@@ -158,7 +153,6 @@
     "MOTIVO_REQUERIDO": "Escriba el motivo.",
     "COBERTURA_RIESGO_INCOMPLETA": "Hay unidades de riesgo obligatorio sin trabajo ni justificación.",
     "UNIDAD_CON_ACTIVIDADES": "La unidad tiene actividades en el plan. Elimínelas o muévalas primero.",
-    "AUDITADO_SIN_AREA": "El auditado debe tener un área antes de activarse. Asígnele un área.",
     "AREA_SIN_RESPONSABLE": "Esa área no tiene responsable. Asígnele un responsable en Áreas antes de asignarle hallazgos.",
     "campos": {
       "ruc": "RUC",
@@ -220,7 +214,11 @@
     "REPROGRAMACION_PENDIENTE": "Ya hay una solicitud de reprogramación sin resolver para este hallazgo.",
     "FECHA_NO_FUTURA": "La fecha debe ser posterior a hoy.",
     "EVIDENCIA_REQUERIDA": "Suba al menos una evidencia antes de enviar.",
-    "EVIDENCIA_BLOQUEADA": "El entregable ya está aprobado: sus evidencias no se pueden modificar."
+    "EVIDENCIA_BLOQUEADA": "El entregable ya está aprobado: sus evidencias no se pueden modificar.",
+    "TIENE_RESPONSABILIDADES": "Tiene áreas o suplencias a su cargo: cambie el responsable en Áreas antes de desactivar la cuenta.",
+    "PERSONA_SIN_CUENTA_ACTIVA": "La persona debe tener una cuenta activa y un correo registrado.",
+    "ROL_AUDITADO_DERIVADO": "El rol Auditado lo tiene quien es responsable de un área o suplente. Asígnele el área en Áreas.",
+    "SIN_AREA_DE_PERTENENCIA": "La persona debe pertenecer a un área antes de activarse. Asígnele un área."
   },
   "shell": {
     "barraLateral": "Navegación principal",
@@ -230,19 +228,19 @@
     "usuario": "Cuenta de usuario",
     "cooperativa": "Cooperativa",
     "sinAcceso": {
-      "titulo": "No tiene acceso a esta sección",
+      "titulo": "Sin Acceso",
       "descripcion": "Su rol no incluye esta pantalla. Si cree que es un error, avise al Administrador."
     },
     "noEncontrada": {
-      "titulo": "No encontramos esa página",
+      "titulo": "Página No Encontrada",
       "descripcion": "La dirección no existe o cambió. Use el menú para continuar."
     },
     "enConstruccion": {
-      "titulo": "Esta sección se está construyendo",
+      "titulo": "En Construcción",
       "descripcion": "Estará disponible en una próxima versión de SIGAUD."
     },
     "errorPantalla": {
-      "titulo": "Algo salió mal en esta pantalla",
+      "titulo": "Error en Pantalla",
       "descripcion": "Sus datos no se perdieron. Intente de nuevo o cambie de sección desde el menú; si el problema continúa, avise al Administrador.",
       "reintentar": "Reintentar"
     },
@@ -272,7 +270,7 @@
     "sistema": "Sistema"
   },
   "instalacion": {
-    "titulo": "Instalación de SIGAUD",
+    "titulo": "Instalación SIGAUD",
     "subtitulo": "Configure el sistema para su cooperativa en unos 10 minutos.",
     "pasosDescripcion": "Pasos de la instalación",
     "pasos": {
@@ -287,7 +285,7 @@
       "listo": "Listo"
     },
     "yaInstalado": {
-      "titulo": "SIGAUD ya está instalado",
+      "titulo": "SIGAUD Instalado",
       "descripcion": "Este servidor ya completó su instalación. Ingrese con su usuario.",
       "ir": "Ir al ingreso"
     },
@@ -299,7 +297,7 @@
       "validar": "Validar token"
     },
     "requisitos": {
-      "titulo": "Requisitos del servidor",
+      "titulo": "Requisitos Servidor",
       "descripcion": "Esto es lo que se revisó en este servidor antes de instalar.",
       "ok": "Correcto",
       "advertencia": "Advertencia",
@@ -316,11 +314,11 @@
       }
     },
     "baseDatos": {
-      "titulo": "Base de datos PostgreSQL",
+      "titulo": "Base Datos PostgreSQL",
       "descripcion": "Indique dónde está PostgreSQL 15 o superior. Con un usuario que pueda crear roles, SIGAUD crea la base y dos roles con permisos mínimos.",
       "servidor": "Servidor",
       "puerto": "Puerto",
-      "nombre": "Nombre de la base",
+      "nombre": "Nombre Base",
       "nombreAyuda": "Minúsculas, números y guion bajo. Si no existe, se crea.",
       "usuario": "Usuario de PostgreSQL",
       "contrasena": "Contraseña de PostgreSQL",
@@ -344,7 +342,7 @@
       "fallo": "No se pudo conectar: {mensaje}"
     },
     "instalacionBd": {
-      "titulo": "Instalando la base de datos",
+      "titulo": "Instalando Base Datos",
       "descripcion": "Se crean los roles, se aplican las migraciones y se asignan los permisos. No cierre esta página.",
       "progreso": "Avance de la instalación",
       "listo": "La base de datos está lista.",
@@ -352,9 +350,9 @@
       "reintentar": "Volver a los datos de la base"
     },
     "cooperativa": {
-      "titulo": "Su cooperativa",
+      "titulo": "Cooperativa",
       "descripcion": "Estos datos se pueden cambiar después en Configuración. Con ellos se crea la configuración inicial: escala de riesgo, niveles, indicadores y alertas.",
-      "nombre": "Nombre de la cooperativa",
+      "nombre": "Nombre Cooperativa",
       "nombreCorto": "Nombre corto",
       "nombreCortoAyuda": "Se muestra en la barra lateral.",
       "ruc": "RUC",
@@ -379,16 +377,16 @@
       "noCoinciden": "Las contraseñas no coinciden.",
       "guardar": "Guardar y continuar",
       "administrador": {
-        "titulo": "Administrador del sistema",
+        "titulo": "Administrador Sistema",
         "descripcion": "Gestiona usuarios, correo, almacenamiento y seguridad. No ve el contenido de las auditorías. En su primer ingreso deberá activar la verificación en dos pasos."
       },
       "jefatura": {
-        "titulo": "Jefatura de Auditoría",
+        "titulo": "Jefatura Auditoría",
         "descripcion": "La persona a cargo de Auditoría Interna. Completará la configuración de auditoría: equipo, metodología, normativas e indicadores. Debe ser una persona distinta del Administrador."
       }
     },
     "opcional": {
-      "titulo": "Correo y archivos (opcional)",
+      "titulo": "Correo y Archivos (Opcional)",
       "descripcion": "Puede configurarlos ahora o más tarde, como Administrador. Lo que no funcione no se guarda.",
       "smtp": "Correo saliente (SMTP)",
       "smtpServidor": "Servidor SMTP",
@@ -421,7 +419,7 @@
     }
   },
   "configuracion": {
-    "titulo": "Configuración de auditoría",
+    "titulo": "Configuración Auditoría",
     "subtitulo": "Datos de la cooperativa y reglas con las que trabaja Auditoría Interna. Los cambios se guardan al salir de cada campo.",
     "guardado": "Guardado",
     "guardando": "Guardando…",
@@ -440,9 +438,9 @@
       "base": "Rol base",
       "comoRol": "Como {rol}",
       "nuevo": "Nuevo rol",
-      "nuevoTitulo": "Nuevo rol",
+      "nuevoTitulo": "Nuevo Rol",
       "nuevoDescripcion": "El rol nuevo puede hacer lo mismo que el rol base que elija. Después se lo asigna a las personas en Usuarios.",
-      "editarTitulo": "Editar el rol",
+      "editarTitulo": "Editar Rol",
       "editarDescripcion": "Solo cambia el nombre y la descripción; los permisos no cambian.",
       "descripcionCampo": "Descripción",
       "baseCampo": "Con los permisos de",
@@ -450,7 +448,7 @@
       "guardar": "Guardar",
       "editar": "Editar",
       "quitar": "Eliminar",
-      "quitarTitulo": "Eliminar el rol {nombre}",
+      "quitarTitulo": "Eliminar Rol {nombre}",
       "quitarDescripcion": "El rol se elimina. Solo es posible si ninguna persona lo tiene.",
       "quitarEnUso": "No se puede eliminar: {personas} personas tienen este rol. Cámbieles el rol primero en Usuarios."
     },
@@ -463,7 +461,7 @@
       "roles": "Roles"
     },
     "cooperativa": {
-      "titulo": "Datos de la cooperativa",
+      "titulo": "Datos Cooperativa",
       "nombre": "Nombre",
       "nombreCorto": "Nombre corto",
       "nombreCortoAyuda": "Se muestra en la barra lateral.",
@@ -488,12 +486,12 @@
       "subirLogo": "Subir logo",
       "cambiarLogo": "Cambiar logo",
       "quitarLogo": "Quitar logo",
-      "quitarLogoTitulo": "Quitar el logo",
+      "quitarLogoTitulo": "Quitar Logo",
       "quitarLogoDescripcion": "La barra lateral y los reportes dejarán de mostrarlo. Podrá subir otro cuando quiera.",
       "quitar": "Quitar"
     },
     "equipo": {
-      "titulo": "Equipo de auditoría",
+      "titulo": "Equipo Auditoría",
       "descripcion": "El código de cada integrante es el encabezado de su columna de horas en las actividades, la carga por persona y la plantilla CSV.",
       "agregar": "Agregar integrante",
       "vacio": "Todavía no hay integrantes.",
@@ -511,7 +509,7 @@
       "activar": "Activar",
       "desactivar": "Desactivar",
       "quitar": "Quitar",
-      "nuevoTitulo": "Nuevo integrante",
+      "nuevoTitulo": "Nuevo Integrante",
       "nuevoDescripcion": "Elija a la persona de la lista. El código se asigna solo (A1, A2, A3…); la Jefatura de Auditoría recibe AI.",
       "persona": "Persona",
       "personaAyuda": "Cuentas activas que todavía no están en el equipo. Las marcadas (AD) vienen del directorio.",
@@ -520,16 +518,16 @@
       "sinPersonas": "No hay personas disponibles. Cree un usuario nuevo.",
       "sinPersonaElegida": "Elija una persona del directorio.",
       "codigoAutomatico": "Código",
-      "editarTitulo": "Editar integrante",
+      "editarTitulo": "Editar Integrante",
       "codigoAyuda": "Asignado automáticamente. No se puede cambiar.",
       "guardar": "Guardar",
-      "quitarTitulo": "Quitar a {nombre}",
+      "quitarTitulo": "Quitar {nombre}",
       "quitarDescripcion": "Se eliminará del equipo. Las actividades normativas que tenía a su cargo quedarán sin responsable.",
-      "noSePuedeQuitarTitulo": "No se puede quitar a {nombre}",
+      "noSePuedeQuitarTitulo": "No Se Puede Quitar {nombre}",
       "noSePuedeQuitarDescripcion": "Tiene horas asignadas en actividades o en el plan. Desactívelo: dejará de aparecer para nuevas asignaciones y conservará su historial."
     },
     "metodologia": {
-      "titulo": "Metodología de riesgo",
+      "titulo": "Metodología Riesgo",
       "descripcion": "Defina la escala, el significado de cada punto y los niveles de riesgo. Todo se guarda junto, con el botón de abajo.",
       "tamano": "Tamaño de la escala",
       "tamanoOpcion": "{n} × {n}",
@@ -560,13 +558,13 @@
       "guardar": "Guardar metodología",
       "descartar": "Descartar cambios",
       "sinCambios": "No hay cambios por guardar.",
-      "confirmarTitulo": "Cambiar el tamaño de la escala",
+      "confirmarTitulo": "Cambiar Tamaño Escala",
       "confirmarDescripcion": "Pasar de {antes} × {antes} a {despues} × {despues} cambia el mapa de calor. Si la escala baja, el impacto y la probabilidad de las unidades de los PAAR en borrador se limitarán al nuevo máximo; los planes aprobados no se modifican.",
       "confirmar": "Cambiar tamaño",
       "guardadoAjustadas": "Metodología guardada. Se ajustaron {cantidad} puntajes de unidades en borradores."
     },
     "normativas": {
-      "titulo": "Catálogo de actividades normativas",
+      "titulo": "Catálogo Actividades Normativas",
       "descripcion": "Trabajos que exige el ente de control. Se pueden agregar al PAAR desde este catálogo.",
       "agregar": "Agregar actividad",
       "vacio": "Todavía no hay actividades normativas.",
@@ -581,15 +579,15 @@
       "inactiva": "Inactiva",
       "editar": "Editar",
       "eliminar": "Eliminar",
-      "nuevoTitulo": "Nueva actividad normativa",
-      "editarTitulo": "Editar actividad normativa",
+      "nuevoTitulo": "Nueva Actividad Normativa",
+      "editarTitulo": "Editar Actividad Normativa",
       "periodicidadAyuda": "Por ejemplo: Anual, Semestral, Trimestral.",
       "eliminarTitulo": "Eliminar «{nombre}»",
       "eliminarDescripcion": "Saldrá del catálogo. Las actividades que ya se agregaron a un PAAR no cambian.",
       "guardar": "Guardar"
     },
     "indicadores": {
-      "titulo": "Indicadores del PAAR",
+      "titulo": "Indicadores PAAR",
       "descripcion": "Los automáticos se calculan solos; puede cambiarles el nombre, el criterio y la meta, o desactivarlos. Los manuales los registra la Jefatura.",
       "agregar": "Agregar indicador manual",
       "tabla": "Indicadores",
@@ -604,8 +602,8 @@
       "inactivo": "Inactivo",
       "editar": "Editar",
       "eliminar": "Eliminar",
-      "nuevoTitulo": "Nuevo indicador manual",
-      "editarTitulo": "Editar indicador",
+      "nuevoTitulo": "Nuevo Indicador Manual",
+      "editarTitulo": "Editar Indicador",
       "operador": "Se cumple cuando el resultado es",
       "mayorIgual": "mayor o igual a la meta",
       "menorIgual": "menor o igual a la meta",
@@ -615,31 +613,31 @@
       "guardar": "Guardar"
     },
     "aprobacion": {
-      "titulo": "Aprobación del PAAR",
+      "titulo": "Aprobación PAAR",
       "organo": "Órgano aprobador",
       "organoAyuda": "El cuerpo que aprueba el plan, por ejemplo «Consejo de Vigilancia».",
       "firmaElabora": "Firma de quien elabora",
       "firmaAprueba": "Firma de quien aprueba",
       "fechaLimite": "Fecha límite de envío al ente de control",
       "fechaLimiteAyuda": "Día y mes (dd/mm) del año anterior al plan, por ejemplo 15/12.",
-      "plazosTitulo": "Plazos de los hallazgos",
+      "plazosTitulo": "Plazos Hallazgos",
       "plazoAlto": "Plazo máximo, riesgo alto (días)",
       "plazoMedio": "Plazo máximo, riesgo medio (días)",
       "plazoBajo": "Plazo máximo, riesgo bajo (días)",
       "diasPorVencer": "Días para marcar «por vencer»",
       "diasVerificacion": "Días para la verificación posterior",
-      "codigosTitulo": "Códigos de informe y retención",
+      "codigosTitulo": "Códigos Informe y Retención",
       "patronInf": "Patrón del código, Auditoría Informática",
       "patronInt": "Patrón del código, Auditoría Interna",
       "patronAyuda": "Use {aaaa} para el año y {n} para el número (obligatorio). Ejemplo: INF{aaaa}-{n}.",
       "aniosRetencion": "Años de retención de la información",
-      "priorizacionTitulo": "Priorización por riesgo",
+      "priorizacionTitulo": "Priorización Riesgo",
       "nivelesObligatorios": "Niveles de riesgo de programación obligatoria",
       "nivelesObligatoriosAyuda": "Cuántos de los niveles más altos (por ejemplo, Alto y Crítico si indica 2) deben tener un trabajo en el PAAR. Si una unidad de esos niveles queda sin trabajo, el plan solo se aprueba con una justificación escrita."
     }
   },
   "informes": {
-    "titulo": "Informes de auditoría",
+    "titulo": "Informes Auditoría",
     "subtitulo": "Registro, revisión y emisión de los informes, con sus papeles de trabajo.",
     "cargando": "Cargando informes…",
     "errorCarga": "No se pudieron cargar los informes.",
@@ -674,7 +672,7 @@
       "pagina": "Página {pagina} de {paginas}"
     },
     "nuevo": {
-      "titulo": "Nuevo informe",
+      "titulo": "Nuevo Informe",
       "descripcion": "Se crea su carpeta en el almacenamiento de archivos y usted queda como su dueño.",
       "asunto": "Asunto",
       "origen": "Tipo de auditoría",
@@ -690,7 +688,7 @@
       "errorCarga": "No se pudo cargar el informe.",
       "noEncontrado": "No encontramos este informe. Puede que no exista o que no tenga acceso a él.",
       "volver": "Volver a los informes",
-      "devueltoTitulo": "Devuelto con una observación",
+      "devueltoTitulo": "Devuelto con Observación",
       "datos": "Datos del informe",
       "tipo": "Tipo de auditoría",
       "estado": "Estado",
@@ -718,47 +716,47 @@
       "faltaReunion": "falta registrar la reunión de cierre"
     },
     "editar": {
-      "titulo": "Editar el informe",
+      "titulo": "Editar Informe",
       "guardar": "Guardar cambios",
       "asunto": "Asunto",
       "actividad": "Actividad del PAAR",
       "guardado": "Informe actualizado."
     },
     "eliminar": {
-      "titulo": "Eliminar el borrador",
+      "titulo": "Eliminar Borrador",
       "descripcion": "El informe y sus hallazgos dejan de verse. Queda el registro del motivo en la bitácora.",
       "motivo": "Motivo",
       "confirmar": "Eliminar",
       "hecho": "Borrador eliminado."
     },
     "revision": {
-      "enviarTitulo": "Enviar a revisión",
+      "enviarTitulo": "Enviar a Revisión",
       "enviarDescripcion": "La Jefatura de Auditoría Interna revisará los papeles de trabajo y emitirá el informe. Mientras esté en revisión no podrá editarlo.",
       "enviar": "Enviar",
       "enviado": "Informe enviado a revisión.",
-      "retirarTitulo": "Retirar el envío",
+      "retirarTitulo": "Retirar Envío",
       "retirarDescripcion": "El informe vuelve a borrador para que pueda seguir editándolo.",
       "retirar": "Retirar",
       "retirado": "Envío retirado.",
-      "devolverTitulo": "Devolver el informe",
+      "devolverTitulo": "Devolver Informe",
       "devolverDescripcion": "Indique qué debe corregir el auditor; verá su observación al abrir el informe.",
       "nota": "Observación",
       "devolverConfirmar": "Devolver",
       "devuelto": "Informe devuelto al auditor."
     },
     "emision": {
-      "titulo": "Emitir el informe",
+      "titulo": "Emitir Informe",
       "descripcion": "Se distribuye a Gerencia y al órgano aprobador, que deberán confirmar su recepción, y se prepara la encuesta de satisfacción de las áreas auditadas. Los responsables de los hallazgos podrán presentar su plan.",
       "confirmar": "Emitir",
       "hecho": "Informe emitido.",
-      "revertirTitulo": "Revertir la emisión",
+      "revertirTitulo": "Revertir Emisión",
       "revertirDescripcion": "El informe vuelve a borrador y se deshace la distribución. Solo es posible si ningún responsable registró plan ni avance.",
       "motivo": "Motivo",
       "revertirConfirmar": "Revertir",
       "revertido": "Emisión revertida."
     },
     "control": {
-      "titulo": "Control del informe",
+      "titulo": "Control Informe",
       "listo": "Cumple los requisitos para emitirse.",
       "pendiente": "Faltan requisitos para emitir. Mientras falten, el informe no se puede emitir. Enviarlo a revisión sí es posible.",
       "papeles": "Papeles de trabajo con visto bueno: {revisados} de {total}",
@@ -768,7 +766,7 @@
       "falta": "Pendiente"
     },
     "papeles": {
-      "titulo": "Papeles de trabajo",
+      "titulo": "Papeles Trabajo",
       "explicacion": "Los archivos y enlaces que respaldan lo revisado en el informe. La Jefatura les da el visto bueno antes de emitirlo.",
       "tabla": "Papeles de trabajo del informe",
       "nombre": "Papel",
@@ -790,22 +788,22 @@
       "revisado": "Visto bueno registrado.",
       "quitar": "Quitar",
       "quitado": "Papel quitado.",
-      "quitarTitulo": "Quitar el papel de trabajo",
+      "quitarTitulo": "Quitar Papel",
       "quitarDescripcion": "El papel deja de verse en el informe. El archivo se conserva en el almacenamiento.",
       "tipoNoPermitido": "Ese tipo de archivo no está permitido como papel de trabajo.",
       "muyGrande": "El archivo pesa más de lo permitido.",
       "tamano": "{tamano} KB"
     },
     "enlace": {
-      "titulo": "Agregar un enlace",
+      "titulo": "Agregar Enlace",
       "descripcion": "Solo se guarda la dirección; el contenido no se descarga. Debe ser un enlace seguro (https) de un dominio permitido.",
-      "nombre": "Nombre del papel",
+      "nombre": "Nombre Papel",
       "url": "Dirección del enlace",
       "agregar": "Agregar",
       "agregado": "Enlace agregado."
     },
     "reunion": {
-      "titulo": "Reunión de cierre",
+      "titulo": "Reunión Cierre",
       "explicacion": "La reunión en la que se presentan los resultados del trabajo a la administración antes de emitir el informe.",
       "registrar": "Registrar reunión",
       "editar": "Editar reunión",
@@ -819,13 +817,13 @@
       "guardada": "Reunión de cierre registrada."
     },
     "acuse": {
-      "titulo": "Confirmar recepción",
+      "titulo": "Confirmar Recepción",
       "descripcion": "Queda registrado que recibió este informe. No significa aprobar su contenido.",
       "confirmar": "Confirmar",
       "hecho": "Recepción confirmada."
     },
     "encuesta": {
-      "titulo": "Encuesta de satisfacción",
+      "titulo": "Encuesta Satisfacción",
       "resultado": "Resultado de la encuesta (anónimo)",
       "respondidas": "Respondidas: {respondidas} de {total}",
       "sinRespuestas": "Todavía no hay respuestas.",
@@ -835,7 +833,7 @@
       "promedio": "{valor} de 5",
       "comentarios": "Comentarios",
       "pagina": {
-        "titulo": "Encuesta de satisfacción",
+        "titulo": "Encuesta Satisfacción",
         "subtitulo": "Su opinión ayuda a mejorar el trabajo de Auditoría. Las respuestas son anónimas para el equipo auditor.",
         "cargando": "Cargando la encuesta…",
         "errorCarga": "No se pudo cargar la encuesta.",
@@ -926,7 +924,7 @@
       "verDetalle": "Ver detalle"
     },
     "tarjeta": {
-      "titulo": "Hallazgos del informe",
+      "titulo": "Hallazgos Informe",
       "tabla": "Hallazgos del informe",
       "agregar": "Agregar hallazgo",
       "fechaPorDefinir": "Por definir (la fija el plan de acción)",
@@ -954,7 +952,7 @@
       "guardado": "Hallazgo actualizado."
     },
     "eliminar": {
-      "titulo": "Eliminar el hallazgo",
+      "titulo": "Eliminar Hallazgo",
       "descripcion": "El hallazgo deja de verse. Queda el motivo en su historial y en la bitácora.",
       "motivo": "Motivo",
       "confirmar": "Eliminar",
@@ -986,7 +984,7 @@
       "abrirCompleto": "Abrir en pantalla completa"
     },
     "plan": {
-      "titulo": "Respuesta de la administración",
+      "titulo": "Respuesta Administración",
       "sinRespuesta": "El área todavía no respondió.",
       "postura": "Postura",
       "posturas": {
@@ -1015,7 +1013,7 @@
       "estadoRiesgo": "Estado"
     },
     "responder": {
-      "titulo": "Responder al hallazgo {codigo}",
+      "titulo": "Responder Hallazgo {codigo}",
       "descripcion": "Elija cómo responde el área. Su respuesta la revisa el auditor que levantó el hallazgo.",
       "postura": "¿Cómo responde el área?",
       "elegir": "Elija una opción",
@@ -1033,26 +1031,26 @@
       "enviadaJefatura": "Respuesta enviada. Como la fecha excede el plazo máximo, también la aprobará la Jefatura."
     },
     "revision": {
-      "aprobarTitulo": "Aprobar el plan de acción",
+      "aprobarTitulo": "Aprobar Plan Acción",
       "aprobarDescripcion": "Con el plan aprobado, la fecha propuesta pasa a ser la fecha compromiso del hallazgo.",
       "aprobar": "Aprobar",
       "aprobado": "Plan aprobado.",
-      "devolverTitulo": "Devolver el plan",
+      "devolverTitulo": "Devolver Plan",
       "devolverDescripcion": "Indique qué debe corregir el área; verá su observación al abrir el hallazgo.",
       "nota": "Observación",
       "devolver": "Devolver",
       "devuelto": "Plan devuelto al área.",
-      "mantenerTitulo": "Mantener el hallazgo",
+      "mantenerTitulo": "Mantener Hallazgo",
       "mantenerDescripcion": "El hallazgo sigue vigente y el área debe presentar un plan de acción.",
       "mantener": "Mantener",
       "mantenido": "Hallazgo mantenido; el área debe presentar un plan.",
-      "descargoTitulo": "Aceptar el descargo",
+      "descargoTitulo": "Aceptar Descargo",
       "descargoDescripcion": "El hallazgo se cierra como desestimado y se informará en el informe trimestral.",
       "descargo": "Aceptar el descargo",
       "descargoHecho": "Descargo aceptado; el hallazgo quedó desestimado."
     },
     "historial": {
-      "titulo": "Historial del hallazgo",
+      "titulo": "Historial",
       "vacio": "Todavía no hay movimientos."
     },
     "evento": {
@@ -1112,16 +1110,16 @@
       },
       "motivoRechazo": "Motivo del rechazo",
       "acta": "Acta del órgano aprobador",
-      "aprobarTitulo": "Aprobar el riesgo asumido",
+      "aprobarTitulo": "Aprobar Riesgo Asumido",
       "aprobarDescripcion": "El hallazgo se cierra como «riesgo asumido», distinto de «completado». El órgano aprobador tomará conocimiento con su número de acta.",
       "aprobar": "Aprobar",
       "aprobado": "Riesgo asumido aprobado.",
-      "rechazarTitulo": "Rechazar el riesgo asumido",
+      "rechazarTitulo": "Rechazar Riesgo Asumido",
       "rechazarDescripcion": "El hallazgo vuelve al área para que presente un plan de acción. Indique el motivo; lo verá al abrir el hallazgo.",
       "motivo": "Motivo",
       "rechazar": "Rechazar",
       "rechazado": "Riesgo asumido rechazado; el área debe presentar un plan.",
-      "conocimientoTitulo": "Registrar el conocimiento del riesgo asumido",
+      "conocimientoTitulo": "Registrar Conocimiento Riesgo",
       "conocimientoDescripcion": "Deje constancia de que el órgano aprobador conoció este riesgo asumido, con el número de acta.",
       "numeroActa": "Número de acta",
       "registrar": "Registrar",
@@ -1155,44 +1153,44 @@
       "subiendo": "Subiendo…",
       "subido": "Evidencias cargadas.",
       "quitar": "Quitar",
-      "quitarTitulo": "Quitar la evidencia",
+      "quitarTitulo": "Quitar Evidencia",
       "quitarDescripcion": "La evidencia deja de verse en el entregable. El archivo se conserva en el almacenamiento.",
       "quitado": "Evidencia quitada.",
       "enviar": "Enviar a revisión",
-      "enviarTitulo": "Enviar las evidencias a revisión",
+      "enviarTitulo": "Enviar Evidencias a Revisión",
       "enviarDescripcion": "El auditor revisará las evidencias. Mientras estén en revisión no podrá agregar ni quitar archivos, pero puede retirar el envío mientras nadie las revise.",
       "enviado": "Evidencias enviadas a revisión.",
       "retirar": "Retirar el envío",
-      "retirarTitulo": "Retirar el envío",
+      "retirarTitulo": "Retirar Envío",
       "retirarDescripcion": "Las evidencias vuelven a preparación y podrá seguir agregando o quitando archivos.",
       "retirado": "Envío retirado.",
       "tipoNoPermitido": "Ese tipo de archivo no está permitido como evidencia.",
       "muyGrande": "El archivo pesa más de lo permitido.",
       "enlace": {
-        "titulo": "Agregar un enlace",
+        "titulo": "Agregar Enlace",
         "descripcion": "Solo se guarda la dirección; el contenido no se descarga. Debe ser un enlace seguro (https) de un dominio permitido.",
-        "nombre": "Nombre de la evidencia",
+        "nombre": "Nombre Evidencia",
         "url": "Dirección del enlace",
         "agregar": "Agregar",
         "agregado": "Enlace agregado."
       }
     },
     "cierre": {
-      "validarTitulo": "Validar las evidencias",
+      "validarTitulo": "Validar Evidencias",
       "validarDescripcion": "Si el hallazgo es de riesgo medio o bajo, queda completado. Si es de riesgo alto, pasa a la Jefatura para que apruebe el cierre.",
       "validar": "Validar",
       "validado": "Evidencias validadas.",
-      "devolverEvidenciasTitulo": "Devolver las evidencias",
-      "devolverCierreTitulo": "Devolver el cierre",
+      "devolverEvidenciasTitulo": "Devolver Evidencias",
+      "devolverCierreTitulo": "Devolver Cierre",
       "devolverDescripcion": "Indique qué debe corregir el área; verá su observación al abrir el hallazgo y podrá volver a preparar sus evidencias.",
       "nota": "Observación",
       "devolver": "Devolver",
       "devuelto": "Evidencias devueltas al área.",
-      "aprobarTitulo": "Aprobar el cierre del hallazgo",
+      "aprobarTitulo": "Aprobar Cierre",
       "aprobarDescripcion": "El hallazgo queda completado y se programa su verificación posterior.",
       "aprobar": "Aprobar el cierre",
       "aprobado": "Cierre aprobado; el hallazgo quedó completado.",
-      "reabrirTitulo": "Reabrir el hallazgo",
+      "reabrirTitulo": "Reabrir Hallazgo",
       "reabrirDescripcion": "El hallazgo vuelve al área para que complete sus evidencias. Se descarta la verificación posterior programada.",
       "motivo": "Motivo",
       "reabrirConfirmar": "Reabrir",
@@ -1223,17 +1221,17 @@
       },
       "original": "La fecha compromiso original se conserva: {fecha}.",
       "proxima": "La próxima reprogramación la aprobará: {nivel}.",
-      "solicitarTitulo": "Solicitar una reprogramación",
+      "solicitarTitulo": "Solicitar Reprogramación",
       "solicitarDescripcion": "Pida una fecha compromiso nueva con su justificación. La aprobará: {nivel}.",
       "fechaNueva": "Fecha compromiso nueva",
       "justificacion": "Justificación",
       "solicitar": "Enviar solicitud",
       "solicitada": "Solicitud enviada; la aprobará {nivel}.",
-      "aprobarTitulo": "Aprobar la reprogramación",
+      "aprobarTitulo": "Aprobar Reprogramación",
       "aprobarDescripcion": "La fecha compromiso pasa a ser {fecha}. La fecha original se conserva.",
       "aprobar": "Aprobar",
       "aprobada": "Reprogramación aprobada.",
-      "rechazarTitulo": "Rechazar la reprogramación",
+      "rechazarTitulo": "Rechazar Reprogramación",
       "rechazarDescripcion": "La fecha compromiso no cambia. Indique el motivo; el área lo verá al abrir el hallazgo.",
       "motivoRechazo": "Motivo",
       "rechazar": "Rechazar",
@@ -1252,7 +1250,7 @@
       "nota": "Lo encontrado",
       "verificadoEn": "Verificada el {fecha}",
       "hallazgoNuevo": "Hallazgo de reincidencia",
-      "registrarTitulo": "Registrar la verificación posterior",
+      "registrarTitulo": "Registrar Verificación",
       "elijaParaRegistrar": "Elija el resultado para poder registrar la verificación.",
       "registrarDescripcion": "Indique si la corrección se mantiene. Si el hallazgo reincide, se crea uno nuevo de riesgo alto (<código>-R), vinculado a este, y se avisa al responsable.",
       "elegir": "Elija el resultado",
@@ -1282,11 +1280,17 @@
       }
     },
     "accesos": {
-      "titulo": "Accesos a las evidencias",
+      "titulo": "Accesos Evidencias",
       "vacio": "Todavía nadie abrió las evidencias de este hallazgo."
     },
     "papeles": {
       "boton": "Papeles de trabajo del informe {informe}"
+    },
+    "pestanas": {
+      "descripcion": "Secciones del hallazgo",
+      "detalle": "Detalle",
+      "seguimiento": "Plan y seguimiento",
+      "historial": "Historial"
     }
   },
   "paar": {
@@ -1325,7 +1329,7 @@
       "vacioSinPermiso": "Cuando Auditoría Interna apruebe un plan, aparecerá aquí."
     },
     "nuevo": {
-      "titulo": "Nuevo plan anual",
+      "titulo": "Nuevo Plan Anual",
       "descripcion": "Nace en Borrador. Puede editarlo libremente hasta que la Jefatura lo apruebe con el acta del órgano.",
       "anio": "Año del plan",
       "origen": "Cómo empezar",
@@ -1345,7 +1349,7 @@
       "eliminar": "Eliminar plan"
     },
     "aprobar": {
-      "titulo": "Aprobar el plan anual {anio}",
+      "titulo": "Aprobar Plan Anual {anio}",
       "descripcion": "Al aprobar, el plan queda bloqueado: los cambios necesitarán una solicitud aprobada por la Jefatura.",
       "acta": "Número de acta del órgano aprobador",
       "actaAyuda": "Por ejemplo CV-052-2027. El sistema registra el acta; no reemplaza la sesión del órgano.",
@@ -1355,13 +1359,13 @@
       "confirmar": "Aprobar plan"
     },
     "anular": {
-      "titulo": "Anular la aprobación",
+      "titulo": "Anular Aprobación",
       "descripcion": "El plan vuelve a Borrador y se podrá editar de nuevo. El motivo queda en el historial.",
       "motivo": "Motivo",
       "confirmar": "Anular aprobación"
     },
     "envio": {
-      "titulo": "Registrar el envío al ente de control",
+      "titulo": "Registrar Envío Ente Control",
       "descripcion": "Indique la fecha en que se envió el plan aprobado.",
       "fecha": "Fecha de envío",
       "fechaLimite": "La fecha límite configurada es el {fecha} del año anterior al plan.",
@@ -1370,7 +1374,7 @@
       "registrado": "Envío registrado."
     },
     "eliminar": {
-      "titulo": "Eliminar el plan {anio}",
+      "titulo": "Eliminar Plan {anio}",
       "descripcion": "Se eliminará el borrador con su matriz y sus actividades. Podrá crear otro plan para el mismo año.",
       "motivo": "Motivo (opcional)",
       "confirmar": "Eliminar plan"
@@ -1411,7 +1415,7 @@
       "origenImportacion": "Importado de {archivo}"
     },
     "matriz": {
-      "titulo": "Matriz de riesgos",
+      "titulo": "Matriz Riesgos",
       "descripcion": "Cada unidad se califica con impacto × probabilidad; el nivel sale de la metodología configurada.",
       "agregar": "Agregar unidad",
       "tabla": "Unidades auditables",
@@ -1430,8 +1434,8 @@
       "vacioDescripcion": "Agregue las unidades que se pueden auditar y califíquelas.",
       "mapa": "Mapa de calor",
       "mapaDescripcion": "Mapa de calor de {n} × {n} con las unidades del plan",
-      "nuevoTitulo": "Nueva unidad auditable",
-      "editarTitulo": "Editar la unidad {codigo}",
+      "nuevoTitulo": "Nueva Unidad Auditable",
+      "editarTitulo": "Editar Unidad {codigo}",
       "campoCodigo": "Código",
       "campoCodigoAyuda": "Empiece con una letra; hasta 10 caracteres. No se puede cambiar después.",
       "campoNombre": "Nombre",
@@ -1443,11 +1447,11 @@
       "campoJustificacion": "Por qué se calificó así",
       "campoJustificacionAyuda": "El sustento del impacto y la probabilidad.",
       "guardar": "Guardar",
-      "eliminarTitulo": "Eliminar la unidad {codigo}",
+      "eliminarTitulo": "Eliminar Unidad {codigo}",
       "eliminarDescripcion": "Se quitará de la matriz de riesgos de este plan."
     },
     "prioridad": {
-      "titulo": "Prioridad por riesgo",
+      "titulo": "Prioridad Riesgo",
       "descripcion": "Las unidades de {niveles} deben tener un trabajo en el plan. Si una queda fuera, el plan solo se aprueba con una justificación escrita.",
       "nivelesSeparador": " y ",
       "cubierto": "Todas las unidades de riesgo obligatorio tienen trabajo o justificación.",
@@ -1542,7 +1546,7 @@
       "solicitud_direccion": "Solicitud de la dirección"
     },
     "cronograma": {
-      "titulo": "Cronograma del año",
+      "titulo": "Cronograma Anual",
       "descripcionEditable": "Un clic en un mes lo marca o lo desmarca. Un clic en el nombre abre la actividad para editarla. El color de la barra es el nivel de riesgo de la unidad.",
       "descripcionLectura": "Meses en que se programó cada actividad. El color de la barra es el nivel de riesgo de la unidad.",
       "tabla": "Cronograma de actividades del plan",
@@ -1561,7 +1565,7 @@
     },
     "actividades": {
       "importar": "Importar desde Excel o CSV",
-      "titulo": "Actividades del plan",
+      "titulo": "Actividades Plan",
       "descripcion": "Cada trabajo del año: de qué unidad nace, cuándo se hace y cuántas horas tiene cada persona.",
       "agregar": "Agregar actividad",
       "desdeCatalogo": "Agregar desde el catálogo normativo",
@@ -1581,9 +1585,9 @@
       "vacioDescripcion": "Agregue la primera actividad o tome las normativas del catálogo.",
       "solicitadaPor": "Pedida por {quien}",
       "nuevoTitulo": "Nueva actividad",
-      "editarTitulo": "Editar la actividad {codigo}",
+      "editarTitulo": "Editar Actividad {codigo}",
       "guardar": "Guardar",
-      "campoNombre": "Nombre de la actividad",
+      "campoNombre": "Nombre Actividad",
       "campoObjetivo": "Objetivo",
       "campoTipo": "Tipo de trabajo",
       "campoUnidad": "Unidad auditable",
@@ -1601,12 +1605,12 @@
       "campoHoras": "Horas por persona",
       "campoHorasAyuda": "Deje en blanco a quien no participe.",
       "totalHoras": "Total: {horas} h",
-      "eliminarTitulo": "Eliminar la actividad {codigo}",
+      "eliminarTitulo": "Eliminar Actividad {codigo}",
       "eliminarDescripcion": "Saldrá del plan y quedará registrada en el historial. El código no se vuelve a usar.",
       "eliminarMotivo": "Motivo (opcional)"
     },
     "catalogo": {
-      "titulo": "Catálogo de actividades normativas",
+      "titulo": "Catálogo Actividades Normativas",
       "descripcion": "Trabajos que exige el ente de control cada año. Elija los que quiere en este plan; se agregan con sus meses y las horas sugeridas para su responsable.",
       "tabla": "Catálogo de actividades normativas",
       "elegir": "Elegir {nombre}",
@@ -1635,9 +1639,9 @@
       "vacio": "No hay solicitudes de cambio",
       "ayudaAprobado": "El plan está aprobado: para cambiar una actividad se envía una solicitud con su motivo.",
       "solicitarAlta": "Solicitar nueva actividad",
-      "solicitarAltaTitulo": "Solicitar una nueva actividad",
+      "solicitarAltaTitulo": "Solicitar Nueva Actividad",
       "solicitarCambio": "Solicitar cambio en",
-      "solicitarCambioTitulo": "Solicitar un cambio en la actividad {codigo}",
+      "solicitarCambioTitulo": "Solicitar Cambio Actividad {codigo}",
       "descripcionAuditor": "Se enviará a la Jefatura de Auditoría y la actividad quedará pendiente de aprobación.",
       "descripcionJefatura": "Como Jefatura, el cambio se aplica de inmediato y queda en el historial con su motivo.",
       "motivo": "Motivo del cambio",
@@ -1647,12 +1651,12 @@
       "enviada": "Solicitud enviada a la Jefatura.",
       "aplicada": "Cambio aplicado.",
       "reprogramar": "Reprogramar",
-      "reprogramarTitulo": "Reprogramar la actividad {codigo}",
+      "reprogramarTitulo": "Reprogramar Actividad {codigo}",
       "reprogramarDescripcion": "Hoy está en {meses}. Los meses conservan su separación a partir del mes de inicio que elija.",
       "mesDestino": "Nuevo mes de inicio",
       "mesDestinoAyuda": "No puede pasarse de diciembre.",
       "cancelarActividad": "Cancelar",
-      "cancelarTitulo": "Cancelar la actividad {codigo}",
+      "cancelarTitulo": "Cancelar Actividad {codigo}",
       "cancelarDescripcion": "Una actividad aprobada no se elimina: queda cancelada, deja de contar en las horas y se conserva en el historial.",
       "cancelarEnviar": "Solicitar la cancelación",
       "cancelarAplicar": "Cancelar la actividad",
@@ -1664,7 +1668,7 @@
       "rechazar": "Rechazar",
       "aprobada": "Cambio aprobado y aplicado.",
       "rechazada": "Solicitud rechazada.",
-      "rechazarTitulo": "Rechazar la solicitud",
+      "rechazarTitulo": "Rechazar Solicitud",
       "rechazarDescripcion": "La actividad queda como estaba y la persona que lo pidió verá su motivo.",
       "motivoRechazoCampo": "Motivo del rechazo",
       "motivoRechazo": "Rechazada: {motivo}",
@@ -1698,7 +1702,7 @@
       }
     },
     "historial": {
-      "titulo": "Historial de cambios",
+      "titulo": "Historial Cambios",
       "descripcion": "Registro permanente de todo lo que se hizo en el plan: quién, cuándo, qué cambió y por qué. No se puede editar ni borrar.",
       "tabla": "Historial de cambios del plan",
       "fecha": "Fecha",
@@ -1730,7 +1734,7 @@
         "cancelada": "Cancelada"
       },
       "iniciar": "Iniciar",
-      "iniciarTitulo": "Iniciar el trabajo {codigo}",
+      "iniciarTitulo": "Iniciar Trabajo {codigo}",
       "iniciarDescripcionAuditor": "Registre el programa y la declaración de independencia. La Jefatura aprobará el programa antes de que empiece el trabajo.",
       "iniciarFaltan": "Para iniciar el trabajo, complete el programa, elija el área a notificar y declare la independencia.",
       "iniciarDescripcionJefatura": "Registre el programa y la declaración de independencia. Como Jefatura, el trabajo empieza de inmediato.",
@@ -1749,12 +1753,12 @@
       "aprobarPrograma": "Aprobar el programa de",
       "programaAprobado": "Programa aprobado: el trabajo está en ejecución.",
       "devolverPrograma": "Devolver el programa de",
-      "devolverTitulo": "Devolver el programa de {codigo}",
+      "devolverTitulo": "Devolver Programa {codigo}",
       "devolverDescripcion": "El trabajo vuelve a planificado y la persona verá su nota para corregir el programa.",
       "nota": "Nota para quien lo inició",
       "programaDevuelto": "Programa devuelto.",
       "cerrar": "Cerrar trabajo",
-      "cerrarTitulo": "Cerrar el trabajo {codigo}",
+      "cerrarTitulo": "Cerrar Trabajo {codigo}",
       "cerrarDescripcion": "Registre las horas reales. Estaban planificadas {horas} h.",
       "horasReales": "Horas reales",
       "diasCampo": "Días de trabajo de campo",
@@ -1762,10 +1766,10 @@
       "horasInvalidas": "Escriba las horas reales como un número entero, 0 o más.",
       "cerrada": "Trabajo cerrado.",
       "revertir": "Revertir el inicio de",
-      "revertirTitulo": "Revertir el inicio de {codigo}",
+      "revertirTitulo": "Revertir Inicio {codigo}",
       "revertirDescripcion": "El trabajo vuelve a planificado y se borra el programa registrado. Queda constancia en el historial.",
       "reabrir": "Reabrir",
-      "reabrirTitulo": "Reabrir el trabajo {codigo}",
+      "reabrirTitulo": "Reabrir Trabajo {codigo}",
       "reabrirDescripcion": "El trabajo vuelve a estar en ejecución y se borran las horas reales registradas. Queda constancia en el historial.",
       "motivoOpcional": "Motivo (opcional)",
       "programaDe": "Programa: {programa} · Se notifica a {area}",
@@ -1773,7 +1777,7 @@
       "horasRealesDe": "Horas reales: {reales} h (planificadas {planificadas} h)"
     },
     "indicadores": {
-      "titulo": "Indicadores del plan",
+      "titulo": "Indicadores Plan",
       "descripcion": "Los automáticos se calculan con las actividades del plan; los manuales los registra la Jefatura de Auditoría.",
       "tabla": "Indicadores del plan",
       "indicador": "Indicador",
@@ -1842,26 +1846,26 @@
       }
     },
     "pendientes": {
-      "titulo": "Pendientes de su acción ({cantidad})"
+      "titulo": "Pendientes ({cantidad})"
     },
     "revisar": "Revisar",
     "decision": {
       "error": "No pudimos cargar el detalle. Cierre esta ventana e intente de nuevo.",
       "verCompleto": "Abrir el expediente completo",
       "emitir": {
-        "titulo": "Revisar y emitir el informe {codigo}",
+        "titulo": "Revisar y Emitir Informe {codigo}",
         "hallazgos": "Hallazgos: {cantidad}",
         "dueno": "Lo levantó {nombre}",
         "noPuede": "Usted no puede emitir este informe: lo emite otra persona de la Jefatura, nunca quien lo elaboró."
       },
       "solicitud": {
-        "titulo": "Solicitud de cambio al PAAR · {referencia}"
+        "titulo": "Solicitud Cambio PAAR · {referencia}"
       }
     },
     "error": "No pudimos cargar sus pendientes. Intente de nuevo en un momento.",
     "contador": "{cantidad} pendientes",
     "vacio": {
-      "titulo": "No tiene nada pendiente",
+      "titulo": "Sin Pendientes",
       "descripcion": "Cuando algo espere su decisión o su acción, aparecerá aquí y recibirá un aviso."
     },
     "tono": {
@@ -1902,10 +1906,15 @@
     }
   },
   "trimestral": {
-    "titulo": "Informe trimestral",
+    "titulo": "Informe Trimestral",
     "subtitulo": "El seguimiento de Auditoría Interna para el órgano aprobador: el plan, los indicadores, lo vencido y los riesgos asumidos, con las cifras congeladas al generarlo.",
     "periodo": "{trimestre} trimestre de {anio}",
-    "ordinal": { "1": "1.er", "2": "2.º", "3": "3.er", "4": "4.º" },
+    "ordinal": {
+      "1": "1.er",
+      "2": "2.º",
+      "3": "3.er",
+      "4": "4.º"
+    },
     "tituloDe": "Informe trimestral · {periodo}",
     "subtituloDe": "Para el {organo}, del {desde} al {hasta}.",
     "vacio": "Todavía no hay informes trimestrales",
@@ -1914,13 +1923,17 @@
     "noExiste": "El informe trimestral no existe o todavía no se envió.",
     "volver": "Volver a los informes",
     "generar": "Generar un informe",
-    "generarTitulo": "Generar el informe de un trimestre",
+    "generarTitulo": "Generar Informe Trimestral",
     "generarDescripcion": "Solo para un trimestre ya cerrado que todavía no tenga informe. Se crea como borrador para que lo revise.",
     "generarConfirmar": "Generar el borrador",
     "generado": "Borrador del {periodo} generado.",
     "todosGenerados": "Todos los trimestres cerrados ya tienen su informe.",
     "trimestre": "Trimestre",
-    "estado": { "borrador": "Borrador", "enviado": "Enviado", "conocido": "Conocido" },
+    "estado": {
+      "borrador": "Borrador",
+      "enviado": "Enviado",
+      "conocido": "Conocido"
+    },
     "esperaLaRevision": "Espera la revisión de la Jefatura",
     "esperaAlOrgano": "Espera al órgano aprobador",
     "conocidoCon": "Conocido en el acta {acta}",
@@ -1928,11 +1941,11 @@
     "recalcular": "Recalcular las cifras",
     "recalculado": "Cifras recalculadas.",
     "enviar": "Enviar al órgano aprobador",
-    "enviarTitulo": "Enviar el informe {periodo}",
+    "enviarTitulo": "Enviar Informe {periodo}",
     "enviarDescripcion": "Las cifras quedan congeladas y el órgano aprobador recibe el aviso por correo, con copia a la Gerencia. Después no se puede recalcular.",
     "enviado": "Informe enviado al órgano aprobador.",
     "conocer": "Registrar el acta",
-    "conocerTitulo": "Registrar el acta del {periodo}",
+    "conocerTitulo": "Registrar Acta {periodo}",
     "conocerDescripcion": "Indique el acta de la sesión en que el órgano aprobador conoció este informe. Queda registrada y no se puede cambiar.",
     "conocerConfirmar": "Registrar",
     "acta": "Acta de la sesión",
@@ -1968,7 +1981,7 @@
     "cumple": "Cumple",
     "noCumple": "No cumple",
     "plan": {
-      "titulo": "Estado del PAAR",
+      "titulo": "Estado PAAR",
       "acta": "acta {acta}",
       "avanceEtiqueta": "{ejecutadas} de {planificadas} trabajos ejecutados",
       "avance": "{ejecutadas} de {planificadas} trabajos ejecutados ({porcentaje}); meta {meta}.",
@@ -1978,17 +1991,23 @@
       "indicadores": "Indicadores del plan",
       "sinPlan": "Ese año no tiene un PAAR."
     },
-    "tablero": { "titulo": "Indicadores del tablero al cierre del trimestre" },
+    "tablero": {
+      "titulo": "Indicadores Cierre Trimestre"
+    },
     "vencidos": {
-      "titulo": "Hallazgos vencidos ({cantidad})",
+      "titulo": "Hallazgos Vencidos ({cantidad})",
       "tabla": "Hallazgos vencidos",
       "vacio": "No hay hallazgos vencidos."
     },
     "reprogramaciones": {
-      "titulo": "Reprogramaciones de tercer nivel",
+      "titulo": "Reprogramaciones Tercer Nivel",
       "tabla": "Reprogramaciones de tercer nivel",
       "vacio": "No hubo reprogramaciones de tercer nivel en el trimestre.",
-      "estado": { "pendiente": "Pendiente", "aprobada": "Aprobada", "rechazada": "Rechazada" }
+      "estado": {
+        "pendiente": "Pendiente",
+        "aprobada": "Aprobada",
+        "rechazada": "Rechazada"
+      }
     },
     "riesgos": {
       "titulo": "Riesgos asumidos",
@@ -2027,7 +2046,7 @@
     }
   },
   "revisionAccesos": {
-    "titulo": "Revisión de accesos",
+    "titulo": "Revisión Accesos",
     "subtitulo": "Cada trimestre la Jefatura de Auditoría decide, persona por persona, si su acceso se mantiene o se revoca.",
     "error": "No se pudo cargar la revisión de accesos.",
     "cuentas": "Cuentas activas · {periodo} ({cantidad})",
@@ -2041,7 +2060,7 @@
     "certificado": "Revisión del {periodo} certificada.",
     "faltanDecidir": "Falta decidir {cantidad} cuenta(s) antes de certificar. Cada cuenta necesita «Mantener» o «Revocar».",
     "yaCertificada": "La revisión del {periodo} ya se certificó. La siguiente se abre al empezar el próximo trimestre.",
-    "confirmarTitulo": "Certificar la revisión de accesos",
+    "confirmarTitulo": "Certificar Revisión Accesos",
     "confirmarSinRevocados": "Se mantienen las {cantidad} cuentas activas. Queda el registro de quién certificó y cuándo.",
     "confirmarConRevocados": "Se mantienen {mantenidos} cuentas y se revocan {revocados}: {nombres}. Las revocadas se desactivan y se cierran sus sesiones.",
     "historial": "Revisiones certificadas",
@@ -2076,7 +2095,7 @@
     "falta": "Elija primero el archivo.",
     "plantilla": "Descargar la plantilla CSV",
     "analizar": "Ver qué traería",
-    "vistaTitulo": "Esto es lo que se importaría",
+    "vistaTitulo": "Vista Previa Importación",
     "vistaDescripcion": "Todavía no se guardó nada. Revise las advertencias y confirme.",
     "otroArchivo": "Elegir otro archivo",
     "importar": "Importar",
@@ -2108,7 +2127,7 @@
     }
   },
   "reautenticacion": {
-    "titulo": "Confirme su identidad",
+    "titulo": "Confirmar Identidad",
     "descripcion": "Esta acción cambia el acceso o la seguridad del sistema. Vuelva a escribir su contraseña para continuar.",
     "contrasena": "Su contraseña",
     "codigo": "Código de su aplicación autenticadora",
@@ -2120,14 +2139,14 @@
     "volverAlIngreso": "Volver al ingreso",
     "olvido": {
       "enlace": "¿Olvidó su contraseña?",
-      "titulo": "Recuperar la contraseña",
+      "titulo": "Recuperar Contraseña",
       "descripcion": "Escriba su usuario o su correo. Si existe una cuenta, le enviaremos un enlace para definir una contraseña nueva.",
       "identificador": "Usuario o correo",
       "enviar": "Enviar el enlace",
       "enviado": "Si existe una cuenta con esos datos, le enviamos un enlace. Revise su correo: sirve 30 minutos."
     },
     "restablecer": {
-      "titulo": "Defina su contraseña",
+      "titulo": "Definir Contraseña",
       "descripcion": "Escriba la contraseña nueva. Use una frase larga que solo usted conozca.",
       "nueva": "Contraseña nueva",
       "repetir": "Repita la contraseña",
@@ -2139,16 +2158,28 @@
     }
   },
   "personas": {
-    "titulo": "Personas y áreas",
-    "subtitulo": "Cada persona tiene una cuenta y un solo rol. Cada área tiene un titular: los hallazgos van al área, y cuando cambia la persona siguen en el área.",
-    "pestanas": {
-      "descripcion": "Personas y áreas",
-      "personas": "Personas",
-      "areas": "Áreas"
+    "titulo": "Personas",
+    "subtitulo": "Cada persona tiene una cuenta y un solo rol. Para asignarla como responsable de un área, use «Asignar Área» en su fila.",
+    "botonAreas": "Áreas",
+    "acciones": {
+      "asignarArea": "Asignar Área"
+    },
+    "areas": {
+      "titulo": "Áreas",
+      "descripcion": "Un área es solo un nombre: los hallazgos van al área, y su responsable se asigna desde Personas. Dos áreas no pueden tener nombres iguales.",
+      "cerrar": "Cerrar"
+    },
+    "asignar": {
+      "titulo": "Asignar Área",
+      "descripcion": "Elija el área. Después revisará el aviso de traspaso antes de confirmar.",
+      "area": "Área",
+      "elija": "Elija un área",
+      "continuar": "Continuar",
+      "conResponsable": "responsable: {nombre}"
     }
   },
   "usuarios": {
-    "titulo": "Usuarios y roles",
+    "titulo": "Usuarios y Roles",
     "subtitulo": "Una cuenta por persona y un solo rol por cuenta. Nadie puede aprobar su propio trabajo.",
     "nuevo": "Nueva persona",
     "buscar": "Buscar por nombre, usuario o rol",
@@ -2157,8 +2188,7 @@
       "rol": "Rol",
       "estado": "Estado",
       "todosRoles": "Todos los roles",
-      "todosEstados": "Todos los estados",
-      "pendienteDeArea": "Pendientes de área"
+      "todosEstados": "Todos los estados"
     },
     "vacio": "Todavía no hay personas registradas.",
     "vacioBusqueda": "Nadie coincide con la búsqueda.",
@@ -2173,7 +2203,9 @@
       "estado": "Estado",
       "dobleFactor": "Doble factor",
       "ultimoIngreso": "Último ingreso",
-      "origen": "Origen"
+      "origen": "Origen",
+      "respondePor": "Responde por: {areas}",
+      "respondePorTitulo": "Responde por"
     },
     "atributos": {
       "cargo": "Cargo",
@@ -2210,9 +2242,7 @@
       "areaGrupoExistentes": "Áreas ya creadas",
       "areaGrupoNuevas": "Áreas nuevas del catálogo (se crean al guardar)",
       "areaOcupada": "titular: {nombre}",
-      "areaAyuda": "Opcional. Al elegir un área, el rol pasa a Auditado. Las áreas que ya tienen titular aparecen atenuadas.",
-      "areaNinguna": "Sin área por ahora",
-      "areaSoloAuditado": "Solo las personas con el rol de Auditado representan un área. Elija ese rol para poder asignarla.",
+      "areaNinguna": "No responde por ninguna",
       "origen": "Tipo de cuenta",
       "origenAyuda": "Dónde se valida la contraseña. Con el directorio activo, SIGAUD nunca la conoce.",
       "origenLocal": "Cuenta de SIGAUD (contraseña propia)",
@@ -2220,21 +2250,31 @@
       "exigirDoble": "Exigir doble factor",
       "auditorAdicional": "También es auditor",
       "auditorAdicionalAyuda": "Solo una persona a la vez. Para cooperativas pequeñas.",
-      "exigirDobleAyuda": "Además de lo que pida la política general, a esta persona se le exigirá siempre."
+      "exigirDobleAyuda": "Además de lo que pida la política general, a esta persona se le exigirá siempre.",
+      "cargo": "Cargo",
+      "cargoAyuda": "Como en el directorio activo: el puesto de la persona.",
+      "telefono": "Teléfono",
+      "oficina": "Oficina",
+      "obligatorio": "Complete este campo.",
+      "areaElegir": "Elija un área…",
+      "areaPertenencia": "Área de pertenencia",
+      "areaPertenenciaAyuda": "Obligatoria. A esta área pertenece la persona. El rol Auditado no sale de aquí: lo da el área que responde.",
+      "areaResponsable": "Responde por el área",
+      "areaResponsableAyuda": "Opcional. Si la persona responde por esta área, queda como Auditado. Las áreas que ya tienen responsable aparecen atenuadas."
     },
     "alta": {
-      "titulo": "Nueva persona",
+      "titulo": "Nueva Persona",
       "descripcion": "Con una cuenta de SIGAUD, le llega un correo con un enlace para que defina su propia contraseña: usted nunca la conoce.",
-      "crear": "Crear y enviar invitación"
+      "crear": "Crear y enviar invitación",
+      "obligatorios": "Todos los campos son obligatorios: son los mismos datos que trae el directorio activo.",
+      "faltan": "Falta completar: {campos}. No se puede guardar hasta completarlos."
     },
     "edicion": {
-      "areaActual": "Área actual: {areas}.",
-      "areaSumar": "Área",
-      "areaSumarAyuda": "Opcional. Si la persona ya tiene un área, esta se suma como otra y queda como titular desde hoy. Las áreas con titular se ven atenuadas; para quitar o reemplazar a un titular use la pestaña Áreas o la baja de la persona.",
-      "areaNinguna": "No sumar ninguna",
-      "titulo": "Editar a {nombre}",
+      "titulo": "Editar {nombre}",
       "avisoRol": "Al cambiar el rol se cierran las sesiones abiertas de la persona: volverá a ingresar con sus permisos nuevos.",
-      "guardar": "Guardar cambios"
+      "guardar": "Guardar cambios",
+      "respondePor": "Responde por: {areas}. Para cambiarlo, use la pestaña Áreas.",
+      "rolDeArea": "Es responsable de un área: el rol Auditado lo da esa área. Para cambiarlo, primero cambie el responsable en la pestaña Áreas."
     },
     "acciones": {
       "editar": "Editar datos y rol",
@@ -2258,43 +2298,34 @@
     },
     "baja": {
       "cargando": "Revisando lo que la persona tiene a su cargo…",
-      "areasTitulo": "Áreas a su cargo",
-      "areasIntro": "La persona es responsable de estas áreas. Elija quién las reemplaza: se le traspasan los hallazgos abiertos y se le avisa por correo; no tiene que aceptar nada.",
-      "unHallazgo": "1 hallazgo abierto",
-      "variosHallazgos": "{n} hallazgos abiertos",
-      "sinHallazgos": "sin hallazgos abiertos",
-      "elegirReemplazo": "Elija quién la reemplaza…",
-      "dejarSinTitular": "Dejar el área sin titular",
-      "reemplazoEn": "Reemplazo en {area} ({hallazgos})",
-      "reemplazoObligatorio": "Obligatorio: el área tiene hallazgos abiertos y no puede quedar sin responsable.",
-      "reemplazoOpcional": "Opcional: sin hallazgos abiertos, el área puede quedar sin titular.",
-      "faltaReemplazo": "Elija quién reemplaza a la persona en cada área con hallazgos abiertos.",
-      "sinCandidatos": "No hay otra cuenta activa con el rol de Auditado que pueda recibir los hallazgos. Cree primero la cuenta de quien la va a reemplazar.",
-      "suplencias": "Sus suplencias vigentes o próximas ({n}) se terminarán."
+      "areasTitulo": "Áreas a Cargo",
+      "suplencias": "Sus suplencias vigentes o próximas ({n}) se terminarán.",
+      "bloqueadaTitulo": "Responsabilidades pendientes",
+      "bloqueada": "Esta persona tiene áreas o suplencias a su cargo. Cambie cada responsable desde Áreas y termine las suplencias antes de desactivar la cuenta."
     },
     "deshabilitar": {
-      "titulo": "Desactivar a {nombre}",
+      "titulo": "Desactivar {nombre}",
       "descripcion": "Se cierran sus sesiones y deja de poder ingresar. Su historial queda intacto y puede reactivarla cuando quiera.",
       "confirmar": "Desactivar"
     },
     "eliminar": {
-      "titulo": "Eliminar a {nombre}",
+      "titulo": "Eliminar {nombre}",
       "descripcion": "La cuenta se elimina para siempre. Solo es posible si la persona nunca ingresó ni dejó registros.",
       "confirmar": "Eliminar"
     },
     "confirmar": {
       "doble_factor": {
-        "titulo": "Restablecer el doble factor de {nombre}",
+        "titulo": "Restablecer Doble Factor {nombre}",
         "descripcion": "Se borra su aplicación autenticadora y se cierran sus sesiones. Antes de entregarle acceso, confirme que es realmente la persona.",
         "confirmar": "Restablecer"
       },
       "sesiones": {
-        "titulo": "Cerrar las sesiones de {nombre}",
+        "titulo": "Cerrar Sesiones {nombre}",
         "descripcion": "La persona saldrá de todos sus dispositivos y tendrá que ingresar de nuevo.",
         "confirmar": "Cerrar sesiones"
       },
       "enlace": {
-        "titulo": "Enviar el enlace de contraseña a {nombre}",
+        "titulo": "Enviar Enlace Contraseña {nombre}",
         "descripcion": "Recibirá un correo con un enlace que sirve 72 horas y una sola vez. Los enlaces anteriores dejan de servir.",
         "confirmar": "Enviar enlace"
       }
@@ -2369,19 +2400,19 @@
       "ninguno": "No hay hallazgos con fecha compromiso pendiente."
     },
     "porResponder": {
-      "titulo": "Esperan su respuesta",
+      "titulo": "Por Responder",
       "ayuda": "Hallazgos para los que su área todavía no presentó el plan de acción, del más antiguo al más reciente.",
       "ninguno": "No tiene hallazgos esperando su respuesta."
     },
     "porEstado": {
-      "titulo": "Abiertos por estado",
+      "titulo": "Abiertos por Estado",
       "ninguno": "No tiene hallazgos abiertos."
     },
     "porRiesgo": {
-      "titulo": "Abiertos por riesgo"
+      "titulo": "Abiertos por Riesgo"
     },
     "cumplimiento": {
-      "titulo": "Cumplimiento a tiempo",
+      "titulo": "Cumplimiento a Tiempo",
       "ninguno": "Aún no hay hallazgos completados.",
       "detalle": "{aTiempo} de {total} completados se cerraron a más tardar en su fecha compromiso.",
       "anillo": "{valor} % de los completados, a tiempo"
@@ -2547,10 +2578,16 @@
         "nombre": "Resumen semanal",
         "cuando": "Cada semana, con lo pendiente de cada persona."
       }
+    },
+    "pestanas": {
+      "descripcion": "Grupos de reglas de alerta",
+      "plazos": "Plazos y vencimientos",
+      "informes": "Informes y responsables",
+      "resumen": "Resumen"
     }
   },
   "sistema": {
-    "titulo": "Estado del sistema",
+    "titulo": "Estado Sistema",
     "subtitulo": "Un vistazo a lo que necesita un Administrador para detectar un problema a tiempo.",
     "error": "No se pudo cargar el estado del sistema.",
     "aplicacion": "Aplicación",
@@ -2580,8 +2617,8 @@
     }
   },
   "cargos": {
-    "titulo": "Áreas y responsables",
-    "subtitulo": "Los hallazgos se asignan a un cargo, no a una persona. El responsable es quien responde por el área; el suplente responde solo mientras el responsable no está. Al cambiar el responsable, los hallazgos abiertos siguen en el cargo.",
+    "titulo": "Áreas y Responsables",
+    "subtitulo": "Cada área tiene un responsable. Para cambiarlo o designar un suplente, use el botón Responsable de su fila.",
     "nuevo": "Nuevo cargo",
     "filtros": {
       "grupo": "Filtrar áreas",
@@ -2595,7 +2632,7 @@
       "suplencias": "Suplencias"
     },
     "noEliminable": {
-      "titulo": "No se puede eliminar {area}",
+      "titulo": "No Se Puede Eliminar {area}",
       "descripcion": "Un área con hallazgos no se elimina nunca, para conservar la trazabilidad. Esta tiene:",
       "hallazgos": "{total} hallazgos registrados",
       "cerrar": "Entendido"
@@ -2634,12 +2671,13 @@
       "activarHallazgos": "Activar para hallazgos",
       "desactivarHallazgos": "Desactivar para hallazgos",
       "suplencias": "Suplencias de",
-      "eliminar": "Eliminar"
+      "eliminar": "Eliminar",
+      "responsable": "Responsable"
     },
     "formulario": {
       "tituloNuevo": "Nuevo cargo",
       "tituloEditar": "Editar el cargo",
-      "descripcionNuevo": "El cargo es el área responsable que recibirá los hallazgos. El responsable es la persona que hoy responde por ella.",
+      "descripcionNuevo": "El área es solo un nombre. Su responsable se asigna desde la pantalla Personas.",
       "area": "Nombre del área",
       "areaRequerida": "Escriba el nombre del área.",
       "denominacion": "Denominación del puesto",
@@ -2648,17 +2686,18 @@
       "sinTitular": "Sin responsable por ahora",
       "guardar": "Guardar",
       "creado": "Cargo creado.",
-      "actualizado": "Cargo actualizado."
+      "actualizado": "Cargo actualizado.",
+      "duplicada": "Ya existe un área con ese nombre."
     },
     "traspaso": {
-      "titulo": "Cambiar el responsable de {cargo}",
+      "titulo": "Cambiar Responsable {cargo}",
       "descripcion": "Los hallazgos abiertos del cargo pasan al nuevo responsable. Se le avisa por correo; no tiene que aceptar nada. Los hallazgos cerrados se quedan con el responsable anterior.",
       "persona": "Nuevo responsable",
       "desde": "Es responsable desde",
       "revisar": "Revisar el aviso",
       "volver": "Volver",
       "confirmar": "Confirmar el cambio",
-      "revisionTitulo": "Esto es lo que se enviará",
+      "revisionTitulo": "Revisión del Aviso",
       "para": "Para",
       "conCopia": "Con copia",
       "sinHallazgos": "El cargo no tiene hallazgos abiertos: el nuevo responsable empieza sin pendientes.",
@@ -2666,7 +2705,7 @@
       "hecho": "Responsable cambiado. Se avisó a {nombre}."
     },
     "suplencias": {
-      "titulo": "Suplencias de {cargo}",
+      "titulo": "Suplencias {cargo}",
       "descripcion": "Quien suple el cargo recibe los avisos y puede actuar sobre sus hallazgos durante el periodo, sin cambiar al responsable.",
       "vacio": "El cargo no tiene suplentes vigentes ni próximos.",
       "persona": "Suplente",
@@ -2681,15 +2720,26 @@
       "cerrar": "Cerrar"
     },
     "eliminar": {
-      "titulo": "Eliminar el cargo {area}",
+      "titulo": "Eliminar Área {area}",
       "descripcion": "El área deja de aparecer, pero queda constancia en la bitácora y su historial se conserva. Solo se puede eliminar si nunca tuvo hallazgos.",
       "motivo": "Motivo",
       "confirmar": "Eliminar el cargo",
       "hecho": "Cargo eliminado."
+    },
+    "responsable": {
+      "titulo": "Responsable {cargo}",
+      "tituloGeneral": "Responsable Área",
+      "descripcion": "El cambio de responsable mueve los hallazgos abiertos al nuevo responsable. El suplente recibe las alertas durante su periodo.",
+      "area": "Área",
+      "eligaArea": "Elija un área",
+      "actual": "Responsable actual: {nombre}",
+      "cambiarTitulo": "Cambiar Responsable",
+      "suplenteTitulo": "Suplentes",
+      "cerrar": "Cerrar"
     }
   },
   "bitacora": {
-    "titulo": "Bitácora del sistema",
+    "titulo": "Bitácora Sistema",
     "subtitulo": "Quién hizo qué y cuándo. Solo se lee: nada de lo que se registra se puede cambiar ni borrar.",
     "sistema": "El sistema",
     "verificar": "Verificar la cadena",
@@ -2721,21 +2771,21 @@
     "titulo": "Reportes",
     "subtitulo": "Reportes de seguimiento de los informes emitidos, con sus indicadores, desviaciones, conclusiones y recomendaciones.",
     "gestion": {
-      "titulo": "Reportes de gestión",
+      "titulo": "Gestión",
       "descripcion": "Reportes de toda la cooperativa, con conclusiones y recomendaciones que salen de reglas explícitas sobre las cifras.",
       "vencidos": {
         "nombre": "Vencidos y escalamiento",
         "descripcion": "Qué está atrasado, a quién le toca actuar y qué hacer."
       },
       "paar": {
-        "nombre": "Resumen mensual del PAAR",
+        "nombre": "Resumen Mensual PAAR",
         "descripcion": "Cómo va el plan frente a lo que ya debía estar terminado.",
         "sinPlan": "Todavía no hay un plan que reportar."
       },
       "abrir": "Abrir"
     },
     "porInforme": {
-      "titulo": "Reporte por informe",
+      "titulo": "Por Informe",
       "descripcion": "Elija un informe emitido para ver cómo van sus hallazgos."
     },
     "vencidos": {
@@ -2775,7 +2825,7 @@
       }
     },
     "paar": {
-      "titulo": "Resumen mensual del PAAR {anio}",
+      "titulo": "Resumen Mensual PAAR {anio}",
       "subtitulo": "Corte: {mes} (al {fecha}).",
       "mesDelCorte": "Mes del corte",
       "noExiste": "No encontramos ese plan",
@@ -2842,7 +2892,7 @@
       "vacioDescripcion": "El reporte de seguimiento se arma con los hallazgos de un informe emitido. Aparecerá aquí cuando se emita el primero."
     },
     "informe": {
-      "titulo": "Reporte del informe {codigo}",
+      "titulo": "Informe {codigo}",
       "volver": "‹ Volver a reportes",
       "cargando": "Preparando el reporte…",
       "error": "No se pudo preparar el reporte.",
@@ -2906,11 +2956,11 @@
     "base": "{parte} de {total}",
     "sinBase": "Aún no hay base para medirlo.",
     "error": {
-      "titulo": "No pudimos calcular el dashboard",
+      "titulo": "Error al Calcular Dashboard",
       "descripcion": "Intente de nuevo en un momento. Si el problema sigue, avise al Administrador."
     },
     "vacio": {
-      "titulo": "No hay hallazgos abiertos",
+      "titulo": "Sin Hallazgos Abiertos",
       "descripcion": "Todos los hallazgos emitidos están cerrados, o todavía no hay informes emitidos con hallazgos."
     },
     "semaforo": {
@@ -2935,7 +2985,7 @@
         "pregunta": "¿Cuántos pasaron su fecha compromiso sin cerrarse?"
       },
       "cumplimiento_fechas": {
-        "nombre": "Cumplimiento de fechas",
+        "nombre": "Cumplimiento Fechas",
         "pregunta": "De lo que ya debía estar resuelto, ¿cuánto se cumplió a tiempo?"
       },
       "paar_a_la_fecha": {
@@ -2947,12 +2997,12 @@
         "pregunta": "¿Cuántos hallazgos llevan {dias} días o más esperando una decisión?"
       },
       "riesgos_por_conocer": {
-        "nombre": "Riesgos por conocer",
+        "nombre": "Riesgos por Conocer",
         "pregunta": "¿Cuántos riesgos asumidos espera conocer el órgano aprobador?"
       }
     },
     "preguntas": {
-      "evolucion": "¿Los hallazgos abiertos suben o bajan?",
+      "evolucion": "¿Mejoramos o empeoramos?",
       "porInforme": "¿Cómo avanza cada informe?",
       "cobertura": "¿El PAAR {anio} cubre lo más riesgoso?",
       "reparto": "¿Cómo está la cartera de hallazgos?",
@@ -2962,13 +3012,31 @@
       "antiguedad": "¿Hace cuánto vencieron?",
       "riesgosAsumidos": "¿En qué punto están los riesgos asumidos?",
       "informes": "¿Qué informes llevan días sin salir?",
-      "acuses": "¿Falta que acusen recibo de los informes?"
+      "acuses": "¿Falta que acusen recibo de los informes?",
+      "riesgo": "¿Qué riesgo acumulan los abiertos?",
+      "estados": "¿En qué estado están los hallazgos?",
+      "areaRiesgo": "¿Dónde están los hallazgos abiertos?",
+      "etapas": "¿Dónde se atascan los abiertos?",
+      "cumplimiento": "¿Quién cumple sus compromisos?",
+      "abiertosPorArea": "¿Dónde están los hallazgos abiertos?",
+      "respuestaPlazo": "¿Cuánto tardan en responder?",
+      "cierrePlazo": "¿Cuánto tardan en cerrar frente al plazo?",
+      "reprogramacion": "¿Quién reprograma más sus compromisos?"
     },
     "anillo": "{valor} % frente a la meta",
     "unidad": {
-      "hallazgo": { "uno": "{n} hallazgo", "otros": "{n} hallazgos" },
-      "informe": { "uno": "{n} informe", "otros": "{n} informes" },
-      "caso": { "uno": "{n} caso", "otros": "{n} casos" }
+      "hallazgo": {
+        "uno": "{n} hallazgo",
+        "otros": "{n} hallazgos"
+      },
+      "informe": {
+        "uno": "{n} informe",
+        "otros": "{n} informes"
+      },
+      "caso": {
+        "uno": "{n} caso",
+        "otros": "{n} casos"
+      }
     },
     "accion": {
       "criticos": "Requiere acción hoy",
@@ -3019,7 +3087,11 @@
     "pestanas": {
       "descripcion": "Vistas del dashboard",
       "resumen": "Resumen",
-      "hallazgos": "Hallazgos"
+      "hallazgos": "Hallazgos",
+      "plazos": "Plazos",
+      "paar": "PAAR y cobertura",
+      "decisiones": "Decisiones",
+      "informes": "Informes"
     },
     "hallazgos": {
       "conclusiones": "Qué conviene mirar",
@@ -3063,7 +3135,9 @@
       }
     },
     "serie": {
-      "abiertos": "Hallazgos abiertos al cierre de cada mes"
+      "abiertos": "Hallazgos abiertos al cierre de cada mes",
+      "abiertosLinea": "Abiertos",
+      "vencidosLinea": "Vencidos"
     },
     "informes": {
       "ayuda": "Informes que todavía no se emiten, por etapa, con la edad del más antiguo desde que se creó.",
@@ -3075,7 +3149,9 @@
       "ninguno": "Todavía no hay informes distribuidos.",
       "todos": "Todos los destinatarios acusaron recibo.",
       "pendientes": "{pendientes} de {total} sin acuse",
-      "masAntiguo": "El más antiguo espera hace {dias} días."
+      "masAntiguo": "El más antiguo espera hace {dias} días.",
+      "sinAcuse": "Sin acuse",
+      "conAcuse": "Con acuse"
     },
     "cuellos": {
       "ayuda": "Hallazgos que esperan una decisión interna. En rojo, los que llevan {dias} días o más esperando.",
@@ -3086,9 +3162,11 @@
       "resumen": "{hechas} de {debidas} trabajos que ya debían estar terminados (hay {vigentes} en el plan del año).",
       "aria": "Avance: {porcentaje} % de lo que ya debía estar terminado",
       "alDia": "Ningún trabajo atrasado.",
-      "atrasadas": "Trabajos atrasados",
+      "atrasadas": "Atrasadas",
       "debiaMes": "(debía terminar en el mes {mes})",
-      "sinPlan": "Todavía no hay un plan aprobado o enviado para {anio}."
+      "sinPlan": "Todavía no hay un plan aprobado o enviado para {anio}.",
+      "hechas": "Hechas",
+      "porVenir": "Por venir"
     },
     "tramo": {
       "1_30": "De 1 a 30 días",
@@ -3104,6 +3182,33 @@
     "satisfaccion": {
       "pocas": "Satisfacción del auditado: se publica desde {minimo} respuestas; hay {respuestas}.",
       "detalle": "Satisfacción del auditado: {general} de 5 (claridad {claridad}, utilidad {utilidad}, conducta {conducta}; {respuestas} respuestas)."
+    },
+    "area": {
+      "texto": "{abiertos} abiertos · {vencidos} vencidos",
+      "enPlazo": "En plazo"
+    },
+    "etapas": {
+      "porResponder": "Por responder",
+      "enRevision": "En revisión",
+      "enEjecucion": "En ejecución"
+    },
+    "cumplimiento": {
+      "meta": "Meta {meta} %",
+      "porArea": "Porcentaje de compromisos a tiempo por área"
+    },
+    "plazo": {
+      "mediana": "Mediana en días",
+      "maximo": "Plazo máximo",
+      "dentro": "Dentro de la meta",
+      "fuera": "Fuera de la meta"
+    },
+    "decision": {
+      "enPlazo": "En plazo",
+      "estancados": "Estancados"
+    },
+    "reprogramacion": {
+      "reprogramados": "Reprogramados",
+      "emitidos": "Emitidos"
     }
   }
 }

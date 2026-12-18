@@ -177,7 +177,7 @@ describe('lista de informes', () => {
     });
     renderizarAplicacion('/informes');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo informe' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nuevo informe' });
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo Informe' });
     await userEvent.type(
       within(modal).getByLabelText('Asunto'),
       'Revisión de la gestión de cartera',
@@ -194,7 +194,7 @@ describe('lista de informes', () => {
     const { llamadas } = servidor('auditor');
     renderizarAplicacion('/informes');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo informe' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nuevo informe' });
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo Informe' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Registrar informe' }));
     expect(await within(modal).findByText(/Revise los datos ingresados/)).toBeInTheDocument();
     expect(llamadasA(llamadas, `POST ${BASE}`)).toHaveLength(0);
@@ -204,7 +204,7 @@ describe('lista de informes', () => {
     servidor('gerencia');
     renderizarAplicacion('/informes');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Informes de auditoría' }),
+      await screen.findByRole('heading', { level: 1, name: 'Informes Auditoría' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Nuevo informe/ })).toBeNull();
   });
@@ -269,7 +269,7 @@ describe('detalle del informe', () => {
       informe({ estado: 'devuelto', notaDevolucion: 'Falta el acta de la reunión' }),
     );
     renderizarAplicacion(`/informes/${ID}`);
-    expect(await screen.findByText('Devuelto con una observación')).toBeInTheDocument();
+    expect(await screen.findByText('Devuelto con Observación')).toBeInTheDocument();
     expect(screen.getByText('Falta el acta de la reunión')).toBeInTheDocument();
   });
 
@@ -281,7 +281,7 @@ describe('detalle del informe', () => {
     );
     renderizarAplicacion(`/informes/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Devolver' }));
-    const modal = await screen.findByRole('dialog', { name: 'Devolver el informe' });
+    const modal = await screen.findByRole('dialog', { name: 'Devolver Informe' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
     expect(await within(modal).findByText(/motivo/i)).toBeInTheDocument();
     expect(llamadasA(llamadas, `POST ${BASE}/${ID}/devolver`)).toHaveLength(0);
@@ -452,8 +452,8 @@ describe('detalle del informe', () => {
     );
     renderizarAplicacion(`/informes/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar enlace' }));
-    const modal = await screen.findByRole('dialog', { name: 'Agregar un enlace' });
-    await userEvent.type(within(modal).getByLabelText('Nombre del papel'), 'Muestra de créditos');
+    const modal = await screen.findByRole('dialog', { name: 'Agregar Enlace' });
+    await userEvent.type(within(modal).getByLabelText('Nombre Papel'), 'Muestra de créditos');
     await userEvent.type(
       within(modal).getByLabelText('Dirección del enlace'),
       'https://horizonte.sharepoint.com/sites/auditoria/muestra.xlsx',
@@ -475,7 +475,7 @@ describe('detalle del informe', () => {
     );
     renderizarAplicacion(`/informes/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar reunión' }));
-    const modal = await screen.findByRole('dialog', { name: 'Reunión de cierre' });
+    const modal = await screen.findByRole('dialog', { name: 'Reunión Cierre' });
     await userEvent.type(within(modal).getByLabelText('Fecha de la reunión'), '2027-03-09');
     await userEvent.type(within(modal).getByLabelText('Número de acta'), 'ACTA-014');
     await userEvent.click(

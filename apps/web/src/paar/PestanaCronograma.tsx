@@ -1,5 +1,5 @@
 import type { RespuestaActividad, RespuestaPlan } from '@sigaud/shared';
-import { Cronograma, EstadoVacio, Tarjeta, type FilaCronograma } from '@sigaud/ui';
+import { Cronograma, Esqueleto, EstadoVacio, type FilaCronograma, Tarjeta } from '@sigaud/ui';
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useSesionActiva } from '../autenticacion/sesion';
@@ -22,7 +22,7 @@ export function PestanaCronograma({ plan }: { plan: RespuestaPlan }) {
   const { ejecutarConAviso, ejecutando } = useCambioPlan();
   const [editando, setEditando] = useState<RespuestaActividad | undefined>(undefined);
 
-  if (actividades.isPending) return <p role="status">{t('paar.cargando')}</p>;
+  if (actividades.isPending) return <Esqueleto forma="tarjetas" etiqueta={t('paar.cargando')} />;
   if (actividades.isError)
     return <EstadoVacio icono={<AlertCircle size={28} />} titulo={t('paar.errorCarga')} />;
 

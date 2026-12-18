@@ -19,6 +19,11 @@ import {
 
 afterEach(reiniciarEntorno);
 
+/** Abre una pestaña de la ficha de hallazgo (Radix las monta solo cuando están activas). */
+async function irAPestana(nombre: string): Promise<void> {
+  await userEvent.click(await screen.findByRole('tab', { name: nombre }));
+}
+
 const SESION = 'GET /api/v1/autenticacion/sesion';
 const INFORME = '11111111-1111-4111-8111-111111111111';
 const CARGO = '55555555-5555-4555-8555-555555555555';
@@ -301,7 +306,7 @@ describe('hallazgos de un informe', () => {
     });
     renderizarAplicacion(`/informes/${INFORME}`);
     await userEvent.click(await screen.findByRole('button', { name: /Eliminar: INF2027-1-1/ }));
-    const modal = await screen.findByRole('dialog', { name: 'Eliminar el hallazgo' });
+    const modal = await screen.findByRole('dialog', { name: 'Eliminar Hallazgo' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Eliminar' }));
     expect((await within(modal).findAllByText(/motivo/i)).length).toBeGreaterThan(1);
     expect(llamadasA(llamadas, `DELETE /api/v1/hallazgos/${propio.id}`)).toHaveLength(0);
@@ -376,7 +381,9 @@ describe('detalle del hallazgo y respuesta del área', () => {
     expect(screen.getByText('Tres meses sin revisión')).toBeInTheDocument();
     expect(screen.getByText('Conciliaciones firmadas')).toBeInTheDocument();
     expect(screen.getByText(/90 días desde hoy · hasta el/)).toBeInTheDocument();
+    await irAPestana('Plan y seguimiento');
     expect(screen.getByText('El área todavía no respondió.')).toBeInTheDocument();
+    await irAPestana('Historial');
     expect(screen.getByText('Hallazgo creado')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Responder al hallazgo' })).not.toBeInTheDocument();
   });
@@ -390,7 +397,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
-    const modal = await screen.findByRole('dialog', { name: 'Responder al hallazgo INF2027-1-1' });
+    const modal = await screen.findByRole('dialog', { name: 'Responder Hallazgo INF2027-1-1' });
     await userEvent.selectOptions(
       within(modal).getByLabelText('¿Cómo responde el área?'),
       'acepta',
@@ -428,7 +435,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
-    const modal = await screen.findByRole('dialog', { name: /Responder al hallazgo/ });
+    const modal = await screen.findByRole('dialog', { name: /Responder Hallazgo/ });
     await userEvent.selectOptions(
       within(modal).getByLabelText('¿Cómo responde el área?'),
       'acepta',
@@ -461,7 +468,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
-    const modal = await screen.findByRole('dialog', { name: /Responder al hallazgo/ });
+    const modal = await screen.findByRole('dialog', { name: /Responder Hallazgo/ });
     await userEvent.selectOptions(
       within(modal).getByLabelText('¿Cómo responde el área?'),
       'discrepa',
@@ -488,7 +495,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Responder al hallazgo' }));
-    const modal = await screen.findByRole('dialog', { name: /Responder al hallazgo/ });
+    const modal = await screen.findByRole('dialog', { name: /Responder Hallazgo/ });
     await userEvent.selectOptions(
       within(modal).getByLabelText('¿Cómo responde el área?'),
       'asume_riesgo',
@@ -518,6 +525,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
       [`POST ${RUTA}/plan-accion/aprobar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('Revisar cada mes')).toBeInTheDocument();
     expect(screen.getByText(/además del auditor, aprueba la Jefatura/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Aprobar el plan' }));
@@ -540,7 +548,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Devolver el plan' }));
-    const modal = await screen.findByRole('dialog', { name: 'Devolver el plan' });
+    const modal = await screen.findByRole('dialog', { name: 'Devolver Plan' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
     expect(llamadasA(llamadas, `POST ${RUTA}/plan-accion/devolver`)).toHaveLength(0);
     await userEvent.type(within(modal).getByLabelText('Observación'), 'Falta el responsable');
@@ -571,6 +579,7 @@ describe('detalle del hallazgo y respuesta del área', () => {
       [`POST ${RUTA}/discrepancia/aceptar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('Sí se revisan')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mantener el hallazgo' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar el descargo' }));
@@ -634,6 +643,7 @@ describe('riesgo asumido: Gerencia y órgano aprobador', () => {
       [`POST ${RUTA}/riesgo-asumido/aprobar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('El costo de corregirlo supera el riesgo')).toBeInTheDocument();
     expect(screen.getByText('Por aprobar por la Gerencia')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Aprobar el riesgo asumido' }));
@@ -651,8 +661,9 @@ describe('riesgo asumido: Gerencia y órgano aprobador', () => {
       [`POST ${RUTA}/riesgo-asumido/rechazar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }));
-    const modal = await screen.findByRole('dialog', { name: 'Rechazar el riesgo asumido' });
+    const modal = await screen.findByRole('dialog', { name: 'Rechazar Riesgo Asumido' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Rechazar' }));
     expect(llamadasA(llamadas, `POST ${RUTA}/riesgo-asumido/rechazar`)).toHaveLength(0);
     await userEvent.type(within(modal).getByLabelText('Motivo'), 'Es un riesgo alto');
@@ -680,7 +691,7 @@ describe('riesgo asumido: Gerencia y órgano aprobador', () => {
       await screen.findByRole('button', { name: 'Registrar acta de conocimiento' }),
     );
     const modal = await screen.findByRole('dialog', {
-      name: 'Registrar el conocimiento del riesgo asumido',
+      name: 'Registrar Conocimiento Riesgo',
     });
     await userEvent.type(within(modal).getByLabelText('Número de acta'), 'CV-014-2027');
     await userEvent.click(within(modal).getByRole('button', { name: 'Registrar' }));
@@ -701,6 +712,7 @@ describe('riesgo asumido: Gerencia y órgano aprobador', () => {
       ),
     });
     const { unmount } = renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('Es un riesgo alto')).toBeInTheDocument();
     expect(screen.getByText('Rechazado')).toBeInTheDocument();
     unmount();
@@ -715,6 +727,7 @@ describe('riesgo asumido: Gerencia y órgano aprobador', () => {
       ),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('CV-014-2027')).toBeInTheDocument();
     expect(screen.getByText('Conocido por el órgano aprobador')).toBeInTheDocument();
     expect(
@@ -784,6 +797,7 @@ describe('avance y evidencias del área', () => {
   it('muestra las evidencias con su versión y su huella, y el enlace para abrirlas', async () => {
     servidor('auditado', { [`GET ${RUTA}`]: datos(detalleDe()) });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     const tabla = await screen.findByRole('table', { name: 'Evidencias del hallazgo' });
     expect(within(tabla).getByText('politica.pdf')).toBeInTheDocument();
     expect(within(tabla).getByText('v2')).toBeInTheDocument();
@@ -802,6 +816,7 @@ describe('avance y evidencias del área', () => {
       [`POST ${RUTA}/evidencias`]: { estado: 201, cuerpo: { datos: { evidencias: [] } } },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     const entrada = await screen.findByLabelText('Subir archivos');
     await userEvent.upload(
       entrada,
@@ -819,6 +834,7 @@ describe('avance y evidencias del área', () => {
       [`POST ${RUTA}/evidencias`]: errorApi(422, 'TIPO_ARCHIVO_NO_PERMITIDO'),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     const entrada = await screen.findByLabelText('Subir archivos');
     await userEvent.upload(entrada, new File(['MZ'], 'virus.exe'), { applyAccept: false });
     expect(
@@ -832,9 +848,10 @@ describe('avance y evidencias del área', () => {
       [`POST ${RUTA}/evidencias`]: { estado: 201, cuerpo: { datos: { evidencias: [] } } },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar enlace' }));
-    const modal = await screen.findByRole('dialog', { name: 'Agregar un enlace' });
-    await userEvent.type(within(modal).getByLabelText('Nombre de la evidencia'), 'Matriz');
+    const modal = await screen.findByRole('dialog', { name: 'Agregar Enlace' });
+    await userEvent.type(within(modal).getByLabelText('Nombre Evidencia'), 'Matriz');
     await userEvent.type(
       within(modal).getByLabelText('Dirección del enlace'),
       'https://horizonte.sharepoint.com/matriz.xlsx',
@@ -854,6 +871,7 @@ describe('avance y evidencias del área', () => {
       [`PATCH ${RUTA}/avance`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     const campo = await screen.findByLabelText('Avance (%)');
     expect(campo).toHaveValue(40);
     await userEvent.clear(campo);
@@ -876,6 +894,7 @@ describe('avance y evidencias del área', () => {
       [`DELETE /api/v1/evidencias/${ID_EVIDENCIA}`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: /Quitar: politica.pdf v2/ }));
     const dialogo = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar' }));
@@ -890,6 +909,7 @@ describe('avance y evidencias del área', () => {
       [`POST ${RUTA}/evidencias/enviar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Enviar a revisión' }));
     const dialogo = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Enviar a revisión' }));
@@ -901,6 +921,7 @@ describe('avance y evidencias del área', () => {
   it('sin evidencias el botón de enviar está deshabilitado', async () => {
     servidor('auditado', { [`GET ${RUTA}`]: datos(detalleDe({}, [])) });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('Todavía no hay evidencias.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar a revisión' })).toBeDisabled();
   });
@@ -922,6 +943,7 @@ describe('avance y evidencias del área', () => {
       [`POST ${RUTA}/evidencias/retirar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('Enviado a revisión')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Subir archivos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Quitar:/ })).not.toBeInTheDocument();
@@ -948,6 +970,7 @@ describe('avance y evidencias del área', () => {
       ),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('Falta la firma del contador')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Subir archivos' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Avance (%)')).not.toBeInTheDocument();
@@ -1016,7 +1039,7 @@ describe('revisión de evidencias y cierre', () => {
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Devolver las evidencias' }));
-    const modal = await screen.findByRole('dialog', { name: 'Devolver las evidencias' });
+    const modal = await screen.findByRole('dialog', { name: 'Devolver Evidencias' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
     expect(llamadasA(llamadas, `POST ${RUTA}/evidencias/devolver`)).toHaveLength(0);
     await userEvent.type(within(modal).getByLabelText('Observación'), 'Falta la firma');
@@ -1062,7 +1085,7 @@ describe('revisión de evidencias y cierre', () => {
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Devolver el cierre' }));
-    const modal = await screen.findByRole('dialog', { name: 'Devolver el cierre' });
+    const modal = await screen.findByRole('dialog', { name: 'Devolver Cierre' });
     await userEvent.type(within(modal).getByLabelText('Observación'), 'Falta el acta');
     await userEvent.click(within(modal).getByRole('button', { name: 'Devolver' }));
     await waitFor(() => {
@@ -1087,9 +1110,10 @@ describe('revisión de evidencias y cierre', () => {
       [`POST ${RUTA}/reabrir`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText(/Vence el .*2027/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Reabrir el hallazgo' }));
-    const modal = await screen.findByRole('dialog', { name: 'Reabrir el hallazgo' });
+    const modal = await screen.findByRole('dialog', { name: 'Reabrir Hallazgo' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Reabrir' }));
     expect(llamadasA(llamadas, `POST ${RUTA}/reabrir`)).toHaveLength(0);
     await userEvent.type(within(modal).getByLabelText('Motivo'), 'Se cerró por error');
@@ -1173,6 +1197,7 @@ describe('reprogramación escalonada', () => {
       ),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     const tabla = await screen.findByRole('table', { name: 'Reprogramaciones del hallazgo' });
     expect(within(tabla).getByText('Cambió el proveedor')).toBeInTheDocument();
     expect(within(tabla).getByText('El auditor dueño')).toBeInTheDocument();
@@ -1192,8 +1217,9 @@ describe('reprogramación escalonada', () => {
       [`POST ${RUTA}/reprogramaciones`]: { cuerpo: { datos: { nivel: 'auditor' } } },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Solicitar reprogramación' }));
-    const modal = await screen.findByRole('dialog', { name: 'Solicitar una reprogramación' });
+    const modal = await screen.findByRole('dialog', { name: 'Solicitar Reprogramación' });
     expect(within(modal).getByText(/La aprobará: El auditor dueño/)).toBeInTheDocument();
 
     await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
@@ -1219,6 +1245,7 @@ describe('reprogramación escalonada', () => {
       [`GET ${RUTA}`]: datos(detalleDe({ reprogramaciones: [reprogramacion()] })),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('Pendiente')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Solicitar reprogramación' }),
@@ -1236,6 +1263,7 @@ describe('reprogramación escalonada', () => {
       [`POST /api/v1/reprogramaciones/${ID_SOLICITUD}/aprobar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Aprobar' }));
     const dialogo = await screen.findByRole('alertdialog');
     expect(within(dialogo).getByText(/La fecha compromiso pasa a ser/)).toBeInTheDocument();
@@ -1260,8 +1288,9 @@ describe('reprogramación escalonada', () => {
       [`POST /api/v1/reprogramaciones/${ID_SOLICITUD}/rechazar`]: { estado: 204 },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }));
-    const modal = await screen.findByRole('dialog', { name: 'Rechazar la reprogramación' });
+    const modal = await screen.findByRole('dialog', { name: 'Rechazar Reprogramación' });
     await userEvent.click(within(modal).getByRole('button', { name: 'Rechazar' }));
     expect(
       llamadasA(llamadas, `POST /api/v1/reprogramaciones/${ID_SOLICITUD}/rechazar`),
@@ -1282,6 +1311,7 @@ describe('reprogramación escalonada', () => {
       ),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(await screen.findByText('La Gerencia General')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument();
@@ -1328,6 +1358,7 @@ describe('verificación posterior y reincidencia', () => {
       [`GET ${RUTA}`]: datos(detalleDe({ verificacionPosterior: verificacion({ vencida: true }) })),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     const tarjeta = await screen.findByRole('region', { name: 'Verificación posterior' });
     expect(within(tarjeta).getByText(/Vence el .*2027/)).toBeInTheDocument();
     expect(within(tarjeta).getByText('Pendiente de verificar')).toBeInTheDocument();
@@ -1342,9 +1373,10 @@ describe('verificación posterior y reincidencia', () => {
       [`POST ${RUTA}/verificacion`]: { cuerpo: { datos: { hallazgoNuevo: null } } },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar la verificación' }));
     const modal = await screen.findByRole('dialog', {
-      name: 'Registrar la verificación posterior',
+      name: 'Registrar Verificación',
     });
     await userEvent.selectOptions(within(modal).getByLabelText('Resultado'), 'confirmada');
     await userEvent.click(within(modal).getByRole('button', { name: 'Registrar' }));
@@ -1366,9 +1398,10 @@ describe('verificación posterior y reincidencia', () => {
       },
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar la verificación' }));
     const modal = await screen.findByRole('dialog', {
-      name: 'Registrar la verificación posterior',
+      name: 'Registrar Verificación',
     });
     await userEvent.selectOptions(within(modal).getByLabelText('Resultado'), 'reincidente');
     await userEvent.click(within(modal).getByRole('button', { name: 'Registrar' }));
@@ -1406,6 +1439,7 @@ describe('verificación posterior y reincidencia', () => {
       ),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     const tarjeta = await screen.findByRole('region', { name: 'Verificación posterior' });
     expect(within(tarjeta).getByText('Reincidente')).toBeInTheDocument();
     expect(within(tarjeta).getByText('El revisor no firma')).toBeInTheDocument();
@@ -1498,7 +1532,8 @@ describe('panel lateral, bitácora y accesos a evidencias', () => {
       [`GET ${RUTA}/accesos-evidencias`]: datos([]),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
-    const bitacora = await screen.findByRole('region', { name: 'Historial del hallazgo' });
+    await irAPestana('Historial');
+    const bitacora = await screen.findByRole('region', { name: 'Historial' });
     expect(within(bitacora).getByText('Evidencia: politica.pdf · Versión: 2')).toBeInTheDocument();
     expect(
       within(bitacora).getByText('Motivo: Se cerró por error · Excede el plazo: Sí'),
@@ -1516,7 +1551,8 @@ describe('panel lateral, bitácora y accesos a evidencias', () => {
       ]),
     });
     renderizarAplicacion(`/hallazgos/${ID}`);
-    const accesos = await screen.findByRole('list', { name: 'Accesos a las evidencias' });
+    await irAPestana('Plan y seguimiento');
+    const accesos = await screen.findByRole('list', { name: 'Accesos Evidencias' });
     expect(await within(accesos).findByText(/Paola Vega/)).toBeInTheDocument();
     expect(within(accesos).getByText(/Carlos Ríos/)).toBeInTheDocument();
     expect(within(accesos).getByText('10.0.0.8')).toBeInTheDocument();
@@ -1531,6 +1567,7 @@ describe('panel lateral, bitácora y accesos a evidencias', () => {
       [`GET ${RUTA}/accesos-evidencias`]: datos([]),
     });
     const { unmount } = renderizarAplicacion(`/hallazgos/${ID}`);
+    await irAPestana('Plan y seguimiento');
     expect(
       await screen.findByText('Todavía nadie abrió las evidencias de este hallazgo.'),
     ).toBeInTheDocument();
@@ -1540,7 +1577,7 @@ describe('panel lateral, bitácora y accesos a evidencias', () => {
     servidor('gerencia', { [`GET ${RUTA}`]: datos(detalleDe()) });
     renderizarAplicacion(`/hallazgos/${ID}`);
     await screen.findByRole('heading', { level: 1, name: 'INF2027-1-1' });
-    expect(screen.queryByText('Accesos a las evidencias')).not.toBeInTheDocument();
+    expect(screen.queryByText('Accesos Evidencias')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Papeles de trabajo/ })).not.toBeInTheDocument();
   });
 
@@ -1563,6 +1600,7 @@ describe('panel lateral, bitácora y accesos a evidencias', () => {
       'href',
       `/hallazgos/${ID}`,
     );
+    await userEvent.click(within(panel).getByRole('tab', { name: 'Plan y seguimiento' }));
     expect(await within(panel).findByText(/Paola Vega/)).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
@@ -1585,7 +1623,7 @@ describe('panel lateral, bitácora y accesos a evidencias', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ver detalle: INF2027-1-1' }));
     const panel = await screen.findByRole('dialog', { name: 'Conciliaciones sin revisar' });
     await userEvent.click(within(panel).getByRole('button', { name: 'Reabrir el hallazgo' }));
-    const modal = await screen.findByRole('dialog', { name: 'Reabrir el hallazgo' });
+    const modal = await screen.findByRole('dialog', { name: 'Reabrir Hallazgo' });
     await userEvent.type(within(modal).getByLabelText('Motivo'), 'Se cerró por error');
     await userEvent.click(within(modal).getByRole('button', { name: 'Reabrir' }));
     await waitFor(() => {

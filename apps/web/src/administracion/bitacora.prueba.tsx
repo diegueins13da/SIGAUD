@@ -54,7 +54,7 @@ describe('bitácora del sistema (RF-105)', () => {
     });
     renderizarAplicacion('/administracion/bitacora');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bitácora del sistema' }),
+      await screen.findByRole('heading', { level: 1, name: 'Bitácora Sistema' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('informe.creado')).toBeInTheDocument();
     // Una acción del sistema no tiene persona.
@@ -84,8 +84,6 @@ describe('bitácora del sistema (RF-105)', () => {
   it('quien no tiene el permiso no entra', async () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('gerencia')) });
     renderizarAplicacion('/administracion/bitacora');
-    expect(
-      await screen.findByText('No tiene acceso a esta sección', { selector: 'p' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Sin Acceso', { selector: 'p' })).toBeInTheDocument();
   });
 });

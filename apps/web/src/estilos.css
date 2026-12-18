@@ -315,8 +315,15 @@
     var(--sombra-vidrio);
 }
 /* El estado se reconoce por el borde grueso, el ícono y el texto, nunca solo por el color. */
+/* Sin estado (sin meta), el borde es neutro: todas las tarjetas se alinean y el color solo aparece cuando hay un estado. */
+.dashboard__indicador {
+  border-left: 4px solid var(--estado-neutro-punto);
+}
 .dashboard__indicador--verde {
   border-left: 4px solid var(--estado-completado-punto);
+}
+.dashboard__indicador--verde .dashboard__indicador-valor {
+  color: var(--estado-completado-texto);
 }
 .dashboard__indicador--amarillo,
 .dashboard__indicador--atencion {
@@ -324,6 +331,9 @@
 }
 .dashboard__indicador--rojo {
   border-left: 4px solid var(--estado-vencido-punto);
+}
+.dashboard__indicador--rojo .dashboard__indicador-valor {
+  color: var(--estado-vencido-texto);
 }
 .dashboard__indicador-pregunta {
   margin: var(--esp-1) 0 var(--esp-2);
@@ -2854,4 +2864,147 @@ a.reporte__atajo:focus-visible {
 }
 .personas__baja {
   margin-bottom: var(--esp-4);
+}
+
+/* ───── Panel ejecutivo (ADR-103): la vista «Resumen» cabe en la pantalla; el resto va en pestañas ───── */
+.panel-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel-indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.panel-indicador {
+  min-height: 0;
+  padding: 8px 12px;
+}
+.panel-indicador .dashboard__indicador-valor {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.panel-indicador .dashboard__indicador-visual {
+  max-height: 40px;
+  overflow: hidden;
+}
+.panel-indicador .indicador__estado,
+.panel-indicador .indicador__variacion,
+.panel-indicador .dashboard__indicador-detalle {
+  margin: 2px 0;
+  font-size: 0.8rem;
+}
+.panel-fila {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.panel-fila--ancha-izquierda {
+  flex: 0 0 auto;
+  grid-template-columns: 1.4fr 1fr;
+}
+.panel-fila--ancha-derecha {
+  flex: 0 0 auto;
+  grid-template-columns: 1fr 1.4fr;
+}
+.panel-fila > .sg-tarjeta {
+  min-height: 0;
+  overflow: hidden;
+}
+.panel-tarjeta--ancha {
+  grid-column: span 2;
+}
+.panel-cuerpo {
+  margin-top: 12px;
+}
+.panel-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.panel-rejilla > .panel-tarjeta--ancha {
+  grid-column: 1 / -1;
+}
+.panel-resumen .grafico-dona svg {
+  width: 200px;
+  height: 200px;
+}
+.panel-indicador__mini {
+  display: block;
+  width: 100%;
+  height: 56px;
+  max-height: none;
+}
+.panel-indicador__mini .grafico-chart {
+  width: 100%;
+}
+.panel-indicador__mini svg {
+  width: 100%;
+  height: 100%;
+}
+.panel-resumen .grafico-lineas {
+  min-height: 0;
+}
+.panel-resumen .grafico-lineas svg {
+  height: auto;
+  width: 100%;
+}
+
+/* ADR-104: gráficos Chart.js del dashboard */
+.panel-fila--iguales {
+  grid-template-columns: 1fr 1fr;
+  flex: 0 0 auto;
+}
+.panel-fila--iguales > .sg-tarjeta,
+.panel-fila--ancha-izquierda > .sg-tarjeta {
+  min-height: 0;
+}
+.grafico-chart {
+  position: relative;
+  width: 100%;
+}
+.grafico-dona-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 12px;
+}
+.grafico-dona-chart__leyenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.grafico-dona-chart__leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.grafico-dona-chart__marca {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.grafico-dona-chart__porcentaje {
+  color: var(--text-muted, #7a8594);
+}
+@media (max-width: 900px) {
+  .panel-fila--iguales {
+    grid-template-columns: 1fr;
+  }
+  .grafico-dona-chart {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Escala del dashboard: se ve como con el navegador al 80 % sin cambiar el zoom del usuario. */
+.dashboard-escala {
+  zoom: 0.8;
 }

@@ -101,7 +101,7 @@ describe('decidir desde «Por aprobar» sin salir de la bandeja', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Revisar/ }));
     const modal = await screen.findByRole('dialog');
     expect(
-      within(modal).getByRole('heading', { name: 'Revisar y emitir el informe INF2027-1' }),
+      within(modal).getByRole('heading', { name: 'Revisar y Emitir Informe INF2027-1' }),
     ).toBeInTheDocument();
     expect(within(modal).getByText('Revisión de la gestión de cartera')).toBeInTheDocument();
     expect(within(modal).getByText('Hallazgos: 3 · Lo levantó Andrés Molina')).toBeInTheDocument();

@@ -2,11 +2,12 @@ import type { RespuestaCambioPlan, RespuestaPlan } from '@sigaud/shared';
 import {
   Boton,
   CampoSeleccion,
+  type ColumnaTabla,
+  Esqueleto,
   EstadoVacio,
   Pildora,
   Tabla,
   Tarjeta,
-  type ColumnaTabla,
 } from '@sigaud/ui';
 import { AlertCircle, Download } from 'lucide-react';
 import { useState } from 'react';
@@ -104,7 +105,7 @@ export function PestanaCambios({ plan }: { plan: RespuestaPlan }) {
           }
         }}
       />
-      {consulta.isPending ? <p role="status">{t('paar.cargando')}</p> : null}
+      {consulta.isPending ? <Esqueleto forma="tabla" etiqueta={t('paar.cargando')} /> : null}
       {consulta.isError ? (
         <EstadoVacio icono={<AlertCircle size={28} />} titulo={t('paar.errorCarga')} />
       ) : null}

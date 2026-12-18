@@ -44,7 +44,7 @@ const PaginaReportePaar = lazy(() => import('./reportes/PaginaReportePaar'));
 
 function RedirigirAlInicio(): ReactNode {
   const { sesion } = useSesion();
-  return <Navigate to={rutaInicial(sesion?.permisos ?? [])} replace />;
+  return <Navigate to={rutaInicial(sesion?.permisos ?? [], sesion?.rol)} replace />;
 }
 
 function PaginaNoEncontrada() {
@@ -81,7 +81,7 @@ export function Aplicacion() {
           />
           <Route
             path="/administracion/cargos"
-            element={<Navigate to="/administracion/personas?pestana=areas" replace />}
+            element={<Navigate to="/administracion/personas" replace />}
           />
           {ELEMENTOS_NAVEGACION.map((elemento) => (
             <Route

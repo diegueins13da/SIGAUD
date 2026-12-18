@@ -7,6 +7,7 @@ import {
   CasillaVerificacion,
   EstadoVacio,
   Esqueleto,
+  Pestanas,
   Pildora,
   Tarjeta,
   useAvisos,
@@ -24,7 +25,7 @@ import {
   TimerOff,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import {
@@ -48,8 +49,24 @@ const ICONOS: Readonly<Record<string, LucideIcon>> = {
  * Reglas de alerta (RF-70): cuándo se avisa por correo, a quién se copia y qué dice el mensaje. En el asunto y el
  * cuerpo, `{codigo}` y `{dias}` se reemplazan por los datos de cada caso.
  */
+type GrupoReglas = 'plazos' | 'informes' | 'resumen';
+
+/** Cada pestaña agrupa las reglas por lo que avisan; la clave de la regla decide a qué grupo pertenece. */
+const GRUPOS: Readonly<Record<GrupoReglas, readonly string[]>> = {
+  plazos: ['sin_plan_despues_de', 'por_vencer', 'vencido', 'escalamiento_vencido'],
+  informes: ['informe_emitido', 'cambio_titular', 'solicitud_aprobacion'],
+  resumen: ['resumen_semanal'],
+};
+
 export default function PaginaReglasAlerta() {
   const reglas = useReglasAlerta();
+  const [grupo, setGrupo] = useState<GrupoReglas>('plazos');
+  const tarjetasDe = (claves: readonly string[]): ReactNode =>
+    (reglas.data ?? [])
+      .filter((regla) => claves.includes(regla.clave))
+      .map((regla) => (
+        <TarjetaRegla key={`${regla.clave}-${String(regla.version)}`} regla={regla} />
+      ));
   return (
     <>
       <CabeceraPagina titulo={t('reglasAlerta.titulo')} subtitulo={t('reglasAlerta.subtitulo')} />
@@ -57,9 +74,32 @@ export default function PaginaReglasAlerta() {
       {reglas.isError ? (
         <EstadoVacio icono={<AlertCircle size={32} />} titulo={t('reglasAlerta.error')} />
       ) : null}
-      {reglas.data?.map((regla) => (
-        <TarjetaRegla key={`${regla.clave}-${String(regla.version)}`} regla={regla} />
-      ))}
+      {reglas.data ? (
+        <Pestanas
+          descripcion={t('reglasAlerta.pestanas.descripcion')}
+          valor={grupo}
+          alCambiar={(valor) => {
+            setGrupo(valor as GrupoReglas);
+          }}
+          elementos={[
+            {
+              valor: 'plazos',
+              etiqueta: t('reglasAlerta.pestanas.plazos'),
+              contenido: tarjetasDe(GRUPOS.plazos),
+            },
+            {
+              valor: 'informes',
+              etiqueta: t('reglasAlerta.pestanas.informes'),
+              contenido: tarjetasDe(GRUPOS.informes),
+            },
+            {
+              valor: 'resumen',
+              etiqueta: t('reglasAlerta.pestanas.resumen'),
+              contenido: tarjetasDe(GRUPOS.resumen),
+            },
+          ]}
+        />
+      ) : null}
     </>
   );
 }

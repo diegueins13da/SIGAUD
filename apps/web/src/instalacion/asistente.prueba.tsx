@@ -68,18 +68,14 @@ describe('acceso al asistente', () => {
       [ESTADO]: datos({ bloqueado: true, pasosCompletos: [] }),
     });
     renderizarAplicacion('/instalacion');
-    expect(
-      await screen.findByRole('heading', { name: 'SIGAUD ya está instalado' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'SIGAUD Instalado' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir al ingreso' })).toHaveAttribute('href', '/ingreso');
   });
 
   it('en modo normal el asistente no existe (404) y se trata como ya instalado', async () => {
     instalarServidorFalso({ [SESION]: sinSesion, [ESTADO]: errorApi(404, 'NO_ENCONTRADO') });
     renderizarAplicacion('/instalacion');
-    expect(
-      await screen.findByRole('heading', { name: 'SIGAUD ya está instalado' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'SIGAUD Instalado' })).toBeInTheDocument();
   });
 
   it('rechaza un token incorrecto con un mensaje claro', async () => {
@@ -104,7 +100,7 @@ describe('acceso al asistente', () => {
     });
     renderizarAplicacion('/instalacion');
     await validarToken();
-    await screen.findByRole('heading', { name: 'Requisitos del servidor' });
+    await screen.findByRole('heading', { name: 'Requisitos Servidor' });
     const llamada = llamadas.find((candidata) => candidata.clave === 'GET /instalacion/requisitos');
     expect(llamada?.cabeceras['X-Token-Instalacion']).toBe(TOKEN);
   });
@@ -113,7 +109,7 @@ describe('acceso al asistente', () => {
     sessionStorage.setItem('sigaud.token-instalacion', TOKEN);
     instalarServidorFalso({ [SESION]: sinSesion, [ESTADO]: estadoLibre(['base_datos']) });
     renderizarAplicacion('/instalacion');
-    expect(await screen.findByRole('heading', { name: 'Su cooperativa' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cooperativa' })).toBeInTheDocument();
   });
 });
 
@@ -154,7 +150,7 @@ describe('base de datos', () => {
     renderizarAplicacion('/instalacion');
     await validarToken();
     await userEvent.click(await screen.findByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('heading', { name: 'Base de datos PostgreSQL' });
+    await screen.findByRole('heading', { name: 'Base Datos PostgreSQL' });
   }
 
   const conexionCorrecta = datos({
@@ -202,7 +198,7 @@ describe('base de datos', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Instalar la base de datos' }));
     expect(
-      await screen.findByRole('heading', { name: 'Instalando la base de datos' }),
+      await screen.findByRole('heading', { name: 'Instalando Base Datos' }),
     ).toBeInTheDocument();
 
     const aplicar = llamadas.find((llamada) => llamada.clave === APLICAR);
@@ -259,8 +255,8 @@ describe('base de datos', () => {
       'GET /instalacion/requisitos': datos(REQUISITOS),
     });
     await irABaseDatos();
-    await userEvent.clear(screen.getByLabelText('Nombre de la base'));
-    await userEvent.type(screen.getByLabelText('Nombre de la base'), 'Nombre Con Espacios');
+    await userEvent.clear(screen.getByLabelText('Nombre Base'));
+    await userEvent.type(screen.getByLabelText('Nombre Base'), 'Nombre Con Espacios');
     await userEvent.click(screen.getByRole('button', { name: 'Probar conexión' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(llamadas.some((llamada) => llamada.clave === PROBAR)).toBe(false);
@@ -303,7 +299,7 @@ describe('instalación de la base de datos', () => {
     expect(await screen.findByText(/La base de datos está lista/)).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance de la instalación' })).toHaveValue(100);
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByRole('heading', { name: 'Su cooperativa' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cooperativa' })).toBeInTheDocument();
   });
 
   it('si falla explica el motivo y permite volver a los datos de la base', async () => {
@@ -321,7 +317,7 @@ describe('instalación de la base de datos', () => {
     expect(screen.getByText('permission denied')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Volver a los datos de la base' }));
     expect(
-      await screen.findByRole('heading', { name: 'Base de datos PostgreSQL' }),
+      await screen.findByRole('heading', { name: 'Base Datos PostgreSQL' }),
     ).toBeInTheDocument();
   });
 });
@@ -341,13 +337,13 @@ describe('cooperativa y cuentas', () => {
       'POST /instalacion/organizacion': datos({ guardado: true }),
     });
     await userEvent.type(
-      await screen.findByLabelText('Nombre de la cooperativa'),
+      await screen.findByLabelText('Nombre Cooperativa'),
       'COAC Horizonte Andino Ltda.',
     );
     await userEvent.type(screen.getByLabelText('Sigla del ente de control'), 'SEPS');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
     expect(
-      await screen.findByRole('heading', { name: 'Administrador del sistema' }),
+      await screen.findByRole('heading', { name: 'Administrador Sistema' }),
     ).toBeInTheDocument();
     expect(llamadas.find((llamada) => llamada.clave.endsWith('/organizacion'))?.cuerpo).toEqual({
       nombre: 'COAC Horizonte Andino Ltda.',
@@ -358,10 +354,7 @@ describe('cooperativa y cuentas', () => {
 
   it('valida el RUC de 13 dígitos', async () => {
     entrar(BASE_LISTA, {});
-    await userEvent.type(
-      await screen.findByLabelText('Nombre de la cooperativa'),
-      'COAC Horizonte',
-    );
+    await userEvent.type(await screen.findByLabelText('Nombre Cooperativa'), 'COAC Horizonte');
     await userEvent.type(screen.getByLabelText('Sigla del ente de control'), 'SEPS');
     await userEvent.type(screen.getByLabelText('RUC'), '123');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
@@ -412,7 +405,7 @@ describe('cooperativa y cuentas', () => {
     });
     await llenarCuenta('Cuenta-de-Prueba-Segura-2027', 'Cuenta-de-Prueba-Segura-2027');
     expect(
-      await screen.findByRole('heading', { name: 'Jefatura de Auditoría', level: 2 }),
+      await screen.findByRole('heading', { name: 'Jefatura Auditoría', level: 2 }),
     ).toBeInTheDocument();
     expect(llamadas.find((llamada) => llamada.clave.endsWith('/administrador'))?.cuerpo).toEqual({
       nombreUsuario: 'admin.coac',
@@ -425,7 +418,7 @@ describe('cooperativa y cuentas', () => {
   it('el formulario de la Jefatura empieza vacío, sin los datos del Administrador', async () => {
     entrar(DOS_PASOS, { 'POST /instalacion/administrador': datos({ guardado: true }) });
     await llenarCuenta('Cuenta-de-Prueba-Segura-2027', 'Cuenta-de-Prueba-Segura-2027');
-    await screen.findByRole('heading', { name: 'Jefatura de Auditoría', level: 2 });
+    await screen.findByRole('heading', { name: 'Jefatura Auditoría', level: 2 });
     expect(screen.getByLabelText('Nombre completo')).toHaveValue('');
     expect(screen.getByLabelText('Usuario')).toHaveValue('');
     expect(screen.getByLabelText('Contraseña')).toHaveValue('');
@@ -450,7 +443,7 @@ describe('correo y almacenamiento (opcional)', () => {
     sessionStorage.setItem('sigaud.token-instalacion', TOKEN);
     const servidor = instalarServidorFalso({ [SESION]: sinSesion, [ESTADO]: TODO_LISTO, ...rutas });
     renderizarAplicacion('/instalacion');
-    await screen.findByRole('heading', { name: 'Correo y archivos (opcional)' });
+    await screen.findByRole('heading', { name: 'Correo y Archivos (Opcional)' });
     return servidor;
   }
 
@@ -483,7 +476,7 @@ describe('correo y almacenamiento (opcional)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Probar y continuar' }));
     expect(await screen.findByText(/No funcionó: ENOENT/)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Correo y archivos (opcional)' }),
+      screen.getByRole('heading', { name: 'Correo y Archivos (Opcional)' }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('heading', { name: 'Todo listo' })).toBeInTheDocument();

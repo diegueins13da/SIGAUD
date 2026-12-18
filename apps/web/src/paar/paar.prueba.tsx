@@ -378,7 +378,7 @@ describe('lista de planes', () => {
     });
     renderizarAplicacion('/paar');
     await userEvent.click(await screen.findByRole('button', { name: 'Eliminar el plan 2027' }));
-    expect(await screen.findByText('Eliminar el plan 2027')).toBeInTheDocument();
+    expect(await screen.findByText('Eliminar Plan 2027')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar plan' }));
     await waitFor(() => {
       expect(llamadasA(llamadas, `DELETE ${BASE}/2027`)).toHaveLength(1);
@@ -410,7 +410,7 @@ describe('lista de planes', () => {
     });
     renderizarAplicacion('/paar');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo plan' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nuevo plan anual' });
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo Plan Anual' });
     const anio = within(modal).getByLabelText('Año del plan');
     await userEvent.clear(anio);
     await userEvent.type(anio, '2028');
@@ -435,7 +435,7 @@ describe('lista de planes', () => {
     });
     renderizarAplicacion('/paar');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo plan' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nuevo plan anual' });
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo Plan Anual' });
     await userEvent.clear(within(modal).getByLabelText('Año del plan'));
     await userEvent.type(within(modal).getByLabelText('Año del plan'), '2028');
     await userEvent.selectOptions(within(modal).getByLabelText('Cómo empezar'), 'copia');
@@ -453,7 +453,7 @@ describe('lista de planes', () => {
     servidor('auditor', { [`POST ${BASE}`]: errorApi(422, 'PLAN_ANIO_EXISTE') });
     renderizarAplicacion('/paar');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo plan' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nuevo plan anual' });
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo Plan Anual' });
     await userEvent.clear(within(modal).getByLabelText('Año del plan'));
     await userEvent.type(within(modal).getByLabelText('Año del plan'), '2027');
     await userEvent.click(within(modal).getByRole('button', { name: 'Crear plan' }));
@@ -596,7 +596,7 @@ describe('aprobación', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Aprobar plan anual' }));
     return {
       ...servicio,
-      modal: await screen.findByRole('dialog', { name: 'Aprobar el plan anual 2027' }),
+      modal: await screen.findByRole('dialog', { name: 'Aprobar Plan Anual 2027' }),
     };
   }
 
@@ -659,7 +659,7 @@ describe('anular, enviar y eliminar', () => {
     );
     renderizarAplicacion('/paar/2027');
     await userEvent.click(await screen.findByRole('button', { name: 'Anular aprobación' }));
-    const modal = await screen.findByRole('dialog', { name: 'Anular la aprobación' });
+    const modal = await screen.findByRole('dialog', { name: 'Anular Aprobación' });
     await userEvent.type(within(modal).getByLabelText('Motivo'), 'El órgano pidió otra unidad');
     await userEvent.click(within(modal).getByRole('button', { name: 'Anular aprobación' }));
     await waitFor(() => {
@@ -681,7 +681,7 @@ describe('anular, enviar y eliminar', () => {
       await screen.findByRole('button', { name: 'Registrar envío al ente de control' }),
     );
     const modal = await screen.findByRole('dialog', {
-      name: 'Registrar el envío al ente de control',
+      name: 'Registrar Envío Ente Control',
     });
     expect(within(modal).getByLabelText('Fecha de envío')).toHaveAccessibleDescription(
       'La fecha límite configurada es el 15/12 del año anterior al plan.',
@@ -702,7 +702,7 @@ describe('anular, enviar y eliminar', () => {
     const { llamadas } = servidor('auditor', { [`DELETE ${BASE}/2027`]: { estado: 204 } });
     renderizarAplicacion('/paar/2027');
     await userEvent.click(await screen.findByRole('button', { name: 'Eliminar plan' }));
-    const dialogo = await screen.findByRole('alertdialog', { name: 'Eliminar el plan 2027' });
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Eliminar Plan 2027' });
     expect(llamadasA(llamadas, `DELETE ${BASE}/2027`)).toHaveLength(0);
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar plan' }));
     expect(
@@ -740,7 +740,7 @@ describe('matriz de riesgos', () => {
     const { llamadas } = await abrirMatriz('jefatura_auditoria', {
       [`PATCH ${BASE}/2027/unidades/U1`]: { estado: 204 },
     });
-    const panel = await screen.findByRole('region', { name: 'Prioridad por riesgo' });
+    const panel = await screen.findByRole('region', { name: 'Prioridad Riesgo' });
     expect(
       within(panel).getByText(/Las unidades de Crítico y Alto deben tener un trabajo/),
     ).toBeInTheDocument();
@@ -770,7 +770,7 @@ describe('matriz de riesgos', () => {
         ],
       }),
     });
-    const panel = await screen.findByRole('region', { name: 'Prioridad por riesgo' });
+    const panel = await screen.findByRole('region', { name: 'Prioridad Riesgo' });
     expect(
       await within(panel).findByText(
         'Todas las unidades de riesgo obligatorio tienen trabajo o justificación.',
@@ -796,7 +796,7 @@ describe('matriz de riesgos', () => {
       [`POST ${BASE}/2027/unidades`]: { estado: 201, cuerpo: { datos: { codigo: 'U9' } } },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Agregar unidad' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nueva unidad auditable' });
+    const modal = await screen.findByRole('dialog', { name: 'Nueva Unidad Auditable' });
     await userEvent.type(within(modal).getByLabelText('Código'), 'u9');
     await userEvent.type(within(modal).getByLabelText('Nombre'), 'Talento humano');
     await userEvent.selectOptions(within(modal).getByLabelText('Impacto'), '4');
@@ -818,7 +818,7 @@ describe('matriz de riesgos', () => {
       [`PATCH ${BASE}/2027/unidades/U4`]: { estado: 204 },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Editar U4' }));
-    const modal = await screen.findByRole('dialog', { name: 'Editar la unidad U4' });
+    const modal = await screen.findByRole('dialog', { name: 'Editar Unidad U4' });
     expect(within(modal).getByLabelText('Código')).toBeDisabled();
     await userEvent.selectOptions(within(modal).getByLabelText('Impacto'), '5');
     await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
@@ -836,7 +836,7 @@ describe('matriz de riesgos', () => {
       [`DELETE ${BASE}/2027/unidades/U4`]: errorApi(422, 'UNIDAD_CON_ACTIVIDADES'),
     });
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar U4' }));
-    const dialogo = await screen.findByRole('alertdialog', { name: 'Eliminar la unidad U4' });
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Eliminar Unidad U4' });
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
     expect(
       await screen.findByText(
@@ -988,7 +988,7 @@ describe('actividades', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Agregar actividad' }));
     const modal = await screen.findByRole('dialog', { name: 'Nueva actividad' });
-    await userEvent.type(within(modal).getByLabelText('Nombre de la actividad'), 'Auditoría de TI');
+    await userEvent.type(within(modal).getByLabelText('Nombre Actividad'), 'Auditoría de TI');
     await userEvent.selectOptions(within(modal).getByLabelText('Unidad auditable'), 'U4');
     await userEvent.click(within(modal).getByLabelText('Jun'));
     await userEvent.click(within(modal).getByLabelText('Jul'));
@@ -1065,7 +1065,7 @@ describe('actividades', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Agregar actividad' }));
     const modal = await screen.findByRole('dialog', { name: 'Nueva actividad' });
-    await userEvent.type(within(modal).getByLabelText('Nombre de la actividad'), 'Sin unidad');
+    await userEvent.type(within(modal).getByLabelText('Nombre Actividad'), 'Sin unidad');
     await userEvent.click(within(modal).getByRole('button', { name: 'Guardar' }));
     expect(await within(modal).findByText('Falta «Unidad auditable».')).toBeInTheDocument();
   });
@@ -1075,10 +1075,8 @@ describe('actividades', () => {
       [`PATCH ${BASE}/2027/actividades/act-2`]: { estado: 204 },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Editar U1' }));
-    const modal = await screen.findByRole('dialog', { name: 'Editar la actividad U1' });
-    expect(within(modal).getByLabelText('Nombre de la actividad')).toHaveValue(
-      'Auditoría de crédito',
-    );
+    const modal = await screen.findByRole('dialog', { name: 'Editar Actividad U1' });
+    expect(within(modal).getByLabelText('Nombre Actividad')).toHaveValue('Auditoría de crédito');
     expect(within(modal).getByLabelText('Mar')).toBeChecked();
     expect(within(modal).getByLabelText('A1 · Rosa Paredes')).toHaveValue('120');
     await userEvent.click(within(modal).getByLabelText('Jun'));
@@ -1099,7 +1097,7 @@ describe('actividades', () => {
       [`DELETE ${BASE}/2027/actividades/act-2`]: { estado: 204 },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar U1' }));
-    const dialogo = await screen.findByRole('alertdialog', { name: 'Eliminar la actividad U1' });
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Eliminar Actividad U1' });
     await userEvent.type(within(dialogo).getByLabelText('Motivo (opcional)'), 'Duplicada');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
     await waitFor(() => {
@@ -1119,7 +1117,7 @@ describe('catálogo normativo', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Agregar desde el catálogo normativo' }),
     );
-    const modal = await screen.findByRole('dialog', { name: 'Catálogo de actividades normativas' });
+    const modal = await screen.findByRole('dialog', { name: 'Catálogo Actividades Normativas' });
     await within(modal).findByText('Conducta de mercado');
     return { ...servicio, modal };
   }
@@ -1218,9 +1216,7 @@ describe('cronograma', () => {
   it('un clic en el nombre abre la actividad para editarla', async () => {
     await abrirCronograma();
     await userEvent.click(screen.getByRole('button', { name: /U1 Auditoría de crédito/ }));
-    expect(
-      await screen.findByRole('dialog', { name: 'Editar la actividad U1' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Editar Actividad U1' })).toBeInTheDocument();
   });
 
   it('en un plan aprobado el cronograma es de solo lectura, pero se lee con texto', async () => {
@@ -1303,8 +1299,8 @@ describe('cambios al plan aprobado', () => {
       },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Solicitar nueva actividad' }));
-    const modal = await screen.findByRole('dialog', { name: 'Solicitar una nueva actividad' });
-    await userEvent.type(within(modal).getByLabelText('Nombre de la actividad'), 'Revisión nueva');
+    const modal = await screen.findByRole('dialog', { name: 'Solicitar Nueva Actividad' });
+    await userEvent.type(within(modal).getByLabelText('Nombre Actividad'), 'Revisión nueva');
     await userEvent.selectOptions(within(modal).getByLabelText('Tipo de trabajo'), 'continua');
     await userEvent.click(within(modal).getByRole('button', { name: 'Enviar solicitud' }));
     expect(await within(modal).findByRole('alert')).toHaveTextContent('Escriba el motivo.');
@@ -1332,7 +1328,7 @@ describe('cambios al plan aprobado', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Solicitar cambio en U1' }));
     const modal = await screen.findByRole('dialog', {
-      name: 'Solicitar un cambio en la actividad U1',
+      name: 'Solicitar Cambio Actividad U1',
     });
     await userEvent.click(within(modal).getByLabelText('Jun'));
     await userEvent.type(within(modal).getByLabelText('Motivo del cambio'), 'Se amplía');
@@ -1356,7 +1352,7 @@ describe('cambios al plan aprobado', () => {
       },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar U1' }));
-    const modal = await screen.findByRole('dialog', { name: 'Cancelar la actividad U1' });
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar Actividad U1' });
     await userEvent.type(within(modal).getByLabelText('Motivo del cambio'), 'El área se fusionó');
     await userEvent.click(within(modal).getByRole('button', { name: 'Cancelar la actividad' }));
     await waitFor(() => {
@@ -1378,7 +1374,7 @@ describe('cambios al plan aprobado', () => {
       },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Reprogramar U1' }));
-    const modal = await screen.findByRole('dialog', { name: 'Reprogramar la actividad U1' });
+    const modal = await screen.findByRole('dialog', { name: 'Reprogramar Actividad U1' });
     expect(modal).toHaveTextContent('Hoy está en Mar–may');
     await userEvent.selectOptions(within(modal).getByLabelText('Nuevo mes de inicio'), '7');
     await userEvent.type(within(modal).getByLabelText('Motivo del cambio'), 'Cambió el calendario');
@@ -1426,7 +1422,7 @@ describe('cambios al plan aprobado', () => {
     });
 
     await userEvent.click(within(fila).getByRole('button', { name: 'Rechazar' }));
-    const dialogo = await screen.findByRole('dialog', { name: 'Rechazar la solicitud' });
+    const dialogo = await screen.findByRole('dialog', { name: 'Rechazar Solicitud' });
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Rechazar' }));
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Escriba el motivo.');
     await userEvent.type(within(dialogo).getByLabelText('Motivo del rechazo'), 'No hay horas');
@@ -1666,7 +1662,7 @@ describe('ejecución de actividades', () => {
       [`POST ${BASE}/2027/actividades/act-2/iniciar`]: datos({ estado: 'inicio_por_aprobar' }),
     });
     await userEvent.click(screen.getByRole('button', { name: 'Iniciar U1' }));
-    const modal = await screen.findByRole('dialog', { name: 'Iniciar el trabajo U1' });
+    const modal = await screen.findByRole('dialog', { name: 'Iniciar Trabajo U1' });
     const iniciar = within(modal).getByRole('button', { name: 'Iniciar' });
     expect(iniciar).toBeDisabled();
 
@@ -1720,7 +1716,7 @@ describe('ejecución de actividades', () => {
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Devolver el programa de U1' }));
-    const dialogo = await screen.findByRole('dialog', { name: 'Devolver el programa de U1' });
+    const dialogo = await screen.findByRole('dialog', { name: 'Devolver Programa U1' });
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Devolver el programa de' }));
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Escriba el motivo.');
     await userEvent.type(
@@ -1751,7 +1747,7 @@ describe('ejecución de actividades', () => {
       [`POST ${BASE}/2027/actividades/act-2/cerrar`]: { estado: 204 },
     });
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar trabajo U1' }));
-    const modal = await screen.findByRole('dialog', { name: 'Cerrar el trabajo U1' });
+    const modal = await screen.findByRole('dialog', { name: 'Cerrar Trabajo U1' });
     expect(modal).toHaveTextContent('Estaban planificadas 120 h');
     await userEvent.click(within(modal).getByRole('button', { name: 'Cerrar trabajo' }));
     expect(await within(modal).findByRole('alert')).toHaveTextContent('Escriba las horas reales');
@@ -1776,7 +1772,7 @@ describe('ejecución de actividades', () => {
     const fila = screen.getByText('Auditoría de crédito').closest('tr') as HTMLElement;
     expect(fila).toHaveTextContent('Horas reales: 135 h (planificadas 120 h)');
     await userEvent.click(screen.getByRole('button', { name: 'Reabrir U1' }));
-    const dialogo = await screen.findByRole('alertdialog', { name: 'Reabrir el trabajo U1' });
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Reabrir Trabajo U1' });
     await userEvent.type(
       within(dialogo).getByLabelText('Motivo (opcional)'),
       'Faltaba una revisión',
@@ -1965,7 +1961,7 @@ describe('importar el plan (RF-14)', () => {
     });
     await userEvent.upload(within(dialogo).getByLabelText('Archivo del plan'), archivo);
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Ver qué traería' }));
-    expect(await within(dialogo).findByText('Esto es lo que se importaría')).toBeInTheDocument();
+    expect(await within(dialogo).findByText('Vista Previa Importación')).toBeInTheDocument();
     expect(within(dialogo).getByText(/usa la unidad U9/)).toBeInTheDocument();
     expect(within(dialogo).getByText(/no tiene meses en el cronograma/)).toBeInTheDocument();
     expect(within(dialogo).getByText('Ya está')).toBeInTheDocument();

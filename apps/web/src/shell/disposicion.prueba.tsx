@@ -43,19 +43,17 @@ describe('estructura de pantalla', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Hallazgos' })).toBeInTheDocument();
   });
 
-  it('la raíz lleva a la primera opción del rol', async () => {
+  it('la raíz lleva a la página de inicio del rol (ADR-100)', async () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('administrador')) });
     renderizarAplicacion('/');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Personas y áreas' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Sistema/ })).toBeInTheDocument();
   });
 
   it('una sección sin permiso muestra "sin acceso" en lugar de su contenido', async () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('auditado')) });
     renderizarAplicacion('/administracion/sistema');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'No tiene acceso a esta sección' }),
+      await screen.findByRole('heading', { level: 1, name: 'Sin Acceso' }),
     ).toBeInTheDocument();
   });
 
@@ -63,7 +61,7 @@ describe('estructura de pantalla', () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('auditor')) });
     renderizarAplicacion('/no-existe');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'No encontramos esa página' }),
+      await screen.findByRole('heading', { level: 1, name: 'Página No Encontrada' }),
     ).toBeInTheDocument();
   });
 
@@ -107,7 +105,7 @@ describe('estructura de pantalla', () => {
     });
     renderizarAplicacion('/dashboard');
     await userEvent.click(await screen.findByRole('button', { name: 'Salir' }));
-    expect(await screen.findByRole('heading', { name: 'Ingreso a SIGAUD' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ingreso SIGAUD' })).toBeInTheDocument();
     const salida = llamadas.find(
       (llamada) => llamada.clave === 'POST /api/v1/autenticacion/salida',
     );

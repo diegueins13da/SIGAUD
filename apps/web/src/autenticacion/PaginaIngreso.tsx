@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation } from 'react-router';
 import { ErrorApi } from '../api/cliente';
 import { mensajeDeError, t } from '../i18n/textos';
+import { elementosVisibles } from '../shell/navegacion';
 import { useProveedores } from './proveedores';
 import { useSesion, type InscripcionDobleFactor } from './sesion';
 
@@ -25,10 +26,14 @@ type Etapa = 'credenciales' | 'verificar' | 'inscribir' | 'recuperacion';
  * Página a la que volver tras ingresar: la que pidió antes de la pantalla de ingreso. Solo se acepta una
  * ruta interna (empieza con «/» y no con «//»), para no redirigir a otro sitio.
  */
-function destinoTrasIngresar(estadoUbicacion: unknown): string {
+function destinoTrasIngresar(estadoUbicacion: unknown, permisos: readonly string[]): string {
   const desde = (estadoUbicacion as { desde?: unknown } | null)?.desde;
   if (typeof desde !== 'string' || !desde.startsWith('/') || desde.startsWith('//')) return '/';
-  return desde.startsWith('/ingreso') ? '/' : desde;
+  if (desde.startsWith('/ingreso')) return '/';
+  // Solo se vuelve a la página pedida si la persona tiene acceso a ella; si no, va a su página de inicio (ADR-100).
+  const ruta = desde.split(/[?#]/)[0];
+  const permitida = elementosVisibles(permisos).some((elemento) => elemento.ruta === ruta);
+  return permitida ? desde : '/';
 }
 
 function textoDeError(error: unknown): string {
@@ -37,7 +42,8 @@ function textoDeError(error: unknown): string {
 
 /** Pantalla de ingreso (RF-01): usuario y contraseña y, si el rol lo exige, el segundo factor (08 §1). */
 export function PaginaIngreso() {
-  const { estado, sesionExpirada, ingresar, inscribirDobleFactor, completarIngreso } = useSesion();
+  const { sesion, estado, sesionExpirada, ingresar, inscribirDobleFactor, completarIngreso } =
+    useSesion();
   const [etapaElegida, setEtapa] = useState<Etapa>('credenciales');
   const [ingresando, setIngresando] = useState(false);
   const [inscripcion, setInscripcion] = useState<InscripcionDobleFactor | undefined>(undefined);
@@ -54,7 +60,7 @@ export function PaginaIngreso() {
 
   // Con la sesión completa y sin códigos pendientes de guardar, se entra a la aplicación.
   if (estado === 'activa' && etapa !== 'recuperacion') {
-    return <Navigate to={destinoTrasIngresar(ubicacion.state)} replace />;
+    return <Navigate to={destinoTrasIngresar(ubicacion.state, sesion?.permisos ?? [])} replace />;
   }
 
   return (

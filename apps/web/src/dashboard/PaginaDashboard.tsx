@@ -6,7 +6,14 @@ import {
   type RespuestaVistaHallazgos,
   type Semaforo,
 } from '@sigaud/shared';
-import { CabeceraPagina, CampoSeleccion, Esqueleto, EstadoVacio, Tarjeta } from '@sigaud/ui';
+import {
+  CabeceraPagina,
+  CampoSeleccion,
+  Esqueleto,
+  EstadoVacio,
+  Pestanas,
+  Tarjeta,
+} from '@sigaud/ui';
 import {
   AlertCircle,
   AlertTriangle,
@@ -14,17 +21,33 @@ import {
   ArrowUp,
   BarChart3,
   CheckCircle2,
-  ChevronDown,
   Minus,
   XCircle,
 } from 'lucide-react';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { t } from '../i18n/textos';
 import { useTablero, useVistaHallazgos } from './api';
-import { tarjetasDeHallazgos } from './VistaHallazgos';
-import { BarrasHorizontales } from './graficos';
-import { Anillo, AreaSuave, BarrasApiladas, Sparkline } from './graficos-modernos';
+import type { TonoDeGrafico } from './graficos-modernos';
+import {
+  AMBAR,
+  AZUL,
+  BarrasAreaRiesgo,
+  BarrasChart,
+  BarrasCumplimiento,
+  DonaConLeyenda,
+  GRIS,
+  LineaMensual,
+  MiniArea,
+  ROJO,
+  VERDE,
+} from './graficos-chart';
+
+/** Mini gráfica de una cifra: su serie mensual y el tono con que se dibuja. */
+interface SerieDeIndicador {
+  valores: readonly number[];
+  tono: TonoDeGrafico;
+}
 
 const formatoMes = new Intl.DateTimeFormat('es-EC', {
   month: 'short',
@@ -32,7 +55,7 @@ const formatoMes = new Intl.DateTimeFormat('es-EC', {
   timeZone: 'UTC',
 });
 
-/** `AAAA-MM` como «mar. 27», para el eje y la tabla del gráfico de evolución. */
+/** `AAAA-MM` como «mar. 27», para el eje de los gráficos de tendencia. */
 const nombreDelMes = (mes: string): string => formatoMes.format(new Date(`${mes}-01T00:00:00Z`));
 
 const SIMBOLO_DE_OPERADOR = { '>=': '≥', '<=': '≤' } as const;
@@ -50,6 +73,58 @@ const MEJOR_SI_BAJA: ReadonlySet<ClaveIndicadorTablero> = new Set([
   'decisiones_estancadas',
   'riesgos_por_conocer',
 ]);
+
+/** Las pestañas del dashboard. «Resumen» es la pantalla principal y no necesita desplazarse. */
+type Vista = 'resumen' | 'hallazgos' | 'plazos' | 'paar' | 'decisiones' | 'informes';
+const VISTAS: readonly Vista[] = [
+  'resumen',
+  'hallazgos',
+  'plazos',
+  'paar',
+  'decisiones',
+  'informes',
+];
+
+/** Los cuatro indicadores que abren el resumen. */
+const CLAVES_DEL_RESUMEN: readonly ClaveIndicadorTablero[] = [
+  'abiertos',
+  'vencidos',
+  'cumplimiento_fechas',
+  'paar_a_la_fecha',
+];
+/** Los indicadores de decisiones y riesgos, en su pestaña. */
+const CLAVES_DE_DECISIONES: readonly ClaveIndicadorTablero[] = [
+  'decisiones_estancadas',
+  'riesgos_por_conocer',
+];
+
+/**
+ * Las etapas de los hallazgos que siguen abiertos, de quien tiene la pelota a quien la tiene la cooperativa. Cada
+ * estado del hallazgo cae en una sola etapa.
+ */
+const ETAPAS_ABIERTAS = [
+  {
+    clave: 'porResponder',
+    estados: ['esperando_respuesta'],
+    color: ROJO,
+  },
+  {
+    clave: 'enRevision',
+    estados: [
+      'plan_por_aprobar_auditor',
+      'plan_por_aprobar_jefatura',
+      'plan_devuelto',
+      'discrepancia',
+      'riesgo_por_aprobar_gerencia',
+    ],
+    color: AMBAR,
+  },
+  {
+    clave: 'enEjecucion',
+    estados: ['en_curso', 'evidencia_por_validar_auditor', 'evidencia_por_aprobar_jefatura'],
+    color: AZUL,
+  },
+] as const;
 
 function estadoDelSemaforo(semaforo: Semaforo): 'verde' | 'amarillo' | 'rojo' | null {
   return semaforo === 'verde' || semaforo === 'amarillo' || semaforo === 'rojo' ? semaforo : null;
@@ -86,18 +161,15 @@ function Variacion({ indicador }: { indicador: IndicadorTablero }) {
 }
 
 /**
- * Un indicador clave: qué mide (su pregunta), cuánto vale, cuál es la meta de la cooperativa y si la cumple, de
- * dónde sale la cifra y cómo cambió. El estado nunca va solo en color: lleva un ícono y un texto.
+ * Un indicador clave en una sola pieza: cuánto vale, si cumple la meta y cómo cambió. El estado nunca va solo en
+ * color: lleva un ícono y un texto.
  */
-function TarjetaIndicador({
+function IndicadorCompacto({
   indicador,
-  umbralDias,
   serie,
 }: {
   indicador: IndicadorTablero;
-  umbralDias: number;
-  /** Los últimos meses de la cifra, si se conocen: dibuja su forma junto al valor. */
-  serie?: readonly number[];
+  serie: SerieDeIndicador | undefined;
 }) {
   const valor =
     indicador.valor === null
@@ -112,102 +184,65 @@ function TarjetaIndicador({
       ? ' dashboard__indicador--atencion'
       : '';
   return (
-    <div className={`dashboard__indicador${claseDeEstado}`} role="listitem">
+    <div className={`dashboard__indicador panel-indicador${claseDeEstado}`} role="listitem">
       <p className="dashboard__indicador-etiqueta">
         {t(`dashboard.indicador.${indicador.clave}.nombre`)}
       </p>
-      <div className="dashboard__indicador-fila">
-        <p className="dashboard__indicador-valor">{valor}</p>
-        <div className="dashboard__indicador-visual">
-          {indicador.unidad === 'porcentaje' && indicador.valor !== null ? (
-            <Anillo
-              valor={indicador.valor}
-              meta={indicador.meta}
-              tono={semaforo ?? 'marca'}
-              texto=""
-              etiqueta={t('dashboard.anillo', { valor: indicador.valor })}
-            />
-          ) : serie && serie.length > 1 ? (
-            <Sparkline
-              valores={serie}
-              tono={indicador.atencion ? 'amarillo' : 'marca'}
-              etiqueta={t('dashboard.serie.abiertos')}
-            />
-          ) : null}
+      <p className="dashboard__indicador-valor">{valor}</p>
+      {serie ? (
+        <div className="dashboard__indicador-visual panel-indicador__mini">
+          <MiniArea
+            valores={serie.valores}
+            color={serie.tono === 'rojo' ? ROJO : AZUL}
+            etiqueta={t(`dashboard.indicador.${indicador.clave}.nombre`)}
+          />
         </div>
-      </div>
-      <p className="dashboard__indicador-pregunta">
-        {t(`dashboard.indicador.${indicador.clave}.pregunta`, { dias: umbralDias })}
-      </p>
+      ) : null}
       {semaforo ? (
         <p className={`indicador__estado indicador__estado--${semaforo}`}>
           {/* eslint-disable-next-line security/detect-object-injection -- el estado es una unión de tres textos del propio código */}
           {ICONO_DE_SEMAFORO[semaforo]} {t(`dashboard.semaforo.${semaforo}`)}
+          {indicador.meta !== null && indicador.operador !== null
+            ? ` · ${t('dashboard.meta', {
+                operador: SIMBOLO_DE_OPERADOR[indicador.operador],
+                meta: indicador.meta,
+              })}`
+            : null}
         </p>
       ) : indicador.atencion ? (
         <p className="indicador__estado indicador__estado--amarillo">
           <AlertTriangle size={16} aria-hidden="true" /> {t('dashboard.requiereAtencion')}
         </p>
       ) : null}
-      {indicador.meta !== null && indicador.operador !== null ? (
-        <p className="dashboard__indicador-detalle">
-          {t('dashboard.meta', {
-            operador: SIMBOLO_DE_OPERADOR[indicador.operador],
-            meta: indicador.meta,
-          })}
-        </p>
-      ) : null}
-      {indicador.base ? (
-        <p className="dashboard__indicador-detalle">
-          {t('dashboard.base', { parte: indicador.base.parte, total: indicador.base.total })}
-        </p>
-      ) : indicador.valor === null ? (
-        <p className="dashboard__indicador-detalle">{t('dashboard.sinBase')}</p>
-      ) : null}
       <Variacion indicador={indicador} />
     </div>
   );
 }
 
-function AvancePaar({ paar }: { paar: NonNullable<RespuestaTablero['paar']> }) {
-  const { planificadasALaFecha: debidas, ejecutadasDeEllas: hechas } = paar;
+function IndicadoresEn({
+  tablero,
+  claves,
+  series = {},
+}: {
+  tablero: RespuestaTablero;
+  claves: readonly ClaveIndicadorTablero[];
+  series?: Partial<Record<ClaveIndicadorTablero, SerieDeIndicador>>;
+}) {
   return (
-    <>
-      <p className="paar-avance__texto">
-        {t('dashboard.paar.resumen', { hechas, debidas, vigentes: paar.vigentes })}
-      </p>
-      {paar.atrasadas.length === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.paar.alDia')}</p>
-      ) : (
-        <>
-          <p className="paar-avance__subtitulo">{t('dashboard.paar.atrasadas')}</p>
-          <ul className="paar-avance__lista">
-            {paar.atrasadas.map((trabajo) => (
-              <li key={trabajo.codigo}>
-                <strong className="sg-codigo">{trabajo.codigo}</strong> · {trabajo.nombre}
-                <span className="paar-avance__mes">
-                  {' '}
-                  {t('dashboard.paar.debiaMes', { mes: trabajo.mes })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
+    <div className="panel-indicadores" role="list">
+      {claves.map((clave) => {
+        const indicador = tablero.indicadores.find((fila) => fila.clave === clave);
+        // eslint-disable-next-line security/detect-object-injection -- la clave es un literal de ClaveIndicadorTablero
+        const serie = series[clave];
+        return indicador ? (
+          <IndicadorCompacto key={clave} indicador={indicador} serie={serie} />
+        ) : null;
+      })}
+    </div>
   );
 }
 
 /** Singular o plural de una unidad, desde los textos de la interfaz: «1 hallazgo», «3 hallazgos». */
-const cantidadDe = (n: number, unidad: 'hallazgo' | 'informe' | 'caso'): string =>
-  t(n === 1 ? `dashboard.unidad.${unidad}.uno` : `dashboard.unidad.${unidad}.otros`, { n });
-
-const formatoDia = new Intl.DateTimeFormat('es-EC', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
-const diaCorto = (texto: string): string => formatoDia.format(new Date(`${texto}T00:00:00Z`));
 
 function textoDelMotivo(fila: RespuestaTablero['accion']['criticos']['filas'][number]): string {
   if (fila.motivo === 'vencido') {
@@ -256,418 +291,546 @@ function FilaDeHallazgo({
   );
 }
 
-function Graficos({
+/** Los hallazgos que requieren acción, en el orden en que conviene atenderlos. */
+function ListaCriticos({ tablero }: { tablero: RespuestaTablero }): ReactNode {
+  const { criticos } = tablero.accion;
+  if (criticos.filas.length === 0) {
+    return <p className="dashboard__vacio">{t('dashboard.accion.sinCriticos')}</p>;
+  }
+  return (
+    <>
+      <ul className="lista-accion">
+        {criticos.filas.map((fila) => (
+          <FilaDeHallazgo key={fila.id} {...fila} detalle={textoDelMotivo(fila)} />
+        ))}
+      </ul>
+      {criticos.total > criticos.filas.length ? (
+        <p className="dashboard__ayuda">
+          {t('dashboard.accion.masCriticos', { n: criticos.total - criticos.filas.length })}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Abiertos por área y riesgo: cada barra se parte en riesgo alto, medio y bajo. Responde «¿dónde está el problema?». */
+function AbiertosPorAreaYRiesgo({ vista }: { vista: RespuestaVistaHallazgos | undefined }) {
+  if (!vista) return <p className="dashboard__vacio">{t('comun.cargando')}</p>;
+  const filas = [...vista.concentracion]
+    .filter((fila) => fila.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 8)
+    .map((fila) => ({ area: fila.nombre, alto: fila.alto, medio: fila.medio, bajo: fila.bajo }));
+  if (filas.length === 0) return <p className="dashboard__vacio">{t('dashboard.vacio.titulo')}</p>;
+  return (
+    <BarrasAreaRiesgo
+      filas={filas}
+      etiqueta={t('dashboard.preguntas.abiertosPorArea')}
+      etiquetas={{
+        alto: t('hallazgos.riesgo.alto'),
+        medio: t('hallazgos.riesgo.medio'),
+        bajo: t('hallazgos.riesgo.bajo'),
+      }}
+    />
+  );
+}
+
+/** Abiertos por etapa: dona con leyenda y el número de hallazgos en cada una. Responde «¿dónde se atascan?». */
+function AbiertosPorEtapa({ vista }: { vista: RespuestaVistaHallazgos | undefined }) {
+  if (!vista) return <p className="dashboard__vacio">{t('comun.cargando')}</p>;
+  const porciones = ETAPAS_ABIERTAS.map((etapa) => ({
+    etiqueta: t(`dashboard.etapas.${etapa.clave}`),
+    valor: vista.distribucion.porEstado
+      .filter((fila) => (etapa.estados as readonly string[]).includes(fila.estado))
+      .reduce((suma, fila) => suma + fila.total, 0),
+    color: etapa.color,
+  })).filter((porcion) => porcion.valor > 0);
+  if (porciones.length === 0)
+    return <p className="dashboard__vacio">{t('dashboard.vacio.titulo')}</p>;
+  return <DonaConLeyenda porciones={porciones} etiqueta={t('dashboard.preguntas.etapas')} />;
+}
+
+/** Evolución de abiertos y vencidos, mes a mes. Responde «¿mejoramos o empeoramos?». */
+function Evolucion({ tablero }: { tablero: RespuestaTablero }) {
+  return (
+    <LineaMensual
+      meses={tablero.serieAbiertos.map((fila) => nombreDelMes(fila.mes))}
+      abiertos={tablero.serieAbiertos.map((fila) => fila.abiertos)}
+      vencidos={tablero.serieAbiertos.map((fila) => fila.vencidos)}
+      etiquetaAbiertos={t('dashboard.serie.abiertosLinea')}
+      etiquetaVencidos={t('dashboard.serie.vencidosLinea')}
+      etiqueta={t('dashboard.serie.abiertos')}
+    />
+  );
+}
+
+/** Cumplimiento de compromisos por área frente a la meta. Responde «¿quién cumple?». */
+function CumplimientoPorArea({
+  vista,
+  meta,
+}: {
+  vista: RespuestaVistaHallazgos | undefined;
+  meta: number;
+}) {
+  if (!vista) return <p className="dashboard__vacio">{t('comun.cargando')}</p>;
+  const filas = vista.cumplimiento
+    .filter(
+      (fila) => fila.clave.startsWith('area:') && fila.porcentaje !== null && fila.exigibles > 0,
+    )
+    .map((fila) => ({ area: fila.nombre, porcentaje: fila.porcentaje ?? 0 }));
+  if (filas.length === 0) return <p className="dashboard__vacio">{t('dashboard.vacio.titulo')}</p>;
+  return (
+    <BarrasCumplimiento
+      filas={filas}
+      meta={meta}
+      etiquetaMeta={t('dashboard.cumplimiento.meta', { meta: String(meta) })}
+      etiqueta={t('dashboard.cumplimiento.porArea')}
+    />
+  );
+}
+
+/** Vista «Resumen»: indicadores con mini gráfica y cuatro gráficos grandes, con desplazamiento vertical (ADR-103 y ADR-104). */
+function Resumen({
   tablero,
   vista,
 }: {
   tablero: RespuestaTablero;
   vista: RespuestaVistaHallazgos | undefined;
 }) {
-  const [detalleAbierto, setDetalleAbierto] = useState(false);
-  const sinVencidos = tablero.indicadores.find((fila) => fila.clave === 'vencidos')?.valor === 0;
-  const delaVista = vista ? tarjetasDeHallazgos(vista) : undefined;
-  const { criticos, proximos } = tablero.accion;
-
-  // ───── Requiere acción: lo que conviene atender hoy ─────
-  const tarjetaCriticos = (
-    <Tarjeta
-      key="criticos"
-      titulo={t('dashboard.accion.criticos')}
-      className="dashboard__tarjeta--ancha"
-    >
-      <p className="dashboard__ayuda">{t('dashboard.accion.criticosAyuda')}</p>
-      {criticos.filas.length === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.accion.sinCriticos')}</p>
-      ) : (
-        <>
-          <ul className="lista-accion">
-            {criticos.filas.map((fila) => (
-              <FilaDeHallazgo key={fila.id} {...fila} detalle={textoDelMotivo(fila)} />
-            ))}
-          </ul>
-          {criticos.total > criticos.filas.length ? (
-            <p className="dashboard__ayuda">
-              {t('dashboard.accion.masCriticos', { n: criticos.total - criticos.filas.length })}
-            </p>
-          ) : null}
-        </>
-      )}
-    </Tarjeta>
-  );
-  const tarjetaProximos = (
-    <Tarjeta key="proximos" titulo={t('dashboard.accion.proximos', { dias: proximos.ventanaDias })}>
-      {proximos.filas.length === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.accion.sinProximos')}</p>
-      ) : (
-        <>
-          <ul className="lista-accion">
-            {proximos.filas.map((fila) => (
-              <FilaDeHallazgo
-                key={fila.id}
-                {...fila}
-                detalle={
-                  fila.diasRestantes === 0
-                    ? t('dashboard.accion.venceHoy')
-                    : fila.diasRestantes === 1
-                      ? t('dashboard.accion.venceEnUno', { fecha: diaCorto(fila.fechaCompromiso) })
-                      : t('dashboard.accion.venceEn', {
-                          dias: fila.diasRestantes,
-                          fecha: diaCorto(fila.fechaCompromiso),
-                        })
-                }
-              />
-            ))}
-          </ul>
-          {proximos.total > proximos.filas.length ? (
-            <p className="dashboard__ayuda">
-              {t('dashboard.accion.masCriticos', { n: proximos.total - proximos.filas.length })}
-            </p>
-          ) : null}
-        </>
-      )}
-    </Tarjeta>
-  );
-
-  // ───── Cartera: hacia dónde va y dónde está ─────
-  const evolucion = (
-    <Tarjeta
-      key="evolucion"
-      titulo={t('dashboard.preguntas.evolucion')}
-      className="dashboard__tarjeta--ancha"
-    >
-      <AreaSuave
-        categorias={tablero.serieAbiertos.map((fila) => fila.mes)}
-        valores={tablero.serieAbiertos.map((fila) => fila.abiertos)}
-        etiquetaDeCategoria={nombreDelMes}
-        etiquetaDeSerie={t('dashboard.serie.abiertos')}
-      />
-    </Tarjeta>
-  );
-  const avance = (
-    <Tarjeta key="avance" titulo={t('dashboard.preguntas.porInforme')}>
-      <p className="dashboard__ayuda">{t('dashboard.porInforme.ayuda')}</p>
-      {tablero.porInforme.length === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.porInforme.ninguno')}</p>
-      ) : (
-        <BarrasApiladas
-          filas={tablero.porInforme.map((fila) => ({
-            clave: fila.id,
-            etiqueta: fila.codigo,
-            enlace: `/informes/${fila.id}`,
-            texto: t('dashboard.porInforme.texto', { cerrados: fila.cerrados, total: fila.total }),
-            segmentos: [
-              {
-                clave: 'cerrados',
-                valor: fila.cerrados,
-                tono: 'verde',
-                nombre: t('dashboard.porInforme.cerrados'),
-              },
-              {
-                clave: 'curso',
-                valor: fila.enCurso,
-                tono: 'neutro',
-                nombre: t('dashboard.porInforme.enCurso'),
-              },
-              {
-                clave: 'vencidos',
-                valor: fila.vencidos,
-                tono: 'rojo',
-                nombre: t('dashboard.porInforme.vencidos'),
-              },
-            ],
-          }))}
-        />
-      )}
-    </Tarjeta>
-  );
-  const cobertura = tablero.cobertura ? (
-    <Tarjeta
-      key="cobertura"
-      titulo={t('dashboard.preguntas.cobertura', { anio: tablero.cobertura.anio })}
-    >
-      <p className="dashboard__ayuda">{t('dashboard.cobertura.ayuda')}</p>
-      <BarrasApiladas
-        filas={tablero.cobertura.niveles.map((nivel) => ({
-          clave: nivel.nombre,
-          etiqueta: nivel.nombre,
-          texto: t('dashboard.cobertura.texto', {
-            ejecutadas: nivel.ejecutadas,
-            total: nivel.unidades,
-          }),
-          segmentos: [
-            {
-              clave: 'ejecutadas',
-              valor: nivel.ejecutadas,
-              tono: 'verde',
-              nombre: t('dashboard.cobertura.ejecutadas'),
-            },
-            {
-              clave: 'programadas',
-              valor: nivel.programadas,
-              tono: 'neutro',
-              nombre: t('dashboard.cobertura.programadas'),
-            },
-            {
-              clave: 'sinTrabajo',
-              valor: nivel.sinTrabajo,
-              tono: 'rojo',
-              nombre: t('dashboard.cobertura.sinTrabajo'),
-            },
-          ],
-        }))}
-      />
-    </Tarjeta>
-  ) : null;
-  const paar = (
-    <Tarjeta
-      key="paar"
-      titulo={t('dashboard.preguntas.paar', {
-        anio: tablero.paar?.anio ?? tablero.hoy.slice(0, 4),
-      })}
-    >
-      {tablero.paar ? (
-        <AvancePaar paar={tablero.paar} />
-      ) : (
-        <p className="dashboard__vacio">
-          {t('dashboard.paar.sinPlan', { anio: tablero.hoy.slice(0, 4) })}
-        </p>
-      )}
-    </Tarjeta>
-  );
-
-  // ───── Más detalle: solo habla cuando hay algo que decir ─────
-  const areas = (
-    <Tarjeta key="areas" titulo={t('dashboard.preguntas.areas')}>
-      {sinVencidos ? (
-        <p className="dashboard__vacio">{t('dashboard.sinVencidos')}</p>
-      ) : (
-        <BarrasHorizontales
-          barras={tablero.porCargo
-            .filter((fila) => fila.vencidos > 0)
-            .map((fila) => ({
-              clave: fila.cargoId,
-              etiqueta: fila.nombre,
-              valor: fila.vencidos,
-              color: 'var(--estado-vencido-punto)',
-            }))}
-          textoDestacado={(barra) => {
-            const fila = tablero.porCargo.find((c) => c.cargoId === barra.clave);
-            return t('dashboard.deLosCuales', { abiertos: fila?.abiertos ?? 0 });
-          }}
-        />
-      )}
-    </Tarjeta>
-  );
-  const antiguedad = (
-    <Tarjeta key="antiguedad" titulo={t('dashboard.preguntas.antiguedad')}>
-      {sinVencidos ? (
-        <p className="dashboard__vacio">{t('dashboard.sinVencidos')}</p>
-      ) : (
-        <BarrasHorizontales
-          barras={tablero.antiguedad.map((fila) => ({
-            clave: fila.tramo,
-            etiqueta: t(`dashboard.tramo.${fila.tramo}`),
-            valor: fila.cantidad,
-            color: 'var(--estado-vencido-punto)',
-          }))}
-        />
-      )}
-    </Tarjeta>
-  );
-  const cuellos = (
-    <Tarjeta key="cuellos" titulo={t('dashboard.preguntas.cuellos')}>
-      <p className="dashboard__ayuda">
-        {t('dashboard.cuellos.ayuda', { dias: tablero.decisiones.umbralDias })}
-      </p>
-      {tablero.decisiones.porEstado.length === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.cuellos.ninguno')}</p>
-      ) : (
-        <ul className="lista-simple">
-          {tablero.decisiones.porEstado.map((fila) => (
-            <li
-              key={fila.estado}
-              className={fila.estancados > 0 ? 'lista-simple__alerta' : undefined}
-            >
-              <span>{t(`hallazgos.estado.${fila.estado}`)}</span>
-              <span>
-                {t('dashboard.cuellos.detalle', {
-                  cantidad: cantidadDe(fila.cantidad, 'hallazgo'),
-                  estancados: fila.estancados,
-                  dias: fila.masAntiguoDias,
-                })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Tarjeta>
-  );
-  const informes = tablero.informesEnProceso ? (
-    <Tarjeta key="informes" titulo={t('dashboard.preguntas.informes')}>
-      <p className="dashboard__ayuda">{t('dashboard.informes.ayuda')}</p>
-      {tablero.informesEnProceso.porEtapa.length === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.informes.ninguno')}</p>
-      ) : (
-        <ul className="lista-simple">
-          {tablero.informesEnProceso.porEtapa.map((fila) => (
-            <li key={fila.estado}>
-              <span>{t(`informes.estado.${fila.estado}`)}</span>
-              <span>
-                {t('dashboard.informes.detalle', {
-                  cantidad: cantidadDe(fila.cantidad, 'informe'),
-                  dias: fila.masAntiguoDias,
-                })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Tarjeta>
-  ) : null;
-  const acuses = (
-    <Tarjeta key="acuses" titulo={t('dashboard.preguntas.acuses')}>
-      <p className="dashboard__ayuda">{t('dashboard.acuses.ayuda')}</p>
-      {tablero.acuses.total === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.acuses.ninguno')}</p>
-      ) : tablero.acuses.pendientes === 0 ? (
-        <p className="dashboard__vacio">{t('dashboard.acuses.todos')}</p>
-      ) : (
-        <p>
-          <strong>
-            {t('dashboard.acuses.pendientes', {
-              pendientes: tablero.acuses.pendientes,
-              total: tablero.acuses.total,
-            })}
-          </strong>
-          <br />
-          <span className="dashboard__ayuda">
-            {t('dashboard.acuses.masAntiguo', { dias: tablero.acuses.masAntiguoDias })}
-          </span>
-        </p>
-      )}
-    </Tarjeta>
-  );
-  const riesgos = (
-    <Tarjeta key="riesgos" titulo={t('dashboard.preguntas.riesgosAsumidos')}>
-      <ul className="lista-simple">
-        <li>
-          <span>{t('dashboard.riesgosAsumidos.pendientes')}</span>
-          <strong>{tablero.riesgosAsumidos.pendientesDeGerencia}</strong>
-        </li>
-        <li>
-          <span>{t('dashboard.riesgosAsumidos.porConocer')}</span>
-          <strong>{tablero.riesgosAsumidos.porConocer}</strong>
-        </li>
-        <li>
-          <span>{t('dashboard.riesgosAsumidos.conocidos')}</span>
-          <strong>{tablero.riesgosAsumidos.conocidos}</strong>
-        </li>
-      </ul>
-    </Tarjeta>
-  );
-
-  const secciones: { id: string; titulo: string; tarjetas: ReactNode[] }[] = [
-    {
-      id: 'accion',
-      titulo: t('dashboard.secciones.accion'),
-      tarjetas: [tarjetaCriticos, tarjetaProximos],
-    },
-    {
-      id: 'cartera',
-      titulo: t('dashboard.secciones.cartera'),
-      tarjetas: [evolucion, delaVista?.concentracion, avance],
-    },
-    { id: 'plan', titulo: t('dashboard.secciones.plan'), tarjetas: [paar, cobertura] },
-  ];
-  const detalle: ReactNode[] = [
-    delaVista?.conclusiones,
-    areas,
-    antiguedad,
-    delaVista?.respuesta,
-    delaVista?.cierre,
-    delaVista?.cumplimiento,
-    delaVista?.reprogramaciones,
-    cuellos,
-    informes,
-    acuses,
-    riesgos,
-  ];
-  const contenidoDe = (tarjetas: readonly ReactNode[], prefijo: string): ReactNode[] =>
-    tarjetas.map((tarjeta, indice) =>
-      tarjeta ? (
-        <div
-          key={`${prefijo}-${String(indice)}`}
-          className="dashboard__aparece"
-          style={{ '--i': indice } as CSSProperties}
-        >
-          {tarjeta}
-        </div>
-      ) : null,
-    );
+  const series: Partial<Record<ClaveIndicadorTablero, SerieDeIndicador>> = {
+    abiertos: { valores: tablero.serieAbiertos.map((fila) => fila.abiertos), tono: 'marca' },
+    vencidos: { valores: tablero.serieAbiertos.map((fila) => fila.vencidos), tono: 'rojo' },
+  };
+  const meta = tablero.indicadores.find((fila) => fila.clave === 'cumplimiento_fechas')?.meta ?? 80;
   return (
-    <>
-      <nav className="dashboard__nav" aria-label={t('dashboard.secciones.descripcion')}>
-        {[...secciones, { id: 'detalle', titulo: t('dashboard.secciones.detalle') }].map(
-          (seccion) => (
-            <button
-              key={seccion.id}
-              type="button"
-              className="dashboard__nav-enlace"
-              onClick={() => {
-                if (seccion.id === 'detalle') setDetalleAbierto(true);
-                document
-                  .getElementById(`dashboard-${seccion.id}`)
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-            >
-              {seccion.titulo}
-            </button>
-          ),
-        )}
-      </nav>
-      {secciones.map((seccion) => (
-        <section
-          key={seccion.id}
-          id={`dashboard-${seccion.id}`}
-          className="dashboard__seccion"
-          aria-label={seccion.titulo}
-        >
-          <p className="dashboard__seccion-titulo" aria-hidden="true">
-            {seccion.titulo}
-          </p>
-          <div className="dashboard__graficos">{contenidoDe(seccion.tarjetas, seccion.id)}</div>
-        </section>
-      ))}
-      <section
-        id="dashboard-detalle"
-        className="dashboard__seccion"
-        aria-label={t('dashboard.secciones.detalle')}
-      >
-        <button
-          type="button"
-          className="dashboard__detalle-boton"
-          aria-expanded={detalleAbierto}
-          onClick={() => {
-            setDetalleAbierto(!detalleAbierto);
-          }}
-        >
-          <ChevronDown
-            size={18}
-            aria-hidden="true"
-            className={
-              detalleAbierto
-                ? 'dashboard__detalle-icono dashboard__detalle-icono--abierto'
-                : 'dashboard__detalle-icono'
-            }
+    <div className="panel-resumen">
+      <IndicadoresEn tablero={tablero} claves={CLAVES_DEL_RESUMEN} series={series} />
+      <div className="panel-fila panel-fila--ancha-izquierda">
+        <Tarjeta titulo={t('dashboard.preguntas.evolucion')}>
+          <Evolucion tablero={tablero} />
+        </Tarjeta>
+        <Tarjeta titulo={t('dashboard.preguntas.etapas')}>
+          <AbiertosPorEtapa vista={vista} />
+        </Tarjeta>
+      </div>
+      <div className="panel-fila panel-fila--iguales">
+        <Tarjeta titulo={t('dashboard.preguntas.abiertosPorArea')}>
+          <AbiertosPorAreaYRiesgo vista={vista} />
+        </Tarjeta>
+        <Tarjeta titulo={t('dashboard.preguntas.cumplimiento')}>
+          <CumplimientoPorArea vista={vista} meta={meta} />
+        </Tarjeta>
+      </div>
+    </div>
+  );
+}
+
+/** Vista «Hallazgos»: en qué estado están, cuánto llevan vencidos, qué áreas los acumulan y qué requiere acción. */
+function VistaDeHallazgos({
+  tablero,
+  vista,
+}: {
+  tablero: RespuestaTablero;
+  vista: RespuestaVistaHallazgos | undefined;
+}) {
+  const estados = [...(vista?.distribucion.porEstado ?? [])].sort((a, b) => b.total - a.total);
+  return (
+    <div className="panel-resumen">
+      <div className="panel-fila panel-fila--iguales">
+        <Tarjeta titulo={t('dashboard.preguntas.estados')}>
+          {estados.length === 0 ? (
+            <p className="dashboard__vacio">{t('dashboard.vacio.titulo')}</p>
+          ) : (
+            <BarrasChart
+              horizontal
+              alto={Math.max(180, estados.length * 36 + 40)}
+              etiqueta={t('dashboard.preguntas.estados')}
+              etiquetas={estados.map((fila) => t(`hallazgos.estado.${fila.estado}`))}
+              series={[
+                {
+                  nombre: t('dashboard.serie.abiertosLinea'),
+                  color: AZUL,
+                  valores: estados.map((fila) => fila.total),
+                },
+              ]}
+            />
+          )}
+        </Tarjeta>
+        <Tarjeta titulo={t('dashboard.preguntas.antiguedad')}>
+          {tablero.antiguedad.every((fila) => fila.cantidad === 0) ? (
+            <p className="dashboard__vacio">{t('dashboard.sinVencidos')}</p>
+          ) : (
+            <BarrasChart
+              alto={200}
+              etiqueta={t('dashboard.preguntas.antiguedad')}
+              etiquetas={tablero.antiguedad.map((fila) => t(`dashboard.tramo.${fila.tramo}`))}
+              series={[
+                {
+                  nombre: t('dashboard.serie.vencidosLinea'),
+                  color: ROJO,
+                  valores: tablero.antiguedad.map((fila) => fila.cantidad),
+                },
+              ]}
+            />
+          )}
+        </Tarjeta>
+      </div>
+      <div className="panel-fila panel-fila--iguales">
+        <Tarjeta titulo={t('dashboard.preguntas.areas')}>
+          {tablero.porCargo.length === 0 ? (
+            <p className="dashboard__vacio">{t('dashboard.vacio.titulo')}</p>
+          ) : (
+            <BarrasChart
+              horizontal
+              apilado
+              alto={Math.max(180, tablero.porCargo.length * 38 + 40)}
+              etiqueta={t('dashboard.preguntas.areas')}
+              etiquetas={tablero.porCargo.map((fila) => fila.nombre)}
+              series={[
+                {
+                  nombre: t('dashboard.serie.abiertosLinea'),
+                  color: AZUL,
+                  valores: tablero.porCargo.map((fila) => fila.abiertos - fila.vencidos),
+                },
+                {
+                  nombre: t('dashboard.serie.vencidosLinea'),
+                  color: ROJO,
+                  valores: tablero.porCargo.map((fila) => fila.vencidos),
+                },
+              ]}
+            />
+          )}
+        </Tarjeta>
+        <Tarjeta titulo={t('dashboard.accion.criticos')}>
+          <ListaCriticos tablero={tablero} />
+        </Tarjeta>
+      </div>
+    </div>
+  );
+}
+
+/** «3 casos» o «1 caso»: la cantidad de casos que sostiene cada cifra. */
+const casosDe = (n: number): string => (n === 1 ? '1 caso' : `${String(n)} casos`);
+
+/** Vista «Plazos»: cuánto tardan en responder y en cerrar, frente al plazo, y quién reprograma. */
+function VistaDePlazos({ vista }: { vista: RespuestaVistaHallazgos | undefined }) {
+  if (!vista) return <p className="dashboard__vacio">{t('comun.cargando')}</p>;
+  return (
+    <div className="panel-resumen">
+      <div className="panel-fila panel-fila--iguales">
+        <Tarjeta titulo={t('dashboard.preguntas.respuestaPlazo')}>
+          <BarrasChart
+            alto={200}
+            etiqueta={t('dashboard.preguntas.respuestaPlazo')}
+            etiquetas={vista.respuesta.map((fila) => `${fila.nombre} · ${casosDe(fila.casos)}`)}
+            colores={vista.respuesta.map((fila) =>
+              !fila.suficiente ? GRIS : fila.fueraDeMeta ? ROJO : VERDE,
+            )}
+            series={[
+              {
+                nombre: t('dashboard.plazo.mediana'),
+                color: AZUL,
+                valores: vista.respuesta.map((fila) => fila.medianaDias),
+              },
+            ]}
           />
-          {t('dashboard.secciones.detalle')}
-          <span className="dashboard__detalle-ayuda">{t('dashboard.secciones.detalleAyuda')}</span>
-        </button>
-        {detalleAbierto ? (
-          <div className="dashboard__graficos">{contenidoDe(detalle, 'detalle')}</div>
+        </Tarjeta>
+        <Tarjeta titulo={t('dashboard.preguntas.cierrePlazo')}>
+          <BarrasChart
+            alto={200}
+            etiqueta={t('dashboard.preguntas.cierrePlazo')}
+            etiquetas={vista.cierre.map(
+              (fila) => `${t(`hallazgos.riesgo.${fila.riesgo}`)} · ${casosDe(fila.casos)}`,
+            )}
+            series={[
+              {
+                nombre: t('dashboard.plazo.mediana'),
+                color: AZUL,
+                valores: vista.cierre.map((fila) => fila.medianaDias ?? 0),
+              },
+              {
+                nombre: t('dashboard.plazo.maximo'),
+                color: GRIS,
+                valores: vista.cierre.map((fila) => fila.plazoMaximo),
+              },
+            ]}
+          />
+        </Tarjeta>
+      </div>
+      <Tarjeta titulo={t('dashboard.preguntas.reprogramacion')}>
+        <BarrasChart
+          horizontal
+          alto={Math.max(160, vista.reprogramaciones.length * 36 + 40)}
+          etiqueta={t('dashboard.preguntas.reprogramacion')}
+          etiquetas={vista.reprogramaciones.map((fila) => fila.nombre)}
+          series={[
+            {
+              nombre: t('dashboard.reprogramacion.emitidos'),
+              color: GRIS,
+              valores: vista.reprogramaciones.map((fila) => fila.emitidos),
+            },
+            {
+              nombre: t('dashboard.reprogramacion.reprogramados'),
+              color: AMBAR,
+              valores: vista.reprogramaciones.map((fila) => fila.reprogramados),
+            },
+          ]}
+        />
+      </Tarjeta>
+    </div>
+  );
+}
+
+/** Trabajos atrasados agrupados por el mes en que debían terminar. */
+function meses(atrasadas: readonly { mes: number }[]): { mes: number; cantidad: number }[] {
+  const conteo = new Map<number, number>();
+  for (const trabajo of atrasadas) conteo.set(trabajo.mes, (conteo.get(trabajo.mes) ?? 0) + 1);
+  return [...conteo.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([mes, cantidad]) => ({ mes, cantidad }));
+}
+
+/** Vista «PAAR y cobertura»: si el plan va al día y qué niveles de riesgo tienen trabajo. */
+function VistaDePaar({ tablero }: { tablero: RespuestaTablero }) {
+  const paar = tablero.paar;
+  return (
+    <div className="panel-resumen">
+      <div className="panel-fila panel-fila--iguales">
+        <Tarjeta
+          titulo={t('dashboard.preguntas.paar', { anio: paar?.anio ?? tablero.hoy.slice(0, 4) })}
+        >
+          {paar ? (
+            <DonaConLeyenda
+              alto={200}
+              etiqueta={t('dashboard.preguntas.paar', { anio: paar.anio })}
+              porciones={[
+                {
+                  etiqueta: t('dashboard.paar.hechas'),
+                  valor: paar.ejecutadasDeEllas,
+                  color: VERDE,
+                },
+                {
+                  etiqueta: t('dashboard.paar.atrasadas'),
+                  valor: Math.max(0, paar.planificadasALaFecha - paar.ejecutadasDeEllas),
+                  color: ROJO,
+                },
+                {
+                  etiqueta: t('dashboard.paar.porVenir'),
+                  valor: Math.max(0, paar.vigentes - paar.planificadasALaFecha),
+                  color: AZUL,
+                },
+              ].filter((porcion) => porcion.valor > 0)}
+            />
+          ) : (
+            <p className="dashboard__vacio">
+              {t('dashboard.paar.sinPlan', { anio: tablero.hoy.slice(0, 4) })}
+            </p>
+          )}
+        </Tarjeta>
+        <Tarjeta titulo={t('dashboard.paar.atrasadas')}>
+          {paar && paar.atrasadas.length > 0 ? (
+            <BarrasChart
+              alto={200}
+              etiqueta={t('dashboard.paar.atrasadas')}
+              etiquetas={meses(paar.atrasadas).map((grupo) =>
+                t('dashboard.paar.debiaMes', { mes: grupo.mes }),
+              )}
+              series={[
+                {
+                  nombre: t('dashboard.paar.atrasadas'),
+                  color: ROJO,
+                  valores: meses(paar.atrasadas).map((grupo) => grupo.cantidad),
+                },
+              ]}
+            />
+          ) : (
+            <p className="dashboard__vacio">{t('dashboard.paar.alDia')}</p>
+          )}
+        </Tarjeta>
+      </div>
+      {tablero.cobertura ? (
+        <Tarjeta titulo={t('dashboard.preguntas.cobertura', { anio: tablero.cobertura.anio })}>
+          <BarrasChart
+            horizontal
+            apilado
+            alto={Math.max(180, tablero.cobertura.niveles.length * 44 + 50)}
+            etiqueta={t('dashboard.preguntas.cobertura', { anio: tablero.cobertura.anio })}
+            etiquetas={tablero.cobertura.niveles.map((nivel) => nivel.nombre)}
+            series={[
+              {
+                nombre: t('dashboard.cobertura.ejecutadas'),
+                color: VERDE,
+                valores: tablero.cobertura.niveles.map((nivel) => nivel.ejecutadas),
+              },
+              {
+                nombre: t('dashboard.cobertura.programadas'),
+                color: AZUL,
+                valores: tablero.cobertura.niveles.map((nivel) => nivel.programadas),
+              },
+              {
+                nombre: t('dashboard.cobertura.sinTrabajo'),
+                color: ROJO,
+                valores: tablero.cobertura.niveles.map((nivel) => nivel.sinTrabajo),
+              },
+            ]}
+          />
+        </Tarjeta>
+      ) : null}
+    </div>
+  );
+}
+
+/** Vista «Decisiones»: dónde se detiene el seguimiento y cómo están repartidos los riesgos asumidos. */
+function VistaDeDecisiones({ tablero }: { tablero: RespuestaTablero }) {
+  const { riesgosAsumidos } = tablero;
+  const porciones = [
+    {
+      etiqueta: t('dashboard.riesgosAsumidos.pendientes'),
+      valor: riesgosAsumidos.pendientesDeGerencia,
+      color: AMBAR,
+    },
+    {
+      etiqueta: t('dashboard.riesgosAsumidos.porConocer'),
+      valor: riesgosAsumidos.porConocer,
+      color: ROJO,
+    },
+    {
+      etiqueta: t('dashboard.riesgosAsumidos.conocidos'),
+      valor: riesgosAsumidos.conocidos,
+      color: VERDE,
+    },
+  ].filter((porcion) => porcion.valor > 0);
+  return (
+    <div className="panel-resumen">
+      <IndicadoresEn tablero={tablero} claves={CLAVES_DE_DECISIONES} />
+      <div className="panel-fila panel-fila--iguales">
+        <Tarjeta titulo={t('dashboard.preguntas.cuellos')}>
+          {tablero.decisiones.porEstado.length === 0 ? (
+            <p className="dashboard__vacio">{t('dashboard.cuellos.ninguno')}</p>
+          ) : (
+            <BarrasChart
+              horizontal
+              apilado
+              alto={Math.max(180, tablero.decisiones.porEstado.length * 40 + 40)}
+              etiqueta={t('dashboard.preguntas.cuellos')}
+              etiquetas={tablero.decisiones.porEstado.map((fila) =>
+                t(`hallazgos.estado.${fila.estado}`),
+              )}
+              series={[
+                {
+                  nombre: t('dashboard.decision.estancados'),
+                  color: ROJO,
+                  valores: tablero.decisiones.porEstado.map((fila) => fila.estancados),
+                },
+                {
+                  nombre: t('dashboard.decision.enPlazo'),
+                  color: AZUL,
+                  valores: tablero.decisiones.porEstado.map(
+                    (fila) => fila.cantidad - fila.estancados,
+                  ),
+                },
+              ]}
+            />
+          )}
+        </Tarjeta>
+        <Tarjeta titulo={t('dashboard.preguntas.riesgosAsumidos')}>
+          {porciones.length === 0 ? (
+            <p className="dashboard__vacio">{t('dashboard.vacio.titulo')}</p>
+          ) : (
+            <DonaConLeyenda
+              alto={200}
+              etiqueta={t('dashboard.preguntas.riesgosAsumidos')}
+              porciones={porciones}
+            />
+          )}
+        </Tarjeta>
+      </div>
+    </div>
+  );
+}
+
+/** Vista «Informes»: cómo avanza cada informe, qué sigue en proceso y cuántos acuses faltan. */
+function VistaDeInformes({ tablero }: { tablero: RespuestaTablero }) {
+  const { acuses } = tablero;
+  return (
+    <div className="panel-resumen">
+      <Tarjeta titulo={t('dashboard.preguntas.porInforme')}>
+        {tablero.porInforme.length === 0 ? (
+          <p className="dashboard__vacio">{t('dashboard.porInforme.ninguno')}</p>
+        ) : (
+          <BarrasChart
+            horizontal
+            apilado
+            alto={Math.max(180, tablero.porInforme.length * 40 + 50)}
+            etiqueta={t('dashboard.preguntas.porInforme')}
+            etiquetas={tablero.porInforme.map((fila) => fila.codigo)}
+            series={[
+              {
+                nombre: t('dashboard.porInforme.cerrados'),
+                color: VERDE,
+                valores: tablero.porInforme.map((fila) => fila.cerrados),
+              },
+              {
+                nombre: t('dashboard.porInforme.enCurso'),
+                color: AZUL,
+                valores: tablero.porInforme.map((fila) => fila.enCurso),
+              },
+              {
+                nombre: t('dashboard.porInforme.vencidos'),
+                color: ROJO,
+                valores: tablero.porInforme.map((fila) => fila.vencidos),
+              },
+            ]}
+          />
+        )}
+      </Tarjeta>
+      <div className="panel-fila panel-fila--iguales">
+        {tablero.informesEnProceso ? (
+          <Tarjeta titulo={t('dashboard.preguntas.informes')}>
+            {tablero.informesEnProceso.porEtapa.length === 0 ? (
+              <p className="dashboard__vacio">{t('dashboard.informes.ninguno')}</p>
+            ) : (
+              <BarrasChart
+                alto={200}
+                etiqueta={t('dashboard.preguntas.informes')}
+                etiquetas={tablero.informesEnProceso.porEtapa.map((fila) =>
+                  t(`informes.estado.${fila.estado}`),
+                )}
+                series={[
+                  {
+                    nombre: t('dashboard.serie.abiertosLinea'),
+                    color: AZUL,
+                    valores: tablero.informesEnProceso.porEtapa.map((fila) => fila.cantidad),
+                  },
+                ]}
+              />
+            )}
+          </Tarjeta>
         ) : null}
-      </section>
-    </>
+        <Tarjeta titulo={t('dashboard.preguntas.acuses')}>
+          {acuses.total === 0 ? (
+            <p className="dashboard__vacio">{t('dashboard.acuses.ninguno')}</p>
+          ) : (
+            <DonaConLeyenda
+              alto={200}
+              etiqueta={t('dashboard.preguntas.acuses')}
+              porciones={[
+                {
+                  etiqueta: t('dashboard.acuses.sinAcuse'),
+                  valor: acuses.pendientes,
+                  color: AMBAR,
+                },
+                {
+                  etiqueta: t('dashboard.acuses.conAcuse'),
+                  valor: acuses.total - acuses.pendientes,
+                  color: VERDE,
+                },
+              ].filter((porcion) => porcion.valor > 0)}
+            />
+          )}
+        </Tarjeta>
+      </div>
+    </div>
   );
 }
 
@@ -727,13 +890,15 @@ function NotaDeSatisfaccion({ satisfaccion }: { satisfaccion: RespuestaTablero['
 }
 
 /**
- * Dashboard gerencial (RF-80, 06 §5). Pocos indicadores y cada uno dice qué mide, cuál es su meta y si va bien o
- * mal; cada gráfico responde una pregunta escrita como su título. Las cifras salen de `GET /tablero` ya calculadas.
+ * Dashboard gerencial (RF-80, 06 §5). La pantalla «Resumen» responde cuatro preguntas con gráficos y no se desplaza;
+ * el resto está en pestañas. Cada gráfico responde una pregunta escrita como su título. Las cifras salen de
+ * `GET /tablero` y `GET /tablero/hallazgos` ya calculadas.
  */
 export default function PaginaDashboard() {
   const [origen, setOrigen] = useState('');
+  const [vista, setVista] = useState<Vista>('resumen');
   const consulta = useTablero(origen);
-  const vista = useVistaHallazgos(origen).data;
+  const vistaHallazgos = useVistaHallazgos(origen).data;
   const tablero = consulta.data;
 
   let contenido: ReactNode;
@@ -762,26 +927,35 @@ export default function PaginaDashboard() {
     contenido = (
       <>
         <Panorama tablero={tablero} />
-        <div className="dashboard__indicadores" role="list">
-          {tablero.indicadores.map((indicador) => (
-            <TarjetaIndicador
-              key={indicador.clave}
-              indicador={indicador}
-              umbralDias={tablero.decisiones.umbralDias}
-              {...(indicador.clave === 'abiertos'
-                ? { serie: tablero.serieAbiertos.map((fila) => fila.abiertos) }
-                : {})}
-            />
-          ))}
+        <Pestanas
+          descripcion={t('dashboard.pestanas.descripcion')}
+          valor={vista}
+          alCambiar={(valor) => {
+            setVista(valor as Vista);
+          }}
+          elementos={VISTAS.map((valor) => ({ valor, etiqueta: t(`dashboard.pestanas.${valor}`) }))}
+        />
+        <div className="panel-cuerpo" data-vista={vista}>
+          {vista === 'resumen' ? <Resumen tablero={tablero} vista={vistaHallazgos} /> : null}
+          {vista === 'hallazgos' ? (
+            <VistaDeHallazgos tablero={tablero} vista={vistaHallazgos} />
+          ) : null}
+          {vista === 'plazos' ? <VistaDePlazos vista={vistaHallazgos} /> : null}
+          {vista === 'paar' ? <VistaDePaar tablero={tablero} /> : null}
+          {vista === 'decisiones' ? <VistaDeDecisiones tablero={tablero} /> : null}
+          {vista === 'informes' ? (
+            <>
+              <VistaDeInformes tablero={tablero} />
+              <NotaDeSatisfaccion satisfaccion={tablero.satisfaccion} />
+            </>
+          ) : null}
         </div>
-        <Graficos tablero={tablero} vista={vista} />
-        <NotaDeSatisfaccion satisfaccion={tablero.satisfaccion} />
       </>
     );
   }
 
   return (
-    <>
+    <div className="dashboard-escala">
       <CabeceraPagina
         titulo={t('navegacion.dashboard')}
         subtitulo={
@@ -807,6 +981,6 @@ export default function PaginaDashboard() {
         }
       />
       {contenido}
-    </>
+    </div>
   );
 }

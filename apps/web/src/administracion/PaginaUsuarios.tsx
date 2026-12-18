@@ -20,6 +20,7 @@ import {
 } from '@sigaud/ui';
 import {
   AlertCircle,
+  Building2,
   KeyRound,
   LogOut,
   Mail,
@@ -31,6 +32,7 @@ import {
   ShieldCheck,
   ShieldOff,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
   type LucideIcon,
@@ -39,6 +41,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { camposDeFallo, textoDeFallo } from '../api/mensajes';
 import { useAccionSensible } from '../api/reautenticacion';
 import { useProveedores } from '../autenticacion/proveedores';
+import { useSesionActiva } from '../autenticacion/sesion';
 import { t } from '../i18n/textos';
 import {
   useActualizarUsuario,
@@ -53,9 +56,9 @@ import {
   useRolesAdministracion,
   useSincronizarDirectorio,
   useUsuarios,
-  type ReemplazoDeArea,
 } from './api-administracion';
 import { useAreasSugeridas, useCargosAdministracion } from './api-cargos';
+import { DialogoResponsable } from './PaginaCargos';
 
 type Usuario = RespuestaUsuario;
 const formatoMomento = new Intl.DateTimeFormat('es-EC', {
@@ -82,13 +85,16 @@ type Dialogo =
   | { tipo: 'editar'; usuario: Usuario }
   | { tipo: 'deshabilitar'; usuario: Usuario }
   | { tipo: 'eliminar'; usuario: Usuario }
-  | { tipo: 'confirmar'; usuario: Usuario; accion: 'doble_factor' | 'sesiones' | 'enlace' };
+  | { tipo: 'confirmar'; usuario: Usuario; accion: 'doble_factor' | 'sesiones' | 'enlace' }
+  | { tipo: 'responsable'; usuario: Usuario };
 
 /**
  * Usuarios (RF-100, SoD-1): una cuenta por persona y un solo rol. Se elige a la persona en la lista y el panel de la
  * derecha ofrece cada acción con su explicación; las que cambian el acceso de otra persona piden confirmar identidad.
  */
-export function PestanaPersonas() {
+export function PestanaPersonas({ alAbrirAreas }: { alAbrirAreas: () => void }) {
+  // La Jefatura solo asigna responsables y suplentes; las cuentas son del Administrador (ADR-096).
+  const administra = useSesionActiva().permisos.includes('sistema.administrar');
   const consulta = useUsuarios();
   const [buscar, setBuscar] = useState('');
   const [filtroRol, setFiltroRol] = useState('');
@@ -118,12 +124,6 @@ export function PestanaPersonas() {
     if (filtroRol !== '' && usuario.rol.clave !== filtroRol) return false;
     if (filtroEstado === 'activo' && !usuario.activo) return false;
     if (filtroEstado === 'inactivo' && usuario.activo) return false;
-    // Un Auditado sin área está pendiente (ADR-091): la Jefatura le asigna un área y lo activa.
-    if (
-      filtroEstado === 'pendienteDeArea' &&
-      (usuario.rol.clave !== 'auditado' || usuario.areas.length > 0)
-    )
-      return false;
     return true;
   });
   const actual = consulta.data?.find((usuario) => usuario.id === seleccionado);
@@ -137,7 +137,7 @@ export function PestanaPersonas() {
           type="button"
           className="usuarios__persona"
           onClick={() => {
-            setSeleccionado(usuario.id);
+            if (administra) setSeleccionado(usuario.id);
           }}
         >
           <span className="usuarios__avatar" aria-hidden="true">
@@ -170,7 +170,8 @@ export function PestanaPersonas() {
       titulo: t('usuarios.tabla.area'),
       celda: (usuario) => {
         // En una cuenta del directorio, el departamento y el cargo vienen del AD; si no, las áreas de SIGAUD.
-        const directorio = usuario.atributosDirectorio;
+        const directorio =
+          usuario.origenAutenticacion === 'ldap' ? usuario.atributosDirectorio : null;
         if (directorio) {
           return (
             <span>
@@ -180,7 +181,23 @@ export function PestanaPersonas() {
             </span>
           );
         }
-        return usuario.areas.length > 0 ? usuario.areas.join(', ') : t('usuarios.campos.sinArea');
+        // Una cuenta local muestra su área de pertenencia y, debajo, el cargo guardado (ADR-098) y el área que responde.
+        const pertenencia = usuario.areaPertenencia?.area ?? t('usuarios.campos.sinArea');
+        const detalle = [
+          usuario.atributosDirectorio?.cargo,
+          usuario.areas.length > 0
+            ? t('usuarios.tabla.respondePor', { areas: usuario.areas.join(', ') })
+            : undefined,
+        ]
+          .filter((parte): parte is string => parte !== undefined && parte !== '')
+          .join(' · ');
+        return (
+          <span>
+            <span>{pertenencia}</span>
+            <br />
+            <span className="sg-cronograma__detalle">{detalle}</span>
+          </span>
+        );
       },
     },
     {
@@ -200,55 +217,71 @@ export function PestanaPersonas() {
       celda: (usuario) => (
         <div className="personas__acciones">
           <BotonIcono
-            etiqueta={
-              usuario.editable
-                ? `${t('usuarios.acciones.editar')}: ${usuario.nombreCompleto}`
-                : t('usuarios.acciones.editarDirectorio')
-            }
-            icono={<Pencil size={16} />}
-            disabled={!usuario.editable}
+            etiqueta={t('personas.acciones.asignarArea')}
+            variante={usuario.areas.length > 0 ? 'primario' : 'defecto'}
+            icono={<UserCheck size={16} />}
             onClick={() => {
-              setDialogo({ tipo: 'editar', usuario });
+              setDialogo({ tipo: 'responsable', usuario });
             }}
           />
-          {usuario.activo ? (
-            <BotonIcono
-              etiqueta={t('usuarios.acciones.deshabilitar')}
-              icono={<PowerOff size={16} />}
-              onClick={() => {
-                setDialogo({ tipo: 'deshabilitar', usuario });
-              }}
-            />
-          ) : (
-            <BotonIcono
-              etiqueta={t('usuarios.acciones.habilitar')}
-              icono={<Power size={16} />}
-              onClick={() => {
-                void reactivarFila(usuario);
-              }}
-            />
-          )}
-          <BotonIcono
-            etiqueta={t('usuarios.acciones.restablecerDoble')}
-            icono={<ShieldCheck size={16} />}
-            disabled={!usuario.dobleFactorInscrito}
-            onClick={() => {
-              setDialogo({ tipo: 'confirmar', usuario, accion: 'doble_factor' });
-            }}
-          />
-          <BotonIcono
-            etiqueta={
-              usuario.editable
-                ? t('usuarios.acciones.eliminar')
-                : t('usuarios.acciones.editarDirectorio')
-            }
-            icono={<Trash2 size={16} />}
-            variante="peligro"
-            disabled={!usuario.editable}
-            onClick={() => {
-              setDialogo({ tipo: 'eliminar', usuario });
-            }}
-          />
+          {administra ? (
+            <>
+              <BotonIcono
+                etiqueta={
+                  usuario.editable
+                    ? `${t('usuarios.acciones.editar')}: ${usuario.nombreCompleto}`
+                    : t('usuarios.acciones.editarDirectorio')
+                }
+                icono={<Pencil size={16} />}
+                disabled={!usuario.editable}
+                onClick={() => {
+                  setDialogo({ tipo: 'editar', usuario });
+                }}
+              />
+              {usuario.activo ? (
+                <BotonIcono
+                  etiqueta={t('usuarios.acciones.deshabilitar')}
+                  variante="advertencia"
+                  icono={<PowerOff size={16} />}
+                  disabled={usuario.areas.length > 0}
+                  onClick={() => {
+                    setDialogo({ tipo: 'deshabilitar', usuario });
+                  }}
+                />
+              ) : (
+                <BotonIcono
+                  etiqueta={t('usuarios.acciones.habilitar')}
+                  variante="exito"
+                  icono={<Power size={16} />}
+                  onClick={() => {
+                    void reactivarFila(usuario);
+                  }}
+                />
+              )}
+              <BotonIcono
+                etiqueta={t('usuarios.acciones.restablecerDoble')}
+                variante="primario"
+                icono={<ShieldCheck size={16} />}
+                disabled={!usuario.dobleFactorInscrito}
+                onClick={() => {
+                  setDialogo({ tipo: 'confirmar', usuario, accion: 'doble_factor' });
+                }}
+              />
+              <BotonIcono
+                etiqueta={
+                  usuario.editable
+                    ? t('usuarios.acciones.eliminar')
+                    : t('usuarios.acciones.editarDirectorio')
+                }
+                icono={<Trash2 size={16} />}
+                variante="peligro"
+                disabled={!usuario.editable}
+                onClick={() => {
+                  setDialogo({ tipo: 'eliminar', usuario });
+                }}
+              />
+            </>
+          ) : null}
         </div>
       ),
     },
@@ -288,7 +321,6 @@ export function PestanaPersonas() {
                 { valor: '', etiqueta: t('usuarios.filtros.todosEstados') },
                 { valor: 'activo', etiqueta: t('usuarios.estado.activo') },
                 { valor: 'inactivo', etiqueta: t('usuarios.estado.desactivado') },
-                { valor: 'pendienteDeArea', etiqueta: t('usuarios.filtros.pendienteDeArea') },
               ]}
               value={filtroEstado}
               onChange={(e) => {
@@ -301,7 +333,7 @@ export function PestanaPersonas() {
               {t('usuarios.contador', { cantidad: consulta.data?.length ?? 0 })}
             </span>
             <div className="personas__botones">
-              {proveedores?.ldap ? (
+              {administra && proveedores?.ldap ? (
                 <Boton
                   variante="secundario"
                   icono={<RefreshCw size={16} />}
@@ -333,14 +365,19 @@ export function PestanaPersonas() {
                   {t('usuarios.acciones.sincronizar')}
                 </Boton>
               ) : null}
-              <Boton
-                icono={<UserPlus size={16} />}
-                onClick={() => {
-                  setDialogo({ tipo: 'alta' });
-                }}
-              >
-                {t('usuarios.nuevo')}
+              <Boton variante="secundario" icono={<Building2 size={16} />} onClick={alAbrirAreas}>
+                {t('personas.botonAreas')}
               </Boton>
+              {administra ? (
+                <Boton
+                  icono={<UserPlus size={16} />}
+                  onClick={() => {
+                    setDialogo({ tipo: 'alta' });
+                  }}
+                >
+                  {t('usuarios.nuevo')}
+                </Boton>
+              ) : null}
             </div>
           </div>
         </div>
@@ -374,6 +411,14 @@ export function PestanaPersonas() {
 
       {dialogo?.tipo === 'alta' ? (
         <DialogoAlta
+          alCerrar={() => {
+            setDialogo(undefined);
+          }}
+        />
+      ) : null}
+      {dialogo?.tipo === 'responsable' ? (
+        <DialogoResponsable
+          persona={{ id: dialogo.usuario.id, nombre: dialogo.usuario.nombreCompleto }}
           alCerrar={() => {
             setDialogo(undefined);
           }}
@@ -473,7 +518,9 @@ function PanelDePersona({
           <dl className="usuarios__datos">
             <dt>{t('usuarios.tabla.rol')}</dt>
             <dd>{usuario.rol.nombre}</dd>
-            <dt>{t('usuarios.tabla.area')}</dt>
+            <dt>{t('usuarios.campos.areaPertenencia')}</dt>
+            <dd>{usuario.areaPertenencia?.area ?? t('usuarios.campos.sinArea')}</dd>
+            <dt>{t('usuarios.tabla.respondePorTitulo')}</dt>
             <dd>
               {usuario.areas.length > 0 ? usuario.areas.join(', ') : t('usuarios.campos.sinArea')}
             </dd>
@@ -583,9 +630,12 @@ function PanelDePersona({
 
 // ───── Alta ─────
 
+/** Los roles que se eligen. El Auditado no se elige: lo da el área que la persona responde (ADR-099). */
 function useOpcionesDeRol() {
   const roles = useRolesAdministracion();
-  return (roles.data ?? []).map((rol) => ({ valor: rol.clave, etiqueta: rol.nombre }));
+  return (roles.data ?? [])
+    .filter((rol) => (rol.claveBase ?? rol.clave) !== 'auditado')
+    .map((rol) => ({ valor: rol.clave, etiqueta: rol.nombre }));
 }
 
 /**
@@ -627,11 +677,45 @@ function useOpcionesDeArea(textoNinguna: string): OpcionSeleccion[] {
   ];
 }
 
+/** Las áreas a las que pertenece una persona: las que existen en la cooperativa (ADR-099). */
+function useOpcionesDeAreaDePertenencia(textoElegir: string): OpcionSeleccion[] {
+  const cargos = useCargosAdministracion();
+  return [
+    { valor: '', etiqueta: textoElegir },
+    ...(cargos.data ?? []).map((cargo) => ({ valor: cargo.id, etiqueta: cargo.area })),
+  ];
+}
+
 /** Lo que se envía a la API según el área elegida. */
 function destinoDeArea(valor: string): { cargoId?: string; areaSugeridaId?: string } {
   if (valor.startsWith('c:')) return { cargoId: valor.slice(2) };
   if (valor.startsWith('s:')) return { areaSugeridaId: valor.slice(2) };
   return {};
+}
+
+/** Campos que una cuenta local debe tener: los mismos datos que trae el directorio (ADR-098). */
+const CAMPOS_DE_CUENTA_LOCAL = ['cargo', 'telefono', 'oficina'] as const;
+
+/** Claves de los campos vacíos, para no guardar hasta completarlos. */
+function camposVacios(valores: Record<string, string>): string[] {
+  return Object.entries(valores)
+    .filter(([, valor]) => valor.trim() === '')
+    .map(([clave]) => clave);
+}
+
+/** Nombre visible de un campo en los mensajes de validación. */
+function etiquetaDeCampo(clave: string): string {
+  const etiquetas: Record<string, string> = {
+    nombreCompleto: t('usuarios.campos.nombreCompleto'),
+    nombreUsuario: t('usuarios.campos.nombreUsuario'),
+    correo: t('usuarios.campos.correo'),
+    rol: t('usuarios.campos.rol'),
+    areaPertenencia: t('usuarios.campos.areaPertenencia'),
+    cargo: t('usuarios.campos.cargo'),
+    telefono: t('usuarios.campos.telefono'),
+    oficina: t('usuarios.campos.oficina'),
+  };
+  return etiquetas[clave] ?? clave;
 }
 
 export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
@@ -641,33 +725,52 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
   const [nombreUsuario, setNombreUsuario] = useState('');
   const [nombreCompleto, setNombreCompleto] = useState('');
   const [correo, setCorreo] = useState('');
-  // Toda persona nueva es Auditado salvo que se elija otro rol (la cuenta siempre es local; las del directorio llegan sincronizadas).
-  const [rol, setRol] = useState('auditado');
+  // Toda persona nueva es Usuario: el Auditado lo da el área que responde (ADR-099).
+  const [rol, setRol] = useState('usuario');
+  const [areaPertenencia, setAreaPertenencia] = useState('');
   const [doble, setDoble] = useState(false);
   const [area, setArea] = useState('');
+  const [cargo, setCargo] = useState('');
+  const [telefono, setTelefono] = useState('');
+  const [oficina, setOficina] = useState('');
   const opcionesDeArea = useOpcionesDeArea(t('usuarios.campos.areaNinguna'));
+  const opcionesDePertenencia = useOpcionesDeAreaDePertenencia(t('usuarios.campos.areaElegir'));
   const [error, setError] = useState<string | undefined>(undefined);
   const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
-  // Solo el rol de Auditado representa un área. Mientras no se elija rol, el área se puede cargar y, al elegirla, el rol
-  // pasa a Auditado; si se elige otro rol, el área se descarta (ADR-072).
-  const roles = useRolesAdministracion();
-  const rolElegido = roles.data?.find((r) => r.clave === rol);
-  const rolAuditado = roles.data?.find((r) => (r.claveBase ?? r.clave) === 'auditado');
-  const esAuditado =
-    rolElegido !== undefined && (rolElegido.claveBase ?? rolElegido.clave) === 'auditado';
-  const otroRol = rol !== '' && !esAuditado;
 
   async function enviar(): Promise<void> {
     setError(undefined);
     setErroresDeCampo({});
+    // Todo es obligatorio en una cuenta local: sin completar, no se guarda y se dice qué falta.
+    const vacios = camposVacios({
+      nombreCompleto,
+      nombreUsuario,
+      correo,
+      rol,
+      areaPertenencia,
+      cargo,
+      telefono,
+      oficina,
+    });
+    if (vacios.length > 0) {
+      setErroresDeCampo(
+        Object.fromEntries(vacios.map((clave) => [clave, t('usuarios.campos.obligatorio')])),
+      );
+      setError(t('usuarios.alta.faltan', { campos: vacios.map(etiquetaDeCampo).join(', ') }));
+      return;
+    }
     try {
       await crear.mutateAsync({
-        nombreUsuario,
-        nombreCompleto,
-        correo,
+        nombreUsuario: nombreUsuario.trim(),
+        nombreCompleto: nombreCompleto.trim(),
+        correo: correo.trim(),
         rol,
+        cargo: cargo.trim(),
+        telefono: telefono.trim(),
+        oficina: oficina.trim(),
         ...(doble ? { requiereDobleFactor: true } : {}),
-        ...(esAuditado ? destinoDeArea(area) : {}),
+        areaPertenenciaId: areaPertenencia,
+        ...destinoDeArea(area),
       });
       avisos.mostrar(t('usuarios.avisos.creado', { correo }));
       alCerrar();
@@ -704,6 +807,7 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
         </>
       }
     >
+      <p className="configuracion__ayuda">{t('usuarios.alta.obligatorios')}</p>
       <div className="configuracion__campos">
         <CampoTexto
           etiqueta={t('usuarios.campos.nombreCompleto')}
@@ -739,21 +843,51 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
           error={erroresDeCampo.rol}
           onChange={(e) => {
             setRol(e.target.value);
-            const nuevo = roles.data?.find((r) => r.clave === e.target.value);
-            if (nuevo && (nuevo.claveBase ?? nuevo.clave) !== 'auditado') setArea('');
           }}
         />
-        {/* El área se ve siempre, para que se sepa que se pide aquí. */}
         <CampoSeleccion
-          etiqueta={t('usuarios.campos.area')}
-          ayuda={t(otroRol ? 'usuarios.campos.areaSoloAuditado' : 'usuarios.campos.areaAyuda')}
-          disabled={otroRol}
+          etiqueta={t('usuarios.campos.areaPertenencia')}
+          ayuda={t('usuarios.campos.areaPertenenciaAyuda')}
+          opciones={opcionesDePertenencia}
+          value={areaPertenencia}
+          error={erroresDeCampo.areaPertenencia}
+          onChange={(e) => {
+            setAreaPertenencia(e.target.value);
+          }}
+        />
+        <CampoSeleccion
+          etiqueta={t('usuarios.campos.areaResponsable')}
+          ayuda={t('usuarios.campos.areaResponsableAyuda')}
           opciones={opcionesDeArea}
-          value={otroRol ? '' : area}
+          value={area}
           error={erroresDeCampo.cargoId ?? erroresDeCampo.areaSugeridaId}
           onChange={(e) => {
             setArea(e.target.value);
-            if (e.target.value !== '' && rol === '' && rolAuditado) setRol(rolAuditado.clave);
+          }}
+        />
+        <CampoTexto
+          etiqueta={t('usuarios.campos.cargo')}
+          ayuda={t('usuarios.campos.cargoAyuda')}
+          value={cargo}
+          error={erroresDeCampo.cargo}
+          onChange={(e) => {
+            setCargo(e.target.value);
+          }}
+        />
+        <CampoTexto
+          etiqueta={t('usuarios.campos.telefono')}
+          value={telefono}
+          error={erroresDeCampo.telefono}
+          onChange={(e) => {
+            setTelefono(e.target.value);
+          }}
+        />
+        <CampoTexto
+          etiqueta={t('usuarios.campos.oficina')}
+          value={oficina}
+          error={erroresDeCampo.oficina}
+          onChange={(e) => {
+            setOficina(e.target.value);
           }}
         />
         <CasillaVerificacion
@@ -771,6 +905,18 @@ export function DialogoAlta({ alCerrar }: { alCerrar: () => void }) {
 
 // ───── Edición ─────
 
+/** Los datos de cuenta local que cambiaron frente a los guardados. */
+function cambiosDeDatos(
+  actuales: Partial<Record<(typeof CAMPOS_DE_CUENTA_LOCAL)[number], string | null>>,
+  nuevos: Record<(typeof CAMPOS_DE_CUENTA_LOCAL)[number], string>,
+): Partial<Record<(typeof CAMPOS_DE_CUENTA_LOCAL)[number], string>> {
+  const cambios: Partial<Record<(typeof CAMPOS_DE_CUENTA_LOCAL)[number], string>> = {};
+  for (const campo of CAMPOS_DE_CUENTA_LOCAL) {
+    if (nuevos[campo] !== (actuales[campo] ?? '')) cambios[campo] = nuevos[campo];
+  }
+  return cambios;
+}
+
 function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () => void }) {
   const avisos = useAvisos();
   const actualizar = useActualizarUsuario();
@@ -780,15 +926,21 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
   const [rol, setRol] = useState(usuario.rol.clave);
   const [doble, setDoble] = useState(usuario.requiereDobleFactor);
   const [auditorAdicional, setAuditorAdicional] = useState(usuario.auditorAdicional);
-  const [area, setArea] = useState('');
+  const [areaPertenencia, setAreaPertenencia] = useState(usuario.areaPertenencia?.id ?? '');
+  const datosActuales = usuario.atributosDirectorio ?? {};
+  const [cargo, setCargo] = useState(datosActuales.cargo ?? '');
+  const [telefono, setTelefono] = useState(datosActuales.telefono ?? '');
+  const [oficina, setOficina] = useState(datosActuales.oficina ?? '');
+  const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | undefined>(undefined);
-  // Se puede sumar un área a una cuenta de Auditado; quitar o reemplazar un titular va por Áreas o la baja.
+  // El rol Auditado lo da el área que la persona responde: mientras responda por una, no se cambia aquí (ADR-099).
   const roles = useRolesAdministracion();
-  const opcionesDeArea = useOpcionesDeArea(t('usuarios.edicion.areaNinguna'));
+  const opcionesDePertenencia = useOpcionesDeAreaDePertenencia(t('usuarios.campos.areaElegir'));
   const rolElegido = roles.data?.find((r) => r.clave === rol);
-  const esAuditado =
-    (rolElegido ? (rolElegido.claveBase ?? rolElegido.clave) : usuario.rol.claveBase) ===
-    'auditado';
+  const rolDerivado = usuario.rol.clave === 'auditado';
+  const opcionesDeRol = rolDerivado
+    ? [...opciones, { valor: 'auditado', etiqueta: usuario.rol.nombre }]
+    : opciones;
   // Solo la Jefatura de Auditoría puede ser también auditora (ADR-085).
   const esJefatura =
     (rolElegido ? (rolElegido.claveBase ?? rolElegido.clave) : usuario.rol.claveBase) ===
@@ -796,16 +948,36 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
 
   async function enviar(): Promise<void> {
     setError(undefined);
+    setErroresDeCampo({});
+    if (areaPertenencia === '') {
+      setErroresDeCampo({ areaPertenencia: t('usuarios.campos.obligatorio') });
+      setError(t('usuarios.alta.faltan', { campos: etiquetaDeCampo('areaPertenencia') }));
+      return;
+    }
+    const datos = { cargo: cargo.trim(), telefono: telefono.trim(), oficina: oficina.trim() };
+    if (usuario.editable) {
+      const vacios = camposVacios(datos);
+      if (vacios.length > 0) {
+        setErroresDeCampo(
+          Object.fromEntries(vacios.map((clave) => [clave, t('usuarios.campos.obligatorio')])),
+        );
+        setError(t('usuarios.alta.faltan', { campos: vacios.map(etiquetaDeCampo).join(', ') }));
+        return;
+      }
+    }
     try {
       await actualizar.mutateAsync({
         id: usuario.id,
         version: usuario.version,
         ...(nombreCompleto !== usuario.nombreCompleto ? { nombreCompleto } : {}),
+        ...(usuario.editable ? cambiosDeDatos(datosActuales, datos) : {}),
         ...(correo !== (usuario.correo ?? '') ? { correo } : {}),
         ...(rol !== usuario.rol.clave ? { rol } : {}),
         ...(doble !== usuario.requiereDobleFactor ? { requiereDobleFactor: doble } : {}),
         ...(auditorAdicional !== usuario.auditorAdicional ? { auditorAdicional } : {}),
-        ...(esAuditado ? destinoDeArea(area) : {}),
+        ...(areaPertenencia !== (usuario.areaPertenencia?.id ?? '')
+          ? { areaPertenenciaId: areaPertenencia }
+          : {}),
       });
       avisos.mostrar(t('usuarios.avisos.actualizado'));
       alCerrar();
@@ -855,31 +1027,57 @@ function DialogoEdicion({ usuario, alCerrar }: { usuario: Usuario; alCerrar: () 
         />
         <CampoSeleccion
           etiqueta={t('usuarios.campos.rol')}
-          ayuda={t('usuarios.campos.rolAyuda')}
-          opciones={opciones}
+          ayuda={t(rolDerivado ? 'usuarios.edicion.rolDeArea' : 'usuarios.campos.rolAyuda')}
+          disabled={rolDerivado}
+          opciones={opcionesDeRol}
           value={rol}
           onChange={(e) => {
             setRol(e.target.value);
-            setArea('');
           }}
         />
-        {esAuditado && usuario.areas.length > 0 ? (
+        <CampoSeleccion
+          etiqueta={t('usuarios.campos.areaPertenencia')}
+          ayuda={t('usuarios.campos.areaPertenenciaAyuda')}
+          opciones={opcionesDePertenencia}
+          value={areaPertenencia}
+          error={erroresDeCampo.areaPertenencia}
+          onChange={(e) => {
+            setAreaPertenencia(e.target.value);
+          }}
+        />
+        {usuario.areas.length > 0 ? (
           <p className="configuracion__ayuda">
-            {t('usuarios.edicion.areaActual', { areas: usuario.areas.join(', ') })}
+            {t('usuarios.edicion.respondePor', { areas: usuario.areas.join(', ') })}
           </p>
         ) : null}
-        <CampoSeleccion
-          etiqueta={t('usuarios.edicion.areaSumar')}
-          ayuda={t(
-            esAuditado ? 'usuarios.edicion.areaSumarAyuda' : 'usuarios.campos.areaSoloAuditado',
-          )}
-          disabled={!esAuditado}
-          opciones={opcionesDeArea}
-          value={esAuditado ? area : ''}
-          onChange={(e) => {
-            setArea(e.target.value);
-          }}
-        />
+        {usuario.editable ? (
+          <>
+            <CampoTexto
+              etiqueta={t('usuarios.campos.cargo')}
+              value={cargo}
+              error={erroresDeCampo.cargo}
+              onChange={(e) => {
+                setCargo(e.target.value);
+              }}
+            />
+            <CampoTexto
+              etiqueta={t('usuarios.campos.telefono')}
+              value={telefono}
+              error={erroresDeCampo.telefono}
+              onChange={(e) => {
+                setTelefono(e.target.value);
+              }}
+            />
+            <CampoTexto
+              etiqueta={t('usuarios.campos.oficina')}
+              value={oficina}
+              error={erroresDeCampo.oficina}
+              onChange={(e) => {
+                setOficina(e.target.value);
+              }}
+            />
+          </>
+        ) : null}
         {esJefatura ? (
           <CasillaVerificacion
             etiqueta={t('usuarios.campos.auditorAdicional')}
@@ -922,46 +1120,25 @@ function DialogoConMotivo({
   const [error, setError] = useState<string | undefined>(undefined);
   const pendiente = deshabilitar.isPending || eliminar.isPending;
 
-  // Si la persona es titular de áreas, hay que decir quién las reemplaza antes de darla de baja (ADR-070).
+  // Una persona con áreas o suplencias a su cargo no se da de baja: antes se cambia cada responsable (ADR-097).
   const responsabilidades = useResponsabilidades(usuario.id);
-  const todos = useUsuarios();
-  const [reemplazos, setReemplazos] = useState<Record<string, string>>({});
   const areas = responsabilidades.data?.areas ?? [];
-  const candidatos = (todos.data ?? []).filter(
-    (otro) =>
-      otro.id !== usuario.id &&
-      otro.activo &&
-      otro.correo !== null &&
-      (otro.rol.claveBase ?? otro.rol.clave) === 'auditado',
-  );
+  const suplencias = responsabilidades.data?.suplencias ?? 0;
+  const bloqueada = areas.length > 0 || suplencias > 0;
 
   async function enviar(): Promise<void> {
     if (motivo.trim() === '') {
       setError(t('errores.MOTIVO_REQUERIDO'));
       return;
     }
-    if (responsabilidades.isPending) return;
-    if (areas.some((area) => area.obligatorio && !reemplazos[area.cargoId])) {
-      setError(t('usuarios.baja.faltaReemplazo'));
-      return;
-    }
+    if (responsabilidades.isPending || bloqueada) return;
     setError(undefined);
-    const elegidos: ReemplazoDeArea[] = areas.flatMap((area) => {
-      const reemplazo = reemplazos[area.cargoId];
-      return reemplazo ? [{ cargoId: area.cargoId, usuarioId: reemplazo }] : [];
-    });
     try {
       if (tipo === 'deshabilitar') {
-        await deshabilitar.mutateAsync({
-          id: usuario.id,
-          motivo: motivo.trim(),
-          reemplazos: elegidos,
-        });
+        await deshabilitar.mutateAsync({ id: usuario.id, motivo: motivo.trim() });
       } else {
         const hecho = await ejecutar(() =>
-          eliminar
-            .mutateAsync({ id: usuario.id, motivo: motivo.trim(), reemplazos: elegidos })
-            .then(() => true),
+          eliminar.mutateAsync({ id: usuario.id, motivo: motivo.trim() }).then(() => true),
         );
         if (!hecho) return;
       }
@@ -992,6 +1169,7 @@ function DialogoConMotivo({
             variante="peligro-solido"
             icono={tipo === 'deshabilitar' ? <PowerOff size={16} /> : <Trash2 size={16} />}
             cargando={pendiente}
+            disabled={bloqueada || responsabilidades.isPending}
             onClick={() => {
               void enviar();
             }}
@@ -1004,60 +1182,27 @@ function DialogoConMotivo({
       {responsabilidades.isPending ? (
         <p className="configuracion__ayuda">{t('usuarios.baja.cargando')}</p>
       ) : null}
-      {areas.length > 0 ? (
-        <section className="personas__baja" aria-label={t('usuarios.baja.areasTitulo')}>
-          <h3 className="cargos__subtitulo">{t('usuarios.baja.areasTitulo')}</h3>
-          <p className="configuracion__ayuda">{t('usuarios.baja.areasIntro')}</p>
-          {areas.some((area) => area.obligatorio) && candidatos.length === 0 ? (
-            <p className="sg-campo__error" role="alert">
-              {t('usuarios.baja.sinCandidatos')}
+      {bloqueada ? (
+        <section className="personas__baja" aria-label={t('usuarios.baja.bloqueadaTitulo')}>
+          <p className="sg-campo__error" role="alert">
+            {t('usuarios.baja.bloqueada')}
+          </p>
+          {areas.length > 0 ? (
+            <>
+              <h3 className="cargos__subtitulo">{t('usuarios.baja.areasTitulo')}</h3>
+              <ul className="personas__lista-areas">
+                {areas.map((area) => (
+                  <li key={area.cargoId}>{area.area}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {suplencias > 0 ? (
+            <p className="configuracion__ayuda">
+              {t('usuarios.baja.suplencias', { n: suplencias })}
             </p>
           ) : null}
-          <div className="configuracion__campos">
-            {areas.map((area) => (
-              <CampoSeleccion
-                key={area.cargoId}
-                etiqueta={t('usuarios.baja.reemplazoEn', {
-                  area: area.area,
-                  hallazgos:
-                    area.hallazgosAbiertos === 0
-                      ? t('usuarios.baja.sinHallazgos')
-                      : area.hallazgosAbiertos === 1
-                        ? t('usuarios.baja.unHallazgo')
-                        : t('usuarios.baja.variosHallazgos', { n: area.hallazgosAbiertos }),
-                })}
-                ayuda={t(
-                  area.obligatorio
-                    ? 'usuarios.baja.reemplazoObligatorio'
-                    : 'usuarios.baja.reemplazoOpcional',
-                )}
-                opciones={[
-                  {
-                    valor: '',
-                    etiqueta: t(
-                      area.obligatorio
-                        ? 'usuarios.baja.elegirReemplazo'
-                        : 'usuarios.baja.dejarSinTitular',
-                    ),
-                  },
-                  ...candidatos.map((otro) => ({
-                    valor: otro.id,
-                    etiqueta: `${otro.nombreCompleto} (${otro.nombreUsuario})`,
-                  })),
-                ]}
-                value={reemplazos[area.cargoId] ?? ''}
-                onChange={(e) => {
-                  setReemplazos({ ...reemplazos, [area.cargoId]: e.target.value });
-                }}
-              />
-            ))}
-          </div>
         </section>
-      ) : null}
-      {responsabilidades.data && responsabilidades.data.suplencias > 0 ? (
-        <p className="configuracion__ayuda">
-          {t('usuarios.baja.suplencias', { n: responsabilidades.data.suplencias })}
-        </p>
       ) : null}
       <CampoAreaTexto
         etiqueta={t('usuarios.motivo')}
@@ -1070,7 +1215,7 @@ function DialogoConMotivo({
   );
 }
 
-// ───── Cerrar sesiones, restablecer doble factor y enviar enlace ─────
+// ───── Cerrar sesiones// ───── Cerrar sesiones, restablecer doble factor y enviar enlace ─────
 
 function DialogoAccionDirecta({
   accion,

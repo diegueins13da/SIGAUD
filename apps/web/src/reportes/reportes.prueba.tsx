@@ -100,7 +100,7 @@ async function abrirReporte(datos: RespuestaReporteInforme = reporte()) {
   });
   renderizarAplicacion('/reportes/informes/informe-1');
   expect(
-    await screen.findByRole('heading', { level: 1, name: 'Reporte del informe INF2027-1' }),
+    await screen.findByRole('heading', { level: 1, name: 'Informe INF2027-1' }),
   ).toBeInTheDocument();
   return screen.getByRole('main');
 }
@@ -134,9 +134,7 @@ describe('lista de reportes (RF-81)', () => {
   it('el área auditada no tiene la opción ni entra por la dirección', async () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('auditado')) });
     renderizarAplicacion('/reportes');
-    expect(
-      await screen.findByText('No tiene acceso a esta sección', { selector: 'p' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Sin Acceso', { selector: 'p' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1, name: 'Reportes' })).toBeNull();
   });
 

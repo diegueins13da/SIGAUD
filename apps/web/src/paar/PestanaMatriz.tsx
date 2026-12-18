@@ -6,14 +6,15 @@ import {
   CampoSeleccion,
   CampoTexto,
   CasillaVerificacion,
+  type ColumnaTabla,
   DialogoConfirmacion,
+  Esqueleto,
   EstadoVacio,
   MapaCalor,
   Modal,
   Pildora,
   Tabla,
   Tarjeta,
-  type ColumnaTabla,
 } from '@sigaud/ui';
 import { AlertCircle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -125,7 +126,7 @@ export function PestanaMatriz({ plan }: { plan: RespuestaPlan }) {
         }
       >
         <p className="configuracion__ayuda">{t('paar.matriz.descripcion')}</p>
-        {unidades.isPending ? <p role="status">{t('paar.cargando')}</p> : null}
+        {unidades.isPending ? <Esqueleto forma="tabla" etiqueta={t('paar.cargando')} /> : null}
         {unidades.isError ? (
           <EstadoVacio icono={<AlertCircle size={28} />} titulo={t('paar.errorCarga')} />
         ) : null}

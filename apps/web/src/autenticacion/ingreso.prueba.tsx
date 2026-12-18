@@ -25,7 +25,7 @@ describe('pantalla de ingreso', () => {
   it('sin sesión lleva a la pantalla de ingreso', async () => {
     instalarServidorFalso({ [SESION]: errorApi(401, 'NO_AUTENTICADO') });
     renderizarAplicacion('/hallazgos');
-    expect(await screen.findByRole('heading', { name: 'Ingreso a SIGAUD' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ingreso SIGAUD' })).toBeInTheDocument();
   });
 
   it('pide los datos obligatorios antes de llamar a la API', async () => {
@@ -116,7 +116,7 @@ describe('pantalla de ingreso', () => {
     await escribirCredenciales('pvega', 'demo');
 
     expect(
-      await screen.findByRole('heading', { name: 'Verificación en dos pasos' }),
+      await screen.findByRole('heading', { name: 'Verificación Dos Pasos' }),
     ).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Código'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Verificar' }));
@@ -180,7 +180,7 @@ describe('pantalla de ingreso', () => {
     await escribirCredenciales('admin', 'demo');
 
     expect(
-      await screen.findByRole('heading', { name: 'Active la verificación en dos pasos' }),
+      await screen.findByRole('heading', { name: 'Activar Verificación Dos Pasos' }),
     ).toBeInTheDocument();
     expect(screen.getByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument();
     await waitFor(() => {
@@ -191,7 +191,7 @@ describe('pantalla de ingreso', () => {
 
     // Los códigos se muestran una sola vez: no se entra a la aplicación hasta confirmarlo.
     expect(
-      await screen.findByRole('heading', { name: 'Guarde sus códigos de recuperación' }),
+      await screen.findByRole('heading', { name: 'Códigos Recuperación' }),
     ).toBeInTheDocument();
     expect(screen.getByText('AAAA-1111')).toBeInTheDocument();
     expect(

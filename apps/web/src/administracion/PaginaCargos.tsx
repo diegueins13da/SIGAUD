@@ -3,6 +3,7 @@ import {
   Boton,
   BotonIcono,
   CampoAreaTexto,
+  CampoSeleccion,
   CampoTexto,
   EstadoVacio,
   Esqueleto,
@@ -15,7 +16,6 @@ import {
 } from '@sigaud/ui';
 import {
   AlertCircle,
-  ArrowRightLeft,
   Building2,
   CalendarClock,
   CalendarPlus,
@@ -25,11 +25,13 @@ import {
   Plus,
   RefreshCw,
   Trash2,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useProveedores } from '../autenticacion/proveedores';
+import { useSesionActiva } from '../autenticacion/sesion';
 import { camposDeFallo, textoDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
 import {
@@ -42,7 +44,7 @@ import {
   usePrevisualizarTraspaso,
   useTerminarSuplencia,
 } from './api-cargos';
-import { useSincronizarDirectorio, useUsuarios } from './api-administracion';
+import { useSincronizarDirectorio } from './api-administracion';
 import { SelectorPersona, claveDeArea, useNombreDeCuenta } from './SelectorPersona';
 
 type Cargo = RespuestaCargo;
@@ -53,8 +55,7 @@ const hoy = (): string => new Date().toISOString().slice(0, 10);
 
 type Dialogo =
   | { tipo: 'formulario'; cargo?: Cargo }
-  | { tipo: 'titular'; cargo: Cargo }
-  | { tipo: 'suplencias'; cargo: Cargo }
+  | { tipo: 'responsable'; cargo: Cargo }
   | { tipo: 'eliminar'; cargo: Cargo }
   | { tipo: 'noEliminable'; cargo: Cargo };
 
@@ -73,6 +74,8 @@ export function PestanaAreas() {
 
   // Sincronizar trae los departamentos del directorio como áreas (apagadas y sin titular): hay que recargar el listado.
   const proveedores = useProveedores();
+  // Crear, editar, eliminar y activar áreas es del Administrador; el responsable también lo cambia la Jefatura (ADR-096).
+  const administra = useSesionActiva().permisos.includes('sistema.administrar');
   const sincronizar = useSincronizarDirectorio();
   const avisos = useAvisos();
   const clienteConsultas = useQueryClient();
@@ -204,67 +207,56 @@ export function PestanaAreas() {
       celda: (cargo) => (
         <span className="cargos__acciones">
           <Boton
-            variante="secundario"
+            variante={cargo.titular ? 'primario' : 'secundario'}
             tamano="tabla"
-            aria-label={`${t('cargos.acciones.editar')} ${cargo.area}`}
-            icono={<Pencil size={16} />}
+            aria-label={`${t('cargos.acciones.responsable')} ${cargo.area}`}
+            icono={<UserCheck size={16} />}
             onClick={() => {
-              setDialogo({ tipo: 'formulario', cargo });
+              setDialogo({ tipo: 'responsable', cargo });
             }}
           >
-            {t('cargos.acciones.editar')}
+            {t('cargos.acciones.responsable')}
           </Boton>
-          <Boton
-            variante="secundario"
-            tamano="tabla"
-            aria-label={`${t('cargos.acciones.cambiarTitular')} ${cargo.area}`}
-            icono={<ArrowRightLeft size={16} />}
-            onClick={() => {
-              setDialogo({ tipo: 'titular', cargo });
-            }}
-          >
-            {t('cargos.acciones.responsableCorto')}
-          </Boton>
-          <span className="cargos__menu">
+          {administra ? (
             <BotonIcono
-              etiqueta={`${t('cargos.menu.mas')} ${cargo.area}`}
-              icono={<MoreHorizontal />}
-              aria-haspopup="menu"
-              aria-expanded={menuAbierto === cargo.id}
+              etiqueta={`${t('cargos.acciones.editar')} ${cargo.area}`}
+              icono={<Pencil size={16} />}
               onClick={() => {
-                setMenuAbierto(menuAbierto === cargo.id ? undefined : cargo.id);
+                setDialogo({ tipo: 'formulario', cargo });
               }}
             />
-            {menuAbierto === cargo.id ? (
-              <div className="cargos__menuLista" role="menu">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="cargos__menuItem"
-                  onClick={() => {
-                    setMenuAbierto(undefined);
-                    setDialogo({ tipo: 'suplencias', cargo });
-                  }}
-                >
-                  {t('cargos.menu.suplencias')}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="cargos__menuItem"
-                  onClick={() => {
-                    setMenuAbierto(undefined);
-                    void alternarHallazgos(cargo);
-                  }}
-                >
-                  {cargo.usaParaHallazgos
-                    ? t('cargos.acciones.desactivarHallazgos')
-                    : t('cargos.acciones.activarHallazgos')}
-                </button>
-              </div>
-            ) : null}
-          </span>
-          {cargo.origen === 'local' ? (
+          ) : null}
+          {administra ? (
+            <span className="cargos__menu">
+              <BotonIcono
+                etiqueta={`${t('cargos.menu.mas')} ${cargo.area}`}
+                icono={<MoreHorizontal />}
+                aria-haspopup="menu"
+                aria-expanded={menuAbierto === cargo.id}
+                onClick={() => {
+                  setMenuAbierto(menuAbierto === cargo.id ? undefined : cargo.id);
+                }}
+              />
+              {menuAbierto === cargo.id ? (
+                <div className="cargos__menuLista" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="cargos__menuItem"
+                    onClick={() => {
+                      setMenuAbierto(undefined);
+                      void alternarHallazgos(cargo);
+                    }}
+                  >
+                    {cargo.usaParaHallazgos
+                      ? t('cargos.acciones.desactivarHallazgos')
+                      : t('cargos.acciones.activarHallazgos')}
+                  </button>
+                </div>
+              ) : null}
+            </span>
+          ) : null}
+          {administra && cargo.origen === 'local' ? (
             <BotonIcono
               etiqueta={`${t('cargos.acciones.eliminar')} ${cargo.area}`}
               icono={<Trash2 />}
@@ -299,14 +291,16 @@ export function PestanaAreas() {
                 {t('usuarios.acciones.sincronizar')}
               </Boton>
             ) : null}
-            <Boton
-              icono={<Plus size={16} />}
-              onClick={() => {
-                setDialogo({ tipo: 'formulario' });
-              }}
-            >
-              {t('cargos.nuevo')}
-            </Boton>
+            {administra ? (
+              <Boton
+                icono={<Plus size={16} />}
+                onClick={() => {
+                  setDialogo({ tipo: 'formulario' });
+                }}
+              >
+                {t('cargos.nuevo')}
+              </Boton>
+            ) : null}
           </div>
         </div>
         {consulta.data ? (
@@ -376,11 +370,8 @@ export function PestanaAreas() {
       {dialogo?.tipo === 'formulario' ? (
         <DialogoCargo {...(dialogo.cargo ? { cargo: dialogo.cargo } : {})} alCerrar={cerrar} />
       ) : null}
-      {dialogo?.tipo === 'titular' ? (
-        <DialogoTitular cargo={vigente(dialogo.cargo)} alCerrar={cerrar} />
-      ) : null}
-      {dialogo?.tipo === 'suplencias' ? (
-        <DialogoSuplencias cargo={vigente(dialogo.cargo)} alCerrar={cerrar} />
+      {dialogo?.tipo === 'responsable' ? (
+        <DialogoResponsable cargo={vigente(dialogo.cargo)} alCerrar={cerrar} />
       ) : null}
       {dialogo?.tipo === 'eliminar' ? (
         <DialogoEliminar cargo={dialogo.cargo} alCerrar={cerrar} />
@@ -411,79 +402,42 @@ function Chip({
 
 // ───── Alta y edición ─────
 
+/**
+ * Área (ADR-095): solo tiene nombre. Se crea y se renombra desde aquí; el responsable se asigna desde Personas.
+ * Un área que viene del directorio no se renombra: el nombre lo trae el AD.
+ */
 function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void }) {
   const avisos = useAvisos();
   const crear = useCrearCargo();
   const actualizar = useActualizarCargo();
-  const cambiar = useCambiarTitular();
-  const usuarios = useUsuarios();
   const cargos = useCargosAdministracion();
   const [area, setArea] = useState(cargo?.area ?? '');
-  const [denominacion, setDenominacion] = useState(cargo?.denominacion ?? '');
-  const [aliasCorreo, setAliasCorreo] = useState(cargo?.aliasCorreo ?? '');
-  // El responsable es el titular del cargo: al editar, el actual se reconoce por su correo.
-  const titularDe = (c: Cargo): string =>
-    (usuarios.data ?? []).find((u) => c.titular !== null && u.correo === c.titular.correo)?.id ??
-    '';
-  const [responsableElegido, setResponsableElegido] = useState<string | undefined>(undefined);
-  const responsable = responsableElegido ?? (cargo ? titularDe(cargo) : '');
   const [error, setError] = useState<string | undefined>(undefined);
   const [erroresDeCampo, setErroresDeCampo] = useState<Record<string, string>>({});
-  const guardando = crear.isPending || actualizar.isPending || cambiar.isPending;
-  // Si el área ya existe (por ejemplo, la trajo el directorio), al guardar se le asigna el responsable en lugar de crear otra.
-  const existente = cargo
-    ? undefined
-    : (cargos.data ?? []).find((c) => claveDeArea(c.area) === claveDeArea(area));
-  // Un área que viene del AD no se reescribe: sus datos los trae el directorio. Un área local (o nueva) se escribe a mano.
-  const bloqueado = (cargo ?? existente)?.origen === 'directorio';
-  // Con responsable actual, el campo no permite elegir otro: el cambio pasa por la ventana de cambio de responsable.
-  const titularActual = (cargo ?? existente)?.titular ?? null;
-
-  // Elegir al responsable no llena nada: el área, el puesto y el correo se escriben a mano, y el listado
-  // de personas se limita al departamento del área escrita.
-  function elegirResponsable(usuarioId: string): void {
-    setResponsableElegido(usuarioId);
-  }
+  const guardando = crear.isPending || actualizar.isPending;
+  const bloqueado = cargo?.origen === 'directorio';
 
   async function enviar(): Promise<void> {
     setError(undefined);
     setErroresDeCampo({});
-    const correo = aliasCorreo.trim() === '' ? null : aliasCorreo.trim();
-    if (!cargo && !existente && area.trim() === '') {
+    if (area.trim() === '') {
       setErroresDeCampo({ area: t('cargos.formulario.areaRequerida') });
+      return;
+    }
+    // Mismo criterio que el servidor: sin tildes, mayúsculas ni espacios de más. Se avisa antes de guardar.
+    const repetida = (cargos.data ?? []).some(
+      (otra) => otra.id !== cargo?.id && claveDeArea(otra.area) === claveDeArea(area),
+    );
+    if (repetida) {
+      setErroresDeCampo({ area: t('cargos.formulario.duplicada') });
       return;
     }
     try {
       if (cargo) {
-        await actualizar.mutateAsync({
-          id: cargo.id,
-          version: cargo.version,
-          area,
-          denominacion,
-          aliasCorreo: correo,
-        });
-        if (responsable !== '' && responsable !== titularDe(cargo)) {
-          await cambiar.mutateAsync({ id: cargo.id, usuarioId: responsable, desde: hoy() });
-        }
-        avisos.mostrar(t('cargos.formulario.actualizado'));
-      } else if (existente) {
-        await actualizar.mutateAsync({
-          id: existente.id,
-          version: existente.version,
-          denominacion,
-          aliasCorreo: correo,
-        });
-        if (responsable !== '' && responsable !== titularDe(existente)) {
-          await cambiar.mutateAsync({ id: existente.id, usuarioId: responsable, desde: hoy() });
-        }
+        await actualizar.mutateAsync({ id: cargo.id, version: cargo.version, area });
         avisos.mostrar(t('cargos.formulario.actualizado'));
       } else {
-        await crear.mutateAsync({
-          area,
-          denominacion,
-          ...(correo !== null && { aliasCorreo: correo }),
-          ...(responsable !== '' && { titular: { usuarioId: responsable, desde: hoy() } }),
-        });
+        await crear.mutateAsync({ area, denominacion: '' });
         avisos.mostrar(t('cargos.formulario.creado'));
       }
       alCerrar();
@@ -520,22 +474,6 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
       }
     >
       <div className="configuracion__campos">
-        {titularActual ? (
-          // Si el área ya tiene responsable, no se elige otro aquí: se cambia con el botón «Cambiar el responsable».
-          <CampoTexto
-            etiqueta={t('cargos.formulario.responsable')}
-            value={titularActual.nombre}
-            readOnly
-          />
-        ) : (
-          <SelectorPersona
-            valor={responsable}
-            alCambiar={elegirResponsable}
-            etiqueta={t('cargos.formulario.responsable')}
-            opcionVacia={t('cargos.formulario.sinTitular')}
-            {...(area !== '' && { departamento: area })}
-          />
-        )}
         <CampoTexto
           etiqueta={t('cargos.formulario.area')}
           value={area}
@@ -545,180 +483,86 @@ function DialogoCargo({ cargo, alCerrar }: { cargo?: Cargo; alCerrar: () => void
             setArea(e.target.value);
           }}
         />
-        <CampoTexto
-          etiqueta={t('cargos.formulario.denominacion')}
-          value={denominacion}
-          readOnly={bloqueado}
-          onChange={(e) => {
-            setDenominacion(e.target.value);
-          }}
-        />
-        <CampoTexto
-          etiqueta={t('cargos.formulario.aliasCorreo')}
-          type="email"
-          value={aliasCorreo}
-          error={erroresDeCampo.aliasCorreo}
-          readOnly={bloqueado}
-          onChange={(e) => {
-            setAliasCorreo(e.target.value);
-          }}
-        />
       </div>
     </Modal>
   );
 }
 
-// ───── Cambio de titular, en dos pasos: datos y revisión del aviso ─────
-
-function DialogoTitular({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => void }) {
+/**
+ * Responsable del área (ADR-096): la única ventana para cambiar el responsable de un área y designar o quitar
+ * suplentes. Se abre desde la fila del área o desde la fila de la persona; en ambos casos muestra lo mismo.
+ */
+export function DialogoResponsable({
+  cargo,
+  persona,
+  alCerrar,
+}: {
+  /** Área ya elegida (desde su fila). Si falta, se elige en la ventana. */
+  cargo?: Cargo;
+  /** Persona ya elegida (desde su fila). Si falta, se elige en la ventana. */
+  persona?: { id: string; nombre: string };
+  alCerrar: () => void;
+}) {
   const avisos = useAvisos();
+  const consulta = useCargosAdministracion();
   const previsualizar = usePrevisualizarTraspaso();
   const cambiar = useCambiarTitular();
-  const [persona, setPersona] = useState('');
-  const nombreElegido = useNombreDeCuenta(persona);
+  const agregar = useAgregarSuplencia();
+  const terminar = useTerminarSuplencia();
+  const [areaElegida, setAreaElegida] = useState(cargo?.id ?? '');
+  const area = (consulta.data ?? []).find((c) => c.id === areaElegida) ?? cargo;
+  const [personaElegida, setPersona] = useState('');
+  const idResponsable = persona?.id ?? personaElegida;
+  const nombreDeCuenta = useNombreDeCuenta(persona ? '' : personaElegida);
+  const nombreResponsable = persona?.nombre ?? nombreDeCuenta;
   const [desde, setDesde] = useState(hoy());
+  const [suplente, setSuplente] = useState('');
+  const [desdeSuplente, setDesdeSuplente] = useState(hoy());
+  const [hastaSuplente, setHastaSuplente] = useState(hoy());
   const [error, setError] = useState<string | undefined>(undefined);
   const revision = previsualizar.data;
 
   async function revisar(): Promise<void> {
+    if (!area) return;
     setError(undefined);
     try {
-      await previsualizar.mutateAsync({ id: cargo.id, usuarioId: persona, desde });
+      await previsualizar.mutateAsync({ id: area.id, usuarioId: idResponsable, desde });
     } catch (fallo) {
       setError(textoDeFallo(fallo));
     }
   }
 
   async function confirmar(): Promise<void> {
+    if (!area) return;
     setError(undefined);
     try {
-      await cambiar.mutateAsync({ id: cargo.id, usuarioId: persona, desde });
-      avisos.mostrar(t('cargos.traspaso.hecho', { nombre: nombreElegido }));
-      alCerrar();
-    } catch (fallo) {
-      setError(textoDeFallo(fallo));
-    }
-  }
-
-  return (
-    <Modal
-      abierto
-      alCerrar={alCerrar}
-      titulo={t('cargos.traspaso.titulo', { cargo: cargo.area })}
-      descripcion={t('cargos.traspaso.descripcion')}
-      error={error}
-      pie={
-        revision ? (
-          <>
-            <Boton
-              variante="secundario"
-              onClick={() => {
-                previsualizar.reset();
-              }}
-            >
-              {t('cargos.traspaso.volver')}
-            </Boton>
-            <Boton
-              icono={<MailCheck size={16} />}
-              cargando={cambiar.isPending}
-              onClick={() => {
-                void confirmar();
-              }}
-            >
-              {t('cargos.traspaso.confirmar')}
-            </Boton>
-          </>
-        ) : (
-          <>
-            <Boton variante="secundario" onClick={alCerrar}>
-              {t('comun.cancelar')}
-            </Boton>
-            <Boton
-              cargando={previsualizar.isPending}
-              onClick={() => {
-                void revisar();
-              }}
-            >
-              {t('cargos.traspaso.revisar')}
-            </Boton>
-          </>
-        )
-      }
-    >
-      {revision ? (
-        <div className="cargos__revision">
-          <h3 className="cargos__subtitulo">{t('cargos.traspaso.revisionTitulo')}</h3>
-          <p>
-            <strong>{revision.asunto}</strong>
-          </p>
-          <p>
-            {t('cargos.traspaso.para')}: {revision.destinatarios.join(', ')}
-          </p>
-          {revision.conCopia.length > 0 ? (
-            <p>
-              {t('cargos.traspaso.conCopia')}: {revision.conCopia.join(', ')}
-            </p>
-          ) : null}
-          {revision.hallazgos.length === 0 ? (
-            <p>{t('cargos.traspaso.sinHallazgos')}</p>
-          ) : (
-            <>
-              <p>{t('cargos.traspaso.conHallazgos')}</p>
-              <ul className="cargos__hallazgos">
-                {revision.hallazgos.map((h) => (
-                  <li key={h.codigo}>
-                    <strong>{h.codigo}</strong> {h.titulo}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="configuracion__campos">
-          <SelectorPersona
-            valor={persona}
-            alCambiar={setPersona}
-            departamento={cargo.area}
-            etiqueta={t('cargos.traspaso.persona')}
-          />
-          <CampoTexto
-            etiqueta={t('cargos.traspaso.desde')}
-            type="date"
-            value={desde}
-            onChange={(e) => {
-              setDesde(e.target.value);
-            }}
-          />
-        </div>
-      )}
-    </Modal>
-  );
-}
-
-// ───── Suplencias ─────
-
-function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => void }) {
-  const avisos = useAvisos();
-  const agregar = useAgregarSuplencia();
-  const terminar = useTerminarSuplencia();
-  const [persona, setPersona] = useState('');
-  const [desde, setDesde] = useState(hoy());
-  const [hasta, setHasta] = useState(hoy());
-  const [error, setError] = useState<string | undefined>(undefined);
-
-  async function enviar(): Promise<void> {
-    setError(undefined);
-    try {
-      await agregar.mutateAsync({ id: cargo.id, usuarioId: persona, desde, hasta });
-      avisos.mostrar(t('cargos.suplencias.agregada'));
+      await cambiar.mutateAsync({ id: area.id, usuarioId: idResponsable, desde });
+      previsualizar.reset();
       setPersona('');
+      avisos.mostrar(t('cargos.traspaso.hecho', { nombre: nombreResponsable }));
     } catch (fallo) {
       setError(textoDeFallo(fallo));
     }
   }
 
-  async function quitar(id: string): Promise<void> {
+  async function agregarSuplente(): Promise<void> {
+    if (!area) return;
+    setError(undefined);
+    try {
+      await agregar.mutateAsync({
+        id: area.id,
+        usuarioId: suplente,
+        desde: desdeSuplente,
+        hasta: hastaSuplente,
+      });
+      avisos.mostrar(t('cargos.suplencias.agregada'));
+      setSuplente('');
+    } catch (fallo) {
+      setError(textoDeFallo(fallo));
+    }
+  }
+
+  async function quitarSuplente(id: string): Promise<void> {
     setError(undefined);
     try {
       await terminar.mutateAsync(id);
@@ -728,83 +572,208 @@ function DialogoSuplencias({ cargo, alCerrar }: { cargo: Cargo; alCerrar: () => 
     }
   }
 
+  const titulo = area
+    ? t('cargos.responsable.titulo', { cargo: area.area })
+    : t('cargos.responsable.tituloGeneral');
+
   return (
     <Modal
       abierto
       alCerrar={alCerrar}
-      titulo={t('cargos.suplencias.titulo', { cargo: cargo.area })}
-      descripcion={t('cargos.suplencias.descripcion')}
+      titulo={titulo}
+      descripcion={t('cargos.responsable.descripcion')}
       error={error}
       pie={
-        <>
-          <Boton variante="secundario" onClick={alCerrar}>
-            {t('cargos.suplencias.cerrar')}
-          </Boton>
-          <Boton
-            icono={<CalendarPlus size={16} />}
-            cargando={agregar.isPending}
-            onClick={() => {
-              void enviar();
-            }}
-          >
-            {t('cargos.suplencias.agregar')}
-          </Boton>
-        </>
+        <Boton variante="secundario" onClick={alCerrar}>
+          {t('cargos.responsable.cerrar')}
+        </Boton>
       }
     >
-      {cargo.suplencias.length === 0 ? (
-        <p className="configuracion__ayuda">{t('cargos.suplencias.vacio')}</p>
-      ) : (
-        <ul className="cargos__suplencias">
-          {cargo.suplencias.map((s) => (
-            <li key={s.id}>
-              <CalendarClock size={16} aria-hidden="true" />
-              <span>
-                <strong>{s.nombre}</strong>
-                <span className="sg-cronograma__detalle">
-                  {fecha(s.desde)} – {fecha(s.hasta)}
-                </span>
-              </span>
-              <Pildora tono={s.estado === 'vigente' ? 'completado' : 'en_plazo'}>
-                {s.estado === 'vigente'
-                  ? t('cargos.suplencias.vigente')
-                  : t('cargos.suplencias.proxima')}
-              </Pildora>
-              <BotonIcono
-                etiqueta={`${t('cargos.suplencias.terminar')} ${s.nombre}`}
-                icono={<X />}
-                variante="peligro"
+      <section className="cargos__seccion" aria-labelledby="responsable-cambio">
+        <h3 id="responsable-cambio" className="cargos__subtitulo">
+          {t('cargos.responsable.cambiarTitulo')}
+        </h3>
+        {!cargo ? (
+          <CampoSeleccion
+            etiqueta={t('cargos.responsable.area')}
+            opciones={[
+              { valor: '', etiqueta: t('cargos.responsable.eligaArea') },
+              ...(consulta.data ?? []).map((c) => ({
+                valor: c.id,
+                etiqueta: c.titular
+                  ? `${c.area} · ${t('personas.asignar.conResponsable', { nombre: c.titular.nombre })}`
+                  : c.area,
+              })),
+            ]}
+            value={areaElegida}
+            onChange={(e) => {
+              setAreaElegida(e.target.value);
+              previsualizar.reset();
+            }}
+          />
+        ) : null}
+        {area ? (
+          <p className="configuracion__ayuda">
+            {t('cargos.responsable.actual', {
+              nombre: area.titular ? area.titular.nombre : t('cargos.sinTitular'),
+            })}
+          </p>
+        ) : null}
+        {revision ? (
+          <div className="cargos__revision">
+            <p>
+              <strong>{revision.asunto}</strong>
+            </p>
+            <p>
+              {t('cargos.traspaso.para')}: {revision.destinatarios.join(', ')}
+            </p>
+            {revision.conCopia.length > 0 ? (
+              <p>
+                {t('cargos.traspaso.conCopia')}: {revision.conCopia.join(', ')}
+              </p>
+            ) : null}
+            {revision.hallazgos.length === 0 ? (
+              <p>{t('cargos.traspaso.sinHallazgos')}</p>
+            ) : (
+              <>
+                <p>{t('cargos.traspaso.conHallazgos')}</p>
+                <ul className="cargos__hallazgos">
+                  {revision.hallazgos.map((h) => (
+                    <li key={h.codigo}>
+                      <strong>{h.codigo}</strong> {h.titulo}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <div className="personas__botones">
+              <Boton
+                variante="secundario"
                 onClick={() => {
-                  void quitar(s.id);
+                  previsualizar.reset();
                 }}
+              >
+                {t('cargos.traspaso.volver')}
+              </Boton>
+              <Boton
+                icono={<MailCheck size={16} />}
+                cargando={cambiar.isPending}
+                onClick={() => {
+                  void confirmar();
+                }}
+              >
+                {t('cargos.traspaso.confirmar')}
+              </Boton>
+            </div>
+          </div>
+        ) : (
+          <div className="configuracion__campos">
+            {persona ? (
+              <CampoTexto etiqueta={t('cargos.traspaso.persona')} value={persona.nombre} readOnly />
+            ) : (
+              <SelectorPersona
+                valor={personaElegida}
+                alCambiar={setPersona}
+                {...(area ? { departamento: area.area } : {})}
+                etiqueta={t('cargos.traspaso.persona')}
               />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="configuracion__campos">
-        <SelectorPersona
-          valor={persona}
-          alCambiar={setPersona}
-          etiqueta={t('cargos.suplencias.persona')}
-        />
-        <CampoTexto
-          etiqueta={t('cargos.suplencias.desde')}
-          type="date"
-          value={desde}
-          onChange={(e) => {
-            setDesde(e.target.value);
-          }}
-        />
-        <CampoTexto
-          etiqueta={t('cargos.suplencias.hasta')}
-          type="date"
-          value={hasta}
-          onChange={(e) => {
-            setHasta(e.target.value);
-          }}
-        />
-      </div>
+            )}
+            <CampoTexto
+              etiqueta={t('cargos.traspaso.desde')}
+              type="date"
+              value={desde}
+              onChange={(e) => {
+                setDesde(e.target.value);
+              }}
+            />
+            <div className="personas__botones">
+              <Boton
+                disabled={!area || idResponsable === ''}
+                cargando={previsualizar.isPending}
+                onClick={() => {
+                  void revisar();
+                }}
+              >
+                {t('cargos.traspaso.revisar')}
+              </Boton>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {area ? (
+        <section className="cargos__seccion" aria-labelledby="responsable-suplentes">
+          <h3 id="responsable-suplentes" className="cargos__subtitulo">
+            {t('cargos.responsable.suplenteTitulo')}
+          </h3>
+          {area.suplencias.length === 0 ? (
+            <p className="configuracion__ayuda">{t('cargos.suplencias.vacio')}</p>
+          ) : (
+            <ul className="cargos__suplencias">
+              {area.suplencias.map((s) => (
+                <li key={s.id}>
+                  <CalendarClock size={16} aria-hidden="true" />
+                  <span>
+                    <strong>{s.nombre}</strong>
+                    <span className="sg-cronograma__detalle">
+                      {fecha(s.desde)} – {fecha(s.hasta)}
+                    </span>
+                  </span>
+                  <Pildora tono={s.estado === 'vigente' ? 'completado' : 'en_plazo'}>
+                    {s.estado === 'vigente'
+                      ? t('cargos.suplencias.vigente')
+                      : t('cargos.suplencias.proxima')}
+                  </Pildora>
+                  <BotonIcono
+                    etiqueta={`${t('cargos.suplencias.terminar')} ${s.nombre}`}
+                    icono={<X />}
+                    variante="peligro"
+                    onClick={() => {
+                      void quitarSuplente(s.id);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="configuracion__campos">
+            <SelectorPersona
+              valor={suplente}
+              alCambiar={setSuplente}
+              departamento={area.area}
+              etiqueta={t('cargos.suplencias.persona')}
+            />
+            <CampoTexto
+              etiqueta={t('cargos.suplencias.desde')}
+              type="date"
+              value={desdeSuplente}
+              onChange={(e) => {
+                setDesdeSuplente(e.target.value);
+              }}
+            />
+            <CampoTexto
+              etiqueta={t('cargos.suplencias.hasta')}
+              type="date"
+              value={hastaSuplente}
+              onChange={(e) => {
+                setHastaSuplente(e.target.value);
+              }}
+            />
+          </div>
+          <div className="personas__botones">
+            <Boton
+              icono={<CalendarPlus size={16} />}
+              disabled={suplente === ''}
+              cargando={agregar.isPending}
+              onClick={() => {
+                void agregarSuplente();
+              }}
+            >
+              {t('cargos.suplencias.agregar')}
+            </Boton>
+          </div>
+        </section>
+      ) : null}
     </Modal>
   );
 }

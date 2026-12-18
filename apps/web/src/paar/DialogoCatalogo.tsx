@@ -3,7 +3,7 @@ import {
   type RespuestaAgregarDesdeCatalogo,
   type RespuestaCatalogoNormativo,
 } from '@sigaud/shared';
-import { Boton, CasillaVerificacion, EstadoVacio, Modal, Pildora } from '@sigaud/ui';
+import { Boton, CasillaVerificacion, Esqueleto, EstadoVacio, Modal, Pildora } from '@sigaud/ui';
 import { useState } from 'react';
 import { textoDeFallo, camposDeFallo } from '../api/mensajes';
 import { t } from '../i18n/textos';
@@ -81,7 +81,7 @@ export function DialogoCatalogo({ anio, alCerrar }: { anio: number; alCerrar: ()
         </>
       }
     >
-      {catalogo.isPending ? <p role="status">{t('paar.cargando')}</p> : null}
+      {catalogo.isPending ? <Esqueleto forma="lineas" etiqueta={t('paar.cargando')} /> : null}
       {catalogo.isError ? <p role="alert">{t('paar.errorCarga')}</p> : null}
       {catalogo.data?.length === 0 ? (
         <EstadoVacio

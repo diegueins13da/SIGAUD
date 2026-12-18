@@ -47,7 +47,7 @@ describe('LimiteDeErrores (FE-01)', () => {
         <Rota />
       </LimiteDeErrores>,
     );
-    expect(screen.getByText('Algo salió mal en esta pantalla')).toBeInTheDocument();
+    expect(screen.getByText('Error en Pantalla')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     // El detalle técnico va a la consola, no a la pantalla.
     expect(screen.queryByText('fallo de prueba')).toBeNull();

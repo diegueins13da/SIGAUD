@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-object-injection -- las claves son uniones de texto tipadas del propio código, nunca datos externos */
 import { DESTINOS_HORAS, type RespuestaCapacidad, type RespuestaPlan } from '@sigaud/shared';
-import { EstadoVacio, Pildora, Tabla, Tarjeta, type ColumnaTabla } from '@sigaud/ui';
+import { type ColumnaTabla, Esqueleto, EstadoVacio, Pildora, Tabla, Tarjeta } from '@sigaud/ui';
 import { AlertCircle } from 'lucide-react';
 import { useSesionActiva } from '../autenticacion/sesion';
 import { CampoGuardable } from '../configuracion/CampoGuardable';
@@ -22,7 +22,7 @@ export function PestanaRecursos({ plan }: { plan: RespuestaPlan }) {
   const permisos = useSesionActiva().permisos;
   const editable = plan.estado === 'borrador' && permisos.includes('plan.editar_matriz');
 
-  if (consulta.isPending) return <p role="status">{t('paar.cargando')}</p>;
+  if (consulta.isPending) return <Esqueleto forma="tabla" etiqueta={t('paar.cargando')} />;
   if (consulta.isError)
     return <EstadoVacio icono={<AlertCircle size={28} />} titulo={t('paar.errorCarga')} />;
   const datos = consulta.data;

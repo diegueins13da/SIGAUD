@@ -192,7 +192,7 @@ describe('acceso', () => {
     const { llamadas } = instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('auditor')) });
     renderizarAplicacion('/configuracion');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'No tiene acceso a esta sección' }),
+      await screen.findByRole('heading', { level: 1, name: 'Sin Acceso' }),
     ).toBeInTheDocument();
     expect(llamadas.some((llamada) => llamada.clave === CONFIGURACION)).toBe(false);
   });
@@ -314,7 +314,7 @@ describe('equipo', () => {
     });
     await abrir('Equipo');
     await userEvent.click(screen.getByRole('button', { name: 'Agregar integrante' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nuevo integrante' });
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo Integrante' });
     expect(within(modal).queryByRole('tab')).not.toBeInTheDocument();
     await userEvent.selectOptions(await within(modal).findByLabelText('Persona'), 'u-ad');
     expect(within(modal).getByLabelText('Nombre')).toHaveValue('Abel Pacari');
@@ -335,12 +335,12 @@ describe('equipo', () => {
     });
     await abrir('Equipo');
     await userEvent.click(screen.getByRole('button', { name: 'Agregar integrante' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nuevo integrante' });
+    const modal = await screen.findByRole('dialog', { name: 'Nuevo Integrante' });
     expect(
       within(modal).getByText('No hay personas disponibles. Cree un usuario nuevo.'),
     ).toBeInTheDocument();
     await userEvent.click(within(modal).getByRole('button', { name: 'Nuevo usuario' }));
-    expect(await screen.findByRole('dialog', { name: 'Nueva persona' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Nueva Persona' })).toBeInTheDocument();
   });
 
   it('no deja quitar a quien tiene horas: explica por qué y no llama a la API (CA-13.2)', async () => {
@@ -348,7 +348,7 @@ describe('equipo', () => {
     await abrir('Equipo');
     await userEvent.click(screen.getByRole('button', { name: 'Quitar Paola Vega' }));
     const dialogo = await screen.findByRole('alertdialog', {
-      name: 'No se puede quitar a Paola Vega',
+      name: 'No Se Puede Quitar Paola Vega',
     });
     expect(dialogo).toHaveTextContent('Tiene horas asignadas');
     expect(within(dialogo).getAllByRole('button')).toHaveLength(1);
@@ -360,7 +360,7 @@ describe('equipo', () => {
     const { llamadas } = servidor({ [`DELETE ${BASE}/integrantes/i-a3`]: { estado: 204 } });
     await abrir('Equipo');
     await userEvent.click(screen.getByRole('button', { name: 'Quitar Tercer Auditor' }));
-    const dialogo = await screen.findByRole('alertdialog', { name: 'Quitar a Tercer Auditor' });
+    const dialogo = await screen.findByRole('alertdialog', { name: 'Quitar Tercer Auditor' });
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar' }));
     await waitFor(() => {
       expect(llamadasA(llamadas, `DELETE ${BASE}/integrantes/i-a3`)).toHaveLength(1);
@@ -417,7 +417,7 @@ describe('metodología de riesgo', () => {
     await abrir('Metodología de riesgo');
     await userEvent.selectOptions(screen.getByLabelText('Tamaño de la escala'), '3');
     const dialogo = await screen.findByRole('alertdialog', {
-      name: 'Cambiar el tamaño de la escala',
+      name: 'Cambiar Tamaño Escala',
     });
     expect(dialogo).toHaveTextContent('Pasar de 5 × 5 a 3 × 3');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cambiar tamaño' }));
@@ -476,7 +476,7 @@ describe('normativas e indicadores', () => {
     });
     await abrir('Normativas e indicadores');
     await userEvent.click(screen.getByRole('button', { name: 'Agregar actividad' }));
-    const modal = await screen.findByRole('dialog', { name: 'Nueva actividad normativa' });
+    const modal = await screen.findByRole('dialog', { name: 'Nueva Actividad Normativa' });
     await userEvent.type(within(modal).getByLabelText('Actividad'), 'Plan de continuidad');
     await userEvent.type(
       within(modal).getByLabelText('Periodicidad', { exact: false }),
@@ -506,7 +506,7 @@ describe('normativas e indicadores', () => {
     expect(screen.getByRole('button', { name: 'Eliminar Capacitación' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Editar Cumplimiento del PAAR' }));
-    const modal = await screen.findByRole('dialog', { name: 'Editar indicador' });
+    const modal = await screen.findByRole('dialog', { name: 'Editar Indicador' });
     expect(within(modal).getByLabelText('Se cumple cuando el resultado es')).toBeDisabled();
     await userEvent.clear(within(modal).getByLabelText('Meta'));
     await userEvent.type(within(modal).getByLabelText('Meta'), '95');

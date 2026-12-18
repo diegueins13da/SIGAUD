@@ -19,7 +19,7 @@ describe('menú por rol', () => {
     ]);
   });
 
-  it('la Jefatura de Auditoría ve lo mismo y además la Revisión de accesos y Configuración (la bitácora es solo del Administrador, ADR-075)', () => {
+  it('la Jefatura de Auditoría ve lo mismo y además la Revisión de accesos y Configuración (ADR-101: no ve Personas y áreas) (la bitácora es solo del Administrador, ADR-075)', () => {
     expect(claves('jefatura_auditoria')).toEqual([
       ...claves('auditor'),
       'revisionAccesos',
@@ -73,6 +73,26 @@ describe('rutaInicial', () => {
     expect(rutaInicial([...PERMISOS_POR_ROL.auditor])).toBe('/dashboard');
     expect(rutaInicial([...PERMISOS_POR_ROL.auditado])).toBe('/mi-panel');
     expect(rutaInicial([...PERMISOS_POR_ROL.administrador])).toBe('/administracion/personas');
+  });
+
+  it('cada rol llega a su página de inicio', () => {
+    expect(rutaInicial([...PERMISOS_POR_ROL.administrador], 'administrador')).toBe(
+      '/administracion/sistema',
+    );
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditor], 'auditor')).toBe('/dashboard');
+    expect(rutaInicial([...PERMISOS_POR_ROL.jefatura_auditoria], 'jefatura_auditoria')).toBe(
+      '/dashboard',
+    );
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditado], 'auditado')).toBe('/mi-panel');
+    expect(rutaInicial([...PERMISOS_POR_ROL.gerencia], 'gerencia')).toBe('/dashboard');
+    expect(rutaInicial([...PERMISOS_POR_ROL.organo_aprobador], 'organo_aprobador')).toBe(
+      '/informes',
+    );
+  });
+
+  it('si la página de inicio del rol no le corresponde por permisos, usa la primera del menú', () => {
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditado], 'administrador')).toBe('/mi-panel');
+    expect(rutaInicial([...PERMISOS_POR_ROL.auditor], 'rol_propio')).toBe('/dashboard');
   });
 
   it('sin permisos lleva a la pantalla de sin acceso', () => {

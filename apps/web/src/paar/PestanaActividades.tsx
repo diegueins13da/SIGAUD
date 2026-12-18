@@ -3,12 +3,13 @@ import {
   Boton,
   BotonIcono,
   CampoTexto,
+  type ColumnaTabla,
   DialogoConfirmacion,
+  Esqueleto,
   EstadoVacio,
   Pildora,
   Tabla,
   Tarjeta,
-  type ColumnaTabla,
   type TonoPildora,
 } from '@sigaud/ui';
 import {
@@ -269,7 +270,7 @@ export function PestanaActividades({ plan }: { plan: RespuestaPlan }) {
         <p className="configuracion__ayuda">
           {solicitable ? t('paar.cambios.ayudaAprobado') : t('paar.actividades.descripcion')}
         </p>
-        {actividades.isPending ? <p role="status">{t('paar.cargando')}</p> : null}
+        {actividades.isPending ? <Esqueleto forma="tabla" etiqueta={t('paar.cargando')} /> : null}
         {actividades.isError ? (
           <EstadoVacio icono={<AlertCircle size={28} />} titulo={t('paar.errorCarga')} />
         ) : null}

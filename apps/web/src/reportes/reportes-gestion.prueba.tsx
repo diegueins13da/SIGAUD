@@ -143,9 +143,7 @@ describe('reporte de vencidos y escalamiento (R4)', () => {
   it('el área auditada no entra por la dirección', async () => {
     instalarServidorFalso({ [SESION]: respuestaSesion(sesionDe('auditado')) });
     renderizarAplicacion('/reportes/vencidos');
-    expect(
-      await screen.findByText('No tiene acceso a esta sección', { selector: 'p' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Sin Acceso', { selector: 'p' })).toBeInTheDocument();
   });
 });
 
@@ -210,7 +208,7 @@ describe('resumen mensual del PAAR (R3)', () => {
     });
     renderizarAplicacion('/reportes/paar/2027');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Resumen mensual del PAAR 2027' }),
+      await screen.findByRole('heading', { level: 1, name: 'Resumen Mensual PAAR 2027' }),
     ).toBeInTheDocument();
     const principal = screen.getByRole('main');
     expect(within(principal).getByText('50 %')).toBeInTheDocument();
@@ -245,7 +243,7 @@ describe('resumen mensual del PAAR (R3)', () => {
       },
     });
     renderizarAplicacion('/reportes');
-    expect(await screen.findByRole('link', { name: /Resumen mensual del PAAR/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Resumen Mensual PAAR/ })).toHaveAttribute(
       'href',
       '/reportes/paar/2021',
     );

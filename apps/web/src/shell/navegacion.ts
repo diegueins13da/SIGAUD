@@ -80,12 +80,12 @@ export const ELEMENTOS_NAVEGACION: readonly ElementoNavegacion[] = [
     icono: Settings,
     requiere: 'configuracion_auditoria.administrar',
   },
-  // Personas (cuentas y roles) y áreas (cargos y titulares) son una sola pantalla con dos pestañas (ADR-070).
+  // Personas: cuentas, y las áreas en su ventana. La Jefatura entra para asignar responsables (ADR-096).
   {
     clave: 'personas',
     ruta: '/administracion/personas',
     icono: Users,
-    requiere: 'sistema.administrar',
+    requiere: 'responsables.administrar',
   },
   {
     clave: 'correo',
@@ -140,7 +140,26 @@ export function elementosVisibles(permisos: readonly string[]): ElementoNavegaci
   );
 }
 
+/**
+ * Página de inicio de cada rol base: a donde llega cada persona al ingresar. Si la página no le corresponde
+ * por sus permisos (o el rol no está en la lista, como un rol propio de la cooperativa), se usa la primera
+ * opción del menú.
+ */
+export const PAGINA_INICIAL_POR_ROL: Readonly<Record<string, string>> = {
+  administrador: '/administracion/sistema',
+  auditor: '/dashboard',
+  jefatura_auditoria: '/dashboard',
+  auditado: '/mi-panel',
+  gerencia: '/dashboard',
+  organo_aprobador: '/informes',
+};
+
 /** Primera pantalla a la que se lleva a la persona tras ingresar. */
-export function rutaInicial(permisos: readonly string[]): string {
-  return elementosVisibles(permisos)[0]?.ruta ?? '/sin-acceso';
+export function rutaInicial(permisos: readonly string[], rol?: string): string {
+  const visibles = elementosVisibles(permisos);
+  const preferida = rol === undefined ? undefined : PAGINA_INICIAL_POR_ROL[rol];
+  if (preferida !== undefined && visibles.some((elemento) => elemento.ruta === preferida)) {
+    return preferida;
+  }
+  return visibles[0]?.ruta ?? '/sin-acceso';
 }

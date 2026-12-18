@@ -8,8 +8,11 @@ import {
   PanelLateral,
   Pildora,
   Tarjeta,
+  Pestanas,
 } from '@sigaud/ui';
 import { AlertCircle } from 'lucide-react';
+
+type PestanaHallazgo = 'detalle' | 'seguimiento' | 'historial';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorApi } from '../api/cliente';
@@ -300,6 +303,7 @@ export function DetalleHallazgo({
     </div>
   );
 
+  const [pestana, setPestana] = useState<PestanaHallazgo>('detalle');
   const cuerpo = (
     <>
       {planAccion?.notaRevision && hallazgo.estado === 'plan_devuelto' ? (
@@ -309,203 +313,248 @@ export function DetalleHallazgo({
         </div>
       ) : null}
 
-      <div className="informes__rejilla">
-        <Tarjeta titulo={t('hallazgos.detalle.datos')}>
-          <dl className="paar__datos">
-            <div>
-              <dt>{t('hallazgos.lista.estado')}</dt>
-              <dd>{textoDeEstado(hallazgo.estado)}</dd>
-            </div>
-            <div>
-              <dt>{t('hallazgos.detalle.informe')}</dt>
-              <dd>
-                <Link to={`/informes/${hallazgo.informe.id}`}>{hallazgo.informe.codigo}</Link>
-              </dd>
-            </div>
-            <div>
-              <dt>{t('hallazgos.detalle.area')}</dt>
-              <dd>{hallazgo.cargo.area}</dd>
-            </div>
-            <div>
-              <dt>{t('hallazgos.detalle.levantadoPor')}</dt>
-              <dd>{hallazgo.levantadoPor}</dd>
-            </div>
-            <div>
-              <dt>{t('hallazgos.detalle.fechaCompromiso')}</dt>
-              <dd>{enFecha(hallazgo.fechaCompromiso)}</dd>
-            </div>
-            <div>
-              <dt>{t('hallazgos.detalle.fechaOriginal')}</dt>
-              <dd>{enFecha(hallazgo.fechaCompromisoOriginal)}</dd>
-            </div>
-            <div>
-              <dt>{t('hallazgos.detalle.avance')}</dt>
-              <dd>{`${String(hallazgo.porcentajeAvance)} %`}</dd>
-            </div>
-            <div>
-              <dt>{t('hallazgos.detalle.plazoMaximo')}</dt>
-              <dd>
-                {t('hallazgos.detalle.plazoMaximoValor', {
-                  dias: hallazgo.plazoMaximo.dias,
-                  fecha: enFecha(hallazgo.plazoMaximo.fechaLimite),
-                })}
-              </dd>
-            </div>
-            {hallazgo.cerradoEl ? (
-              <div>
-                <dt>{t('hallazgos.detalle.cerradoEl')}</dt>
-                <dd>{enFecha(hallazgo.cerradoEl)}</dd>
-              </div>
-            ) : null}
-            {hallazgo.reincidenciaDe ? (
-              <div>
-                <dt>{t('hallazgos.detalle.reincidencia')}</dt>
-                <dd>
-                  <Link to={`/hallazgos/${hallazgo.reincidenciaDe.id}`}>
-                    {hallazgo.reincidenciaDe.codigo}
-                  </Link>
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        </Tarjeta>
+      <Pestanas
+        descripcion={t('hallazgos.pestanas.descripcion')}
+        valor={pestana}
+        alCambiar={(valor) => {
+          setPestana(valor as PestanaHallazgo);
+        }}
+        elementos={[
+          {
+            valor: 'detalle',
+            etiqueta: t('hallazgos.pestanas.detalle'),
+            contenido: (
+              <>
+                <div className="informes__rejilla">
+                  <Tarjeta titulo={t('hallazgos.detalle.datos')}>
+                    <dl className="paar__datos">
+                      <div>
+                        <dt>{t('hallazgos.lista.estado')}</dt>
+                        <dd>{textoDeEstado(hallazgo.estado)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('hallazgos.detalle.informe')}</dt>
+                        <dd>
+                          <Link to={`/informes/${hallazgo.informe.id}`}>
+                            {hallazgo.informe.codigo}
+                          </Link>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t('hallazgos.detalle.area')}</dt>
+                        <dd>{hallazgo.cargo.area}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('hallazgos.detalle.levantadoPor')}</dt>
+                        <dd>{hallazgo.levantadoPor}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('hallazgos.detalle.fechaCompromiso')}</dt>
+                        <dd>{enFecha(hallazgo.fechaCompromiso)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('hallazgos.detalle.fechaOriginal')}</dt>
+                        <dd>{enFecha(hallazgo.fechaCompromisoOriginal)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('hallazgos.detalle.avance')}</dt>
+                        <dd>{`${String(hallazgo.porcentajeAvance)} %`}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('hallazgos.detalle.plazoMaximo')}</dt>
+                        <dd>
+                          {t('hallazgos.detalle.plazoMaximoValor', {
+                            dias: hallazgo.plazoMaximo.dias,
+                            fecha: enFecha(hallazgo.plazoMaximo.fechaLimite),
+                          })}
+                        </dd>
+                      </div>
+                      {hallazgo.cerradoEl ? (
+                        <div>
+                          <dt>{t('hallazgos.detalle.cerradoEl')}</dt>
+                          <dd>{enFecha(hallazgo.cerradoEl)}</dd>
+                        </div>
+                      ) : null}
+                      {hallazgo.reincidenciaDe ? (
+                        <div>
+                          <dt>{t('hallazgos.detalle.reincidencia')}</dt>
+                          <dd>
+                            <Link to={`/hallazgos/${hallazgo.reincidenciaDe.id}`}>
+                              {hallazgo.reincidenciaDe.codigo}
+                            </Link>
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  </Tarjeta>
 
-        <Tarjeta titulo={t('hallazgos.detalle.descripcion')}>
-          <dl className="paar__datos">
-            <div>
-              <dt>{t('hallazgos.detalle.condicion')}</dt>
-              <dd>{hallazgo.condicion}</dd>
-            </div>
-            {hallazgo.criterio ? (
-              <div>
-                <dt>{t('hallazgos.detalle.criterio')}</dt>
-                <dd>{hallazgo.criterio}</dd>
-              </div>
-            ) : null}
-            {hallazgo.causaRaiz ? (
-              <div>
-                <dt>{t('hallazgos.detalle.causaRaiz')}</dt>
-                <dd>{hallazgo.causaRaiz}</dd>
-              </div>
-            ) : null}
-            {hallazgo.recomendacion ? (
-              <div>
-                <dt>{t('hallazgos.detalle.recomendacion')}</dt>
-                <dd>{hallazgo.recomendacion}</dd>
-              </div>
-            ) : null}
-            {entregable ? (
-              <div>
-                <dt>{t('hallazgos.detalle.entregable')}</dt>
-                <dd>{entregable.descripcion}</dd>
-              </div>
-            ) : null}
-          </dl>
-        </Tarjeta>
-      </div>
+                  <Tarjeta titulo={t('hallazgos.detalle.descripcion')}>
+                    <dl className="paar__datos">
+                      <div>
+                        <dt>{t('hallazgos.detalle.condicion')}</dt>
+                        <dd>{hallazgo.condicion}</dd>
+                      </div>
+                      {hallazgo.criterio ? (
+                        <div>
+                          <dt>{t('hallazgos.detalle.criterio')}</dt>
+                          <dd>{hallazgo.criterio}</dd>
+                        </div>
+                      ) : null}
+                      {hallazgo.causaRaiz ? (
+                        <div>
+                          <dt>{t('hallazgos.detalle.causaRaiz')}</dt>
+                          <dd>{hallazgo.causaRaiz}</dd>
+                        </div>
+                      ) : null}
+                      {hallazgo.recomendacion ? (
+                        <div>
+                          <dt>{t('hallazgos.detalle.recomendacion')}</dt>
+                          <dd>{hallazgo.recomendacion}</dd>
+                        </div>
+                      ) : null}
+                      {entregable ? (
+                        <div>
+                          <dt>{t('hallazgos.detalle.entregable')}</dt>
+                          <dd>{entregable.descripcion}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  </Tarjeta>
+                </div>
+              </>
+            ),
+          },
+          {
+            valor: 'seguimiento',
+            etiqueta: t('hallazgos.pestanas.seguimiento'),
+            contenido: (
+              <>
+                <Tarjeta titulo={t('hallazgos.plan.titulo')}>
+                  {planAccion ? (
+                    <dl className="paar__datos">
+                      <div>
+                        <dt>{t('hallazgos.plan.postura')}</dt>
+                        <dd>
+                          {t(`hallazgos.plan.posturas.${planAccion.postura}`)}{' '}
+                          <Pildora tono="neutro">
+                            {t(`hallazgos.plan.estados.${planAccion.estado}`)}
+                          </Pildora>
+                        </dd>
+                      </div>
+                      {planAccion.accion ? (
+                        <div>
+                          <dt>{t('hallazgos.plan.accion')}</dt>
+                          <dd>{planAccion.accion}</dd>
+                        </div>
+                      ) : null}
+                      {planAccion.ejecutor ? (
+                        <div>
+                          <dt>{t('hallazgos.plan.ejecutor')}</dt>
+                          <dd>{planAccion.ejecutor}</dd>
+                        </div>
+                      ) : null}
+                      {planAccion.fechaPropuesta ? (
+                        <div>
+                          <dt>{t('hallazgos.plan.fechaPropuesta')}</dt>
+                          <dd>{enFecha(planAccion.fechaPropuesta)}</dd>
+                        </div>
+                      ) : null}
+                      {planAccion.argumento ? (
+                        <div>
+                          <dt>{t('hallazgos.plan.argumento')}</dt>
+                          <dd>{planAccion.argumento}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  ) : null}
+                  {planAccion?.excedePlazo ? <p>{t('hallazgos.plan.excedePlazo')}</p> : null}
+                  {riesgoAsumido ? (
+                    <>
+                      <h3>{t('hallazgos.plan.riesgoAsumido')}</h3>
+                      <p>{riesgoAsumido.justificacion}</p>
+                      <p>
+                        <Pildora tono="neutro">
+                          {t(`hallazgos.riesgoAsumido.estados.${riesgoAsumido.estado}`)}
+                        </Pildora>
+                      </p>
+                      {riesgoAsumido.motivoRechazo ? (
+                        <p>
+                          <strong>{t('hallazgos.riesgoAsumido.motivoRechazo')}:</strong>{' '}
+                          {riesgoAsumido.motivoRechazo}
+                        </p>
+                      ) : null}
+                      {riesgoAsumido.actaOrgano ? (
+                        <p>
+                          <strong>{t('hallazgos.riesgoAsumido.acta')}:</strong>{' '}
+                          {riesgoAsumido.actaOrgano}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {!planAccion && !riesgoAsumido ? <p>{t('hallazgos.plan.sinRespuesta')}</p> : null}
+                </Tarjeta>
 
-      <Tarjeta titulo={t('hallazgos.plan.titulo')}>
-        {planAccion ? (
-          <dl className="paar__datos">
-            <div>
-              <dt>{t('hallazgos.plan.postura')}</dt>
-              <dd>
-                {t(`hallazgos.plan.posturas.${planAccion.postura}`)}{' '}
-                <Pildora tono="neutro">{t(`hallazgos.plan.estados.${planAccion.estado}`)}</Pildora>
-              </dd>
-            </div>
-            {planAccion.accion ? (
-              <div>
-                <dt>{t('hallazgos.plan.accion')}</dt>
-                <dd>{planAccion.accion}</dd>
-              </div>
-            ) : null}
-            {planAccion.ejecutor ? (
-              <div>
-                <dt>{t('hallazgos.plan.ejecutor')}</dt>
-                <dd>{planAccion.ejecutor}</dd>
-              </div>
-            ) : null}
-            {planAccion.fechaPropuesta ? (
-              <div>
-                <dt>{t('hallazgos.plan.fechaPropuesta')}</dt>
-                <dd>{enFecha(planAccion.fechaPropuesta)}</dd>
-              </div>
-            ) : null}
-            {planAccion.argumento ? (
-              <div>
-                <dt>{t('hallazgos.plan.argumento')}</dt>
-                <dd>{planAccion.argumento}</dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
-        {planAccion?.excedePlazo ? <p>{t('hallazgos.plan.excedePlazo')}</p> : null}
-        {riesgoAsumido ? (
-          <>
-            <h3>{t('hallazgos.plan.riesgoAsumido')}</h3>
-            <p>{riesgoAsumido.justificacion}</p>
-            <p>
-              <Pildora tono="neutro">
-                {t(`hallazgos.riesgoAsumido.estados.${riesgoAsumido.estado}`)}
-              </Pildora>
-            </p>
-            {riesgoAsumido.motivoRechazo ? (
-              <p>
-                <strong>{t('hallazgos.riesgoAsumido.motivoRechazo')}:</strong>{' '}
-                {riesgoAsumido.motivoRechazo}
-              </p>
-            ) : null}
-            {riesgoAsumido.actaOrgano ? (
-              <p>
-                <strong>{t('hallazgos.riesgoAsumido.acta')}:</strong> {riesgoAsumido.actaOrgano}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-        {!planAccion && !riesgoAsumido ? <p>{t('hallazgos.plan.sinRespuesta')}</p> : null}
-      </Tarjeta>
-
-      {entregable && hallazgo.planAccion?.estado === 'aprobado' ? (
-        <TarjetaEvidencias hallazgo={hallazgo} entregable={entregable} />
-      ) : null}
-
-      {hallazgo.planAccion?.estado === 'aprobado' || hallazgo.reprogramaciones.length > 0 ? (
-        <TarjetaReprogramaciones hallazgo={hallazgo} />
-      ) : null}
-
-      {hallazgo.verificacionPosterior ? (
-        <TarjetaVerificacion hallazgo={hallazgo} verificacion={hallazgo.verificacionPosterior} />
-      ) : null}
-
-      <Tarjeta titulo={t('hallazgos.historial.titulo')}>
-        {hallazgo.eventos.length === 0 ? (
-          <p>{t('hallazgos.historial.vacio')}</p>
-        ) : (
-          <ol className="paar__lista">
-            {hallazgo.eventos.map((evento) => (
-              <li key={evento.id}>
-                <strong>{textoDeEvento(evento.tipo)}</strong> · {evento.nombreActor} ·{' '}
-                {formatoFechaHora.format(new Date(evento.ocurridoEn))}
-                {detalleDeEvento(evento.datos) ? (
-                  <span className="sg-cronograma__detalle">{detalleDeEvento(evento.datos)}</span>
+                {entregable && hallazgo.planAccion?.estado === 'aprobado' ? (
+                  <TarjetaEvidencias hallazgo={hallazgo} entregable={entregable} />
                 ) : null}
-              </li>
-            ))}
-          </ol>
-        )}
-      </Tarjeta>
 
-      {veLosPapeles ? (
-        <>
-          <AccesosAEvidencias hallazgoId={hallazgo.id} />
-          <p>
-            <Link className="sg-boton sg-boton--secundario" to={`/informes/${hallazgo.informe.id}`}>
-              {t('hallazgos.papeles.boton', { informe: hallazgo.informe.codigo })}
-            </Link>
-          </p>
-        </>
-      ) : null}
+                {hallazgo.planAccion?.estado === 'aprobado' ||
+                hallazgo.reprogramaciones.length > 0 ? (
+                  <TarjetaReprogramaciones hallazgo={hallazgo} />
+                ) : null}
+
+                {hallazgo.verificacionPosterior ? (
+                  <TarjetaVerificacion
+                    hallazgo={hallazgo}
+                    verificacion={hallazgo.verificacionPosterior}
+                  />
+                ) : null}
+
+                {veLosPapeles ? (
+                  <>
+                    <AccesosAEvidencias hallazgoId={hallazgo.id} />
+                    <p>
+                      <Link
+                        className="sg-boton sg-boton--secundario"
+                        to={`/informes/${hallazgo.informe.id}`}
+                      >
+                        {t('hallazgos.papeles.boton', { informe: hallazgo.informe.codigo })}
+                      </Link>
+                    </p>
+                  </>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            valor: 'historial',
+            etiqueta: t('hallazgos.pestanas.historial'),
+            contenido: (
+              <>
+                <Tarjeta titulo={t('hallazgos.historial.titulo')}>
+                  {hallazgo.eventos.length === 0 ? (
+                    <p>{t('hallazgos.historial.vacio')}</p>
+                  ) : (
+                    <ol className="paar__lista">
+                      {hallazgo.eventos.map((evento) => (
+                        <li key={evento.id}>
+                          <strong>{textoDeEvento(evento.tipo)}</strong> · {evento.nombreActor} ·{' '}
+                          {formatoFechaHora.format(new Date(evento.ocurridoEn))}
+                          {detalleDeEvento(evento.datos) ? (
+                            <span className="sg-cronograma__detalle">
+                              {detalleDeEvento(evento.datos)}
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </Tarjeta>
+              </>
+            ),
+          },
+        ]}
+      />
     </>
   );
 

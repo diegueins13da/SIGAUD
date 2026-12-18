@@ -2,12 +2,13 @@ import type { RespuestaIndicador, RespuestaPlan } from '@sigaud/shared';
 import {
   Boton,
   CampoTexto,
+  type ColumnaTabla,
+  Esqueleto,
   EstadoVacio,
   Modal,
   Pildora,
   Tabla,
   Tarjeta,
-  type ColumnaTabla,
 } from '@sigaud/ui';
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -22,7 +23,7 @@ export function PestanaIndicadores({ plan }: { plan: RespuestaPlan }) {
   const puedeRegistrar = useSesionActiva().permisos.includes('plan.editar_matriz');
   const [registrando, setRegistrando] = useState<RespuestaIndicador | undefined>(undefined);
 
-  if (consulta.isPending) return <p role="status">{t('paar.cargando')}</p>;
+  if (consulta.isPending) return <Esqueleto forma="tarjetas" etiqueta={t('paar.cargando')} />;
   if (consulta.isError)
     return <EstadoVacio icono={<AlertCircle size={28} />} titulo={t('paar.errorCarga')} />;
 
