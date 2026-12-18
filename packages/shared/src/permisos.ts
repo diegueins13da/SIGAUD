@@ -67,6 +67,7 @@ export const PERMISOS = [
   'revision_acceso.certificar',
   'configuracion_auditoria.administrar',
   'usuarios.crear_local',
+  'responsables.administrar',
   'sistema.administrar',
   'bitacora_sistema.ver',
 ] as const;
@@ -82,6 +83,7 @@ const AUDITADO = 'auditado';
 const GERENCIA = 'gerencia';
 const ORGANO = 'organo_aprobador';
 const ADMINISTRADOR = 'administrador';
+// El rol Usuario no tiene permisos de auditoría: no aparece en la matriz (ADR-099).
 
 const ROLES_POR_PERMISO: MatrizPermisos = {
   'tablero.ver': [AUDITOR, JEFATURA, GERENCIA, ORGANO],
@@ -142,13 +144,24 @@ const ROLES_POR_PERMISO: MatrizPermisos = {
   'configuracion_auditoria.administrar': [JEFATURA],
   // La Jefatura crea cuentas locales (no de Administrador: lo impide el servicio). Queda en la bitácora con su nombre.
   'usuarios.crear_local': [ADMINISTRADOR, JEFATURA],
+  // Cambiar el responsable de un área y designar suplentes (ADR-096). Solo el Administrador lo hace: la Jefatura no
+  // administra personas ni áreas (ADR-101). Crear o renombrar áreas sigue solo con sistema.administrar.
+  'responsables.administrar': [ADMINISTRADOR],
   'sistema.administrar': [ADMINISTRADOR],
   'bitacora_sistema.ver': [ADMINISTRADOR],
 };
 
 /** Permisos de cada rol base, derivados de la matriz anterior. */
 export const PERMISOS_POR_ROL: Readonly<Record<ClaveRolBase, ReadonlySet<Permiso>>> = (() => {
-  const roles: ClaveRolBase[] = [AUDITOR, JEFATURA, AUDITADO, GERENCIA, ORGANO, ADMINISTRADOR];
+  const roles: ClaveRolBase[] = [
+    AUDITOR,
+    JEFATURA,
+    AUDITADO,
+    GERENCIA,
+    ORGANO,
+    ADMINISTRADOR,
+    'usuario',
+  ];
   const resultado = {} as Record<ClaveRolBase, ReadonlySet<Permiso>>;
   for (const rol of roles) {
     resultado[rol] = new Set(
@@ -185,5 +198,6 @@ export const PERMISOS_DE_CONTENIDO_DE_AUDITORIA: readonly Permiso[] = PERMISOS.f
   (permiso) =>
     permiso !== 'sistema.administrar' &&
     permiso !== 'bitacora_sistema.ver' &&
-    permiso !== 'usuarios.crear_local',
+    permiso !== 'usuarios.crear_local' &&
+    permiso !== 'responsables.administrar',
 );

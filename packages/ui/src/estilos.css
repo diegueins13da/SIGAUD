@@ -69,7 +69,6 @@ a:hover {
  * (tablas, formularios, detalles) NO está en esta lista: `tokens.prueba.ts` lo vigila.
  */
 .sg-vidrio,
-.sg-sugerencia,
 .sg-aviso,
 .sg-modal,
 .sg-panel-lateral {
@@ -88,7 +87,6 @@ a:hover {
   --v-fondo: var(--vidrio-base-fondo);
   --v-desenfoque: var(--vidrio-base-desenfoque);
 }
-.sg-sugerencia,
 .sg-aviso,
 .sg-modal,
 .sg-panel-lateral {
@@ -219,6 +217,12 @@ a:hover {
   background: var(--estado-vencido-punto);
   color: var(--surface);
 }
+.sg-boton--peligro-solido:hover:not(:disabled) {
+  background: var(--estado-vencido-texto);
+}
+.sg-boton--exito:hover:not(:disabled) {
+  background: var(--estado-completado-texto);
+}
 .sg-boton__giro {
   width: 14px;
   height: 14px;
@@ -282,13 +286,40 @@ a:hover {
   color: var(--estado-vencido-texto);
   border-color: var(--estado-vencido-punto);
 }
+.sg-boton-icono--primario:hover:not(:disabled) {
+  background: var(--brand-50);
+  border-color: var(--brand-700);
+  color: var(--brand-700);
+}
+.sg-boton-icono--exito:hover:not(:disabled) {
+  background: var(--estado-completado-fondo);
+  border-color: var(--estado-completado-texto);
+  color: var(--estado-completado-texto);
+}
+.sg-boton-icono--peligro:hover:not(:disabled) {
+  background: var(--estado-vencido-fondo);
+  border-color: var(--estado-vencido-texto);
+  color: var(--estado-vencido-texto);
+}
+/* Acción reversible (desactivar): ámbar, para distinguirla de eliminar (rojo). */
+.sg-boton-icono--advertencia {
+  color: var(--estado-por-vencer-texto);
+  border-color: var(--estado-por-vencer-punto);
+}
+.sg-boton-icono--advertencia:hover:not(:disabled) {
+  background: var(--estado-por-vencer-fondo);
+  border-color: var(--estado-por-vencer-texto);
+  color: var(--estado-por-vencer-texto);
+}
 .sg-sugerencia {
   z-index: var(--z-sugerencia);
   padding: 4px 10px;
   border-radius: var(--radio-sm);
-  color: var(--ink);
+  background: var(--brand-900);
+  color: var(--accent-texto);
   font-size: var(--texto-xs);
   font-weight: 600;
+  box-shadow: var(--sombra-flotante);
 }
 @media (pointer: coarse) {
   .sg-boton-icono {
@@ -389,7 +420,7 @@ a:hover {
   position: sticky;
   right: 0;
   background: var(--solida-base);
-  box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.12);
+  box-shadow: var(--sombra-lateral);
 }
 /* Un menú abierto dentro de la celda fija debe quedar encima de las filas siguientes (D-4, E2E). */
 .sg-tabla__fijada:focus-within,
@@ -547,6 +578,10 @@ a:hover {
   max-height: calc(100vh - 32px);
   transform: translate(-50%, -50%);
   border-radius: var(--radio-panel);
+}
+/* Tablas con varias columnas: la ventana ocupa casi todo el ancho para que ninguna celda se encime. */
+.sg-modal--amplio {
+  width: min(1120px, calc(100vw - 48px));
 }
 /* El marco de la ventana es vidrio; donde se lee y se escribe (el cuerpo) la superficie es sólida. */
 .sg-modal__cuerpo,

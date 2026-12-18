@@ -5,6 +5,7 @@
  */
 
 export const CLAVES_ROL_BASE = [
+  'usuario',
   'auditor',
   'jefatura_auditoria',
   'auditado',

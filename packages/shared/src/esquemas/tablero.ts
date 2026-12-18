@@ -60,7 +60,10 @@ export const esquemaRespuestaTablero = z.object({
   origen: z.enum(ORIGENES_INFORME).nullable(),
   indicadores: z.array(esquemaIndicadorTablero),
   /** ¿La cantidad de hallazgos abiertos sube o baja? Al cierre de cada mes, reconstruida con las fechas de alta y cierre. */
-  serieAbiertos: z.array(z.object({ mes: z.string(), abiertos: z.number().int() })),
+  /** Al cierre de cada mes: abiertos y vencidos (ADR-103). */
+  serieAbiertos: z.array(
+    z.object({ mes: z.string(), abiertos: z.number().int(), vencidos: z.number().int() }),
+  ),
   /** ¿Dónde se detiene el seguimiento? Hallazgos que esperan una decisión interna y desde cuándo. */
   decisiones: z.object({
     total: z.number().int(),
@@ -230,6 +233,13 @@ export const esquemaRespuestaVistaHallazgos = z.object({
       bajo: z.number().int(),
     }),
     metaCumplimiento: z.number().nullable(),
+  }),
+  /** Cuántos hallazgos hay en cada estado y en cada riesgo (ADR-103). Solo cuenta hallazgos de informes emitidos. */
+  distribucion: z.object({
+    porEstado: z.array(z.object({ estado: z.string(), total: z.number().int() })),
+    porRiesgo: z.array(
+      z.object({ riesgo: z.enum(['alto', 'medio', 'bajo']), total: z.number().int() }),
+    ),
   }),
   respuesta: z.array(
     z.object({

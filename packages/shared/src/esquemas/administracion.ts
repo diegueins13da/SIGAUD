@@ -17,56 +17,52 @@ const nombrePersona = z
 
 // ───── Usuarios (RF-100, SoD-1) ─────
 
-export const esquemaCrearUsuario = z
-  .object({
-    nombreUsuario: z
-      .string()
-      .trim()
-      .regex(
-        /^[a-z0-9._-]{3,50}$/i,
-        'Use letras, números, punto, guion o guion bajo (3 a 50 caracteres)',
-      ),
-    nombreCompleto: nombrePersona,
-    correo: z.email().max(200),
-    /**
-     * Clave del rol: un rol base o uno derivado. Cada persona tiene un solo rol (SoD-1). Por defecto, Auditado.
-     */
-    rol: texto(60).default('auditado'),
-    requiereDobleFactor: z.boolean().optional(),
-    /**
-     * Área (cargo) que representará la persona. Solo para el rol de Auditado y solo si el área aún no tiene titular:
-     * la persona queda como titular desde hoy.
-     */
-    cargoId: z.uuid().optional(),
-    /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
-    areaSugeridaId: z.uuid().optional(),
-  })
-  .superRefine((datos, contexto) => {
-    // Un auditado representa un área: sin área no tiene sobre qué responder (ADR-075, evaluación del 7 dic 2026).
-    if (
-      datos.rol === 'auditado' &&
-      datos.cargoId === undefined &&
-      datos.areaSugeridaId === undefined
-    ) {
-      // El mensaje es un código: la API lo traduce en el campo (ver `codigoDeIncidencia`).
-      contexto.addIssue({
-        code: 'custom',
-        path: ['cargoId'],
-        message: 'AUDITADO_SIN_AREA',
-      });
-    }
-  });
+export const esquemaCrearUsuario = z.object({
+  nombreUsuario: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-z0-9._-]{3,50}$/i,
+      'Use letras, números, punto, guion o guion bajo (3 a 50 caracteres)',
+    ),
+  nombreCompleto: nombrePersona,
+  correo: z.email().max(200),
+  /**
+   * Clave del rol. Cada persona tiene un solo rol (SoD-1). Por defecto, Usuario. El rol Auditado no se elige:
+   * lo tiene quien es responsable de un área o suplente (ADR-099).
+   */
+  rol: texto(60).default('usuario'),
+  requiereDobleFactor: z.boolean().optional(),
+  /** Área a la que pertenece la persona: obligatoria para toda persona (ADR-099). */
+  areaPertenenciaId: z.uuid(),
+  /**
+   * Área (cargo) de la que la persona queda como responsable desde hoy: solo si el área aún no tiene responsable.
+   */
+  cargoId: z.uuid().optional(),
+  /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
+  areaSugeridaId: z.uuid().optional(),
+  /** Los mismos datos que trae el directorio activo: obligatorios en una cuenta local (ADR-098). */
+  cargo: texto(150),
+  telefono: texto(30),
+  oficina: texto(150),
+});
 export type EntradaCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 
 export const esquemaActualizarUsuario = z.object({
   nombreCompleto: nombrePersona.optional(),
   correo: z.email().max(200).optional(),
   rol: texto(60).optional(),
+  /** Área a la que pertenece la persona (ADR-099). */
+  areaPertenenciaId: z.uuid().optional(),
   requiereDobleFactor: z.boolean().optional(),
   /** Suma esta área (sin titular) a las que ya representa; quitar o reemplazar un titular se hace desde Áreas. */
   cargoId: z.uuid().optional(),
   /** Área del catálogo que aún no es un cargo: se crea y la persona queda como su titular (ADR-072). */
   areaSugeridaId: z.uuid().optional(),
+  /** Datos de la cuenta local que trae el directorio (ADR-098); las cuentas del directorio no se editan aquí. */
+  cargo: texto(150).optional(),
+  telefono: texto(30).optional(),
+  oficina: texto(150).optional(),
   /** Solo para la Jefatura de Auditoría: también es auditora (una sola persona a la vez, si la cooperativa lo permite). */
   auditorAdicional: z.boolean().optional(),
   version: z.number().int(),
@@ -77,7 +73,6 @@ export const esquemaMotivoAdministracion = z.object({ motivo: texto(500) });
 export type EntradaMotivoAdministracion = z.infer<typeof esquemaMotivoAdministracion>;
 
 /** Quién reemplaza a la persona en un área de la que es titular. */
-export const esquemaReemplazoDeArea = z.object({ cargoId: z.uuid(), usuarioId: z.uuid() });
 
 /**
  * Desactivar o eliminar a una persona: el motivo y, por cada área de la que es titular, quién la reemplaza. El área con
@@ -85,7 +80,6 @@ export const esquemaReemplazoDeArea = z.object({ cargoId: z.uuid(), usuarioId: z
  */
 export const esquemaBajaUsuario = z.object({
   motivo: texto(500),
-  reemplazos: z.array(esquemaReemplazoDeArea).max(200).default([]),
 });
 export type EntradaBajaUsuario = z.infer<typeof esquemaBajaUsuario>;
 export type EntradaBajaUsuarioCliente = z.input<typeof esquemaBajaUsuario>;
@@ -114,6 +108,8 @@ export const esquemaRespuestaUsuario = z.object({
   origenAutenticacion: z.string(),
   rol: z.object({ clave: z.string(), nombre: z.string(), claveBase: z.string().nullable() }),
   activo: z.boolean(),
+  /** Área a la que pertenece la persona (ADR-099). */
+  areaPertenencia: z.object({ id: z.string(), area: z.string() }).nullable(),
   bloqueado: z.boolean(),
   /** La persona ya registró su aplicación de códigos. */
   dobleFactorInscrito: z.boolean(),

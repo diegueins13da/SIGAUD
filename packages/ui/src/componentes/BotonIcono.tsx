@@ -8,7 +8,7 @@ export interface PropiedadesBotonIcono extends Omit<
   /** Texto accesible y de la sugerencia: obligatorio porque el botón no tiene texto visible. */
   etiqueta: string;
   icono: ReactNode;
-  variante?: 'defecto' | 'primario' | 'exito' | 'peligro';
+  variante?: 'defecto' | 'primario' | 'exito' | 'advertencia' | 'peligro';
 }
 
 /** Botón cuadrado de 32 px con un ícono, para las columnas de acciones de las tablas (06 §4). */

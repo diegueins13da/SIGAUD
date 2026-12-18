@@ -151,6 +151,7 @@
   --sombra-2: 0 2px 8px rgb(11 59 60 / 0.08);
   --sombra-vidrio: 0 8px 32px rgb(11 59 60 / 0.14);
   --sombra-flotante: 0 16px 48px rgb(11 59 60 / 0.24);
+  --sombra-lateral: -8px 0 8px -8px rgb(11 59 60 / 0.12);
 
   /* ───── Capas (z-index) ───── */
   --z-barra: 20;

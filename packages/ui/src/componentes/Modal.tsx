@@ -12,6 +12,8 @@ export interface PropiedadesModal {
   error?: string | undefined;
   /** Botones del pie (Cancelar y la acción principal). */
   pie?: ReactNode;
+  /** Ventana estrecha (formularios) o amplia (tablas con varias columnas). */
+  ancho?: 'normal' | 'amplio';
   children?: ReactNode;
 }
 
@@ -23,6 +25,7 @@ export function Modal({
   descripcion,
   error,
   pie,
+  ancho = 'normal',
   children,
 }: PropiedadesModal) {
   const devolverFoco = useRestaurarFoco(abierto);
@@ -36,7 +39,7 @@ export function Modal({
       <Dialogo.Portal>
         <Dialogo.Overlay className="sg-capa" />
         <Dialogo.Content
-          className="sg-modal"
+          className={ancho === 'amplio' ? 'sg-modal sg-modal--amplio' : 'sg-modal'}
           // Un clic fuera de la ventana no la cierra: un toque por error no debe hacer perder lo escrito. Se cierra con
           // sus botones (Cancelar) o con Esc, que es una decisión de teclado.
           onPointerDownOutside={(evento) => {

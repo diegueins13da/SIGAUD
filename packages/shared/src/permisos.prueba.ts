@@ -46,6 +46,7 @@ describe('matriz de permisos (02 §2)', () => {
     }
     expect([...PERMISOS_POR_ROL.administrador].sort()).toEqual([
       'bitacora_sistema.ver',
+      'responsables.administrar',
       'sistema.administrar',
       'usuarios.crear_local',
     ]);
@@ -116,8 +117,12 @@ describe('matriz de permisos (02 §2)', () => {
     expect(tienePermiso('auditor', 'plan.aprobar')).toBe(false);
   });
 
-  it('cada rol base tiene permisos definidos', () => {
+  it('cada rol base con permisos los tiene definidos; el rol Usuario no tiene ninguno (ADR-099)', () => {
     for (const rol of CLAVES_ROL_BASE) {
+      if (rol === 'usuario') {
+        expect(PERMISOS_POR_ROL[rol].size, rol).toBe(0);
+        continue;
+      }
       expect(PERMISOS_POR_ROL[rol].size, rol).toBeGreaterThan(0);
     }
   });

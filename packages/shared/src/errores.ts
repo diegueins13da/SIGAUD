@@ -65,8 +65,12 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'CARGO_CON_HALLAZGOS',
   /** Las áreas que vienen del directorio no se eliminan; se apagan para hallazgos (ADR-090). */
   'CARGO_DEL_DIRECTORIO',
-  /** La persona elegida como titular o suplente no tiene cuenta activa con el rol de Auditado. */
-  'PERSONA_NO_ES_AUDITADO',
+  /** La persona elegida como responsable o suplente no tiene una cuenta activa con correo. */
+  'PERSONA_SIN_CUENTA_ACTIVA',
+  /** La persona no pertenece a ningún área: no se activa hasta asignarle una (ADR-099). */
+  'SIN_AREA_DE_PERTENENCIA',
+  /** El rol Auditado lo tiene quien es responsable de un área o suplente: no se asigna a mano (ADR-099). */
+  'ROL_AUDITADO_DERIVADO',
   /** El área ya tiene titular: el cambio se hace con «Cambiar titular», que avisa y traspasa los hallazgos. */
   'CARGO_CON_TITULAR',
   /** El área está apagada para hallazgos: no se le asignan hallazgos nuevos. */
@@ -74,9 +78,8 @@ export const CODIGOS_ERROR_NEGOCIO = [
   /** El jefe del área debe ser una cuenta activa con correo. */
   'JEFE_NO_VALIDO',
   /** La persona es titular de un área con hallazgos abiertos: hay que elegir quién la reemplaza. */
-  'REEMPLAZO_REQUERIDO',
+  'TIENE_RESPONSABILIDADES',
   /** El reemplazo no puede ser la misma persona que se da de baja. */
-  'REEMPLAZO_INVALIDO',
   /** Quien administra no puede desactivarse ni cambiarse el rol a sí mismo: se quedaría sin acceso. */
   'ACCION_SOBRE_SI_MISMO',
   /** Siempre debe quedar al menos un Administrador activo. */
@@ -143,8 +146,6 @@ export const CODIGOS_ERROR_NEGOCIO = [
   'DOBLE_ROL_REQUIERE_JEFATURA',
   /** Otra persona ya tiene los dos roles: solo puede haber una a la vez. */
   'DOBLE_ROL_YA_ASIGNADO',
-  /** Un Auditado sin área no puede activarse (ADR-091). */
-  'AUDITADO_SIN_AREA',
   /** Un área sin responsable no recibe hallazgos (ADR-091). */
   'AREA_SIN_RESPONSABLE',
 ] as const;
