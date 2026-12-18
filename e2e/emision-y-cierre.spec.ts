@@ -62,7 +62,7 @@ test.describe('emisión, cierre y verificación con cambio de estado', () => {
       await reunion.getByLabel('Asistentes').fill('Gerencia y Jefatura de Auditoría');
       await reunion.getByLabel('El área entregó respuesta escrita dentro del plazo').check();
       await reunion.getByRole('button', { name: 'Registrar reunión', exact: true }).click();
-      await expect(dueno.getByText('Reunión de cierre registrada.').first()).toBeVisible();
+      await expect(dueno.getByText('Reunión Cierre registrada.').first()).toBeVisible();
     } finally {
       await contextoDueno.close();
     }

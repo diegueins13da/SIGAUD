@@ -1,17 +1,18 @@
 # 02 · Flujos de usuario, roles y permisos
 
-Los nombres de los roles son **configurables** (RF-96). En el código se usan las claves fijas: `auditor`, `jefatura_auditoria`, `auditado`, `gerencia`, `organo_aprobador` y `administrador`. Los roles adicionales heredan los permisos de una clave base.
+Los nombres de los roles son **configurables** (RF-96). En el código se usan las claves fijas: `usuario`, `auditor`, `jefatura_auditoria`, `auditado`, `gerencia`, `organo_aprobador` y `administrador`. Los roles adicionales heredan los permisos de una clave base.
 
 ## 1. Roles
 
 | Clave | Nombre por defecto | Alcance de datos |
 |---|---|---|
 | `auditor` | Auditor | Rol general de todos los integrantes del equipo que están bajo la Jefatura (Auditor 1, Auditor 2, Auditor informático…). Ve todo el contenido de auditoría (informes y hallazgos INF e INT) y el PAAR completo. Crea y edita solo lo que le pertenece: los informes que creó y los hallazgos que levantó (**dueño**) |
-| `jefatura_auditoria` | Auditoría Interna (Jefatura) | Todo el contenido de auditoría (informes INF e INT y PAAR) y la configuración de auditoría. También puede ser dueña de sus propios informes y hallazgos |
+| `jefatura_auditoria` | Auditoría Interna (Jefatura) | Todo el contenido de auditoría (informes INF e INT y PAAR) y la configuración de auditoría. No administra personas ni áreas (ADR-101): no ve Personas y áreas ni asigna responsables o suplentes, que hace el Administrador. También puede ser dueña de sus propios informes y hallazgos |
+| `usuario` | Usuario | Sin permisos de auditoría y **sin ingreso al sistema**: no puede iniciar sesión (el ingreso responde como credencial incorrecta). Es el rol de toda persona que no responde por un área; sirve para que aparezca en el listado de personas. Pasa a Auditado al ser responsable de un área o suplente (ADR-099). |
 | `auditado` | Auditado | Solo los hallazgos de los cargos de los que es titular o suplente vigente, y solo de informes **emitidos** |
 | `gerencia` | Gerencia General | Todo lo emitido, en modo consulta, más sus aprobaciones |
 | `organo_aprobador` | Consejo de Vigilancia | Todo lo emitido y el PAAR, en modo consulta, más sus registros de acta |
-| `administrador` | Administrador | Usuarios, cargos, correo, almacenamiento, autenticación, alertas y bitácora del sistema. **Sin acceso** a informes, hallazgos ni PAAR |
+| `administrador` | Administrador | Usuarios, áreas (crear, editar, eliminar), correo, almacenamiento, autenticación, alertas y bitácora del sistema. Asigna responsables y suplentes de áreas (ADR-096) y administra las personas. **Sin acceso** a informes, hallazgos ni PAAR |
 
 Cada usuario tiene **un solo rol** (segregación de funciones).
 
@@ -249,25 +250,29 @@ Cuando vence la fecha de verificación, el auditor dueño registra una de dos op
 
 ### F-09 · Cambio de titular de un cargo
 
-1. El Administrador pulsa "Cambiar el responsable de" en el área, elige a la nueva persona de la lista de cuentas (sus datos no se vuelven a escribir) y la fecha desde la que asume, y revisa el aviso.
+1. El Administrador o la Jefatura abre **Responsable** en la fila del área o de la persona (ADR-096): es la misma ventana en ambos casos. Elige a la nueva persona de la lista de cuentas (sus datos no se vuelven a escribir) y la fecha desde la que asume, y revisa el aviso.
 2. Al confirmar, en una sola transacción:
    - los hallazgos **abiertos** pasan a la nueva persona (cada uno registra el cambio);
    - los hallazgos **cerrados** se quedan con el responsable que los tenía, para la trazabilidad;
    - se envía el aviso por correo con la lista de hallazgos que se le asignan; el aviso es solo informativo;
    - el auditor recibe copia.
 3. La nueva persona **no acepta ni confirma nada** (ADR-090). No hay recordatorios de aceptación ni escalamiento por falta de confirmación.
+4. En la misma ventana, se designan o quitan **suplentes** con fecha de inicio y fin (F-10). Al vencer el periodo, el responsable principal sigue siendo el mismo: el suplente nunca lo reemplaza.
 
-**Regla de áreas y responsables (ADR-091).** Se audita el área, no a la persona: por eso todo Auditado tiene al menos un área y toda área tiene un responsable.
-- Un Auditado sin área no puede activarse (`AUDITADO_SIN_AREA`). Al crearlo, el campo de área es obligatorio.
-- Quien pierde su última área (por reemplazo o retiro de titular) queda **pendiente**: se desactiva, se cierran sus sesiones y se registra en la bitácora (`usuario.pendiente_de_area`). La Jefatura le asigna un área y lo activa de nuevo.
+**Regla de áreas, responsables y roles (ADR-099).** Se audita el área, no a la persona. Por eso:
+- Toda persona pertenece a un **área de pertenencia** (obligatoria al crearla y al activarla; no define permisos). En una cuenta del directorio, es su departamento.
+- El **responsable** de un área (titular vigente) o su **suplente** (vigente o próximo) puede ser cualquier cuenta activa con correo, de cualquier rol.
+- El rol **Auditado** no se elige: lo tiene quien responde por un área. Quien deja de responder por ella (por reemplazo, retiro, fin de suplencia o baja del área) vuelve a **Usuario**. Una persona con otro rol (Auditor, Jefatura, Gerencia, Consejo, Administrador) conserva ese rol.
+- Al cambiar el rol por esta regla se cierran sus sesiones y se registra `usuario.rol_cambiado` en la bitácora.
+- Quien responde por un área no cambia de rol a mano: primero se cambia el responsable en Áreas (`ROL_AUDITADO_DERIVADO`).
 - Un área sin titular vigente no recibe hallazgos nuevos ni reasignados (`AREA_SIN_RESPONSABLE`). Los que ya tiene no cambian.
-- En Personas y áreas, el filtro de estado «Pendientes de área» muestra a los Auditados sin área.
+- Una persona sin área de pertenencia no se activa (`SIN_AREA_DE_PERTENENCIA`).
 
-**Baja de la persona que es titular (ADR-070).** Al desactivar o eliminar una cuenta, la ventana lista las áreas de las que es titular. Para cada área con hallazgos abiertos hay que elegir quién la reemplaza (otra cuenta de Auditado activa); para las que no tienen, el reemplazo es opcional y el área puede quedar sin titular. Al confirmar, en una sola transacción: cada área pasa al reemplazo con el paso 2 de este flujo (hallazgos abiertos, aviso y constancia en cada hallazgo), las suplencias vigentes o próximas de la persona se terminan y la cuenta se desactiva. Si algo falla, no queda nada a medias.
+**Baja de una persona con responsabilidades (ADR-097).** Una persona con áreas a su cargo o con suplencias vigentes o próximas no se desactiva ni se elimina: el icono de desactivar aparece deshabilitado y la API responde `TIENE_RESPONSABILIDADES`. Antes, en Áreas, se cambia el responsable de cada área (paso 2 de este flujo, con su aviso) y se termina cada suplencia. Solo después se desactiva la cuenta, que cierra sus sesiones. Un Auditado siempre tiene un área (ADR-091), así que no se desactiva mientras no se le cambie el área.
 
 ### F-10 · Suplencia
 
-El Administrador asigna un suplente con su periodo. Durante ese periodo, las alertas del cargo van al suplente con copia al titular. La suplencia termina sola al vencer el periodo, o antes si se quita manualmente.
+El Administrador o la Jefatura asigna un suplente con su periodo, en la ventana **Responsable** (ADR-096). Durante ese periodo, las alertas del cargo van al suplente con copia al titular. La suplencia termina sola al vencer el periodo, o antes si se quita manualmente.
 
 ### F-11 · Informe trimestral al órgano aprobador
 
@@ -303,13 +308,14 @@ Cada cambio se guarda al salir del campo y deja registro con el valor anterior y
 
 ### F-15 · Sincronización con el directorio activo (ADR-082)
 
-Cuando el directorio activo está habilitado, SIGAUD trae a sus personas cada cierto tiempo (configurable, 5 minutos a una semana) y también a pedido, con el botón «Sincronizar desde AD» de Personas y áreas (Administrador).
+Cuando el directorio activo está habilitado, SIGAUD trae a sus personas cada cierto tiempo (configurable, 5 minutos a una semana) y también a pedido, con el botón «Sincronizar desde AD» de Personas (Administrador).
 
-1. Una persona nueva del directorio entra como cuenta `ldap` con rol Auditado, **pendiente de área y sin activar** (ADR-091): la Jefatura le asigna un área y luego la activa. Se completan su correo, nombre y atributos (cargo, departamento, teléfono, oficina).
-2. Una cuenta `ldap` que el directorio deshabilita, o que ya no aparece en la búsqueda, queda inactiva en SIGAUD y se cierran sus sesiones. Una cuenta que el directorio tiene activa solo se activa si tiene área (ADR-091); una cuenta ya activa sin área se conserva hasta que la Jefatura la revise.
+1. Una persona nueva del directorio entra como cuenta `ldap` activa, con rol Usuario y con su área de pertenencia (el departamento del directorio). Si después se le asigna un área que responde, queda como Auditado (ADR-099). Se completan su correo, nombre y atributos (cargo, departamento, teléfono, oficina).
+2. Una cuenta `ldap` que el directorio deshabilita, o que ya no aparece en la búsqueda, queda inactiva en SIGAUD y se cierran sus sesiones. Una cuenta que el directorio tiene activa queda activa; su rol Auditado sigue a sus responsabilidades de área (ADR-099).
 3. Si la persona inactivada tenía hallazgos abiertos en su área o actividades normativas a su cargo, la Jefatura y quien levantó cada hallazgo reciben un aviso para cambiar el responsable. **No se reasigna nada automáticamente.**
 4. Una cuenta local con el mismo nombre de usuario no se toca: aparece como conflicto para resolverla a mano.
 5. Las cuentas `ldap` no se editan ni se eliminan en SIGAUD (se cambian en el directorio). Las cuentas `local` sí, y solo se eliminan si nunca ingresaron y no tienen hallazgos ni actividades a su nombre.
+6. **Alta de una cuenta local (ADR-098).** Son obligatorios los mismos datos que trae el directorio: nombre completo, usuario, correo, rol, área de pertenencia, cargo, teléfono y oficina. Si falta alguno, la ventana lo dice con el nombre de cada campo faltante y no guarda; la API lo rechaza también (`400 ERROR_VALIDACION`). La edición de una cuenta local pide los mismos datos de cargo, teléfono y oficina.
 
 ### F-14 · Instalación
 

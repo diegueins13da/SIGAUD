@@ -125,7 +125,8 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 | correo | text | |
 | origen_autenticacion | text CHECK IN (local, ldap) | `ldap` = cuenta del directorio activo, la mantiene la sincronización (ADR-082). Sin Microsoft Entra ID (retirado, ADR-082) |
 | id_externo | text | DN de la persona en el directorio activo (cuentas `ldap`) |
-| atributos_directorio | jsonb NULL | Atributos que trajo el directorio (`{cargo, departamento, telefono, oficina}`). Solo cuentas `ldap`; se reemplazan en cada sincronización |
+| atributos_directorio | jsonb NULL | Datos de la persona: en cuentas `ldap`, lo que trajo el directorio (`{cargo, departamento, telefono, oficina}`), reemplazado en cada sincronización. En cuentas `local`, `{cargo, telefono, oficina}`, obligatorios al crear y editar (ADR-098) |
+| area_pertenencia_id | uuid NULL, FK a `cargos` `ON DELETE SET NULL` | Área a la que pertenece la persona (ADR-099). Obligatoria al crear y al activar; no define permisos. En cuentas `ldap`, sale del departamento del directorio |
 | sincronizado_en | timestamptz NULL | Última vez que el directorio confirmó la cuenta (o la dio de baja). Sirve para saber si toca sincronizar de nuevo |
 | hash_contrasena | text NULL | argon2id, solo cuentas locales |
 | requiere_doble_factor | bool | |
@@ -133,7 +134,7 @@ notificaciones · mensajes_salida · bitacora · configuracion_sistema · import
 | intentos_fallidos, ultimo_intento_fallido_en, bloqueado_hasta, ultimo_ingreso_en | | Bloqueo: 5 fallos dentro de 15 minutos bloquean 15 minutos; los intentos viejos no se acumulan |
 
 **`roles`**:
-- `clave text UNIQUE`: las seis claves base o `personalizado_<n>`;
+- `clave text UNIQUE`: las siete claves base (ADR-099 agrega `usuario`) o `personalizado_<n>`;
 - `nombre text`, `descripcion text`: configurables;
 - `clave_rol_base text NULL`: obligatoria en los roles personalizados; referencia a una clave base.
 
@@ -294,7 +295,7 @@ Los permisos se derivan del rol base y están en código (`packages/shared/src/p
 
 **`notificaciones`** (campana): `usuario_id`, `tipo`, `titulo`, `cuerpo`, `enlace`, `leida_en`.
 
-**`mensajes_salida`**: `destinatarios text[]`, `con_copia text[]`, `asunto`, `html`, `estado CHECK IN (pendiente, enviado, fallido)`, `intentos smallint`, `ultimo_error`, `proximo_intento_en` (cuándo vuelve a estar disponible: espera entre reintentos o alquiler mientras un despachador lo envía), `enviado_en`, `clave_deduplicacion text UNIQUE NULL` (evita repetir la alerta del mismo día).
+**`mensajes_salida`**: `destinatarios text[]`, `con_copia text[]`, `asunto`, `html`, `cargo_id uuid NULL` (área cuyo nombre vigente reemplaza la marca `{{area}}` al enviarse; ADR-094), `estado CHECK IN (pendiente, enviado, fallido)`, `intentos smallint`, `ultimo_error`, `proximo_intento_en` (cuándo vuelve a estar disponible: espera entre reintentos o alquiler mientras un despachador lo envía), `enviado_en`, `clave_deduplicacion text UNIQUE NULL` (evita repetir la alerta del mismo día).
 
 **`importaciones`**: `tipo CHECK IN (plan_completo, actividades_plan)`, `nombre_archivo`, `resumen jsonb`, `advertencias jsonb`, `datos jsonb` (datos analizados que espera la confirmación, 05 §4.4), `creado_por`. Sirve de trazabilidad de cada importación.
 

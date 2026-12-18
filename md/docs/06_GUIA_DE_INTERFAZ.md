@@ -35,7 +35,7 @@ La referencia visual es el **prototipo navegable** (Claude Design). Esta guía f
 | Auditoría Interna | Lo mismo + Configuración |
 | Auditado | Mi panel, Mis hallazgos |
 | Gerencia / Consejo | Dashboard · PAAR · Informes · Hallazgos · Reportes |
-| Administrador | Personas y áreas · Correo saliente · Almacenamiento · Autenticación · Reglas de alerta · Bitácora · Sistema |
+| Administrador | Personas (con la ventana Áreas) · Correo saliente · Almacenamiento · Autenticación · Reglas de alerta · Bitácora · Sistema |
 
 El menú se decide por **permisos** (`GET /autenticacion/sesion`), no por el nombre del rol. "Informes" lo ve quien puede verlos (`informe.ver`): Auditor y Jefatura los elaboran; Gerencia y el órgano aprobador ven los emitidos para dar su acuse. "Bitácora" es del Administrador. El Auditado ve "Mis hallazgos" en lugar de "Hallazgos" y entra por "Mi panel" (`tablero.ver_mi_area`): el resumen de su área, solo de lectura.
 
@@ -135,10 +135,14 @@ Línea de 2 px, 24 px de base, estilo Lucide. Equivalencias fijas:
 
 ## 5. Gráficos (dashboard)
 
-- Barras horizontales para "hallazgos por cargo" y "por estado"; dona solo para una distribución de 2 a 4 partes; línea para tendencias mensuales.
-- Los mismos colores de estado de §3, una leyenda siempre visible y el valor con su etiqueta.
-- Cada gráfico responde una pregunta, escrita como su título. Ejemplo: "¿Qué áreas acumulan hallazgos vencidos?".
-- Tarjetas KPI con la cifra, la etiqueta y la variación frente al periodo anterior.
+- **Cada gráfico responde una pregunta de gestión**, escrita como su título (ADR-103). Sin tarjetas que solo muestren un número: un número va en la franja de indicadores, con su meta y su semáforo.
+- **Pantalla «Resumen» con desplazamiento vertical permitido** (decisión del 17/12/2026): franja de cuatro indicadores con mini gráfica de su serie en abiertos y vencidos, gráficas grandes (línea, dona y barras) para leerlas sin ampliar; una fila con «¿Dónde están los hallazgos abiertos?» (barras apiladas por área y riesgo alto, medio y bajo) y «¿Mejoramos o empeoramos?» (línea de abiertos y vencidos por mes); y una fila con «¿Dónde se atascan los abiertos?» (dona por etapa) y el cumplimiento de compromisos por área frente a la meta (barras con marca de meta).
+- **Escala:** el dashboard se dibuja al 80 % (`zoom` en `.dashboard-escala`) para que se vea completo sin ajustar el zoom del navegador. Aplica a todas sus pestañas.
+- **Pestañas con gráficas (ADR-104):** cada pestaña muestra sus datos en gráficas Chart.js. Hallazgos: estado, antigüedad y áreas con vencidos, con la lista de críticos. Plazos: respuesta, cierre y reprogramaciones, con la cantidad de casos en cada barra. PAAR: avance, atrasados y cobertura por riesgo. Decisiones: cuellos y riesgos asumidos. Informes: avance por informe, en proceso y acuses. El texto se limita a título y a una frase de ayuda.
+- **Pestañas:** Resumen · Hallazgos (estados, antigüedad de vencidos, acciones requeridas) · Plazos (respuesta, cierre y reprogramaciones frente al plazo) · PAAR y cobertura · Decisiones (embudo por estado y dona de riesgos asumidos) · Informes (avance por informe, informes en proceso y acuses).
+- **Librería:** los gráficos del dashboard usan Chart.js (ADR-104), con los colores del prototipo: azul para abiertos, rojo para vencidos, verde, ámbar y rojo para cumplimiento frente a la meta. Cada gráfico tiene texto alternativo.
+- **Tipos de gráfico:** barras horizontales para comparar categorías; barras apiladas para partes de un total por área; línea para tendencias mensuales; dona solo para repartir un total en 2 a 4 partes; barras con marca de meta para cumplimiento y plazos.
+- Los colores de estado siguen §3. Cada gráfico tiene leyenda y los números escritos; el color nunca es el único dato.
 
 ## 6. Formularios
 
@@ -154,6 +158,22 @@ Línea de 2 px, 24 px de base, estilo Lucide. Equivalencias fijas:
 - Siempre se dice **qué pasará**. Ejemplo: "Al aprobar, el plan queda bloqueado; los cambios necesitarán aprobación".
 - Sin jerga técnica para el auditado. Glosario visible: "Plan de acción", "Fecha compromiso", "Evidencia".
 - Los nombres configurables (ente de control, órgano aprobador, roles, niveles) se insertan desde la configuración, nunca escritos dentro del componente.
+
+### Nomenclatura de títulos y encabezados
+
+- Títulos cortos y directos: sin artículos ni preposiciones cuando la comprensión no se pierde. Cada palabra con mayúscula inicial: "Responsable Área", "Administración Usuarios", "Gestión Áreas", "Registro Hallazgos", "Asignación Responsable".
+- Sin redundancia: un título no repite el de la pantalla o de la ventana que lo contiene (dentro de Reportes, la sección no se llama "Reportes de gestión", sino "Gestión").
+- Se aplica a títulos de página, pestañas, tarjetas, ventanas, encabezados de tabla y etiquetas de campo. Los subtítulos y las explicaciones son frases completas y no siguen esta regla.
+- El texto visible de un botón de acción ("Editar", "Eliminar") es un verbo corto; el título de la ventana que abre puede ser el sustantivo del caso ("Editar Carolina Ríos").
+- El ícono de acción tiene como texto accesible y de sugerencia solo la acción ("Asignar Área"), sin el nombre de la persona. El nombre se ve en la fila.
+
+### Estado de los botones de acción
+
+- Cuando la acción ya tiene un resultado vigente, el botón cambia de color: "Asignar Área" se destaca si la persona ya es responsable de un área, y el botón "Responsable" del área se destaca si ya tiene responsable.
+- Desactivar una cuenta solo se permite si la persona no tiene nada asignado (áreas ni suplencias). Si las tiene, el icono de desactivar se ve deshabilitado y la ventana explica qué cambiar primero en Áreas (ADR-097).
+- Colores de botones de ícono y sugerencias (ADR-102): el botón de ícono cambia de color según su acción al pasar el mouse (primario, éxito o peligro, con su fondo de estado), y la sugerencia (*tooltip*) es sólida, con fondo `--brand-900` y texto blanco, como indica §4. La sombra lateral de las tablas sale de `--sombra-lateral`. Los iconos de acción tienen color según su significado: **editar** y **asignar** en neutro o teal; **desactivar** (reversible) en ámbar; **habilitar** en verde; **restablecer el doble factor** en teal; **eliminar** en rojo. En el dashboard, cada tarjeta de indicador tiene un borde izquierdo: neutro si no tiene meta, y verde, ámbar o rojo según el semáforo; la cifra toma el color del estado en verde y en rojo. Los botones de éxito y de peligro sólido oscurecen su fondo al pasar el mouse, con el mismo color de texto del estado, para que el contraste con el texto blanco se mantenga.
+- Página de inicio por rol (ADR-100): al ingresar, cada rol llega a su página: Administrador a Sistema; Auditor, Jefatura de Auditoría y Gerencia al Dashboard; Auditado a Mi panel; Consejo de Vigilancia a Informes. Si esa página no corresponde por permisos, se usa la primera opción del menú.
+- Alta y edición de personas (ADR-099): el **área de pertenencia** es obligatoria y se elige de las áreas existentes. El rol por defecto es Usuario; el rol Auditado no aparece en la lista: lo da el campo «Responde por el área» del alta o la asignación desde Áreas. Quien responde por un área muestra su rol como fijo, con la explicación.
 
 ## 8. *Responsive*
 

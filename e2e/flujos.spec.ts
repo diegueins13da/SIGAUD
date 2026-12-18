@@ -42,7 +42,7 @@ test.describe('flujos de auditoría (02 §2)', () => {
     await ingresar(page, 'rparedes');
     await page.goto('/informes');
     await page.getByRole('button', { name: 'Nuevo informe' }).click();
-    const dialogo = page.getByRole('dialog', { name: 'Nuevo informe' });
+    const dialogo = page.getByRole('dialog', { name: 'Nuevo Informe' });
     await dialogo.getByLabel('Asunto').fill(`Prueba E2E ${Date.now()}`);
     await dialogo.getByRole('button', { name: 'Registrar informe' }).click();
     await expect(page).toHaveURL(/\/informes\/[0-9a-f-]{36}$/);
@@ -52,7 +52,7 @@ test.describe('flujos de auditoría (02 §2)', () => {
     await ingresar(page, 'rparedes');
     await page.goto('/informes');
     await page.getByRole('button', { name: 'Nuevo informe' }).click();
-    const dialogo = page.getByRole('dialog', { name: 'Nuevo informe' });
+    const dialogo = page.getByRole('dialog', { name: 'Nuevo Informe' });
     await dialogo.getByRole('button', { name: 'Registrar informe' }).click();
     await expect(dialogo.getByLabel('Asunto')).toHaveAttribute('aria-invalid', 'true');
   });
@@ -64,33 +64,30 @@ test.describe('flujos de auditoría (02 §2)', () => {
     await expect(page.getByText('Mis compromisos')).toBeVisible();
   });
 
-  test('F-09 · el Administrador abre el cambio de responsable de un área', async ({ page }) => {
+  test('F-09 · el Administrador asigna un área desde la fila de una persona', async ({ page }) => {
     await ingresar(page, 'admin');
     await page.goto('/administracion/personas');
-    await page.getByRole('tab', { name: 'Áreas' }).click();
-    await page
-      .getByRole('button', { name: /Cambiar el responsable de/ })
-      .first()
-      .click();
-    await expect(page.getByRole('dialog', { name: /Cambiar el responsable de/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Asignar Área' }).first().click();
+    await expect(page.getByRole('dialog', { name: /Responsable/ })).toBeVisible();
   });
 
   test('F-10 · el Administrador abre las suplencias de un área', async ({ page }) => {
     await ingresar(page, 'admin');
     await page.goto('/administracion/personas');
-    await page.getByRole('tab', { name: 'Áreas' }).click();
+    await page.getByRole('button', { name: 'Áreas' }).click();
     await page
-      .getByRole('button', { name: /Más acciones de/ })
+      .getByRole('button', { name: /^Responsable / })
       .first()
       .click();
-    await page.getByRole('menuitem', { name: 'Suplencias' }).click();
-    await expect(page.getByRole('dialog', { name: /Suplencias de/ })).toBeVisible();
+    const dialogo = page.getByRole('dialog', { name: /Responsable/ });
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.getByRole('heading', { name: 'Suplentes' })).toBeVisible();
   });
 
   test('F-11 · la Jefatura ve el informe trimestral', async ({ page }) => {
     await ingresar(page, 'pvega');
     await page.goto('/trimestral');
-    await expect(page.getByRole('heading', { name: 'Informe trimestral' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Informe Trimestral' })).toBeVisible();
   });
 
   test('F-12 · la revisión de accesos no certifica sin decidir cada cuenta', async ({ page }) => {

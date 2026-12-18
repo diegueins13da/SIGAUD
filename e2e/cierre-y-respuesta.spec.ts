@@ -63,7 +63,7 @@ test.describe('respuesta, cierre, reprogramación y verificación (F-05 a F-08)'
     await ingresar(page, 'rparedes');
     await page.goto('/informes');
     await page.getByRole('button', { name: 'Nuevo informe' }).click();
-    const dialogo = page.getByRole('dialog', { name: 'Nuevo informe' });
+    const dialogo = page.getByRole('dialog', { name: 'Nuevo Informe' });
     await dialogo.getByLabel('Asunto').fill(`Informe de prueba E2E ${Date.now()}`);
     await dialogo.getByRole('button', { name: 'Registrar informe' }).click();
     await expect(page).toHaveURL(/\/informes\/[0-9a-f-]{36}$/);

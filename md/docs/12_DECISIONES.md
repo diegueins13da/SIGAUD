@@ -969,6 +969,8 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 
 ### ADR-091 · Sin datos reales del directorio en desarrollo; todo Auditado tiene área
 
+> **Superado en parte por ADR-099:** el área pendiente, `AUDITADO_SIN_AREA` y el filtro «Pendientes de área» se retiran; el rol Auditado lo da el área que se responde.
+
 - **Contexto:** la revisión de QA del 16 dic 2026 (`md/qa/informe-pruebas-integral-2026-12-16.md`) encontró 83 cuentas del directorio reales y correos pendientes a direcciones reales en la base de desarrollo (H-SEC-1). También encontró que el alta de un Auditado sin área se rechaza con un mensaje engañoso, mientras la sincronización del AD creaba Auditados sin área (H-AD15).
 - **Decisiones:**
   - **Base de desarrollo sin datos reales.** En desarrollo, la autenticación por directorio queda deshabilitada (`configuracion_sistema.autenticacion.ldap.habilitado = false`), sin URL ni cuenta de servicio, y se elimina el secreto de la cuenta de servicio. Las cuentas de origen `ldap` se purgan junto con sus roles, sesiones, notificaciones, suplencias y titularidades. Los mensajes pendientes con correos reales se eliminan, y los datos de jefes de área reales se limpian. La purga se hizo en una transacción sin revisiones de accesos certificadas ni hallazgos ligados a esas titularidades. Las 15 cuentas locales se conservan.
@@ -1008,3 +1010,90 @@ Formato: contexto → decisión → consecuencias. Estado: **Aceptada**, **Propu
 - **Base de datos:** la variable que lee el API es `SIGAUD_URL_BASE_DATOS`; Prisma lee `URL_BASE_DATOS`. Un error anterior pasó el nombre equivocado y el servidor de prueba escribió en la base de desarrollo; ver el informe de QA.
 - **Base de pruebas:** la suite corre contra una base aparte con la demostración cargada (`SIGAUD_URL_BASE_DATOS_E2E`). No usa la base de desarrollo. El servidor de prueba usa puertos propios (API 3180, web 5180) y no reutiliza un servidor ya levantado.
 - **Consecuencias:** se agrega `npm run e2e`. Para que la interfaz de desarrollo pueda usar otros puertos, `apps/web/vite.config.ts` lee `SIGAUD_PUERTO_WEB` y `SIGAUD_PUERTO` del proceso antes que el archivo `.env`.
+
+### ADR-094 · Nombre del área vigente en los mensajes y sin duplicados al renombrar
+
+- **Contexto:** al renombrar un área, sus mensajes pendientes seguían con el nombre de cuando se encolaron, y el renombrado no comparaba el nombre sin tildes ni mayúsculas, así que podía quedar «CONTABILIDAD» junto a «Contabilidad».
+- **Decisión:** el área se identifica por su código. El mensaje guarda `cargo_id` y escribe la marca `{{area}}`; al alquilarse para envío se reemplaza por el nombre vigente (en el cuerpo, escapado) y esa versión queda registrada. Los mensajes ya enviados no cambian. Al renombrar se aplica la misma comparación que al crear: el nombre no puede coincidir con el de otra área vigente.
+- **Límite:** los mensajes encolados antes de esta versión no tienen `cargo_id` y conservan el texto con que se encolaron.
+
+### ADR-095 · Personas sin pestaña de áreas: áreas en una ventana y responsable desde la persona
+
+- **Contexto:** en una estructura pequeña la pestaña «Áreas» y la de «Personas» duplicaban el trabajo: el responsable se elegía en el área y la persona no mostraba sus áreas.
+- **Decisión:** la pantalla es solo «Personas». Las áreas se gestionan en la ventana «Áreas» (crear, renombrar, suplencias, activar para hallazgos, eliminar sin hallazgos). Un área es solo su nombre: no tiene puesto ni correo propios. El responsable se asigna desde la fila de la persona («Asignar área»), con la misma revisión del aviso de traspaso (ADR-090). Las rutas `/administracion/usuarios` y `/administracion/cargos` llevan a Personas.
+- **Límite:** las áreas que vienen del directorio no se renombran: su nombre lo trae el AD. Los campos de puesto y correo de áreas ya guardadas se conservan en la base de datos, pero ya no se editan.
+
+### ADR-096 · Responsables y suplentes en una sola ventana; la Jefatura también los asigna
+
+- **Contexto:** el Administrador crea usuarios y áreas una sola vez; después el responsable y los suplentes cambian, y la Jefatura de Auditoría también debe poder hacerlo sin tocar la estructura. Había varias acciones separadas (cambiar responsable, suplencias, asignar área) que confundían.
+- **Decisión:** permiso `responsables.administrar` para el Administrador y la Jefatura. Cubre listar áreas, cambiar el responsable (con revisión del aviso), designar y quitar suplentes, y leer las cuentas y roles para elegir personas. Crear, editar y eliminar áreas, y activarlas para hallazgos, siguen con `sistema.administrar`. La ventana «Responsable» es la única para estos cambios: se abre desde la fila del área o de la persona y muestra lo mismo. El cambio de responsable sigue moviendo los hallazgos abiertos (ADR-090).
+- **Límite:** la Jefatura no ve el panel de la persona ni las acciones de cuenta (desactivar, restablecer, eliminar).
+
+### ADR-097 · Baja de una persona solo sin responsabilidades; sin reemplazo en la baja
+
+- **Contexto:** la baja con reemplazo (ADR-070) obligaba a elegir, dentro de la ventana de baja, quién recibía cada área. Eso duplicaba el cambio de responsable que ya existe en Áreas (ADR-096), con un flujo aparte y más riesgo de error. Se pidió que no haya acciones separadas para la misma responsabilidad.
+- **Decisión:** desactivar o eliminar a una persona exige que no tenga áreas a su cargo ni suplencias vigentes o próximas. La API responde `422 TIENE_RESPONSABILIDADES` con las áreas y la cantidad de suplencias, sin cambiar nada. El cambio de responsable se hace solo en Áreas (ADR-096) y la suplencia se termina en su propia acción. El icono de desactivar de la pantalla de personas se deshabilita mientras la persona tenga áreas.
+- **Consecuencias:** se retiran de la baja `reemplazos`, los códigos `REEMPLAZO_REQUERIDO` y `REEMPLAZO_INVALIDO`, y el traspaso y la terminación de suplencias que la baja hacía en la misma transacción. ADR-070 queda superado en esa parte; el resto de ADR-070 (cambio de titular con aviso y traspaso de hallazgos) sigue vigente en Áreas.
+- **Límite:** el icono se deshabilita solo por las áreas que trae el listado; las suplencias las valida la API al desactivar.
+
+### ADR-098 · Cuenta local con los mismos datos que el directorio activo
+
+- **Contexto:** las cuentas que llegan del directorio traen cargo, departamento, teléfono y oficina; las cuentas locales se creaban sin ellos y quedaban incompletas en la lista de personas.
+- **Decisión:** en una cuenta local son obligatorios nombre completo, usuario, correo, rol, área (para el Auditado), cargo, teléfono y oficina. La interfaz no guarda mientras falte alguno y dice cuáles; la API valida lo mismo (`ERROR_VALIDACION` con `campos`). Los tres datos (cargo, teléfono, oficina) se guardan en `atributos_directorio`, igual que en las cuentas del directorio, y se editan para las cuentas locales. El departamento no se pide aparte: es el área.
+- **Consecuencias:** la columna Área / Cargo de la lista solo toma el cargo del directorio en cuentas `ldap`. Las cuentas locales existentes sin esos datos quedan incompletas hasta editarlas.
+
+### ADR-099 · Rol Usuario; el Auditado lo da el área que responde; área de pertenencia obligatoria
+
+- **Contexto:** con ADR-091, una persona que perdía su última área quedaba pendiente y desactivada, y el alta obligaba a elegir el rol Auditado. La Jefatura necesita que cada persona pertenezca a un área y que el responsable de un área pueda ser cualquier persona de la lista (local o del directorio). Auditar es sobre el área: quien responde por ella es quien debe ver y responder sus hallazgos.
+- **Decisiones:**
+  1. **Rol base `usuario`** (sin permisos de auditoría). Es el rol por defecto de toda persona nueva, local o del directorio. Se agrega a `CLAVES_ROL_BASE`, a la configuración por defecto y a la migración `20261217175105_rol_usuario_y_area_de_pertenencia`, que además amplía las restricciones de `roles`.
+  2. **El rol Auditado se deriva.** Lo tiene quien es responsable vigente de un área (titular sin `hasta`, área no eliminada) o suplente vigente o próximo (`terminada_en` nulo y `hasta` no vencido). Quien deja de serlo vuelve a `usuario`. Una persona con otro rol (Auditor, Jefatura, Gerencia, Consejo, Administrador) conserva ese rol: el rol derivado solo cambia entre `usuario` y `auditado`. Se cierran sus sesiones y se registra `usuario.rol_cambiado` (motivo: responsable de área o dejó de serlo).
+  3. **Cualquier persona activa con correo** puede ser responsable o suplente de un área, de cualquier rol.
+  4. **Área de pertenencia obligatoria:** `usuarios.area_pertenencia_id` (FK a `cargos`, `ON DELETE SET NULL`). Es obligatoria al crear una cuenta local y al activar una cuenta sin área (`SIN_AREA_DE_PERTENENCIA`). No define permisos. En cuentas del directorio sale del departamento, y la sincronización la mantiene.
+  5. **El rol Auditado no se elige.** La API responde `ROL_AUDITADO_DERIVADO` si se pide en el alta o en la edición, y a quien responde por un área no le cambia el rol a mano: primero se cambia el responsable en Áreas. La interfaz no ofrece ese rol.
+  6. **Sin ingreso.** Una cuenta con rol Usuario no puede ingresar: el ingreso (local o del directorio) la rechaza con `CREDENCIALES_INVALIDAS`, sin sumar fallos, y sus sesiones abiertas dejan de valer. Así la pantalla vacía no existe. Si una persona debe ingresar, necesita un rol con funciones.
+  7. **Supersede a ADR-091** en lo que hacía pendiente a la persona y en `AUDITADO_SIN_AREA`. Se retiran `PERSONA_NO_ES_AUDITADO` (ahora `PERSONA_SIN_CUENTA_ACTIVA`) y `AUDITADO_SIN_AREA`. Se conserva `AREA_SIN_RESPONSABLE`.
+- **Supuestos aceptados:**
+  - Una **suplencia** da el rol Auditado mientras está vigente o próxima, y lo quita al terminarla o cuando el cargo se elimina.
+  - Una persona con otro rol que responde por un área no cambia de rol.
+- **Consecuencias y brechas conocidas:**
+  - **Sin proceso diario:** una suplencia que vence sin terminarse conserva el rol Auditado hasta que alguien la termine. Queda como pendiente de resolver (ver T-210).
+  - La sincronización con el directorio recalcula el rol y el área de todas las cuentas `ldap` al final de cada pasada.
+  - Los datos de la demostración se ajustan: cada persona tiene área de pertenencia, y quien no responde por un área queda como Usuario.
+  - Los datos de la base de desarrollo que se inventaron (áreas de pertenencia, cargos y responsables) son ficticios.
+
+### ADR-100 · Página de inicio por rol
+
+- **Contexto:** al ingresar, cada persona llegaba a la primera opción del menú que le correspondía, y el Administrador podía caer en una pantalla que no era la suya.
+- **Decisión:** una tabla fija `PAGINA_INICIAL_POR_ROL` en la interfaz: Administrador → Sistema; Auditor, Jefatura de Auditoría y Gerencia → Dashboard; Auditado → Mi panel; Consejo de Vigilancia → Informes. Si la página no corresponde por permisos o el rol no está en la tabla (rol propio), se usa la primera opción del menú.
+- **Consecuencias:** los valores son de la aplicación y no de una cooperativa; si una cooperativa quiere otra página de inicio, hay que convertirla en parámetro.
+
+### ADR-101 · La Jefatura no administra personas ni áreas
+
+- **Contexto:** ADR-096 dio a la Jefatura el permiso `responsables.administrar` para asignar responsables y suplentes. La Jefatura pidió no tener Personas y áreas en su menú.
+- **Decisión:** el permiso `responsables.administrar` queda solo para el Administrador. La Jefatura pierde la opción Personas y áreas y no puede leer cuentas ni roles ni asignar responsables o suplentes por la API (403). Conserva la configuración de auditoría, los informes y el PAAR.
+- **Consecuencias:** las pruebas de la Jefatura pasan a 403 en áreas y cuentas. La matriz de acceso no ingresa con el rol Usuario, que no puede ingresar (ADR-099).
+
+
+### ADR-102 · Colores de botones de ícono y sugerencias
+
+- **Contexto:** la sugerencia (*tooltip*) era translúcida con texto oscuro, distinta de lo que pide la guía, y todos los botones de ícono se volvían teal al pasar el mouse, incluso los de peligro.
+- **Decisión:** la sugerencia es sólida (`--brand-900`, texto blanco). Cada variante del botón de ícono tiene su propio color al pasar el mouse. La sombra de la columna fija sale de un token.
+- **Segunda vuelta:** los iconos de acción tienen color según su significado (desactivar en ámbar con la variante `advertencia`; habilitar en verde; restablecer el doble factor en teal). El dashboard usa borde neutro cuando no hay meta y la cifra toma el color del estado en verde y en rojo.
+- **Consecuencias:** cambio solo visual; no altera permisos ni comportamiento.
+
+### ADR-103 · Dashboard ejecutivo: gráficos que responden preguntas de gestión
+
+- **Contexto:** el dashboard tenía muchas tarjetas con solo una cifra y pocos gráficos. Los usuarios no veían qué aportaba para entender el estado de la gestión, y la pantalla principal obligaba a desplazarse.
+- **Decisión:** cada pieza responde una pregunta de gestión con un gráfico. La pantalla «Resumen» tiene cuatro indicadores en una franja (con su meta y semáforo) y cuatro gráficos: abiertos por área y riesgo (barras apiladas), evolución de abiertos y vencidos (línea mensual), abiertos por etapa (dona) y cumplimiento de compromisos por área frente a la meta (barras con marca de meta). El resto va en pestañas: Hallazgos, Plazos, PAAR y cobertura, Decisiones e Informes.
+- **Datos:** `GET /tablero/hallazgos` agrega `distribucion` (por estado y por riesgo). `GET /tablero` agrega `vencidos` a cada mes de `serieAbiertos`; los vencidos de meses anteriores usan la fecha compromiso vigente, sin reconstruir las reprogramaciones. No se agregan permisos ni endpoints nuevos.
+- **Desplazamiento (ADR-103, tercera entrega):** se retira la restricción de no desplazarse en 1366×768 para que las gráficas tengan el tamaño del prototipo aprobado; el resumen puede bajar.
+- **Estilo visual (ADR-103, segunda entrega):** las cifras de abiertos y vencidos llevan una mini gráfica de su serie mensual; los gráficos mantienen los colores y tarjetas de la plataforma (teal, tokens de superficie), no una paleta nueva.
+- **Lo que queda fuera:** la distribución por responsable (el sistema no tiene ese dato agregado) y los filtros cruzados entre gráficos.
+- **Consecuencias:** la lógica de los indicadores, el filtro por tipo de auditoría y los permisos no cambian. Las pruebas de la pantalla se adaptaron a las pestañas.
+
+### ADR-104 · Chart.js para los gráficos del dashboard
+
+- **Contexto:** los gráficos del dashboard se dibujaban con componentes SVG propios. Su aspecto no se parecía al prototipo aprobado (áreas suaves, línea punteada, dona con leyenda, barras con meta), que está hecho con Chart.js.
+- **Decisión:** se agrega `chart.js` 4.6.3 (licencia MIT, sin código nativo ni servicios externos; cumple las reglas de §3 de AGENTS.md). Se usa directamente, sin `react-chartjs-2`, para no sumar otra dependencia. Solo se usa en el dashboard; los demás gráficos de la aplicación no cambian.
+- **Consecuencias:** el paquete web pesa más. Las pruebas del dashboard simulan el canvas. Los textos de la leyenda y del eje siguen en `es.json`.
